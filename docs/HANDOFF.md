@@ -37,7 +37,16 @@
   planted. The position fits inside the bay and clears the doors. The model was rendered and the mod compiled. See the
   [preview](trailer-preview.jpg). The owner floated choosing a side from the upcoming turn once the truck is moving.
 
+- The painted Yeti now has a 16-bone rig and two P1 animation clips, `Overhand throw` and `Underhand roll`, in
+  [YetiRig.blend and YetiRig.glb](../tools/yeti). The clips share a guarded pose, use the left trailer opening, and mark release
+  at 1.000 s and 0.958 s respectively. Both cleared the trailer offline at 96 samples per second with a 15 mm margin and planted
+  feet. The exported GLB passed the same check after reimport. The [wind-ups and releases](yeti-throws-preview.jpg) were rendered
+  and reviewed. The parked preview still uses its baked pose. The mod compiled against Half Grip 0.419 and HalfGripTools 1.0.6
+  with zero warnings and errors. Nothing from this step was run in the game.
+
 ## Next
 
-Check the one-door preview in Half Grip for silhouette and coat readability. Rig the Yeti and check clearance during wind-ups
-and throws. Revisit turn-based side selection when the truck has a scripted path. See [PLAN.md](PLAN.md).
+Check the existing one-door preview in Half Grip for silhouette and coat readability. Continue milestone 2 with the scripted
+truck path and pack gap control. Integrate the two clips with the P1 attack schedule while the left door is open and test barrel
+clearance when the projectile geometry is available. Revisit turn-based side selection once the truck is following its path.
+See [PLAN.md](PLAN.md).

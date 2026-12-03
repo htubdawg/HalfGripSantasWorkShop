@@ -36,3 +36,10 @@ The owner tested the 0.95 km loop in-game and reported that it looked good.
       then closes in one second. The right door stays closed throughout.
 - [ ] Check the bay directly behind the truck and off-center. The Yeti's face and shoulder should read beside the closed door with
       pixelization at 4. Check that his face disappears when the moving door closes and his model clears the trailer walls.
+
+### P1 throws (once wired into the chase)
+
+- [ ] Follow the truck as the left door opens. With pixelization at 4, distinguish the raised arm of the overhand wind-up from
+      the low sweep of the underhand roll. Check both against the [pose preview](yeti-throws-preview.jpg).
+- [ ] Confirm the barrel appears at release and clears the fixed frame and closed right door. Watch the Yeti return to the
+      guarded pose before the next attack and confirm his feet stay on the platform while the truck moves.

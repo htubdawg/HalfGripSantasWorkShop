@@ -33,3 +33,27 @@ against the standalone PNG, and the model was inspected from four angles. The sm
 figures in Blender as a proxy for the game's pixel grid.
 
 [Model and pixel-scale preview](../../docs/yeti-preview.jpg)
+
+## Throw rig
+
+[YetiRig.blend](YetiRig.blend) binds the painted sculpt and facial details to a 16-bone armature. It opens with the
+`Overhand throw` action active. Switch actions in the Action Editor to see `Underhand roll`. Both attacks start and end in the
+same guarded pose. The right arm throws through the trailer’s open left leaf while both feet stay planted.
+
+[YetiRig.glb](YetiRig.glb) contains the skin, packed coat and both clips. Blender starts actions at frame 1 at 24 fps. The GLB
+starts at time zero. The release is at frame 25 (1.000 s) for the overhand throw and frame 24 (0.958 s) for the underhand roll.
+The Blender actions mark these frames with a `Release` marker.
+
+Rebuild and check from the repo root with Blender 4.3.
+
+```sh
+blender -b tools/yeti/Yeti.blend --python-exit-code 1 --python tools/yeti/rig.py -- /tmp/yeti-rig
+blender -b tools/trailer/TrailerRear.blend --python-exit-code 1 --python tools/trailer/check_throws.py -- /tmp/yeti-rig/YetiRig.blend /tmp/yeti-rig/preview
+blender -b tools/trailer/TrailerRear.blend --python-exit-code 1 --python tools/trailer/check_throws.py -- /tmp/yeti-rig/YetiRig.glb /tmp/yeti-rig/glb-preview
+```
+
+The check samples the meshes and foot positions at 96 samples per second with the left leaf fully open and the right leaf shut.
+It checks 15 mm of clearance from the rigid bay panels and allows the soles to contact the deck. The parked truck in the mod
+still plays its door cycle with the baked peeking pose. The throw clips are prepared for the scripted chase.
+
+[Wind-up and release preview](../../docs/yeti-throws-preview.jpg)

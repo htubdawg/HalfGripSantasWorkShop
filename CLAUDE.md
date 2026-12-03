@@ -63,7 +63,7 @@ Keep generated model files generated (`export_cs.py` writes them; never edit the
 SantasWorkshop/            what ships (the mod folder)
   mod.json                 id "santasworkshop" (never change it), version, gameVersion, tools
   src/                     entry point, map registration and generated test course
-tools/yeti/                Yeti sculpt, coat atlas, Blender source and GLB export
+tools/yeti/                Yeti sculpt, coat atlas and rig with the first two attack clips
 tools/trailer/             Trailer rear bay, hinged doors, Blender source and GLB export
 tools/check.sh             compile the mod against the game without the game
 tools/halfgriptools-stub/  a stand-in HalfGripTools.dll for check.sh in cloud sessions (never shipped)
@@ -73,6 +73,7 @@ docs/HANDOFF.md            where things stand, next step
 docs/TESTING.md            what the owner checks in the game, per release
 docs/test-course.png       rendered scaffold loop and starting grid
 docs/yeti-preview.jpg      front, back, profile and face views of the Yeti
+docs/yeti-throws-preview.jpg   throw wind-ups and releases through the open left leaf
 docs/trailer-preview.jpg   the assembled truck and open, empty and closed views of its rear
 ```
 
@@ -212,5 +213,11 @@ approved the preview and asked for one open door during gameplay. The left leaf 
 swings. The right leaf stays shut, and the Yeti leans into the opening with his feet planted. Checked the pose clearances offline,
 reviewed the Blender render and compiled against the game and HalfGripTools 1.0.6. The one-door change still needs an in-game check.
 
-Check the one-door preview in Half Grip next, then rig the Yeti and check clearance during wind-ups and throws. Revisit the owner's
-idea of choosing a side based on the upcoming turn once the scripted chase has a path. See `docs/HANDOFF.md`.
+The painted sculpt now has a 16-bone rig and the first two attack clips in `tools/yeti/YetiRig.blend` and `YetiRig.glb`.
+Both clips were checked offline at 96 samples per second in the rear bay, with the right door shut, 15 mm panel clearance and
+the feet planted. The exported GLB was reimported and checked, and the wind-up and release renders were inspected. The mod
+compiled against Half Grip 0.419 and HalfGripTools 1.0.6 with zero warnings and errors. The game preview still uses the baked pose.
+Nothing from this step was run in the game.
+
+Check the one-door preview in Half Grip, then continue milestone 2 with the scripted truck path and wire the new clips into the
+attack schedule. Revisit the owner's turn-based side selection once the path is running. See `docs/HANDOFF.md`.
