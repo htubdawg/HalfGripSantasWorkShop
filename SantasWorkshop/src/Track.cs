@@ -1,7 +1,6 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using HalfGripTools;
 using HarmonyLib;
 using UnityEngine;
 using UnityEngine.SceneManagement;
@@ -134,10 +133,7 @@ namespace HalfGripSantasWorkshop
 			laps.enemyTrackLines = new List<PathManager> { line };
 
 			PlaceGrid(playerSlot, aiSlots, semaphore);
-			if (Mod.TestMode.Value && !Net.InRoom)
-			{
-				BossTruckPreview.Place(root.transform, shader, modFolder);
-			}
+			BossTruckPreview.Place(root.transform, shader, modFolder);
 			Physics.SyncTransforms();
 			Mod.Info($"Built Santa's Workshop test loop ({line.trackLength:0} units, {line.sampledPoints.Count} samples, six grid slots).");
 		}

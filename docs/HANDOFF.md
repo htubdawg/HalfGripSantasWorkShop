@@ -26,11 +26,13 @@
   with the Yeti, open with the bay exposed, and closed. The GLB was inspected and reimported to check its animation. The mod
   still compiles against Half Grip 0.419 and HalfGripTools 1.0.6 with zero warnings and errors.
 
-- `BossTruckPreview` places a stationary tractor trailer on the right shoulder of the solo test course near the grid. It uses
+- `BossTruckPreview` places a stationary tractor trailer on the right shoulder of the Workshop course near the grid. It uses
   Open World's truck shell and WARP livery with the flat rear face clipped away, the rear assembly in its place, and the neutral
   Yeti standing in the bay. The doors cycle automatically every 14 seconds, holding six seconds at each end. The preview is
-  scenery-only and scoped to solo `[Map] TestMode`. `tools/trailer/export_cs.py` regenerates the packaged mesh data. The scene
-  and door timing have yet to be checked in Half Grip. See the [test checklist](TESTING.md).
+  scenery-only. The owner launches from the multiplayer map picker, so the preview now follows the Workshop scene build in
+  both multiplayer and solo. Each client runs the cosmetic door loop locally. `tools/trailer/export_cs.py` regenerates the
+  packaged mesh data. The change compiles against Half Grip 0.419 and HalfGripTools 1.0.6. The multiplayer scene still needs
+  an in-game check. See the [test checklist](TESTING.md).
 
 ## Next
 

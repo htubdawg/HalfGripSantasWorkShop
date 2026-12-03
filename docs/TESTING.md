@@ -30,9 +30,9 @@ The owner tested the 0.95 km loop in-game and reported that it looked good.
 
 ### Trailer rear bay
 
-- [ ] Start a solo test with `[Map] TestMode = true` and pull onto the snowy right shoulder by the starting straight. The parked
+- [ ] Leave `[Map] TestMode = false`, select Santa's Workshop in multiplayer, and pull onto the snowy right shoulder by the starting straight. The parked
       truck should show the WARP livery and roof, cab and wheels. With verbose logging, look for `Parked the Santa's Workshop boss truck`.
 - [ ] Observe a full door cycle. The doors start closed, hold for six seconds, swing open in one second, hold for six seconds,
       then close in one second. Check that both leaves clear the van sides and meet at the center when shut.
 - [ ] With the doors open, check the bay directly behind the truck and off-center. The platform, door interiors and Yeti should
-      read with pixelization at 4. Exit and start another solo test to check the preview resets and appears once per race.
+      read with pixelization at 4. Exit and start another Workshop race to check that the preview resets and appears once per race.

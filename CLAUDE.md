@@ -84,7 +84,7 @@ docs/trailer-preview.jpg   the assembled truck and open, empty and closed views 
 | `MapEntry.cs` | Registers the map, controls test selection and routes it to Stadium |
 | `Track.cs` | Builds the replacement course before race start and sets one lap |
 | `TestRoute.cs` | Course control points, grid layout and mesh geometry |
-| `BossTruckPreview.cs` | Parked boss truck for solo TestMode, with a repeating rear door cycle |
+| `BossTruckPreview.cs` | Parked boss truck on the Workshop course, with a repeating rear door cycle |
 | `BossModel.cs` | Generated tractor, rear bay and neutral Yeti meshes for the runtime preview |
 
 The planned parts and their roles are in `docs/PLAN.md` ("How it will be built"). Code with no Unity types goes in its own files, so
@@ -206,7 +206,8 @@ They flagged that the pale coat could wash out under Half Grip's pixelization. `
 color atlas with pale chest fur and slate-blue flanks, limbs and back. The texture is packed into the Blender and GLB files.
 The approved geometry is identical. The UV bake, embedded PNG, four model views and 64/32-pixel Blender comparisons were checked.
 
-Solo `Map.TestMode` now places the assembled truck on the right shoulder by the starting straight. The rear doors
+The owner launches the Workshop course from the multiplayer map picker. The assembled truck now appears on the right
+shoulder by the starting straight whenever the Workshop course loads, including multiplayer with `Map.TestMode` off. The rear doors
 start closed and repeat a six-second hold, one-second opening, six-second hold, and one-second closing. The truck has the
 Open World test livery and the painted neutral Yeti. The generated meshes and copied atlases ship with the mod. Checked both
 the door timing and packed mesh data offline, compiled against the game and HalfGripTools 1.0.6, and inspected the assembled
