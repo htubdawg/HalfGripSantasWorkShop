@@ -5,7 +5,8 @@ raced **cooperatively**. Six cars (at least one player, the rest players or AI, 
 them from the back of a souped-up tractor trailer. He goes through five phases before he is beaten; then the cars leave the village into
 the Arctic and see a steam train pulling into the North Pole, with Santa's sleigh close behind.
 
-Worked out with the owner on 2026-12-03 (discussion only). Nothing is built yet. Sections marked **Open** still need the owner's call.
+Worked out with the owner on 2026-12-03. The repo is set up (see `CLAUDE.md`). No gameplay is built yet. The owner's decisions below
+stand: don't reopen them.
 
 ## The owner's decisions
 
@@ -30,6 +31,13 @@ Worked out with the owner on 2026-12-03 (discussion only). Nothing is built yet.
 - **The Yeti is beaten before the village exit.** The Arctic ending is a short reward: no fighting.
 - **The train is an original steam locomotive based on the real Pere Marquette 1225** (a 2-8-4 Berkshire), not the film's.
 - **It is built in this repo** (`htubdawg/HalfGripSantasWorkShop`).
+- **The scene doesn't matter**: the track brings its own sky and weather, copied from Open World, and any OST can be played in any
+  scene.
+- **No dependency on another mod.** Code and assets from Open World (and later Claudeinoid) are copied in, with where they came from.
+- **HalfGripTools 1.0.6** (the current release), not 2.0.
+- **The RPG mod is optional** for now. Without it, guns and rams.
+- **The standings board shows the Yeti's health** (with a mark at each phase gate) and the zone, in place of the standings.
+- **Claudeinoid** access comes from the owner when the Yeti work starts.
 
 ## The run
 
@@ -80,17 +88,18 @@ Each one has a wind-up on the Yeti and truck and its own dash light (colour and 
 | Brake-check / PIT | P3, P5 | Doors slam, the truck's brake lights flash | Ram on the car behind |
 | Present grab | P4 | Seen through the workshop's openings | The set piece, no damage |
 
-The dash lights are the only new cockpit part: **a column of 5 or 6 indicators just left of the shifter, under the pair already there**.
-One light per attack type. P5's combined attacks light several at once.
+The dash lights are the only new cockpit part: **a column of 5 or 6 indicators just left of the shifter, under the pair already there**
+(the money and enemy-targeting lights, `CarInterior/DollarSign` and `CarInterior/EnemyTargetingLED`: built the same way, a socket
+sprite with a lit one over it). One light per attack type. P5's combined attacks light several at once.
 
-**Open**: the race standings board (top right) has nothing to show in co-op. It could show the Yeti's health with a mark at each
-phase gate, and the zone's name.
+**The standings board** (top right) shows the Yeti's health, with a mark at each phase gate, and the zone's name. The lap counter is
+replaced by the time to beat (the lose condition).
 
 ### Player damage
 
 - **Guns**: hits read from a patch on the gun's ray, as `Deer.cs` in Open World does for the deer (tested in code, no colliders).
-- **RPG mod explosives**: their blast tested against the Yeti and the open door frame. **Open**: whether the RPG mod is required or
-  optional (with it missing, guns and rams only).
+- **RPG mod explosives** (optional mod, found by name at run time): their blast tested against the Yeti and the open door frame.
+  Without the RPG mod, guns and rams only.
 - **Rams** (plow, spike): contact with the rear door frame while the doors are open.
 - **Ammo crates**: the game's reload crates, placed along each zone and refilled during the sprints between zones.
 - **Shootable props**: a few per zone (stacked presents, fuel drums, an ice shelf, cargo straps on the trailer). One shot breaks
@@ -120,31 +129,31 @@ All zones are on one continuous road, so where to go is never in question.
 6. **Arctic exit**: the road leaves the village above the rail line. The train pulls into the North Pole station. The sleigh flies in
    low behind it. Then the results.
 
-**Open: which scene to build in.** The game's Winter Mountain scene (track 3, `MountainSnowyNightProfile`, the Winter OST) already
-has snow, night and the right sound, so it is the likely base. The new map would be added as a copy with its own track index, as
-Open World's `MapEntry.cs` does with Tokyo, and the course and zones built inside the scene, the way the Highway mod in HalfGripMods
-builds inside the Stadium.
+**The scene doesn't matter** (owner): the track brings its own sky and weather (Open World's `Sky`, `SkyPaint`, `Storms`,
+`StormField`, `Weather`, copied and cut down to a fixed Christmas night with snowfall), and any OST can be played in any scene. Milestone
+1 picks the scene that's simplest to clear and build in. The map is added as a copy of an existing entry with its own track index, as
+Open World's `MapEntry.cs` does with Tokyo, and the course and zones are built in code inside the scene, the way the Highway mod in
+HalfGripMods builds inside the Stadium.
 
 ## Assets
 
 | Asset | Source | Work |
 |---|---|---|
-| Yeti | New, sculpted with the SDF method from Claudeinoid's human (`HANDOFF.md` there) and Open World's `tools/deer/` | Biped from the human's skeleton: longer arms, hunched spine, wide shoulders, fur as large sculpted clumps (fine fur won't read at speed). His legs are mostly hidden on the platform. About 8 animations: idle sway, overhand throw, underhand roll, two-handed lift, ground-pound, chest-beat/roar (phase change), stagger, defeat. A short run cycle for the workshop. |
+| Yeti | New, sculpted with the SDF method from Claudeinoid's human (`HANDOFF.md` there; access from the owner when this starts) and Open World's `tools/deer/` | Biped from the human's skeleton: longer arms, hunched spine, wide shoulders, fur as large sculpted clumps (fine fur won't read at speed). His legs are mostly hidden on the platform. About 8 animations: idle sway, overhand throw, underhand roll, two-handed lift, ground-pound, chest-beat/roar (phase change), stagger, defeat. A short run cycle for the workshop. |
 | Tractor and trailer | Open World's `tools/truck/` (`truck.py`, `kit.py`, `export_cs.py`) | Its own livery. Built up: plow blade, spotlights, roof cage, stacked crates. Rear doors with modelled insides and a hinge, the blacked-out box and the platform. |
 | Barrels, presents, props, ammo crates | New, `kit.py` box modelling | Low poly, pixel-art skins on one atlas. Explosive and debuff variants by skin and glow. |
 | Locomotive and train | New, modelled on the Pere Marquette 1225 (2-8-4 Berkshire, tender) with `kit.py` | Plus 2 to 4 coaches. Steam, a headlamp, a bell and whistle. |
 | Sleigh and reindeer | Open World `gpt-christmas-branch`: `tools/santa/` (sleigh, harness, nose halo, runner sparks, bells) and the winter buck from `DeerMesh` | Reused for the ending's flyover and the respawn tow. |
 | Village dressing | Open World's Christmas work (`StreetLampMesh`, `HouseDecorationMesh`, the fir) as reference | Village houses, lamps, the big tree. |
 
-**Open: sharing Open World's code and assets.** A HalfGripTools mod is compiled on its own, so this mod most likely can't call Open
-World's classes. Proposal: copy the generators (`tools/truck`, `tools/deer`, `tools/santa`) and their exported model files into this
-repo, and note where each came from, as `tools/deer/meshtools.py` was copied from Claudeinoid. The game would not need Open World
-installed. This needs checking against HalfGripTools.
+**Sharing Open World's code and assets**: no dependency (owner). The generators (`tools/truck`, `tools/deer`, `tools/santa`), their
+exported model files and the code needed (sky, weather, truck rig, deer mesh, gun-ray hits, room messages) are copied into this repo,
+each with where it came from (repo, path, commit), as Open World's `tools/deer/meshtools.py` says it was copied from Claudeinoid. Only
+what the track uses is copied.
 
 ## How it will be built
 
-A HalfGripTools source mod in `SantasWorkshop/` (`mod.json`, `src/*.cs`, C# 10, netstandard2.1), checked with HalfGripRefs'
-`tools/check-mod.sh`. Code that doesn't touch Unity is kept separate so offline sims can drive it, as Open World's `deersim` and
+A HalfGripTools source mod in `SantasWorkshop/` (`mod.json`, `src/*.cs`, C# 10, netstandard2.1), checked with `tools/check.sh`. Code that doesn't touch Unity is kept separate so offline sims can drive it, as Open World's `deersim` and
 `railsim` do.
 
 Proposed parts (names not final):
@@ -167,15 +176,14 @@ Proposed parts (names not final):
 **Multiplayer**: the host's machine is the authority on the boss's health, phase, attacks and truck position. Everything else is
 worked out from the shared race clock, so every machine sees the same throw at the same moment.
 
-**Open: HalfGripTools 1.0.6 or 2.0.** 2.0 (no BepInEx) is due soon after 2026-11-21 (HalfGripRefs' `docs/HalfGripTools-2.0-port.md`).
-Starting on 2.0 saves a port later, if its release lands in time for Christmas.
+**HalfGripTools 1.0.6** (owner): the current release. A port to 2.0 later follows HalfGripRefs' `docs/HalfGripTools-2.0-port.md`.
 
 ## Milestones
 
 Each is a PR with its checks.
 
-1. **Scaffold**: `mod.json`, the map entry, a flat test road in the chosen scene, the grid of six with AI, one lap. Compiles with
-   `check-mod.sh`.
+1. **Scaffold** (`mod.json`, `Mod.cs`, `tools/check.sh` and the release workflow are done): the map entry, a flat test road in the chosen scene, the grid of six with AI, one lap. Compiles with
+   `tools/check.sh`.
 2. **First playable test**: the truck on its path with gap control, P1 throws with lane markers, gun hits, the shared health on the
    board, the phase gate and the sprint. This answers whether it's fun before any art goes in.
 3. **Dash lights and P2–P3**: explosive and debuff barrels, snow cloud, ice slick, brake-check and PIT, shootable props, ammo crates.
@@ -187,7 +195,7 @@ Each is a PR with its checks.
 
 ## Checks
 
-- `check-mod.sh` after every change (zero errors).
+- `tools/check.sh` after every change (zero errors). See `CLAUDE.md`, "Checking changes".
 - `tools/bosssim`: runs `BossBrain` and the truck's gap control against pretend packs (fast, slow, a lone player with AI) for the run
   time, the phase timing and that each phase starts with the pack there.
 - Model previews for the Yeti, the truck and the train, as the deer's and truck's tools render them.
@@ -196,10 +204,5 @@ Each is a PR with its checks.
 
 ## Open questions
 
-1. Which scene to build in (Winter Mountain is the proposal).
-2. Whether this mod can use Open World's code, or copies the generators and models (proposal: copy).
-3. HalfGripTools 1.0.6 or 2.0.
-4. Whether the RPG mod is required or optional.
-5. The standings board: the Yeti's health and the zone instead of the standings?
-6. Access to Claudeinoid for the sculpting workflow (this session could not reach `htubdawg/Claudenoid`. The deer's README spells it
-   `Claudeinoid`).
+None now. The first round's answers (scene, dependencies, HalfGripTools version, the RPG mod, the standings board, Claudeinoid) are
+in the owner's decisions above.
