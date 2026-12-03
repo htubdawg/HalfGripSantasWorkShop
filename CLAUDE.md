@@ -1,0 +1,185 @@
+# HalfGripSantasWorkShop
+
+A Half Grip (Steam app 4163270, Unity, Windows) mod: **Santa's Workshop**, a one-lap Christmas track at night raced **cooperatively**.
+Six cars (at least one player, through the Multiplayer mod; the rest AI) chase a Yeti who fights them from the back of a souped-up
+tractor trailer, through five phases, then roll out into the Arctic to see a steam train arrive with Santa's sleigh behind it. Part of
+the owner's mod pack, `htubdawg/jMods`. Current release: see `SantasWorkshop/mod.json`.
+
+**This file is for any agent working here (Claude, GPT/Codex or another).** Where it says "the agent", that's you. `AGENTS.md` points
+here.
+
+## Read first
+
+1. This file, all of it.
+2. `docs/HANDOFF.md`: where things stand and the next step. **Overwrite it when you stop.**
+3. `docs/PLAN.md`: the design, the owner's decisions (**don't reopen them**), the milestones.
+
+## Always be ready for a context clear
+
+Sessions lose their context without warning. This file and `docs/HANDOFF.md` are the only memory the next session has:
+
+- **Update Status (below) and `docs/HANDOFF.md` in the same commit as the change.** Include what changed, what was checked and how,
+  what is untested, what waits on whom, and the next step. An owner's report goes in Status as soon as it arrives, with the causes
+  found, before fixing.
+- **Never leave work only in the session.** Commit and push each finished step to the branch. No uncommitted edits at the end of a turn.
+  Scratch renders and decompiled code are lost: anything worth keeping goes in the repo (`docs/`, this file).
+- **Write down what was learned the hard way** (game facts, causes of bugs, the owner's wishes) under *Game facts* and *Owner's
+  wishes*, so a fresh session doesn't repeat a mistake or ask the same question again.
+
+## How the mod runs
+
+- A **source mod** for [HalfGripTools](https://github.com/4l3x4nd3r0/HalfGripTools) **1.0.6** (BepInEx 5). At game start the loader
+  compiles `SantasWorkshop/src/*.cs` with Roslyn (**C# 10**, netstandard2.1) against the game's `Assembly-CSharp.dll`, the Unity DLLs,
+  BepInEx, 0Harmony and HalfGripTools. What ships is the `SantasWorkshop/` folder, installed to
+  `<game>\BepInEx\HalfGripMods\SantasWorkshop\`.
+- The entry point is `Mod : HalfGripMod` in `src/Mod.cs`. `ctx.PatchAll()` applies the `[HarmonyPatch]` classes.
+- Loader API: HalfGripTools' `docs/WRITING_MODS.md`. What is known about the game: its `docs/GAME_NOTES.md`.
+- Game DLLs and scene dumps: the private `htubdawg/HalfGripRefs` (its README gives the current game version, now **0.419**). Decompile
+  with `ilspycmd` (see HalfGripRefs' `tools/README.md`).
+- **Stay on HalfGripTools 1.0.6** (owner, 2026-12-03), not 2.0, until the owner says otherwise. HalfGripRefs'
+  `docs/HalfGripTools-2.0-port.md` is the later port plan.
+
+## Related repos (all `htubdawg/` unless noted)
+
+| Repo | What it is to this mod |
+|---|---|
+| `HalfGripRefs` (private) | Game DLLs, BepInEx core, scene dumps. Needed for every compile. |
+| `HalfGripOpenWorld` | **Source of code and assets to copy**: the sky and weather (`Sky`, `SkyPaint`, `Storms`, `StormField`, `Weather`, `WeatherView`), the tractor trailer (`tools/truck/`, `TruckMesh`, `TruckModel`, `TruckRig`, `TruckBody`), the deer (`tools/deer/`, `DeerMesh`), the gun-ray hit patch (`Deer.Shoot`), room messages (`DeerRoom`, `RailRoom`), the event race's gates and start lights (`EventRace`), the map entry (`MapEntry`). On `gpt-christmas-branch`: the sleigh (`tools/santa/`, `SantaFlyover`, `SleighHarness`, `SleighAssets`), Christmas lamps and decorations (`StreetLampMesh`, `HouseDecorationMesh`, `ChristmasMesh`). |
+| `Claudeinoid` | The human sculpted with signed distance fields, and the sculpting workflow (`HANDOFF.md`), for the Yeti. **The owner gives access when the Yeti work starts. Don't ask before then.** |
+| `HalfGripHelicopter` | Reference for cockpit (dash) sprites, multiplayer stand-ins (`Remote.cs`) and a `tools/preview` renderer. |
+| `jMods` | The pack. `mods/` there is a mirror that a sync overwrites: **never edit it**. |
+| `4l3x4nd3r0/HalfGripTools` | The loader (public). |
+| `4l3x4nd3r0/HalfGripMods` | The Multiplayer mod (`mods/Multiplayer`) and the Highway mod (a map built in code inside a game scene). |
+
+**No dependency on another mod** (owner): the game must not need Open World or anything else installed. Code or assets from another
+repo are **copied** in, with a comment (or README line, for a tool) saying where each came from and at which commit, as Open World's
+`tools/deer/meshtools.py` says it came from Claudeinoid. Copy what is needed, not whole systems. Strip what this track doesn't use.
+Keep generated model files generated (`export_cs.py` writes them; never edit them by hand). The only optional mod is the **RPG mod**
+(explosives): find it by name at run time. With it missing, everything works with guns and rams only.
+
+## Layout
+
+```
+SantasWorkshop/            what ships (the mod folder)
+  mod.json                 id "santasworkshop" (never change it), version, gameVersion, tools
+  src/Mod.cs               entry point, config, Mod.Info (verbose log)
+tools/check.sh             compile the mod against the game without the game
+tools/halfgriptools-stub/  a stand-in HalfGripTools.dll for check.sh in cloud sessions (never shipped)
+.github/workflows/release.yml   makes a release, only when started on purpose
+docs/PLAN.md               design, owner's decisions, milestones
+docs/HANDOFF.md            where things stand, next step
+docs/TESTING.md            what the owner checks in the game, per release
+```
+
+### src/ (keep this table current as files are added)
+
+| File | Role |
+|---|---|
+| `Mod.cs` | Config (`Debug.VerboseLog`), `Mod.Info`, `ctx.PatchAll()` |
+
+The planned parts and their roles are in `docs/PLAN.md` ("How it will be built"). Code with no Unity types goes in its own files, so
+an offline sim in `tools/` can compile and run it (as Open World's `deersim`, `railsim`, `trafficsim` do).
+
+## Rules that matter
+
+- **The owner's decisions in `docs/PLAN.md` stand.** Don't reopen them. If one seems not to work, say why and ask; don't change it on
+  your own.
+- **Same fight for everybody in a room.** The room's host is the authority on the boss: health, phase, attacks, the truck's place on its
+  path, projectiles. Other machines send their hits to the host and the host decides them (the pattern of Open World's `DeerRoom`:
+  claims, the host settles, a Hello for late joiners). What can be worked out from the shared race clock and the room seed is worked out,
+  not sent. Anything that decides the fight is never a config value.
+- **Determinism** where machines compute the same thing on their own (attack schedules from a seed, paths): only `+ - * /`,
+  `Math.Floor`, `Math.Sqrt`, `Math.Abs` and a copied `DetMath`/`Rng` (Open World's). Never `System.Random`, `UnityEngine.Random`,
+  `Math.Sin`/`Cos`/`Exp`/`Pow` in those parts. Break every tie by index. No walking a dictionary or set in them.
+- **Units**: game units, about 3.3 to a real metre (a car about 14 long, a lane about 11). Size things at real scale through that. Text a
+  player reads gives real distances or says "units", never units called metres.
+- **Keys**: every key goes through `ctx.Keys.Add(key, label, section, shown)` in `Mod.Load` (listed and rebindable in Settings >
+  Controls), read with `ModKey.Down`/`Held`. Never a `ConfigEntry<KeyCode>` or raw `Input`. Avoid the game's keys (F1, F3, F4, F6,
+  **F8 bug report**, F9, F10, F12). `Add` returns null if taken: check.
+- Do not invent an `ObjectiveKind` (a saved run with one is deleted).
+- **Never ship a `.dll`, `.exe` or other program file** in `SantasWorkshop/` (the installer refuses such mods). Assets are source,
+  generated C# (like `TruckModel.cs`), PNG textures and WAV sounds.
+- C# 10 and netstandard2.1 APIs only. Native Unity maths (`Quaternion.Euler`, `AngleAxis`) throws in offline tools: keep shared geometry
+  code to managed maths.
+- **Style**: tabs, `///` summaries that explain *why*, `Mod.Info(...)` for detail lines (only with `Debug.VerboseLog`),
+  `Mod.Log.LogWarning` and a try/catch around risky scene work. A failure logs once, cleans up what it half built and doesn't retry
+  every frame.
+- **Pixel look**: flat palette colours, point filtering, pixel-art textures painted in code or by the tools, like the game and Open
+  World. No smooth filtered textures.
+- **Look at art before handing it over**: every model or sprite change is rendered by the tool that builds it and the picture looked
+  at (and sent to the owner with the reply). Things sent out without being looked at were wrong in the Helicopter twice.
+- **Versions**: bump `version` in `SantasWorkshop/mod.json` with each release and keep the README's `Version **x.y.z**` and
+  `Loaded Santa's Workshop x.y.z` lines in step. `gameVersion` is the current game (HalfGripRefs' README), `tools` is `1.0.6`.
+
+## Game facts (found in the scene dumps and decompiled code; add to this)
+
+- **Cockpit**: the world camera is the car's own `Main Camera` (tag MainCamera) at `CarBodyPivot/Head`. The dash (dials, wheel,
+  shifter, hand) is a separate overlay: sprites on the INTERIOR layer, far from the car, drawn by `InteriorCamera` over the world.
+  Dash sprites draw in **sorting order first**, depth only after: a part meant to be behind another needs a lower sorting order.
+- **The two small round lights above the shifter** are `CarInterior/DollarSign` (`MoneyIndicator`) and
+  `CarInterior/EnemyTargetingLED` (`EnemyTargetingIndicator`): each a dark socket sprite with a blinking one over it. The attack
+  indicators go in a column **under that pair, left of the shifter** (owner: room for 5 or 6). Build them the same way (socket sprite
+  plus a lit sprite) so they match.
+- The board at the top right (standings, lap) is the game's. In this track it shows the Yeti's health and the zone (owner).
+- Guns are prebuilt in `CarInterior` and switched by `GunLoadoutActivator` from `PlayerStats.gun`. Open World tests gun shots against
+  deer in code from a patch on the gun's ray (`Deer.cs`, `Shoot`): use the same approach for the Yeti.
+- `RearViewCamera` (the mirror) sits by the head looking back.
+- **Multiplayer** (the Multiplayer mod, `4l3x4nd3r0/HalfGripMods`, `mods/Multiplayer`): another player's car is a stand-in (an enemy
+  car from the game's prefab, kinematic, dressed by paint only). No loadout is sent. Anything this mod builds or decides has to be sent
+  by this mod itself (`ctx.Net`, channel = mod id). Its classes are internal: patch or read them by name, as Open World's
+  `MultiplayerLink.cs` and the Helicopter's `Remote.cs` do.
+- Unity's front faces are clockwise. See-through materials: use the game's `Universal Render Pipeline/2D/Sprite-Unlit-Default` (a
+  transparent URP Lit variant may be stripped from the build).
+- No shader can be compiled at run time: textures are made in code instead (Open World's `Sky.cs`, `RoadMesh`).
+- Maps: `RunConfig.maps` lists them (HalfGripRefs' `scenedumps/0.419/maps.txt`). Open World adds its map as a copy of an existing entry
+  with its own track index (`MapEntry.cs`). Which game scene the track is built in doesn't matter (owner): it brings its own sky and
+  weather (copied from Open World) and any OST can be played in any scene.
+
+## Owner's wishes
+
+- Co-op chase, not a race. One lap, 3 to 5 minutes, at night, very Christmassy.
+- Keep the gameplay simple and readable: the owner turned down turrets, catapults and a stance or "tire mode" switch. Telegraph with
+  animation and effects on the Yeti and truck plus the dash lights. Don't name or explain the lights: they make sense on the first attack.
+- The train is an original steam locomotive based on the real **Pere Marquette 1225**, not the film's Polar Express.
+
+## Checking changes
+
+Cloud session setup: the repos side by side in `/home/user` (`HalfGripRefs` with capitals, this repo, and Open World cloned read-only
+for reference). .NET 8 SDK and Python 3 are there. Chromium and Playwright are preinstalled for renders.
+
+- **Compile before every push (zero errors is the bar)**, against the game with the stand-in HalfGripTools:
+  ```bash
+  dotnet build tools/halfgriptools-stub -c Release -o /tmp/hgt -p:GameDir=/home/user/HalfGripRefs/game
+  tools/check.sh /home/user/HalfGripRefs/game /tmp/hgt/HalfGripTools.dll
+  ```
+  When the mod uses a HalfGripTools member the stub lacks, add it to the stub with the signature copied from HalfGripTools 1.0.6's
+  source. If the real HalfGripTools can be built (`dotnet build HalfGripTools/HalfGripTools.csproj -c Release -p:GameDir=<refs>/game`),
+  check against it too and say so.
+- Members named by string (Harmony targets, `AccessTools`, `Traverse`) aren't checked by a compile: check them in the decompile.
+- Offline sims and renders in `tools/` as they are added (see `docs/PLAN.md`, Checks). Say which ran.
+- **In game**: only the owner or a tester can run it. Say plainly that nothing was run in the game. Add each release's checks to
+  `docs/TESTING.md`. With `Debug.VerboseLog=true` the log is `BepInEx\LogOutput.log`.
+
+## Releases
+
+When the owner asks for a release: bump `version` in `mod.json` and the README in the pull request. Once the owner has merged it to
+`main`, start `.github/workflows/release.yml` (workflow_dispatch on `main`), then check the run finished and the release exists. It
+tags `v<version>` and makes "Version <version>" with `SantasWorkshop.zip`. It fails if that version is already tagged or the README's
+differs. It doesn't compile (no game DLLs there): run `tools/check.sh` before the PR. jMods picks the release up by itself.
+
+## Working with the owner
+
+- The owner merges pull requests. Work on the branch the owner names, push to it, and **open the PR yourself**. Before pushing more to
+  a branch that already has a PR, check that the PR is still open: the owner merges quickly. If it's merged, start a new branch from
+  `main`.
+- One PR per milestone or fix. Don't mix unrelated changes.
+- Never tell the owner about the session's local branches or how the checkout was set up: sort it out quietly.
+- If you lack access to something (a repo, a host, a tool, game files), ask the owner for it. Don't try workarounds.
+- Discussion first when the owner says "discussion only": no code, no commits.
+
+## Status (keep current)
+
+**Now:** 0.0.1, the repo set up (2026-12-03): plan (`docs/PLAN.md`), this file, `AGENTS.md`, `docs/HANDOFF.md`, `docs/TESTING.md`,
+`SantasWorkshop/mod.json`, an empty `Mod.cs`, `tools/check.sh`, the HalfGripTools stand-in, the release workflow. Checked: `check.sh`
+with the stand-in, 0 errors. **Nothing run in the game.** No release yet.
+**Next:** milestone 1 (scaffold: map entry, test road, six-car grid, one lap). See `docs/HANDOFF.md`.
