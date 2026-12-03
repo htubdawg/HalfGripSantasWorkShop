@@ -63,7 +63,7 @@ Keep generated model files generated (`export_cs.py` writes them; never edit the
 SantasWorkshop/            what ships (the mod folder)
   mod.json                 id "santasworkshop" (never change it), version, gameVersion, tools
   src/                     entry point, map registration and generated test course
-tools/yeti/                Yeti sculpt source, generator and GLB export
+tools/yeti/                Yeti sculpt, coat atlas, Blender source and GLB export
 tools/check.sh             compile the mod against the game without the game
 tools/halfgriptools-stub/  a stand-in HalfGripTools.dll for check.sh in cloud sessions (never shipped)
 .github/workflows/release.yml   makes a release, only when started on purpose
@@ -197,9 +197,10 @@ warnings. The offline checks used the game's Catmull–Rom sampler, AI lane solv
 were rendered and inspected. The owner confirmed the original course loaded and found its 6.1 km loop too long for a quick
 finish check. The owner then tested the 0.95 km loop in-game and reported that it looked good. No release yet.
 
-**Yeti sculpt:** the owner moved the character ahead of the chase prototype. The signed-distance sculpt is in `tools/yeti/`,
-with Blender source, GLB, provisional UVs and a vertex-colour coat. The owner asked for a single centered point in the chest fur,
-rounder shoulders and more fur over the hips. The character is in a neutral stance for review.
+**Yeti:** the owner approved the silhouette with a single point in the chest fur, rounded shoulders and fur covering the hips.
+They flagged that the pale coat could wash out under Half Grip's pixelization. `tools/yeti/` now has a 512×512 painted base
+color atlas with pale chest fur and slate-blue flanks, limbs and back. The texture is packed into the Blender and GLB files.
+The approved geometry is identical. The UV bake, embedded PNG, four model views and 64/32-pixel Blender comparisons were checked.
 
-**Next:** review the Yeti silhouette, then rig it and prepare its final texture atlas. The trailer interior and chase gameplay
-are still queued. See `docs/HANDOFF.md`.
+**Next:** rig the Yeti and check the coat in Half Grip once it is placed in the trailer. The trailer interior and chase
+gameplay are still queued. See `docs/HANDOFF.md`.

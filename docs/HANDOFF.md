@@ -12,15 +12,14 @@
   errors and warnings. An offline check sampled the route with the game's Catmull–Rom method, tested the baked lanes and mesh
   winding, and ran the game's lap counter from all six slots. The [mesh and grid preview](test-course.png) was rendered and
   inspected. See [TESTING.md](TESTING.md) for the owner’s feedback and the detailed checklist. No release.
-- Claudeinoid was readable at `505618f8f90c5e61e271b7708d51b759052645a0`. The Yeti's texture needs the UV exports from the actual
-  Yeti sculpt. Keep the human source and the deer tools as references for that handoff.
 
-- The owner's latest direction is to focus on the Yeti. The standalone signed-distance sculpt, Blender source and GLB are in
-  [tools/yeti](../tools/yeti), with a [rendered preview](yeti-preview.jpg). The chest coat tapers to a single central point,
-  the shoulders are rounded, and the back coat covers the hips. Its neutral pose, provisional UVs and vertex-colour coat
-  are for model review. The 7,000-triangle body is closed and connected. The GLB was reopened in Blender and the four preview views were inspected.
+- The owner approved the Yeti silhouette and asked for more coat variation so Half Grip's pixelization would preserve its form.
+  The same 7,000-triangle sculpt now has a painted 512×512 atlas and nearest-neighbour sampling. The updated Blender source, GLB
+  and standalone PNG are in [tools/yeti](../tools/yeti). The [preview](yeti-preview.jpg) includes four views and a side-by-side
+  Blender comparison at 64 and 32 pixels tall. The body UVs were repacked to remove overlaps in the provisional unwrap.
+  The coat has yet to be seen under the game's pixelization pass.
 
 ## Next
 
-Review the Yeti silhouette, then rig it and prepare the final texture atlas. The trailer's open interior and platform are
-separate modeling work. Chase gameplay can follow the completed models. See [PLAN.md](PLAN.md).
+Rig the Yeti, then check the coat in the trailer under the game's lighting and pixelization. The trailer's open interior and
+platform are separate modeling work. Chase gameplay can follow the completed models. See [PLAN.md](PLAN.md).

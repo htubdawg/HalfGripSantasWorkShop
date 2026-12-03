@@ -21,3 +21,9 @@ The owner tested the 0.95 km loop in-game and reported that it looked good.
       the car to the road.
 - [ ] Verify the first crossing starts the lap and the next forward crossing ends the race after one lap. Verify the results load.
 - [ ] Start an ordinary run with TestMode off and check that its course, grid and lap count behave as usual.
+
+### Yeti coat
+
+- [ ] Once the Yeti is in the trailer, check the coat with pixelization at the authored setting (4). From approach distance,
+      check that the lighter chest, darker arms and face stay distinct against the snowy track and that fur stays continuous at
+      the UV seams in close views.
