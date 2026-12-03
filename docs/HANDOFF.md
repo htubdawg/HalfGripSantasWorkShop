@@ -19,7 +19,15 @@
   Blender comparison at 64 and 32 pixels tall. The body UVs were repacked to remove overlaps in the provisional unwrap.
   The coat has yet to be seen under the game's pixelization pass.
 
+- The [trailer rear assembly](../tools/trailer) is modeled using Open World's 53-foot dry van dimensions. It has a fixed rear
+  frame, a shallow blackout liner, a treaded platform and two separately hinged doors with modeled interior bracing. The GLB
+  starts shut and includes one opening clip. The `Yeti stand` marker sets the boss 1.0 m in from the rear. The current sculpt
+  fits in the neutral pose with about 12 cm of headroom. The [Blender preview](trailer-preview.jpg) shows the same model open
+  with the Yeti, open with the bay exposed, and closed. The GLB was inspected and reimported to check its animation. The mod
+  still compiles against Half Grip 0.419 and HalfGripTools 1.0.6 with zero warnings and errors.
+
 ## Next
 
-Rig the Yeti, then check the coat in the trailer under the game's lighting and pixelization. The trailer's open interior and
-platform are separate modeling work. Chase gameplay can follow the completed models. See [PLAN.md](PLAN.md).
+Rig the Yeti and fit the rear assembly in place of the copied van's rear face. Check that the animated Yeti and doors clear the
+frame and that the coat reads under the game's lighting and pixelization. The Blender and GLB assets are ready for that
+integration. See [PLAN.md](PLAN.md).

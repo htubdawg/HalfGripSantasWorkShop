@@ -27,3 +27,10 @@ The owner tested the 0.95 km loop in-game and reported that it looked good.
 - [ ] Once the Yeti is in the trailer, check the coat with pixelization at the authored setting (4). From approach distance,
       check that the lighter chest, darker arms and face stay distinct against the snowy track and that fur stays continuous at
       the UV seams in close views.
+
+### Trailer rear bay
+
+- [ ] Once the rear assembly is installed on the van in-game, follow it while the doors open and close. Check that both leaves
+      swing out from the rear posts, clear the van sides and meet at the center when shut.
+- [ ] With the doors open, check the blacked-out bay from the center and the adjacent lanes. The platform, door interiors and
+      Yeti should read from a following car with pixelization at 4. Check that the rigged Yeti clears the header and doors.

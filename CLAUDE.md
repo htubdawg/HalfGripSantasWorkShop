@@ -64,6 +64,7 @@ SantasWorkshop/            what ships (the mod folder)
   mod.json                 id "santasworkshop" (never change it), version, gameVersion, tools
   src/                     entry point, map registration and generated test course
 tools/yeti/                Yeti sculpt, coat atlas, Blender source and GLB export
+tools/trailer/             Trailer rear bay, hinged doors, Blender source and GLB export
 tools/check.sh             compile the mod against the game without the game
 tools/halfgriptools-stub/  a stand-in HalfGripTools.dll for check.sh in cloud sessions (never shipped)
 .github/workflows/release.yml   makes a release, only when started on purpose
@@ -72,6 +73,7 @@ docs/HANDOFF.md            where things stand, next step
 docs/TESTING.md            what the owner checks in the game, per release
 docs/test-course.png       rendered scaffold loop and starting grid
 docs/yeti-preview.jpg      front, back, profile and face views of the Yeti
+docs/trailer-preview.jpg   open, empty and closed views of the trailer rear
 ```
 
 ### src/ (keep this table current as files are added)
@@ -202,5 +204,10 @@ They flagged that the pale coat could wash out under Half Grip's pixelization. `
 color atlas with pale chest fur and slate-blue flanks, limbs and back. The texture is packed into the Blender and GLB files.
 The approved geometry is identical. The UV bake, embedded PNG, four model views and 64/32-pixel Blender comparisons were checked.
 
-**Next:** rig the Yeti and check the coat in Half Grip once it is placed in the trailer. The trailer interior and chase
-gameplay are still queued. See `docs/HANDOFF.md`.
+**Trailer:** the pseudo-interior is modeled in `tools/trailer/`. The Open World van dimensions set the fit for the fixed rear
+frame, dark liner, platform and two hinged door leaves with ribbed inside panels. The GLB contains a one-second opening clip
+and a Yeti placement marker. The Blender preview was checked with the current sculpt, which has about 12 cm of headroom in
+its neutral pose. The model is ready for integration with the truck in the track. No in-game check yet.
+
+**Next:** rig the Yeti, fit the rear assembly into the copied trailer shell, and check the door motion and coat in Half Grip.
+See `docs/HANDOFF.md`.
