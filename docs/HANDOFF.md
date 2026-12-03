@@ -26,8 +26,13 @@
   with the Yeti, open with the bay exposed, and closed. The GLB was inspected and reimported to check its animation. The mod
   still compiles against Half Grip 0.419 and HalfGripTools 1.0.6 with zero warnings and errors.
 
+- `BossTruckPreview` places a stationary tractor trailer on the right shoulder of the solo test course near the grid. It uses
+  Open World's truck shell and WARP livery with the flat rear face clipped away, the rear assembly in its place, and the neutral
+  Yeti standing in the bay. The doors cycle automatically every 14 seconds, holding six seconds at each end. The preview is
+  scenery-only and scoped to solo `[Map] TestMode`. `tools/trailer/export_cs.py` regenerates the packaged mesh data. The scene
+  and door timing have yet to be checked in Half Grip. See the [test checklist](TESTING.md).
+
 ## Next
 
-Rig the Yeti and fit the rear assembly in place of the copied van's rear face. Check that the animated Yeti and doors clear the
-frame and that the coat reads under the game's lighting and pixelization. The Blender and GLB assets are ready for that
-integration. See [PLAN.md](PLAN.md).
+Check the parked preview in Half Grip for door clearance, silhouette and coat readability. Rig the Yeti next and check
+clearance during wind-ups and throws. Then move on to the scripted chase. See [PLAN.md](PLAN.md).

@@ -73,7 +73,7 @@ docs/HANDOFF.md            where things stand, next step
 docs/TESTING.md            what the owner checks in the game, per release
 docs/test-course.png       rendered scaffold loop and starting grid
 docs/yeti-preview.jpg      front, back, profile and face views of the Yeti
-docs/trailer-preview.jpg   open, empty and closed views of the trailer rear
+docs/trailer-preview.jpg   the assembled truck and open, empty and closed views of its rear
 ```
 
 ### src/ (keep this table current as files are added)
@@ -84,6 +84,8 @@ docs/trailer-preview.jpg   open, empty and closed views of the trailer rear
 | `MapEntry.cs` | Registers the map, controls test selection and routes it to Stadium |
 | `Track.cs` | Builds the replacement course before race start and sets one lap |
 | `TestRoute.cs` | Course control points, grid layout and mesh geometry |
+| `BossTruckPreview.cs` | Parked boss truck for solo TestMode, with a repeating rear door cycle |
+| `BossModel.cs` | Generated tractor, rear bay and neutral Yeti meshes for the runtime preview |
 
 The planned parts and their roles are in `docs/PLAN.md` ("How it will be built"). Code with no Unity types goes in its own files, so
 an offline sim in `tools/` can compile and run it (as Open World's `deersim`, `railsim`, `trafficsim` do).
@@ -204,10 +206,11 @@ They flagged that the pale coat could wash out under Half Grip's pixelization. `
 color atlas with pale chest fur and slate-blue flanks, limbs and back. The texture is packed into the Blender and GLB files.
 The approved geometry is identical. The UV bake, embedded PNG, four model views and 64/32-pixel Blender comparisons were checked.
 
-**Trailer:** the pseudo-interior is modeled in `tools/trailer/`. The Open World van dimensions set the fit for the fixed rear
-frame, dark liner, platform and two hinged door leaves with ribbed inside panels. The GLB contains a one-second opening clip
-and a Yeti placement marker. The Blender preview was checked with the current sculpt, which has about 12 cm of headroom in
-its neutral pose. The model is ready for integration with the truck in the track. No in-game check yet.
+Solo `Map.TestMode` now places the assembled truck on the right shoulder by the starting straight. The rear doors
+start closed and repeat a six-second hold, one-second opening, six-second hold, and one-second closing. The truck has the
+Open World test livery and the painted neutral Yeti. The generated meshes and copied atlases ship with the mod. Checked both
+the door timing and packed mesh data offline, compiled against the game and HalfGripTools 1.0.6, and inspected the assembled
+truck in Blender. Game rendering and the approach view still need the owner's check.
 
-**Next:** rig the Yeti, fit the rear assembly into the copied trailer shell, and check the door motion and coat in Half Grip.
-See `docs/HANDOFF.md`.
+Check the parked preview in Half Grip next, then rig the Yeti and check clearance during wind-ups and throws before the
+scripted chase. See `docs/HANDOFF.md`.

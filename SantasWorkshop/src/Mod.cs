@@ -36,7 +36,7 @@ namespace HalfGripSantasWorkshop
 			ctx.OnSceneLoaded(scene =>
 			{
 				MapEntry.Ensure();
-				Track.OnSceneLoaded(scene);
+				Track.OnSceneLoaded(scene, ctx.Folder);
 			});
 			SceneManager.sceneUnloaded += Track.OnSceneUnloaded;
 			ctx.OnUnload(MapEntry.Remove);

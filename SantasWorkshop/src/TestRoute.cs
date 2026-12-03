@@ -9,6 +9,7 @@ namespace HalfGripSantasWorkshop
 		private const float HalfStraight = 530f;
 		internal const float Radius = 160f;
 		internal const float HalfWidth = 22f;
+		internal const float SnowHeight = -0.15f;
 		internal const int GridSize = 6;
 		private const int HalfStraightSteps = 12;
 		private const int TurnSteps = 16;
@@ -67,8 +68,8 @@ namespace HalfGripSantasWorkshop
 			float width = HalfWidth;
 			float fieldX = HalfStraight + 2000f;
 			float fieldZ = Radius + 1500f;
-			field.Quad(new Vector3(-fieldX, -0.15f, fieldZ), new Vector3(-fieldX, -0.15f, -fieldZ),
-				new Vector3(fieldX, -0.15f, fieldZ), new Vector3(fieldX, -0.15f, -fieldZ));
+			field.Quad(new Vector3(-fieldX, SnowHeight, fieldZ), new Vector3(-fieldX, SnowHeight, -fieldZ),
+				new Vector3(fieldX, SnowHeight, fieldZ), new Vector3(fieldX, SnowHeight, -fieldZ));
 
 			Vector3[] across = new Vector3[centers.Count];
 			for (int i = 0; i < across.Length; i++)

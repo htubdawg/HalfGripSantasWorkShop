@@ -9,6 +9,8 @@ train pull into the North Pole with Santa's sleigh close behind.
 
 **In development.** The first test course is a flat 0.95 km loop with one lap and five stock AI cars in solo play. Set `TestMode = true`
 under `[Map]` in the mod's config, then start a solo race. See the [course preview](docs/test-course.png) and [plan](docs/PLAN.md).
+The boss truck is parked on the right shoulder by the starting straight. Its rear doors cycle automatically so you can drive up
+and see the Yeti in the bay. See the [truck preview](docs/trailer-preview.jpg).
 
 ## Install
 

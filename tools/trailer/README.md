@@ -7,9 +7,9 @@ platform. `Yeti stand` marks the base of the Yeti at floor height, 1.0 m in from
 
 The assembly fits the 53-foot van from `htubdawg/HalfGripOpenWorld/tools/truck/truck.py` at
 `008ce305da0c8991e85a5bee0bd0cc6b51bfc48e`. Its origin is on the ground under the trailer kingpin. Blender uses +Y aft,
-while the GLB is Y-up and +Z forward, with +X on the driver's side. The van's rear plane is 15.24 m aft. When adapting the
-Open World shell, omit its full-width rear face and fit this assembly at the same origin. The preview uses a simple shell and
-the existing Yeti sculpt for scale. Those objects are added by the render script.
+while the GLB is Y-up and +Z forward, with +X on the driver's side. The van's rear plane is 15.24 m aft. The runtime exporter
+omits its full-width rear face and trims its side, roof and underside to meet the new frame. The preview uses the same truck
+geometry and livery and places the current Yeti sculpt at the stand marker.
 
 ## Rebuild and preview
 
@@ -20,4 +20,19 @@ blender -b --factory-startup --python-exit-code 1 --python tools/trailer/build.p
 blender -b /tmp/trailer/TrailerRear.blend --python-exit-code 1 --python tools/trailer/render.py -- /tmp/trailer
 ```
 
-[Open, empty bay, and closed views](../../docs/trailer-preview.jpg)
+## Rebuild the in-game meshes
+
+Use Python 3.11 or newer and run from the repo root.
+
+```sh
+python3 tools/trailer/export_cs.py > SantasWorkshop/src/BossModel.cs
+cp tools/yeti/Yeti-coat.png SantasWorkshop/textures/yeti-coat.png
+```
+
+`open-world-truck.json` and `SantasWorkshop/textures/truck.png` are copied from `tools/truck/truck.json` and
+`OpenWorld/textures/truck.png` in `htubdawg/HalfGripOpenWorld` at `008ce305da0c8991e85a5bee0bd0cc6b51bfc48e`.
+The exporter reads the rear assembly and Yeti GLBs and adapts them to Unity's coordinates using the same mirroring and
+winding as Open World's `OpenWorld/src/TruckMesh.cs` at that commit. The packed data stores vertices, normals, UVs and
+submeshes in little-endian order. The mod reads it from generated C# and uses the two packaged PNG atlases.
+
+[Assembled truck and rear views](../../docs/trailer-preview.jpg)

@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using HalfGripTools;
 using HarmonyLib;
 using UnityEngine;
 using UnityEngine.SceneManagement;
@@ -27,7 +28,7 @@ namespace HalfGripSantasWorkshop
 			root = new GameObject("SantasWorkshopCourse");
 		}
 
-		internal static void OnSceneLoaded(Scene scene)
+		internal static void OnSceneLoaded(Scene scene, string modFolder)
 		{
 			if (scene.name != "SCENE_TRACK_1_RaceTrack" || !MapEntry.IsActive)
 			{
@@ -38,7 +39,7 @@ namespace HalfGripSantasWorkshop
 			try
 			{
 				SceneManager.MoveGameObjectToScene(course.root, scene);
-				course.Build();
+				course.Build(modFolder);
 				current = course;
 			}
 			catch (Exception e)
@@ -80,7 +81,7 @@ namespace HalfGripSantasWorkshop
 			}
 		}
 
-		private void Build()
+		private void Build(string modFolder)
 		{
 			GameObject[] roots = scene.GetRootGameObjects();
 			Transform environment = roots.FirstOrDefault(go => go.name == "ENVIROMENT")?.transform;
@@ -103,7 +104,8 @@ namespace HalfGripSantasWorkshop
 			}
 
 			PathManager line = BuildLine();
-			BuildSurfaces(line, ground.gameObject.layer, ground.GetComponent<MeshRenderer>().sharedMaterial.shader);
+			Shader shader = ground.GetComponent<MeshRenderer>().sharedMaterial.shader;
+			BuildSurfaces(line, ground.gameObject.layer, shader);
 
 			// Prepare the generated course first. Any failure before this point leaves Stadium intact.
 			Hide(ground);
@@ -132,6 +134,10 @@ namespace HalfGripSantasWorkshop
 			laps.enemyTrackLines = new List<PathManager> { line };
 
 			PlaceGrid(playerSlot, aiSlots, semaphore);
+			if (Mod.TestMode.Value && !Net.InRoom)
+			{
+				BossTruckPreview.Place(root.transform, shader, modFolder);
+			}
 			Physics.SyncTransforms();
 			Mod.Info($"Built Santa's Workshop test loop ({line.trackLength:0} units, {line.sampledPoints.Count} samples, six grid slots).");
 		}

@@ -1,5 +1,6 @@
-"""Render the rear assembly with a preview-only shell and the current Yeti for scale."""
+"""Render the rear assembly on the same truck shell used in the test course."""
 
+import json
 from pathlib import Path
 import sys
 
@@ -7,7 +8,8 @@ import bpy
 from mathutils import Vector
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from build import FLOOR, HALF_WIDTH, OPEN_FRAME, REAR, ROOF, Panels, paint
+from build import OPEN_FRAME, REAR, Panels, paint
+from export_cs import HERE, ROOT, rows, truck_meshes
 
 
 def aim(obj, target):
@@ -24,21 +26,47 @@ def area(name, color, energy, size, position, target):
 
 
 def surroundings():
-    shell = Panels()
-    wall = paint('Preview shell', '7b8792')
-    chassis = paint('Preview chassis', '292e37')
-    front, back, x = -0.91, REAR - 0.20, HALF_WIDTH
-    for a, b in ((-x, -x + 0.06), (x - 0.06, x)):
-        shell.box(wall, (a, b), (front, back), (FLOOR, ROOF - 0.052))
-    shell.box(wall, (-x, x), (front, REAR - 0.19), (ROOF - 0.052, ROOF))
-    shell.box(chassis, (-x, x), (front, REAR - 0.205), (FLOOR - 0.095, FLOOR))
-    shell.box(chassis, (-0.89, 0.89), (REAR - 4.4, REAR - 0.22), (0.91, FLOOR - 0.095))
-    for y in (12.38, 13.60):
-        for side in (-1, 1):
-            bpy.ops.mesh.primitive_cylinder_add(vertices=16, radius=0.515, depth=0.49,
-                                               location=(side * 0.99, y, 0.515), rotation=(0, 1.5708, 0))
-            bpy.context.object.data.materials.append(chassis)
-    shell.make('Preview body')
+    truck = json.loads((HERE / 'open-world-truck.json').read_text())
+    source = truck_meshes(truck)
+    material = paint('Truck atlas', 'ffffff')
+    nodes = material.node_tree.nodes
+    texture = nodes.new('ShaderNodeTexImage')
+    texture.image = bpy.data.images.load(str(ROOT / 'SantasWorkshop/textures/truck.png'))
+    texture.interpolation = 'Closest'
+    material.node_tree.links.new(texture.outputs['Color'], nodes['Principled BSDF'].inputs['Base Color'])
+
+    def blender_coords(vector):
+        x, y, z = vector
+        return (x, -z, y)
+
+    def mesh(name):
+        model = source[name]
+        positions, normals, uv = zip(*model.vertices)
+        data = bpy.data.meshes.new(name)
+        data.from_pydata(list(map(blender_coords, positions)), [], rows(model.groups[0], 3))
+        data.update()
+        uv_layer = data.uv_layers.new()
+        uv_layer.uv.foreach_set('vector', [c for loop in data.loops for c in uv[loop.vertex_index]])
+        for face in data.polygons:
+            face.use_smooth = True
+        data.normals_split_custom_set_from_vertices(list(map(blender_coords, normals)))
+        data.materials.append(material)
+        return data
+
+    def place(data, position=(0, 0, 0)):
+        obj = bpy.data.objects.new(data.name, data)
+        bpy.context.collection.objects.link(obj)
+        obj.location = blender_coords(position)
+
+    pin_x, _, pin_z = truck['kingpin']
+    place(mesh('tractor'), (-pin_x, 0, -pin_z))
+    place(mesh('trailer'))
+    wheel = mesh('wheel')
+    for x, z, _ in truck['tractor_wheels']:
+        place(wheel, (x - pin_x, truck['tyre_r'], z - pin_z))
+    for x, z, _ in truck['trailer_wheels']:
+        place(wheel, (x, truck['tyre_r'], z))
+
     floor = Panels()
     floor.box(paint('Preview ground', '303c4c'), (-200, 200), (-200, 200), (-0.08, -0.005))
     floor.make('Ground')
@@ -71,6 +99,7 @@ def main():
     area('Key', (0.93, 0.95, 1), 700, 5, (0.5, REAR + 4.0, 7.0), target)
     area('Fill', (0.62, 0.77, 1), 475, 4, (-4.4, REAR + 1.2, 4.5), target)
     area('Rim', (1, 0.78, 0.63), 850, 4, (3.7, REAR - 3.0, 6), target)
+    area('Cab fill', (0.82, 0.90, 1), 2400, 8, (-6, 1.0, 8.0), (0, -1.0, 2.0))
     surroundings()
     yeti = scale_model()
 
@@ -83,6 +112,7 @@ def main():
         ('open', OPEN_FRAME, True, 52, (0.15, REAR + 6.8, 1.35), (0, REAR, 2.37)),
         ('bay', OPEN_FRAME, False, 46, (-3.15, REAR + 5.7, 4.35), (0.03, REAR - 0.32, 2.49)),
         ('closed', 1, False, 52, (1.5, REAR + 6.4, 2.55), (0.0, REAR - 0.25, 2.34)),
+        ('truck', OPEN_FRAME, True, 42, (-19.5, 27.5, 8.0), (0.0, 5.2, 2.0)),
     ):
         scene.frame_set(frame)
         for obj in yeti:
