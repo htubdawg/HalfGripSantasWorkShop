@@ -5,7 +5,7 @@ raced **cooperatively**. Six cars (at least one player, the rest players or AI, 
 them from the back of a souped-up tractor trailer. He goes through five phases before he is beaten; then the cars leave the village into
 the Arctic and see a steam train pulling into the North Pole, with Santa's sleigh close behind.
 
-Worked out with the owner on 2026-12-03. The repo is set up (see `CLAUDE.md`). No gameplay is built yet. The owner's decisions below
+Worked out with the owner on 2026-12-03. The repo is set up (see `CLAUDE.md`). The scaffold is in place. The owner's decisions below
 stand: don't reopen them.
 
 ## The owner's decisions
@@ -130,10 +130,11 @@ All zones are on one continuous road, so where to go is never in question.
    low behind it. Then the results.
 
 **The scene doesn't matter** (owner): the track brings its own sky and weather (Open World's `Sky`, `SkyPaint`, `Storms`,
-`StormField`, `Weather`, copied and cut down to a fixed Christmas night with snowfall), and any OST can be played in any scene. Milestone
-1 picks the scene that's simplest to clear and build in. The map is added as a copy of an existing entry with its own track index, as
-Open World's `MapEntry.cs` does with Tokyo, and the course and zones are built in code inside the scene, the way the Highway mod in
-HalfGripMods builds inside the Stadium.
+`StormField`, `Weather`, copied and cut down to a fixed Christmas night with snowfall), and any OST can be played in any scene.
+The scaffold uses Stadium for its six-slot grid, starting lights, and simple road and ground objects. Santa's Workshop uses
+track index 29, with Mountain Night supplying the scaffold's weather and music.
+The map is registered the way Open World's `MapEntry.cs` adds Tokyo, and the course is built in code inside Stadium as in the
+Highway mod in HalfGripMods.
 
 ## Assets
 
@@ -182,8 +183,8 @@ worked out from the shared race clock, so every machine sees the same throw at t
 
 Each is a PR with its checks.
 
-1. **Scaffold** (`mod.json`, `Mod.cs`, `tools/check.sh` and the release workflow are done): the map entry, a flat test road in the chosen scene, the grid of six with AI, one lap. Compiles with
-   `tools/check.sh`.
+1. **Scaffold**: the map entry, a flat test loop in Stadium, the grid of six with AI, one lap. Compiles with
+   `tools/check.sh`. In-game checks are listed in `docs/TESTING.md`.
 2. **First playable test**: the truck on its path with gap control, P1 throws with lane markers, gun hits, the shared health on the
    board, the phase gate and the sprint. This answers whether it's fun before any art goes in.
 3. **Dash lights and P2–P3**: explosive and debuff barrels, snow cloud, ice slick, brake-check and PIT, shootable props, ammo crates.

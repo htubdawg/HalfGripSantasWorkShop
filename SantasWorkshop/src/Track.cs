@@ -1,0 +1,279 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using HarmonyLib;
+using UnityEngine;
+using UnityEngine.SceneManagement;
+using Object = UnityEngine.Object;
+
+namespace HalfGripSantasWorkshop
+{
+	/// <summary>Builds the test course after Stadium's Awake calls and before its grid and countdown start.</summary>
+	internal sealed class Track
+	{
+		// Scene loading, floor-layer reuse and grid relocation follow HalfGripMods/mods/Highway/src/HighwayScene.cs
+		// at 47d3babfc4fc1f1da1fcc9283099f8b1e2800ba5.
+		private static Track current;
+
+		private readonly Scene scene;
+		private readonly GameObject root;
+		private readonly List<Object> assets = new List<Object>();
+		private readonly Stack<Action> restore = new Stack<Action>();
+		private TrackManager manager;
+
+		private Track(Scene scene)
+		{
+			this.scene = scene;
+			root = new GameObject("SantasWorkshopCourse");
+		}
+
+		internal static void OnSceneLoaded(Scene scene)
+		{
+			if (scene.name != "SCENE_TRACK_1_RaceTrack" || !MapEntry.IsActive)
+			{
+				return;
+			}
+			Unload();
+			Track course = new Track(scene);
+			try
+			{
+				SceneManager.MoveGameObjectToScene(course.root, scene);
+				course.Build();
+				current = course;
+			}
+			catch (Exception e)
+			{
+				course.Dispose();
+				Mod.Log.LogWarning("Could not build Santa's Workshop in Stadium: " + e);
+			}
+		}
+
+		internal static void OnSceneUnloaded(Scene scene)
+		{
+			if (current != null && current.scene == scene)
+			{
+				Unload();
+			}
+		}
+
+		internal static void Unload()
+		{
+			Track course = current;
+			current = null;
+			course?.Dispose();
+		}
+
+		private void Dispose()
+		{
+			if (root != null && root.scene.isLoaded)
+			{
+				while (restore.Count > 0)
+				{
+					restore.Pop()();
+				}
+				root.SetActive(false);
+				Object.Destroy(root);
+			}
+			foreach (Object asset in assets)
+			{
+				Object.Destroy(asset);
+			}
+		}
+
+		private void Build()
+		{
+			GameObject[] roots = scene.GetRootGameObjects();
+			Transform environment = roots.FirstOrDefault(go => go.name == "ENVIROMENT")?.transform;
+			manager = roots.FirstOrDefault(go => go.name == "RACE_MANAGER")?.GetComponent<TrackManager>();
+			Transform ground = environment?.Find("Ground");
+			Transform stadiumTrack = environment?.Find("Track");
+			Transform semaphore = environment?.Find("RaceStarterSemaphore");
+			if (ground == null || stadiumTrack == null || semaphore == null || manager == null ||
+				manager.lapManager == null || manager.playerCarController == null || manager.startingPositionsContainer == null)
+			{
+				throw new InvalidOperationException("Stadium's course, start lights or race references are missing.");
+			}
+
+			Transform grid = manager.startingPositionsContainer.transform;
+			Transform playerSlot = grid.Find("PlayerPosition");
+			Transform[] aiSlots = grid.Cast<Transform>().Where(t => t.gameObject.activeInHierarchy && t.name != "PlayerPosition").ToArray();
+			if (playerSlot == null || aiSlots.Length != TestRoute.GridSize - 1)
+			{
+				throw new InvalidOperationException("Expected Stadium's normal player slot and five AI slots.");
+			}
+
+			PathManager line = BuildLine();
+			BuildSurfaces(line, ground.gameObject.layer, ground.GetComponent<MeshRenderer>().sharedMaterial.shader);
+
+			// Prepare the generated course first. Any failure before this point leaves Stadium intact.
+			Hide(ground);
+			Hide(stadiumTrack);
+			foreach (string name in new[] { "Decoration/Outside", "Decoration/Bridge", "Decoration/TowerDamaged" })
+			{
+				Hide(environment.Find(name));
+			}
+			Hide(manager.transform.Find("HazardsSpawner"));
+			TrackScatter scatter = manager.GetComponent<TrackScatter>();
+			if (scatter != null && scatter.enabled)
+			{
+				restore.Push(() => scatter.enabled = true);
+				scatter.enabled = false;
+			}
+
+			LapManager laps = manager.lapManager;
+			PathManager originalLine = laps.trackLine;
+			List<PathManager> originalAiLines = laps.enemyTrackLines;
+			restore.Push(() =>
+			{
+				laps.trackLine = originalLine;
+				laps.enemyTrackLines = originalAiLines;
+			});
+			laps.trackLine = line;
+			laps.enemyTrackLines = new List<PathManager> { line };
+
+			PlaceGrid(playerSlot, aiSlots, semaphore);
+			Physics.SyncTransforms();
+			Mod.Info($"Built Santa's Workshop test loop ({line.trackLength:0} units, {line.sampledPoints.Count} samples, six grid slots).");
+		}
+
+		private PathManager BuildLine()
+		{
+			GameObject path = Child("Workshop racing line");
+			path.SetActive(false);
+			PathManager line = path.AddComponent<PathManager>();
+			line.ignoreTrackWidth = false;
+			line.considerHeightVariations = false;
+			foreach (Vector3 point in TestRoute.ControlPoints())
+			{
+				Transform waypoint = new GameObject("Waypoint").transform;
+				waypoint.SetParent(path.transform, false);
+				waypoint.localPosition = point;
+				waypoint.localScale = new Vector3(TestRoute.HalfWidth, 1f, TestRoute.HalfWidth);
+				waypoint.gameObject.AddComponent<PathControlPointEditorController>();
+			}
+			path.SetActive(true);
+			line.lanes = RacingLine.Bake(line, 4f, 9f, 250, 0.7f, 0, 0f);
+			if (line.lanes == null)
+			{
+				throw new InvalidOperationException("The test course did not produce usable AI lanes.");
+			}
+			line.RebuildPath();
+			return line;
+		}
+
+		private void BuildSurfaces(PathManager line, int floorLayer, Shader shader)
+		{
+			Material asphalt = MakeMaterial(shader, new Color(0.16f, 0.20f, 0.27f));
+			Material snow = MakeMaterial(shader, new Color(0.68f, 0.76f, 0.84f));
+			var (road, paint, field) = TestRoute.BuildSurfaces(line.sampledPoints);
+			HandlingModifier snowHandling = AddSurface("Snowfield", field, snow, floorLayer, true).AddComponent<HandlingModifier>();
+			snowHandling.gripModifier = 0.7f;
+			snowHandling.resistanceModifier = 2f;
+			AddSurface("Test road", road, asphalt, floorLayer, true);
+			AddSurface("Edge lines and start/finish", paint, snow, floorLayer, false);
+		}
+
+		private GameObject AddSurface(string name, TestRoute.Surface surface, Material material, int layer, bool collides)
+		{
+			Mesh mesh = new Mesh { name = name };
+			assets.Add(mesh);
+			mesh.SetVertices(surface.Vertices);
+			mesh.SetTriangles(surface.Triangles, 0);
+			mesh.RecalculateNormals();
+
+			GameObject part = Child(name);
+			part.layer = layer;
+			part.AddComponent<MeshFilter>().sharedMesh = mesh;
+			part.AddComponent<MeshRenderer>().sharedMaterial = material;
+			if (collides)
+			{
+				part.tag = "Floor";
+				part.AddComponent<MeshCollider>().sharedMesh = mesh;
+			}
+			return part;
+		}
+
+		private Material MakeMaterial(Shader shader, Color color)
+		{
+			Material material = new Material(shader) { color = color };
+			assets.Add(material);
+			material.SetFloat("_Smoothness", 0.05f);
+			return material;
+		}
+
+		private GameObject Child(string name)
+		{
+			GameObject child = new GameObject(name);
+			child.transform.SetParent(root.transform, false);
+			return child;
+		}
+
+		private void Hide(Transform target)
+		{
+			if (target != null && target.gameObject.activeSelf)
+			{
+				restore.Push(() => target.gameObject.SetActive(true));
+				target.gameObject.SetActive(false);
+			}
+		}
+
+		private void Move(Transform target, Vector3 position)
+		{
+			Vector3 original = target.position;
+			restore.Push(() => target.position = original);
+			target.position = position;
+		}
+
+		private void PlaceGrid(Transform playerSlot, Transform[] aiSlots, Transform semaphore)
+		{
+			for (int i = 0; i < aiSlots.Length; i++)
+			{
+				Move(aiSlots[i], TestRoute.GridSlot(i));
+			}
+
+			CarControllerNew player = manager.playerCarController;
+			Vector3 original = player.transform.position;
+			Vector3 target = TestRoute.GridSlot(TestRoute.GridSize - 1) + Vector3.up * (original.y - playerSlot.position.y);
+			Move(playerSlot, TestRoute.GridSlot(TestRoute.GridSize - 1));
+			restore.Push(() => MovePlayer(player, original));
+			MovePlayer(player, target);
+
+			Move(semaphore, new Vector3(5f, semaphore.position.y, -TestRoute.Radius));
+		}
+
+		private static void MovePlayer(CarControllerNew player, Vector3 position)
+		{
+			AudioListener listener = player.GetComponentInChildren<AudioListener>();
+			bool mute = listener != null && listener.enabled;
+			if (mute)
+			{
+				listener.enabled = false;
+			}
+			player.transform.position = position;
+			Rigidbody body = player.rb != null ? player.rb : player.GetComponent<Rigidbody>();
+			if (body != null)
+			{
+				body.position = position;
+				body.linearVelocity = Vector3.zero;
+				body.angularVelocity = Vector3.zero;
+			}
+			if (mute)
+			{
+				listener.enabled = true;
+			}
+		}
+
+		[HarmonyPatch(typeof(TrackManager), "PrepareRace")]
+		private static class OneLap
+		{
+			[HarmonyPriority(Priority.Last)]
+			private static void Postfix(TrackManager __instance)
+			{
+				if (current != null && current.manager == __instance)
+				{
+					__instance.lapManager.maxLaps = 1;
+				}
+			}
+		}
+	}
+}

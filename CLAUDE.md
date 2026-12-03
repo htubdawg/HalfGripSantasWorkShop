@@ -62,20 +62,24 @@ Keep generated model files generated (`export_cs.py` writes them; never edit the
 ```
 SantasWorkshop/            what ships (the mod folder)
   mod.json                 id "santasworkshop" (never change it), version, gameVersion, tools
-  src/Mod.cs               entry point, config, Mod.Info (verbose log)
+  src/                     entry point, map registration and generated test course
 tools/check.sh             compile the mod against the game without the game
 tools/halfgriptools-stub/  a stand-in HalfGripTools.dll for check.sh in cloud sessions (never shipped)
 .github/workflows/release.yml   makes a release, only when started on purpose
 docs/PLAN.md               design, owner's decisions, milestones
 docs/HANDOFF.md            where things stand, next step
 docs/TESTING.md            what the owner checks in the game, per release
+docs/test-course.png       rendered scaffold loop and starting grid
 ```
 
 ### src/ (keep this table current as files are added)
 
 | File | Role |
 |---|---|
-| `Mod.cs` | Config (`Debug.VerboseLog`), `Mod.Info`, `ctx.PatchAll()` |
+| `Mod.cs` | Config (`Map.TestMode`, `Debug.VerboseLog`), mod and scene lifetime |
+| `MapEntry.cs` | Registers the map, controls test selection and routes it to Stadium |
+| `Track.cs` | Builds the replacement course before race start and sets one lap |
+| `TestRoute.cs` | Course control points, grid layout and mesh geometry |
 
 The planned parts and their roles are in `docs/PLAN.md` ("How it will be built"). Code with no Unity types goes in its own files, so
 an offline sim in `tools/` can compile and run it (as Open World's `deersim`, `railsim`, `trafficsim` do).
@@ -135,6 +139,11 @@ an offline sim in `tools/` can compile and run it (as Open World's `deersim`, `r
   with its own track index (`MapEntry.cs`). Which game scene the track is built in doesn't matter (owner): it brings its own sky and
   weather (copied from Open World) and any OST can be played in any scene.
 
+- Stadium's `TrackManager.Awake` caches five AI grid transforms. Its `Start` prepares the race, spawns one AI per cached
+  transform and starts the countdown. Move the existing transforms and replace the lap and AI paths in the scene-load callback.
+- `LapManager` registers cars behind the start with lap index -1. The grid crosses to lap 0 at the start and reaches lap 1 after
+  the circuit. The finish stripe is centered where the nearest path sample wraps from the last sample to the first.
+
 ## Owner's wishes
 
 - Co-op chase, not a race. One lap, 3 to 5 minutes, at night, very Christmassy.
@@ -179,7 +188,10 @@ differs. It doesn't compile (no game DLLs there): run `tools/check.sh` before th
 
 ## Status (keep current)
 
-**Now:** 0.0.1, the repo set up (2026-12-03): plan (`docs/PLAN.md`), this file, `AGENTS.md`, `docs/HANDOFF.md`, `docs/TESTING.md`,
-`SantasWorkshop/mod.json`, an empty `Mod.cs`, `tools/check.sh`, the HalfGripTools stand-in, the release workflow. Checked: `check.sh`
-with the stand-in, 0 errors. **Nothing run in the game.** No release yet.
-**Next:** milestone 1 (scaffold: map entry, test road, six-car grid, one lap). See `docs/HANDOFF.md`.
+**Now:** 0.0.1 scaffold (2026-12-03). Santa's Workshop (track index 29) loads a generated 20,084-unit loop in Stadium with the
+Mountain Night weather and music. The solo grid uses the five stock AI cars and the lap count is set to one. `Map.TestMode`
+enables it in solo runs. Checked against Half Grip 0.419 with HalfGripTools 1.0.6 and the compile stand-in, with zero errors and
+warnings. The offline checks used the game's Catmull–Rom sampler, AI lane solver and lap counter. The generated mesh and grid
+were rendered and inspected. No in-game test or release yet.
+
+**Next:** milestone 2 (truck, lane-marked P1 throws, gun hits, shared health and the first phase gate). See `docs/HANDOFF.md`.
