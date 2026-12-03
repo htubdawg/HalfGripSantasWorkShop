@@ -15,8 +15,12 @@
 - Claudeinoid was readable at `505618f8f90c5e61e271b7708d51b759052645a0`. The Yeti's texture needs the UV exports from the actual
   Yeti sculpt. Keep the human source and the deer tools as references for that handoff.
 
-## Next: milestone 2, the first playable test
+- The owner's latest direction is to focus on the Yeti. The standalone signed-distance sculpt, Blender source and GLB are in
+  [tools/yeti](../tools/yeti), with a [rendered preview](yeti-preview.jpg). The chest coat tapers to a single central point,
+  the shoulders are rounded, and the back coat covers the hips. Its neutral pose, provisional UVs and vertex-colour coat
+  are for model review. The 7,000-triangle body is closed and connected. The GLB was reopened in Blender and the four preview views were inspected.
 
-Put the truck on the test route and keep it ahead of the pack's median car. Add the first lane-marked throws, rear gun hits,
-the shared health board, and the phase gate and sprint into a second zone. Use the Open World truck, gun-ray and event code
-as references and record the commit and path for copied code. Keep the boss logic available for an offline sim. See [PLAN.md](PLAN.md).
+## Next
+
+Review the Yeti silhouette, then rig it and prepare the final texture atlas. The trailer's open interior and platform are
+separate modeling work. Chase gameplay can follow the completed models. See [PLAN.md](PLAN.md).

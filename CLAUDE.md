@@ -63,6 +63,7 @@ Keep generated model files generated (`export_cs.py` writes them; never edit the
 SantasWorkshop/            what ships (the mod folder)
   mod.json                 id "santasworkshop" (never change it), version, gameVersion, tools
   src/                     entry point, map registration and generated test course
+tools/yeti/                Yeti sculpt source, generator and GLB export
 tools/check.sh             compile the mod against the game without the game
 tools/halfgriptools-stub/  a stand-in HalfGripTools.dll for check.sh in cloud sessions (never shipped)
 .github/workflows/release.yml   makes a release, only when started on purpose
@@ -70,6 +71,7 @@ docs/PLAN.md               design, owner's decisions, milestones
 docs/HANDOFF.md            where things stand, next step
 docs/TESTING.md            what the owner checks in the game, per release
 docs/test-course.png       rendered scaffold loop and starting grid
+docs/yeti-preview.jpg      front, back, profile and face views of the Yeti
 ```
 
 ### src/ (keep this table current as files are added)
@@ -195,4 +197,9 @@ warnings. The offline checks used the game's Catmull–Rom sampler, AI lane solv
 were rendered and inspected. The owner confirmed the original course loaded and found its 6.1 km loop too long for a quick
 finish check. The owner then tested the 0.95 km loop in-game and reported that it looked good. No release yet.
 
-**Next:** milestone 2 (truck, lane-marked P1 throws, gun hits, shared health and the first phase gate). See `docs/HANDOFF.md`.
+**Yeti sculpt:** the owner moved the character ahead of the chase prototype. The signed-distance sculpt is in `tools/yeti/`,
+with Blender source, GLB, provisional UVs and a vertex-colour coat. The owner asked for a single centered point in the chest fur,
+rounder shoulders and more fur over the hips. The character is in a neutral stance for review.
+
+**Next:** review the Yeti silhouette, then rig it and prepare its final texture atlas. The trailer interior and chase gameplay
+are still queued. See `docs/HANDOFF.md`.
