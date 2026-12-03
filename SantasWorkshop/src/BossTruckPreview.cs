@@ -16,7 +16,7 @@ namespace HalfGripSantasWorkshop
 		private const float CycleLength = HalfCycle * 2f;
 
 		private readonly List<Object> assets = new List<Object>();
-		private Transform leftDoor, rightDoor;
+		private Transform leftDoor;
 		private float phase;
 
 		internal static void Place(Transform course, Shader shader, string folder)
@@ -61,8 +61,8 @@ namespace HalfGripSantasWorkshop
 			Part(trailer, "Blackout liner", BossModel.Blackout, materials);
 			Part(trailer, "Standing platform", BossModel.Platform, materials);
 			leftDoor = Part(trailer, "Left door", BossModel.LeftDoor, materials, BossModel.LeftHinge);
-			rightDoor = Part(trailer, "Right door", BossModel.RightDoor, materials, BossModel.RightHinge);
-			Transform yeti = Part(trailer, "Yeti", BossModel.Yeti, materials, BossModel.YetiStand);
+			Part(trailer, "Right door", BossModel.RightDoor, materials, BossModel.RightHinge);
+			Transform yeti = Part(trailer, "Yeti", BossModel.YetiPeek, materials, BossModel.YetiStand);
 			yeti.localRotation = Quaternion.Euler(0f, 180f, 0f);
 
 			var wheel = ReadMesh("Truck wheel", BossModel.Wheel, materials);
@@ -81,7 +81,6 @@ namespace HalfGripSantasWorkshop
 			phase = (phase + Time.deltaTime) % CycleLength;
 			float openness = DoorOpenness(phase);
 			leftDoor.localRotation = Quaternion.Euler(0f, BossModel.LeftAngle * openness, 0f);
-			rightDoor.localRotation = Quaternion.Euler(0f, BossModel.RightAngle * openness, 0f);
 		}
 
 		/// <summary>A closed hold, opening, open hold, then closing. Use scaled time so the preview pauses with the race.</summary>

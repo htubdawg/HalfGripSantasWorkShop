@@ -85,7 +85,7 @@ docs/trailer-preview.jpg   the assembled truck and open, empty and closed views 
 | `Track.cs` | Builds the replacement course before race start and sets one lap |
 | `TestRoute.cs` | Course control points, grid layout and mesh geometry |
 | `BossTruckPreview.cs` | Parked boss truck on the Workshop course, with a repeating rear door cycle |
-| `BossModel.cs` | Generated tractor, rear bay and neutral Yeti meshes for the runtime preview |
+| `BossModel.cs` | Generated tractor, rear bay and peeking Yeti meshes for the runtime preview |
 
 The planned parts and their roles are in `docs/PLAN.md` ("How it will be built"). Code with no Unity types goes in its own files, so
 an offline sim in `tools/` can compile and run it (as Open World's `deersim`, `railsim`, `trafficsim` do).
@@ -207,11 +207,10 @@ color atlas with pale chest fur and slate-blue flanks, limbs and back. The textu
 The approved geometry is identical. The UV bake, embedded PNG, four model views and 64/32-pixel Blender comparisons were checked.
 
 The owner launches the Workshop course from the multiplayer map picker. The assembled truck now appears on the right
-shoulder by the starting straight whenever the Workshop course loads, including multiplayer with `Map.TestMode` off. The rear doors
-start closed and repeat a six-second hold, one-second opening, six-second hold, and one-second closing. The truck has the
-Open World test livery and the painted neutral Yeti. The generated meshes and copied atlases ship with the mod. Checked both
-the door timing and packed mesh data offline, compiled against the game and HalfGripTools 1.0.6, and inspected the assembled
-truck in Blender. Game rendering and the approach view still need the owner's check.
+shoulder by the starting straight whenever the Workshop course loads, including multiplayer with `Map.TestMode` off. The owner
+approved the preview and asked for one open door during gameplay. The left leaf now repeats the six-second holds and one-second
+swings. The right leaf stays shut, and the Yeti leans into the opening with his feet planted. Checked the pose clearances offline,
+reviewed the Blender render and compiled against the game and HalfGripTools 1.0.6. The one-door change still needs an in-game check.
 
-Check the parked preview in Half Grip next, then rig the Yeti and check clearance during wind-ups and throws before the
-scripted chase. See `docs/HANDOFF.md`.
+Check the one-door preview in Half Grip next, then rig the Yeti and check clearance during wind-ups and throws. Revisit the owner's
+idea of choosing a side based on the upcoming turn once the scripted chase has a path. See `docs/HANDOFF.md`.

@@ -28,13 +28,16 @@
 
 - `BossTruckPreview` places a stationary tractor trailer on the right shoulder of the Workshop course near the grid. It uses
   Open World's truck shell and WARP livery with the flat rear face clipped away, the rear assembly in its place, and the neutral
-  Yeti standing in the bay. The doors cycle automatically every 14 seconds, holding six seconds at each end. The preview is
-  scenery-only. The owner launches from the multiplayer map picker, so the preview now follows the Workshop scene build in
+  Yeti standing in the bay. The preview is scenery-only. The owner launches from the multiplayer map picker, so it follows the Workshop scene build in
   both multiplayer and solo. Each client runs the cosmetic door loop locally. `tools/trailer/export_cs.py` regenerates the
-  packaged mesh data. The change compiles against Half Grip 0.419 and HalfGripTools 1.0.6. The multiplayer scene still needs
-  an in-game check. See the [test checklist](TESTING.md).
+  packaged mesh data. The change compiles against Half Grip 0.419 and HalfGripTools 1.0.6. See the [test checklist](TESTING.md).
+
+- The owner approved the multiplayer preview and asked for a one-door reveal. The left leaf now cycles every 14 seconds while the
+  right leaf stays shut. The preview uses a baked lean which shifts the Yeti's face 40 cm toward the opening and leaves his feet
+  planted. The position fits inside the bay and clears the doors. The model was rendered and the mod compiled. See the
+  [preview](trailer-preview.jpg). The owner floated choosing a side from the upcoming turn once the truck is moving.
 
 ## Next
 
-Check the parked preview in Half Grip for door clearance, silhouette and coat readability. Rig the Yeti next and check
-clearance during wind-ups and throws. Then move on to the scripted chase. See [PLAN.md](PLAN.md).
+Check the one-door preview in Half Grip for silhouette and coat readability. Rig the Yeti and check clearance during wind-ups
+and throws. Revisit turn-based side selection when the truck has a scripted path. See [PLAN.md](PLAN.md).

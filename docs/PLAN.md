@@ -13,8 +13,8 @@ stand: don't reopen them.
 - **One lap, 3 to 5 minutes**, at night, very Christmassy.
 - **Co-op, not a race**: everybody fights the Yeti. The race standings don't matter.
 - **The Yeti is sculpted** the way the Open World deer and Claudeinoid's human are.
-- **The trailer is attacked only from behind.** Its rear doors open. Behind them is a blacked-out box with a platform he stands on. Only
-  the inside of the doors is modelled, plus their hinge animation.
+- **The trailer is attacked only from behind.** Only one rear door opens at a time, and the Yeti peeks around the closed leaf.
+  Behind the doors is a blacked-out box with a platform he stands on.
 - **The truck follows a scripted path**; it is not a physics AI. Physics is used only for its brake-checks and PIT moves.
 - **Phases are tied to zones.** When a phase's health is gone, the Yeti goes immune and the truck **drives off fast** to the next zone,
   staying out of range until the pack catches up there.
@@ -65,8 +65,9 @@ into the dark), then the results.
 - **Path and gap**: the truck drives a spline along the track. Its speed keeps it a set gap ahead of the pack's median car: it speeds
   up while it is being hit and eases off when everyone falls behind. Between phases it sprints far ahead and waits, out of range, at
   the next zone's start.
-- **Doors**: open while he throws (he can be hit), shut while he hunkers down or sets up a ram (damage does nothing). Shots and rams
-  count only on the open rear: the platform and the Yeti behind the doors' frame.
+- **Doors**: one leaf opens while he throws (he can be hit). Both shut while he hunkers down or sets up a ram (damage does nothing).
+  Shots see the Yeti and platform through the open half. Rams still use the rear frame. When the truck has a route, consider choosing
+  the open side from the upcoming bend. If used, the host should pick the side and switch with both leaves closed.
 - **Side swipe**: a car alongside the trailer gets swiped by him or slammed by the trailer, so attacking from the side doesn't work.
 - **Brake-check and PIT** (P3, P5): the truck's speed drops on its path while the car behind is close. The ram is a physics push from
   the trailer. The truck then pulls back onto its path.

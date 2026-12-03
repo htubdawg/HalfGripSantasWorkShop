@@ -9,7 +9,7 @@ from mathutils import Vector
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from build import OPEN_FRAME, REAR, Panels, paint
-from export_cs import HERE, ROOT, rows, truck_meshes
+from export_cs import HERE, ROOT, peek_position, rows, truck_meshes
 
 
 def aim(obj, target):
@@ -78,7 +78,17 @@ def scale_model():
         loaded.objects = library.objects
     for obj in loaded.objects:
         bpy.context.collection.objects.link(obj)
-    bpy.data.objects['Yeti'].parent = bpy.data.objects['Yeti stand']
+    stand = bpy.data.objects['Yeti stand']
+    bpy.data.objects['Yeti'].parent = stand
+    bpy.context.view_layer.update()
+    for obj in loaded.objects:
+        to_stand = stand.matrix_world.inverted() @ obj.matrix_world
+        to_mesh = to_stand.inverted()
+        for vertex in obj.data.vertices:
+            x, y, z = to_stand @ vertex.co
+            (x, z, minus_y), _ = peek_position((x, z, -y))
+            vertex.co = to_mesh @ Vector((x, -minus_y, z))
+        obj.data.update()
     return loaded.objects
 
 
@@ -102,6 +112,10 @@ def main():
     area('Cab fill', (0.82, 0.90, 1), 2400, 8, (-6, 1.0, 8.0), (0, -1.0, 2.0))
     surroundings()
     yeti = scale_model()
+    right_door = bpy.data.objects['Right door']
+    scene.frame_set(OPEN_FRAME)
+    right_open = right_door.rotation_euler.z
+    right_door.animation_data_clear()
 
     lens = bpy.data.cameras.new('Preview lens')
     camera = bpy.data.objects.new('Preview camera', lens)
@@ -112,9 +126,10 @@ def main():
         ('open', OPEN_FRAME, True, 52, (0.15, REAR + 6.8, 1.35), (0, REAR, 2.37)),
         ('bay', OPEN_FRAME, False, 46, (-3.15, REAR + 5.7, 4.35), (0.03, REAR - 0.32, 2.49)),
         ('closed', 1, False, 52, (1.5, REAR + 6.4, 2.55), (0.0, REAR - 0.25, 2.34)),
-        ('truck', OPEN_FRAME, True, 42, (-19.5, 27.5, 8.0), (0.0, 5.2, 2.0)),
+        ('truck', OPEN_FRAME, True, 42, (19.5, 27.5, 8.0), (0.0, 5.2, 2.0)),
     ):
         scene.frame_set(frame)
+        right_door.rotation_euler.z = right_open if name == 'bay' else 0
         for obj in yeti:
             obj.hide_render = not show_yeti
         lens.lens = focal_length

@@ -2,6 +2,7 @@
 
 [TrailerRear.blend](TrailerRear.blend) is the editable model. [TrailerRear.glb](TrailerRear.glb) starts with the doors closed
 and includes the one-second `Open trailer doors` clip. Each leaf has its own hinge origin and swings 113° to the outside.
+The parked game preview drives only the left leaf and uses a baked upper-body lean to reveal the Yeti through that opening.
 The fixed rear frame carries the sill and reflectors. Ribbed door interiors frame a 1.9 m deep blacked-out bay with a treaded
 platform. `Yeti stand` marks the base of the Yeti at floor height, 1.0 m in from the rear and facing the pursuing cars.
 
