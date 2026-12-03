@@ -188,10 +188,11 @@ differs. It doesn't compile (no game DLLs there): run `tools/check.sh` before th
 
 ## Status (keep current)
 
-**Now:** 0.0.1 scaffold (2026-12-03). Santa's Workshop (track index 29) loads a generated 20,084-unit loop in Stadium with the
+**Now:** 0.0.1 scaffold (2026-12-03). Santa's Workshop (track index 29) loads a generated 3,125-unit loop in Stadium with the
 Mountain Night weather and music. The solo grid uses the five stock AI cars and the lap count is set to one. `Map.TestMode`
 enables it in solo runs. Checked against Half Grip 0.419 with HalfGripTools 1.0.6 and the compile stand-in, with zero errors and
 warnings. The offline checks used the game's Catmull–Rom sampler, AI lane solver and lap counter. The generated mesh and grid
-were rendered and inspected. No in-game test or release yet.
+were rendered and inspected. The owner confirmed the original course loaded and found its 6.1 km loop too long for a quick
+finish check. The scaffold now uses a 0.95 km loop. Results on the shorter course still need an in-game check. No release yet.
 
 **Next:** milestone 2 (truck, lane-marked P1 throws, gun hits, shared health and the first phase gate). See `docs/HANDOFF.md`.

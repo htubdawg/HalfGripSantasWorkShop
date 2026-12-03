@@ -14,7 +14,7 @@ Setup: HalfGripTools 1.0.6, `SantasWorkshop/` in `<game>\BepInEx\HalfGripMods\`,
 
 - [ ] With `[Map] TestMode = true`, start a new solo run. The run map shows Santa's Workshop and the objective is “Just drive.”
 - [ ] Start a race. The view shows the snowy test course, the start lights are visible and the grid has the player and five AI cars.
-      The log has `Built Santa's Workshop test loop` with about 20,084 game units and six grid slots.
+      The log has `Built Santa's Workshop test loop` with about 3,125 game units and six grid slots.
 - [ ] Follow the loop through both turns. Check that the road supports the car, the AI follows the course and holding reset returns
       the car to the road.
 - [ ] Verify the first crossing starts the lap and the next forward crossing ends the race after one lap. Verify the results load.

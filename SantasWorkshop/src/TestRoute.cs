@@ -6,11 +6,11 @@ namespace HalfGripSantasWorkshop
 	/// <summary>A flat loop for checking the grid, AI and finish before the six-zone route goes in. Dimensions are in game units.</summary>
 	internal static class TestRoute
 	{
-		internal const float HalfStraight = 4000f;
-		internal const float Radius = 650f;
+		private const float HalfStraight = 530f;
+		internal const float Radius = 160f;
 		internal const float HalfWidth = 22f;
 		internal const int GridSize = 6;
-		private const int HalfStraightSteps = 24;
+		private const int HalfStraightSteps = 12;
 		private const int TurnSteps = 16;
 
 		internal static IEnumerable<Vector3> ControlPoints()

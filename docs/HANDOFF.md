@@ -3,9 +3,11 @@
 ## Where things stand (2026-12-03)
 
 - The owner wants ongoing track work pushed to `gpt-branch-one`. Pull requests are on hold until the owner requests one.
-- Milestone 1 is implemented. `SantasWorkshop` is registered as track 29 and built in Stadium. The test loop is 20,084 game units
-  (about 6.1 km), with stock AI, one lap, and Mountain Night weather and music. Turn on `[Map] TestMode` to try it in a solo run.
+- Milestone 1 is implemented. `SantasWorkshop` is registered as track 29 and built in Stadium. The test loop is 3,125 game units
+  (about 0.95 km), with stock AI, one lap, and Mountain Night weather and music. Turn on `[Map] TestMode` to try it in a solo run.
   The map is also listed for Multiplayer selection. Six-slot fill in a room is still governed by the Multiplayer mod's room settings.
+- The owner confirmed the original course loaded and reported that its length put the finish out of reach for a quick test.
+  The shorter loop is for the in-game finish check. The full Christmas route keeps the 3–5 minute design target.
 - Compiled with `tools/check.sh` against the Half Grip 0.419 references and both HalfGripTools 1.0.6 and the stand-in, with zero
   errors and warnings. An offline check sampled the route with the game's Catmull–Rom method, tested the baked lanes and mesh
   winding, and ran the game's lap counter from all six slots. The [mesh and grid preview](test-course.png) was rendered and
