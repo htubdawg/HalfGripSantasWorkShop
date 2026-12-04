@@ -214,7 +214,8 @@ health and see a different fight.
 2. **`BossRoom` (milestone 6), host authority.** Clone `HalfGripOpenWorld` read-only and copy the `DeerRoom` pattern (with a
    source-commit comment). Plan, in this order, each step compiled and pushed:
    - Room detection: read the Multiplayer mod's room/host state by name, as `MultiplayerLink.cs` does; solo stays as now.
-   - Host sends: a Hello (seed, captured health scale, chase start time, phase, health, gate state) on join and on request;
+   - No mid-race joiners (owner, 2026-12-04). Only loading-time differences: a client that finishes loading late asks for a
+     Hello (seed, captured health scale, chase start time, phase, health, gate state) and catches up from it. Host also sends
      a low-rate state tick (truck distance and speed, phase, health, door, active attack id and its start time). Barrel kinds
      and wind-ups come from the seed and shared clock, not sent.
    - Clients: `BossChase` in follower mode. No `BossBrain` decisions, truck pose interpolated from ticks, local wind-ups and
@@ -223,6 +224,6 @@ health and see a different fight.
      own rack. Red rolling physics run locally per client (cosmetic), damage judged per local car.
    - Rescue, ice/front ram and allies stay per machine for the local car; AI stay host-only.
    - Offline: extend `tools/bosssim` with a two-brain replay (host plus follower fed delayed ticks) to check phase and health agree.
-3. **Co-op chase playtest (0.0.19-dev).** Needs a real two-human room plus a late joiner. Ask the owner who can be the second
+3. **Co-op chase playtest (0.0.19-dev).** Needs a real two-human room (one client loading slower is enough; no late joiner). Ask the owner who can be the second
    player before building the checklist.
 4. Then milestones 7–8 (art dressing, locomotive, sleigh ending, 3–5 minute tuning), per [PLAN.md](PLAN.md#playable-builds).

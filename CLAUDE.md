@@ -181,6 +181,7 @@ an offline sim in `tools/` can compile and run it (as Open World's `deersim`, `r
 - Keep the gameplay simple and readable: the owner turned down turrets, catapults and a stance or "tire mode" switch. Telegraph with
   animation and effects on the Yeti and truck plus the dash lights. Don't name or explain the lights: they make sense on the first attack.
 - The train is an original steam locomotive based on the real **Pere Marquette 1225**, not the film's Polar Express.
+- No late joiners mid-race (2026-12-04): only clients that finish loading at different times. Sync for that, not for joins.
 - Ask for in-game feedback on playable builds only. The owner wants to try a complete gameplay loop in one sitting (2026-12-04).
 
 ## Checking changes
