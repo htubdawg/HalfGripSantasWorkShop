@@ -1,6 +1,6 @@
 # HalfGripSantasWorkShop
 
-Version **0.0.13-dev** · for Half Grip 0.419 · needs [HalfGripTools](https://github.com/4l3x4nd3r0/HalfGripTools) 1.0.6+
+Version **0.0.14-dev** · for Half Grip 0.419 · needs [HalfGripTools](https://github.com/4l3x4nd3r0/HalfGripTools) 1.0.6+
 
 A point-to-point Christmas track for [Half Grip](https://store.steampowered.com/app/4163270/) at night through the Arctic, the North Pole,
 Santa's Village and Santa's Workshop, raced as a team. Six cars (players through the Multiplayer mod, the rest AI) chase a Yeti who
@@ -16,9 +16,10 @@ The [6.9 km test route](docs/chase-layout.png) runs from a six-car Arctic grid t
 Amber shoulder stripes mark each zone entrance. Six cockpit lights signal the Yeti's attack wind-ups.
 When HalfGripMiniMap 1.2.6 is installed, its GPS and screen map draw the Workshop road with separate endpoints.
 The tractor and hinged trailer have solid collision bodies. Shoot a roadside gift stack ahead of the truck to scatter presents in
-its path and briefly slow it down. AI teammates take turns firing through the open rear bay and drive over blue barrels when low
+its path and briefly slow it down. Watch the trailer for distinct cues before the blue ammo roll, red explosive, green sap,
+snow breath and ice pound. AI teammates take turns firing through the open rear bay and drive over blue barrels when low
 on ammo. Set `[Yeti] HealthScale` in the mod CFG to change how much damage the shared bar takes to empty.
-`1.0` is the default and a room uses its host's setting. Two reindeer tow wrecked drivers back behind the pack. The build logs `Loaded Santa's Workshop 0.0.13-dev`.
+`1.0` is the default and a room uses its host's setting. Two reindeer tow wrecked drivers back behind the pack. The build logs `Loaded Santa's Workshop 0.0.14-dev`.
 
 ## Earlier short P1 prototype
 

@@ -63,7 +63,7 @@ Keep generated model files generated (`export_cs.py` writes them; never edit the
 SantasWorkshop/            what ships (the mod folder)
   mod.json                 id "santasworkshop" (never change it), version, gameVersion, tools
   src/                     entry point, map registration and generated test course
-tools/yeti/                Yeti sculpt, coat atlas and rig with the first two attack clips
+tools/yeti/                Yeti sculpt, coat atlas and authored attack clips
 tools/trailer/             Trailer rear bay, hinged doors, Blender source and GLB export
 tools/check.sh             compile the mod against the game without the game
 tools/bosssim/             offline chase timing, pack gap and phase gate checks
@@ -361,5 +361,15 @@ finish clearance. The route check passed. The wreck and reset hooks match the 0.
 and [cockpit framing](docs/reindeer-tow-cockpit.jpg) were rendered in Blender and inspected. Live recovery, vehicle behavior and
 pixelized readability are in the full-fight in-game checklist.
 
-**Next:** Continue the full fight with authored attack wind-ups and the workshop present-grab sequence.
+**Attack wind-ups (0.0.14-dev)**
+
+Blue ammo barrels use a low rollout. Explosive barrels use an overhead lift with a red glow, and sap barrels use a shorter green
+toss. The Yeti beats his chest and breathes frost ahead of a snow cloud, and pounds the platform before laying ice. Brake lamps
+still telegraph the truck attacks. The rig, lane warnings and dash use the existing chase clock.
+
+Both Half Grip 0.419 compiles and the boss sim passed. The Blender rig and reimported GLB passed the trailer clearance check
+at 96 samples per second with the right door closed. The [wind-up and release frames](docs/yeti-attack-windups.jpg) were rendered and
+inspected. Timing and readability with game lighting and pixelization still need the full-fight playthrough.
+
+The workshop present-grab sequence is the next full-fight step.
 See [the handoff](docs/HANDOFF.md#next-agent-priorities).

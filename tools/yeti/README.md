@@ -37,12 +37,13 @@ figures in Blender as a proxy for the game's pixel grid.
 ## Throw rig
 
 [YetiRig.blend](YetiRig.blend) binds the painted sculpt and facial details to a 16-bone armature. It opens with the
-`Overhand throw` action active. Switch actions in the Action Editor to see `Underhand roll`. Both attacks start and end in the
-same guarded pose. The right arm throws through the trailer’s open left leaf while both feet stay planted.
+`Overhand throw` action active. Switch actions in the Action Editor to see the heavy roll, low ammo rollout, explosive lift,
+sap toss, chest beat and ice pound. These clips start and end in the same guarded pose. The Yeti moves through the trailer’s
+open left leaf while both feet stay planted.
 
-[YetiRig.glb](YetiRig.glb) contains the skin, packed coat and both clips. Blender starts actions at frame 1 at 24 fps. The GLB
-starts at time zero. The release is at frame 25 (1.000 s) for the overhand throw and frame 24 (0.958 s) for the underhand roll.
-The Blender actions mark these frames with a `Release` marker.
+[YetiRig.glb](YetiRig.glb) contains the skin, packed coat and all seven clips. Blender starts actions at frame 1 at 24 fps.
+The GLB starts at time zero. The original overhand throw releases at frame 25 (1.000 s). The other clips release at frame 24
+(0.958 s). The Blender actions mark these frames with a `Release` marker.
 
 Rebuild and check from the repo root with Blender 4.3.
 
@@ -53,7 +54,7 @@ blender -b tools/trailer/TrailerRear.blend --python-exit-code 1 --python tools/t
 ```
 
 The check samples the meshes and foot positions at 96 samples per second with the left leaf fully open and the right leaf shut.
-It checks 15 mm of clearance from the rigid bay panels and allows the soles to contact the deck. The P1 chase uses these clips on
-the skinned Yeti. Rebuild the runtime data with [the trailer exporter](../trailer/README.md#rebuild-the-in-game-meshes).
+It checks 15 mm of clearance from the rigid bay panels and allows the soles to contact the deck. Run it with `--check-only`
+to skip renders or `--new` to inspect the five new attacks. Rebuild the runtime data with [the trailer exporter](../trailer/README.md#rebuild-the-in-game-meshes).
 
-[Wind-up and release preview](../../docs/yeti-throws-preview.jpg)
+[Original throws](../../docs/yeti-throws-preview.jpg) · [New wind-ups and releases](../../docs/yeti-attack-windups.jpg)

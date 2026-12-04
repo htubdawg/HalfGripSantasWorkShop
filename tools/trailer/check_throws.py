@@ -111,7 +111,10 @@ def setup_camera(scene):
 
 
 def main():
-    model, destination = map(Path, sys.argv[sys.argv.index("--") + 1:])
+    arguments = sys.argv[sys.argv.index("--") + 1:]
+    model, destination = map(Path, arguments[:2])
+    render = "--check-only" not in arguments
+    only_new = "--new" in arguments
     destination.mkdir(parents=True, exist_ok=True)
     scene = bpy.context.scene
     scene.frame_set(OPEN_FRAME)
@@ -123,8 +126,11 @@ def main():
     bpy.context.view_layer.update()
     obstacles = fixed_obstacles()
     rig, meshes, actions = load_rig(model)
-    setup_camera(scene)
+    if render:
+        setup_camera(scene)
     for name, keys in CLIPS.items():
+        if only_new and name in ("Overhand throw", "Underhand roll"):
+            continue
         action = actions[name]
         rig.animation_data.action = action
         first, last = action.frame_range
@@ -135,6 +141,8 @@ def main():
         except ValueError as error:
             raise ValueError(f"{name}: {error}") from error
         print(f"{name}: cleared all panels with feet planted at 96 samples per second.", flush=True)
+        if not render:
+            continue
         for label, frame in (("windup", keys[1][0]), ("release", RELEASE_FRAMES[name])):
             scene.frame_set(round(first) + frame - keys[0][0])
             scene.render.filepath = str(destination / f"{name.lower().replace(' ', '-')}-{label}.png")

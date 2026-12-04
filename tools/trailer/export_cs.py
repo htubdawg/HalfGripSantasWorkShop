@@ -175,7 +175,9 @@ def emit_rig(yeti):
     for name in ('Head', 'Chest', 'Hand.R'):
         joint = joints.index(nodes.index(yeti.nodes[name]))
         print(f'		internal const int {name.replace(".R", "")} = {joint};')
-    for name, field in (('Overhand throw', 'Overhand'), ('Underhand roll', 'Underhand')):
+    for name, field in (('Overhand throw', 'Overhand'), ('Underhand roll', 'Underhand'),
+                        ('Ammo rollout', 'AmmoRoll'), ('Explosive lift', 'Explosive'),
+                        ('Sap toss', 'Sap'), ('Chest beat', 'Snow'), ('Ice pound', 'Ice')):
         clip, = (clip for clip in yeti.doc['animations'] if clip['name'] == name)
         rotations = {}
         frames = None

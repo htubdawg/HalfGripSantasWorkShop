@@ -11,7 +11,7 @@ namespace HalfGripSantasWorkshop
 		private const float FlashDuration = 0.18f;
 		private static readonly Color WaveColor = new Color(0.76f, 0.94f, 1f);
 		private readonly List<Object> assets = new List<Object>();
-		private ParticleSystem flame, sparks, smoke, frost;
+		private ParticleSystem flame, sparks, smoke, frost, breath;
 		private Mesh chip, slickMesh;
 		private MeshRenderer slickRenderer;
 		private Material ice, sap, allyTracer, waveMaterial;
@@ -51,6 +51,11 @@ namespace HalfGripSantasWorkshop
 			sparks = Emitter("Blast sparks", MakeMaterial(shader, new Color(1f, 0.68f, 0.22f), 3f), 23f, 0.72f, 0.48f, 1.1f);
 			smoke = Emitter("Blast smoke", MakeMaterial(shader, new Color(0.24f, 0.27f, 0.33f), 0.1f), 6f, 1.7f, 3.2f, -0.38f);
 			frost = Emitter("Frost burst", MakeMaterial(shader, new Color(0.63f, 0.87f, 1f), 0.7f), 11f, 1.25f, 1.15f, 0.25f);
+			breath = Emitter("Yeti frost breath", MakeMaterial(shader, new Color(0.68f, 0.87f, 1f), 1.15f), 12f, 0.65f, 0.49f, -0.08f);
+			var breathShape = breath.shape;
+			breathShape.shapeType = ParticleSystemShapeType.Cone;
+			breathShape.radius = 0.18f;
+			breathShape.angle = 17f;
 			ice = MakeMaterial(shader, new Color(0.26f, 0.71f, 0.9f), 0.45f);
 			sap = MakeMaterial(shader, new Color(0.37f, 0.75f, 0.18f), 0.55f);
 			allyTracer = MakeMaterial(shader, new Color(0.55f, 0.86f, 1f), 2f);
@@ -236,6 +241,14 @@ namespace HalfGripSantasWorkshop
 			Burst(frost, lift + Vector3.up, frozen ? 24 : 9);
 		}
 
+		internal void FrostBreath(Vector3 mouth, Vector3 direction)
+		{
+			breath.transform.rotation = Quaternion.LookRotation(direction);
+			Burst(breath, mouth, 27);
+		}
+
+		internal void IcePound(Vector3 deck) => Burst(frost, deck, 15);
+
 		internal void Snow(Vector3 center, bool caught)
 		{
 			Burst(frost, center, 64);
@@ -331,6 +344,7 @@ namespace HalfGripSantasWorkshop
 		internal void Clear()
 		{
 			slickLeft = sapLeft = 0f;
+			breath.Clear();
 			slickRenderer.gameObject.SetActive(false);
 			RestoreFog();
 		}

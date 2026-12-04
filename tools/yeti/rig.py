@@ -1,4 +1,4 @@
-"""Bind the painted Yeti and author the first two attacks for the trailer's left opening."""
+"""Bind the painted Yeti and author attack animations for the trailer bay."""
 
 from math import radians
 from pathlib import Path
@@ -41,7 +41,65 @@ CLIPS = {
         (46, GUARD),
     ],
 }
-RELEASE_FRAMES = {"Overhand throw": 25, "Underhand roll": 24}
+# The chase's attacks share release frame 24 and one recovery length. Keep both
+# soles on the deck and give each move a different silhouette through the bay.
+CLIPS.update({
+    "Ammo rollout": [
+        (1, GUARD),
+        (15, {**GUARD, "Spine": (-17, -6, 0), "Chest": (-7, -5, 8),
+              "Upper arm.R": (6, -28, 0), "Forearm.R": (-12, -4, 0)}),
+        (24, {**GUARD, "Spine": (-18, -9, 0), "Chest": (-6, -7, 1),
+              "Upper arm.R": (-31, -28, 0), "Forearm.R": (-15, -6, 0)}),
+        (31, {**GUARD, "Spine": (-9, -7, 0), "Upper arm.R": (-25, -25, 0)}),
+        (46, GUARD),
+    ],
+    "Explosive lift": [
+        (1, GUARD),
+        (16, {**GUARD, "Spine": (3, -4, 0), "Chest": (7, -3, 16),
+              "Upper arm.R": (-130, 12, 0), "Forearm.R": (52, 8, 0)}),
+        (20, {**GUARD, "Spine": (-2, -8, 0), "Chest": (1, -6, 18),
+              "Upper arm.R": (-144, 19, 0), "Forearm.R": (56, 8, 0)}),
+        (24, {**GUARD, "Spine": (-10, -13, 0), "Chest": (-5, -8, 0),
+              "Upper arm.R": (-76, -27, 0), "Forearm.R": (-7, -8, 0)}),
+        (31, {**GUARD, "Spine": (-9, -11, 0), "Chest": (-7, -6, -6),
+              "Upper arm.R": (-55, -33, 0), "Forearm.R": (-14, -6, 0)}),
+        (46, GUARD),
+    ],
+    "Sap toss": [
+        (1, GUARD),
+        (17, {**GUARD, "Spine": (-3, -11, 0), "Chest": (0, -7, 7),
+              "Upper arm.R": (-48, -32, 0), "Forearm.R": (-47, -6, 0)}),
+        (24, {**GUARD, "Spine": (-11, -10, 0), "Chest": (-3, -6, 2),
+              "Upper arm.R": (-65, -30, 0), "Forearm.R": (-4, -8, 0)}),
+        (33, GUARD),
+        (46, GUARD),
+    ],
+    "Chest beat": [
+        (1, GUARD),
+        (12, {**GUARD, "Spine": (5, -7, 0), "Chest": (8, -5, 3), "Head": (12, 4, 0),
+              "Upper arm.R": (-45, -21, 0), "Forearm.R": (-65, -24, 0),
+              "Upper arm.L": (-30, 20, 0), "Forearm.L": (-55, 20, 0)}),
+        (17, {**GUARD, "Chest": (1, -6, 2), "Head": (2, 3, 0),
+              "Upper arm.R": (-35, -34, 0), "Forearm.R": (-45, -42, 0),
+              "Upper arm.L": (-25, 25, 0), "Forearm.L": (-45, 38, 0)}),
+        (24, {**GUARD, "Spine": (2, -9, 0), "Chest": (7, -7, 0), "Head": (13, 3, 0),
+              "Upper arm.R": (-25, -28, 0), "Forearm.R": (-38, -16, 0)}),
+        (34, {**GUARD, "Head": (-5, 4, 0)}),
+        (46, GUARD),
+    ],
+    "Ice pound": [
+        (1, GUARD),
+        (17, {**GUARD, "Spine": (4, -7, 0), "Chest": (4, -6, 4),
+              "Upper arm.R": (-91, -32, 0), "Forearm.R": (-6, -12, 0),
+              "Upper arm.L": (-22, 24, 0), "Forearm.L": (-24, 12, 0)}),
+        (24, {**GUARD, "Spine": (-22, -10, 0), "Chest": (-17, -6, 0), "Head": (-4, 4, 0),
+              "Upper arm.R": (18, -31, 0), "Forearm.R": (4, -8, 0),
+              "Upper arm.L": (13, 27, 0), "Forearm.L": (-7, 8, 0)}),
+        (32, {**GUARD, "Spine": (-14, -8, 0), "Chest": (-10, -7, 0)}),
+        (46, GUARD),
+    ],
+})
+RELEASE_FRAMES = {name: 25 if name == "Overhand throw" else 24 for name in CLIPS}
 
 
 def skeleton():

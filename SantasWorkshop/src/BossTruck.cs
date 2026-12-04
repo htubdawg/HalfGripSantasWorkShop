@@ -25,9 +25,10 @@ namespace HalfGripSantasWorkshop
 		private Vector3 previousRearPosition;
 		private Quaternion previousRearRotation;
 		private BoxCollider ramTarget;
-		private Light brakeLamp;
+		private Light brakeLamp, barrelLamp;
 		private Transform[] bones;
 		private Quaternion[] underhand;
+		private readonly Dictionary<BossBrain.Throw, Quaternion[]> attackClips = new Dictionary<BossBrain.Throw, Quaternion[]>();
 
 		internal static BossTruck Create(Transform course, Shader shader, string folder)
 		{
@@ -190,6 +191,17 @@ namespace HalfGripSantasWorkshop
 			// Bounds are in the renderer's local space, including the arm at full stretch.
 			skin.localBounds = new Bounds(new Vector3(0f, 4.1f, 0f), new Vector3(11f, 9.5f, 8f));
 			underhand = ReadClip(BossModel.Underhand, BossBrain.UnderhandDuration);
+			attackClips.Add(BossBrain.Throw.AmmoRoll, ReadClip(BossModel.AmmoRoll, BossBrain.UnderhandDuration));
+			attackClips.Add(BossBrain.Throw.Explosive, ReadClip(BossModel.Explosive, BossBrain.UnderhandDuration));
+			attackClips.Add(BossBrain.Throw.Sap, ReadClip(BossModel.Sap, BossBrain.UnderhandDuration));
+			attackClips.Add(BossBrain.Throw.Snow, ReadClip(BossModel.Snow, BossBrain.UnderhandDuration));
+			attackClips.Add(BossBrain.Throw.Ice, ReadClip(BossModel.Ice, BossBrain.UnderhandDuration));
+			barrelLamp = new GameObject("Yeti barrel glow").AddComponent<Light>();
+			barrelLamp.transform.SetParent(bones[BossModel.Hand], false);
+			barrelLamp.transform.localPosition = new Vector3(0f, 0.54f, 0f);
+			barrelLamp.type = LightType.Point;
+			barrelLamp.range = 9f;
+			barrelLamp.enabled = false;
 			PoseYeti(BossBrain.Throw.None, 0f);
 		}
 
@@ -230,13 +242,24 @@ namespace HalfGripSantasWorkshop
 				wheel.localRotation = Quaternion.Euler(wheelAngle, 0f, 0f);
 			}
 			brakeLamp.enabled = BossBrain.IsTruckAttack(brain.Attack) && (int)(brain.AttackTime * 9f) % 2 == 0;
-			PoseYeti(BossBrain.IsBarrel(brain.Attack) ? brain.Attack : BossBrain.Throw.None, brain.AttackTime);
+			PoseYeti(brain.Attack, brain.AttackTime);
+			barrelLamp.enabled = (brain.Attack is BossBrain.Throw.Explosive or BossBrain.Throw.Sap) &&
+				brain.AttackTime < BossBrain.UnderhandRelease;
+			if (barrelLamp.enabled)
+			{
+				barrelLamp.color = brain.Attack == BossBrain.Throw.Explosive
+					? new Color(1f, 0.12f, 0.04f) : new Color(0.35f, 1f, 0.08f);
+				float bright = Mathf.Clamp01(brain.AttackTime / 0.28f);
+				barrelLamp.intensity = bright * (4f + Mathf.PingPong(brain.AttackTime * 13f, 2f));
+			}
 		}
 
 		private void PoseYeti(BossBrain.Throw attack, float time)
 		{
-			Quaternion[] keys = underhand;
-			float frame = attack == BossBrain.Throw.None ? 0f : Mathf.Min(24f * time, keys.Length / bones.Length - 1);
+			bool animated = attackClips.TryGetValue(attack, out Quaternion[] keys);
+			keys ??= underhand;
+			float frame = animated || attack == BossBrain.Throw.Underhand
+				? Mathf.Min(24f * time, keys.Length / bones.Length - 1) : 0f;
 			int first = (int)frame;
 			int next = Mathf.Min(first + 1, keys.Length / bones.Length - 1);
 			for (int i = 0; i < bones.Length; i++)
@@ -251,6 +274,12 @@ namespace HalfGripSantasWorkshop
 			Vector3 hand = trailer.InverseTransformPoint(bones[BossModel.Hand].TransformPoint(new Vector3(0f, 0.54f, 0f)));
 			return trailer.TransformPoint(Mathf.Clamp(hand.x, -2.5f, -1.5f), Mathf.Clamp(hand.y, 6.6f, 11.7f), Rear - 2.65f);
 		}
+
+		internal Vector3 FrostBreath => bones[BossModel.Head].position + Vector3.up * 0.35f - trailer.forward * 1.05f;
+
+		internal Vector3 IcePound => trailer.TransformPoint(-1.4f, 4.65f, Rear + 0.3f);
+
+		internal Vector3 Rearward => -trailer.forward;
 
 		internal Vector3 RearPoint => trailer.TransformPoint(0f, 0f, Rear);
 		internal bool OwnsBody(Rigidbody body) => body != null && (body == tractorBody || body == trailerBody);

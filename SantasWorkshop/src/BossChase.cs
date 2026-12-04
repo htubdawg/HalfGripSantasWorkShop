@@ -124,6 +124,7 @@ namespace HalfGripSantasWorkshop
 			float lateral = Vector3.Dot(position - axis.Point, Vector3.Cross(Vector3.up, axis.Forward));
 
 			BossBrain.Throw previous = brain.Attack;
+			float previousAttackTime = brain.AttackTime;
 			BossBrain.State state = brain.Phase;
 			BossBrain.Zone zone = brain.CurrentZone;
 			float truckBefore = brain.Distance;
@@ -145,6 +146,11 @@ namespace HalfGripSantasWorkshop
 				if (previous == BossBrain.Throw.None && brain.Attack != BossBrain.Throw.None)
 				{
 					WarnAttack(brain.Attack, playerSpeed, lateral);
+				}
+				const float BreathCue = 0.62f;
+				if (brain.Attack == BossBrain.Throw.Snow && previousAttackTime < BreathCue && brain.AttackTime >= BreathCue)
+				{
+					effects.FrostBreath(truck.FrostBreath, truck.Rearward);
 				}
 				if (release != BossBrain.Throw.None)
 				{
@@ -212,6 +218,7 @@ namespace HalfGripSantasWorkshop
 				var target = path.Sample(specialTarget, specialLane);
 				if (attack == BossBrain.Throw.Ice)
 				{
+					effects.IcePound(truck.IcePound);
 					effects.Slick(target.Point, target.Forward, true);
 				}
 				else

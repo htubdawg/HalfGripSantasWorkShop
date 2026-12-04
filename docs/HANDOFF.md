@@ -162,8 +162,17 @@ on `gpt-branch-one`. For each new playtest, update the mod and README version an
   [cockpit framing](reindeer-tow-cockpit.jpg) were rendered offline and inspected. See [TESTING.md](TESTING.md#full-fight-development-checks)
   for in-game recovery, handoff, another wreck and the finish boundary.
 
+## Attack wind-ups (0.0.14-dev)
+
+- Blue ammo, explosive and sap barrels now have different arm motions. The red and green glows track the hand until release.
+  A chest beat and frost breath lead the snow attack. The ice wind-up ends in a two-hand pound with frost at the bay floor.
+  The existing brake lamps, dash timing, lane hazards and shared release frame still apply.
+- Both 0.419 compiles and the boss sim passed. The Blender rig and GLB each clear the left opening with the right door closed
+  at 96 samples per second and 15 mm clearance. The [preview](yeti-attack-windups.jpg) shows the five new poses at wind-up and
+  release. See [TESTING.md](TESTING.md#full-fight-development-checks) for cockpit timing and game readability.
+
 ## Next agent priorities
 
-Continue the full-fight build with authored attack wind-ups and the workshop present-grab sequence.
+Continue the full-fight build with the workshop present-grab sequence.
 The test layout has turns in both directions for checking any later door-side selection.
 See [PLAN.md](PLAN.md#playable-builds).
