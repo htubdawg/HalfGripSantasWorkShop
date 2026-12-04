@@ -8,6 +8,8 @@ Setup: HalfGripTools 1.0.6, `SantasWorkshop/` in `<game>\BepInEx\HalfGripMods\`,
 
 ## Short P1 chase
 
+The 0.0.2 playtest logs `Loaded Santa's Workshop 0.0.2`.
+
 - [ ] Select Santa's Workshop from the Multiplayer map picker as the only human, equip a gun and start. Follow the truck
       around the short course. Check that it eases off when the pack falls behind.
 - [ ] Dodge both marked lanes. At pixelization 4, look for the high overhand wind-up, the low rolling release and the Yeti's

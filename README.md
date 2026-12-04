@@ -1,6 +1,6 @@
 # HalfGripSantasWorkShop
 
-**Version 0.0.1** · for Half Grip 0.419 · needs [HalfGripTools](https://github.com/4l3x4nd3r0/HalfGripTools) 1.0.6+
+Version **0.0.2** · for Half Grip 0.419 · needs [HalfGripTools](https://github.com/4l3x4nd3r0/HalfGripTools) 1.0.6+
 
 A Christmas track for [Half Grip](https://store.steampowered.com/app/4163270/): one lap at night through the Arctic, the North Pole,
 Santa's Village and Santa's Workshop, raced as a team. Six cars (players through the Multiplayer mod, the rest AI) chase a Yeti who
@@ -20,4 +20,4 @@ for the chase outcome.
 3. Follow the [short playthrough](docs/TESTING.md#short-p1-chase). The other phases, co-op synchronization and RPG damage are
    planned for later builds.
 
-If something does not work, `BepInEx\LogOutput.log` in the game folder should have `Loaded Santa's Workshop 0.0.1`.
+If something does not work, `BepInEx\LogOutput.log` in the game folder should have `Loaded Santa's Workshop 0.0.2`.

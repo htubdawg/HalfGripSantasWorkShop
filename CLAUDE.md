@@ -124,7 +124,8 @@ an offline sim in `tools/` can compile and run it (as Open World's `deersim`, `r
   World. No smooth filtered textures.
 - **Look at art before handing it over**: every model or sprite change is rendered by the tool that builds it and the picture looked
   at (and sent to the owner with the reply). Things sent out without being looked at were wrong in the Helicopter twice.
-- **Versions**: bump `version` in `SantasWorkshop/mod.json` with each release and keep the README's `Version **x.y.z**` and
+- **Versions**: bump `version` in `SantasWorkshop/mod.json` for each new installable playtest or release and keep the
+  README's `Version **x.y.z**` and
   `Loaded Santa's Workshop x.y.z` lines in step. `gameVersion` is the current game (HalfGripRefs' README), `tools` is `1.0.6`.
 
 ## Game facts (found in the scene dumps and decompiled code; add to this)
@@ -185,7 +186,8 @@ for reference). .NET 8 SDK and Python 3 are there. Chromium and Playwright are p
 
 ## Releases
 
-When the owner asks for a release: bump `version` in `mod.json` and the README in the pull request. Once the owner has merged it to
+When the owner asks for a release, use the checked build's version if it has no release tag. Give new builds a new version and
+update `mod.json` and the README together. Once the owner has merged the pull request to
 `main`, start `.github/workflows/release.yml` (workflow_dispatch on `main`), then check the run finished and the release exists. It
 tags `v<version>` and makes "Version <version>" with `SantasWorkshop.zip`. It fails if that version is already tagged or the README's
 differs. It doesn't compile (no game DLLs there): run `tools/check.sh` before the PR. jMods picks the release up by itself.
@@ -200,7 +202,7 @@ differs. It doesn't compile (no game DLLs there): run `tools/check.sh` before th
 
 ## Status (keep current)
 
-**Now:** 0.0.1 scaffold (2026-12-03). Santa's Workshop (track index 29) loads a generated 3,125-unit loop in Stadium with the
+**Scaffold:** 0.0.1 (2026-12-03). Santa's Workshop (track index 29) loads a generated 3,125-unit loop in Stadium with the
 Mountain Night weather and music. The solo grid uses the five stock AI cars and the lap count is set to one. `Map.TestMode`
 enables it in solo runs. Checked against Half Grip 0.419 with HalfGripTools 1.0.6 and the compile stand-in, with zero errors and
 warnings. The offline checks used the game's Catmull–Rom sampler, AI lane solver and lap counter. The generated mesh and grid
@@ -224,7 +226,7 @@ the feet planted. The exported GLB was reimported and checked, and the wind-up a
 compiled against Half Grip 0.419 and HalfGripTools 1.0.6 with zero warnings and errors. The game preview still uses the baked pose.
 Nothing from this step was run in the game.
 
-**Short P1 chase:** the test loop now has a moving truck with pack gap control, an opening left door, both animated throws,
+**Now:** 0.0.2 short P1 chase. the test loop now has a moving truck with pack gap control, an opening left door, both animated throws,
 lane warnings, rear-only gun damage, the health board and a sprint or escape. It runs in solo and in a room with one human.
 Stock AI drive the loop while the chase suppresses their shots. The first pass uses a 65-second limit, with an earlier
 escape if the truck reaches the exit approach. The normal lap finish still takes the player to results.
@@ -232,4 +234,4 @@ escape if the truck reaches the exit approach. The normal lap finish still takes
 **Checked:** `tools/check.sh` passed against Half Grip 0.419 with HalfGripTools 1.0.6 and the stand-in. `tools/bosssim`
 exercised gap control, attack timings, the phase gate, timeout and the exit. The exported throws cleared the bay at
 96 samples/s and sampled barrel paths cleared the panels. The barrel and throw poses were rendered and reviewed.
-The installable P1 snapshot is in `playtests/SantasWorkshop-P1.zip` and awaits in-game testing. See `docs/HANDOFF.md`.
+The installable 0.0.2 P1 snapshot is in `playtests/SantasWorkshop-P1.zip` and awaits in-game testing. See `docs/HANDOFF.md`.
