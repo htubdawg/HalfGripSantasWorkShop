@@ -91,7 +91,9 @@ docs/trailer-preview.jpg   the assembled truck and open, empty and closed views 
 | `BossTruck.cs` | Truck path pose, trailer articulation, rear door, hit volumes and skinned Yeti |
 | `BossModel.cs` | Generated truck meshes, Yeti skinning data and sampled throw clips |
 | `ChasePath.cs` | Arc-distance projection and sampling on the Stadium loop |
-| `ChaseBarrel.cs` | Barrel rolls, timed ammo pickups and blast warnings |
+| `ChaseBarrel.cs` | Physical attack barrels, timed ammo rollouts and blast warnings |
+| `BarrelAmmo.cs` | Partial refills in the equipped gun's stock rack |
+| `BarrelRules.cs` | Pickup reach and refill limits |
 | `Rng.cs` | Seeded barrel selection |
 
 The planned parts and their roles are in `docs/PLAN.md` ("How it will be built"). Code with no Unity types goes in its own files, so
@@ -139,8 +141,9 @@ an offline sim in `tools/` can compile and run it (as Open World's `deersim`, `r
   indicators go in a column **under that pair, left of the shifter** (owner: room for 5 or 6). Build them the same way (socket sprite
   plus a lit sprite) so they match.
 - The board at the top right (standings, lap) is the game's. In this track it shows the Yeti's health and the zone (owner).
-- `AmmoPickedUp` is the same signal `AmmoDrop` sends. The equipped gun's `MagazineManager` grants magazines or shells and reports
-  what fit in `taken`. `AreaBlast.Apply` resolves a blast once against each car in range.
+- `AmmoDrop` emits `AmmoPickedUp`, which calls `MagazineManager.Grant`. The underlying `SpawnEntities(int)` refuses the entire
+  request when it exceeds `Room`. Cap the request in ammo entities before calling it so a single spare slot can be refilled.
+  The pump shotgun's separate `shellHolder` holds loose shells. `AreaBlast.Apply` resolves a blast once against each car in range.
 - Guns are prebuilt in `CarInterior` and switched by `GunLoadoutActivator` from `PlayerStats.gun`. Open World tests gun shots against
   deer in code from a patch on the gun's ray (`Deer.cs`, `Shoot`): use the same approach for the Yeti.
 - `RearViewCamera` (the mirror) sits by the head looking back.
@@ -254,7 +257,7 @@ offline route plot. The owner tried this build and reported the issues below.
 duplicated the long underhand roll. Use a short ammo rollout that pays out on a hit. The current course had no refill,
 the combat truck could match the player's speed, and damage only had a gun-ray path.
 
-**Now (0.0.4-dev):** The short blue rollout replaces the overhand attack. The Yeti chooses between ammo and underhand rolls
+**Ammo rollout (0.0.4-dev):** The short blue rollout replaces the overhand attack. The Yeti chooses between ammo and underhand rolls
 from a new seed each run, with a maximum of two damage rolls in a row. A hit or car contact near the trailer triggers the
 stock two-magazine pickup. A successful grant removes the barrel and cancels the 2.35-second fuse. An unclaimed barrel
 flashes amber and explodes using the stock area blast. The combat truck eases off within passing range. An equipped plow
@@ -263,3 +266,15 @@ or spike damages the boss at the open rear frame. Sprints between phases retain 
 **Checked:** Both HalfGripTools 1.0.6 compiles were clean. The sim checked repeatable seeded rolls, ammo reach, overtaking at
 85, 100 and 130 units/s, and full laps in 199–257 seconds at the tested driver profiles. The barrel palettes were rendered and
 inspected. Refill, fuse and ram behavior still need the in-game checks in `docs/TESTING.md`.
+
+**Owner playtest:** Red barrels needed more physical weight and blue barrels failed to refill ammo. The red roll applied a
+fixed velocity kick. The blue pickup compared the player's position to the moving truck, and the stock rack rejected the
+entire two-magazine offer if fewer slots were free.
+
+**Now (0.0.5-dev):** Red barrels switch from the scripted release to a 420 kg rolling rigidbody with a solid collider. The
+stock physics and crash code handle deflection and impacts. A blue barrel's pickup window stays at the rollout. A valid
+hit or car contact fills the room available in the active gun's native rack, including one clip or loose shell. Successful
+refill clears the barrel and fuse.
+
+**Checked:** Half Grip 0.419 compiled cleanly with HalfGripTools 1.0.6 and the stand-in. The sim checked the rollout window
+and partial clip and shell refills. In-game rack, detonation and impact checks are in `docs/TESTING.md`.

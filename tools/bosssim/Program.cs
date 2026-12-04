@@ -9,6 +9,7 @@ const float Route = 20725f;
 Check(BossBrain.Throw.AmmoRoll);
 Check(BossBrain.Throw.Underhand);
 CheckRollSequence();
+CheckAmmoPickup();
 
 BossBrain chase = new BossBrain(Route, 42);
 Require(!chase.Hit(1000f), "The shut door accepted a shot at the grid.");
@@ -20,8 +21,6 @@ for (int i = 0; i < 375; i++)
 	chase.Tick(Tick, player + 160f, player, player, speed);
 }
 Require(chase.Distance - player is > 65f and < 205f, "Pack median put the boss beyond the human's reach.");
-Require(chase.InAmmoReach(chase.Distance - 100f) && !chase.InAmmoReach(chase.Distance - 160f) &&
-	!chase.InAmmoReach(chase.Distance + 5f), "The ammo window did not distinguish the front of the pack from trailing or passed cars.");
 Require(!chase.Hit(float.NaN) && !chase.Hit(-1f), "Invalid damage was accepted.");
 Require(chase.Hit(10f) && chase.Health == 90f, "An exposed hit did not decrease health.");
 Require(chase.Hit(500f) && chase.Phase == BossBrain.State.Sprinting && chase.Health == 80f,
@@ -158,6 +157,24 @@ static void CheckCompleteRun(float speed)
 	boss.Escape();
 	Require(boss.Phase == BossBrain.State.Cleared, "Finishing the lap overwrote a win.");
 	Console.WriteLine($"Pack at {speed:0} units/s: finished all six zones in {boss.Elapsed:0.0}s.");
+}
+
+static void CheckAmmoPickup()
+{
+	const float Rollout = 1000f;
+	const float NearbyCar = 952f;
+	Require(BarrelRules.CanClaimAmmo(NearbyCar, Rollout), "A car approaching the rollout cannot claim the ammo.");
+	Require(BarrelRules.CanClaimAmmo(Rollout - 7f, Rollout), "A car touching the settled barrel cannot claim ammo.");
+	Require(!BarrelRules.CanClaimAmmo(Rollout - 90f, Rollout) && !BarrelRules.CanClaimAmmo(Rollout + 25f, Rollout),
+		"The rollout accepts a shot from a trailing car or a car ahead of the pickup area.");
+
+	Require(BarrelRules.AmmoThatFits(2, 1, 1) == 1 && BarrelRules.AmmoThatFits(2, 1, 2) == 2,
+		"A partially or fully depleted clip rack did not fit the expected number of clips.");
+	Require(BarrelRules.AmmoThatFits(2, 2, 1) == 1 && BarrelRules.AmmoThatFits(2, 2, 3) == 3 &&
+		BarrelRules.AmmoThatFits(2, 2, 10) == 4, "A pump shotgun rack refused a partial refill or exceeded the reward.");
+	Require(BarrelRules.AmmoThatFits(2, 2, 0) == 0 && BarrelRules.AmmoThatFits(0, 1, 3) == 0,
+		"The ammo offer exceeded rack capacity or ignored a zero pickup stat.");
+	Console.WriteLine("Ammo rollout reach and partial clip and shell refills passed.");
 }
 
 static void CheckRollSequence()

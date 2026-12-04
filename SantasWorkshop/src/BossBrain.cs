@@ -55,13 +55,6 @@ namespace HalfGripSantasWorkshop
 			rng = new Rng(seed);
 		}
 
-		internal bool InAmmoReach(float playerDistance)
-		{
-			float gap = Distance - playerDistance;
-			// Distance is measured from the tractor. The trailer's rear is about 60 units behind it.
-			return Phase == State.Chasing && gap >= 51f && gap <= 135f;
-		}
-
 		internal float ZoneStart(Zone zone) => routeLength * (ZoneStarts[(int)zone] / 255f);
 
 		internal static bool IsHealthGate(int health) => health > 0 && Array.IndexOf(HealthFloors, (float)health) >= 0;

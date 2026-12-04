@@ -84,6 +84,15 @@ on `gpt-branch-one`. For each new playtest, update the mod and README version an
 - The game and stand-in compiles passed. The sim checked overtaking, seeded barrel order, ammo reach and full phase
   progression. In-game checks for actual ammo collection, fuse, and ram contact are in [TESTING.md](TESTING.md#full-fight-development-checks).
 
+## Barrel impact and refill feedback (0.0.5-dev)
+
+- The owner reported that red barrels needed more physical impact and blue barrels gave no ammo. Red barrels now roll with
+  a 420 kg rigidbody once they leave the trailer. Cars and the road can deflect them.
+- The pickup range stays at the barrel's drop point. The equipped gun's rack gets the ammo that fits, up to the original
+  two-magazine reward. A full rack leaves the barrel armed. A successful refill removes the barrel and cancels the blast.
+- Both compiles and the ammo range/capacity regression checks passed. The in-game checklist covers partial refills and
+  physical barrel impacts in [TESTING.md](TESTING.md#full-fight-development-checks).
+
 ## Next playable build
 
 Add the rest of the phase-specific attacks and dash indicators, then the props, cooperative AI, reindeer respawn and workshop

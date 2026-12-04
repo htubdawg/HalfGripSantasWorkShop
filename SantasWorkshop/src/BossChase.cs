@@ -39,7 +39,7 @@ namespace HalfGripSantasWorkshop
 
 		private static bool SupportsLocalFight => !Net.InRoom || (Net.IsHost && Net.Players.Count <= 1);
 
-		internal static void Place(Transform course, TrackManager manager, PathManager line, Shader shader, string folder)
+		internal static void Place(Transform course, TrackManager manager, PathManager line, Shader shader, int floorLayer, string folder)
 		{
 			if (!SupportsLocalFight)
 			{
@@ -59,7 +59,7 @@ namespace HalfGripSantasWorkshop
 				chase.playerDistance = chase.path.Project(manager.playerCarController.transform.position, 0f);
 				chase.truck = BossTruck.Create(encounter.transform, shader, folder);
 				chase.barrel = encounter.AddComponent<ChaseBarrel>();
-				chase.barrel.Build(chase.path, shader);
+				chase.barrel.Build(chase.path, shader, floorLayer);
 				chase.truck.Pose(chase.path, chase.brain);
 				chase.active = true;
 				current = chase;
@@ -133,7 +133,7 @@ namespace HalfGripSantasWorkshop
 				{
 					barrel.Launch(truck.ReleasePoint(), brain.Distance);
 				}
-				barrel.Tick(dt, player, manager.playerCarlink, brain.InAmmoReach(playerDistance));
+				barrel.Tick(dt, player, manager.playerCarlink, playerDistance);
 				CheckRam(player);
 			}
 			else if (state != brain.Phase)
@@ -295,10 +295,9 @@ namespace HalfGripSantasWorkshop
 				}
 
 				__result = ray.GetPoint(reach);
-				if (chase.brain.InAmmoReach(chase.playerDistance))
-				{
-					chase.barrel.ClaimAmmo();
-				}
+				CarControllerNew player = chase.manager.playerCarController;
+				float distance = chase.path.Project(player.transform.position, chase.playerDistance);
+				chase.barrel.ClaimAmmo(chase.manager.playerCarlink, distance, __instance);
 				if (__instance.bulletHitEffect != null)
 				{
 					Object.Instantiate(__instance.bulletHitEffect, __result, Quaternion.LookRotation(-ray.direction));

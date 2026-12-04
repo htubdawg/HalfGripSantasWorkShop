@@ -1,17 +1,18 @@
 # HalfGripSantasWorkShop
 
-Version **0.0.4-dev** · for Half Grip 0.419 · needs [HalfGripTools](https://github.com/4l3x4nd3r0/HalfGripTools) 1.0.6+
+Version **0.0.5-dev** · for Half Grip 0.419 · needs [HalfGripTools](https://github.com/4l3x4nd3r0/HalfGripTools) 1.0.6+
 
 A Christmas track for [Half Grip](https://store.steampowered.com/app/4163270/): one lap at night through the Arctic, the North Pole,
 Santa's Village and Santa's Workshop, raced as a team. Six cars (players through the Multiplayer mod, the rest AI) chase a Yeti who
 fights them from the back of a souped-up tractor trailer, through five phases, before the pack rolls out into the Arctic to see a steam
 train pull into the North Pole with Santa's sleigh close behind.
 
-The six-zone test loop now has a slower combat truck, rear-frame plow and spike damage, and two randomized barrel types.
-Move up behind the trailer and shoot or hit a blue-banded barrel to claim ammo before its fuse expires. A successful claim
-removes the barrel. Dodge any unclaimed barrel when its marker flashes amber. See the [full-fight checks](docs/TESTING.md#full-fight-development-checks).
+The six-zone test loop has a slower combat truck, rear-frame plow and spike damage, and two randomized barrel types.
+Red barrels roll as 420 kg physics objects and can shove cars or get knocked aside. Hit a blue-banded barrel near its drop
+point to refill the available ammo slots. A successful claim removes the barrel. Dodge any unclaimed barrel when its marker
+flashes amber. See the [full-fight checks](docs/TESTING.md#full-fight-development-checks).
 
-The current development build logs `Loaded Santa's Workshop 0.0.4-dev`.
+The current development build logs `Loaded Santa's Workshop 0.0.5-dev`.
 
 ## Short P1 playtest
 

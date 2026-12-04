@@ -21,10 +21,13 @@ The playtest logs `Loaded Santa's Workshop 0.0.2`.
 
 ## Full fight development checks
 
-Collect these with the full fight playthrough. The six-zone prototype logs `Loaded Santa's Workshop 0.0.4-dev`.
+Collect these with the full fight playthrough. The six-zone prototype logs `Loaded Santa's Workshop 0.0.5-dev`.
 
-- [ ] Close in behind the trailer and shoot a blue-banded barrel with room for ammo. Check that it replenishes the reserve and
-      vanishes before detonation. Run another barrel over with an empty gun to check recovery.
+- [ ] Shoot a blue-banded barrel near its rollout with exactly one free slot in the gun's ammo rack. Check that one clip or
+      loose shell appears in the rack and the barrel vanishes without exploding. Drive into a second blue barrel with an empty
+      rack and confirm it refills. Check that a full rack leaves the barrel armed.
+- [ ] Clip a red barrel from the side and hit another head-on. Check that the barrel deflects or tumbles and the car reacts
+      to the impact. Try jumping or changing lanes to clear one.
 - [ ] Try hitting a blue barrel from farther back, then watch an unclaimed barrel flash amber and explode as its fuse expires.
       Drive around the marked area. Restart to see a different mix of short ammo rolls and long underhand rolls.
 - [ ] Catch and pass the truck during combat. With a plow or spike, strike its open rear frame at speed and verify the boss
