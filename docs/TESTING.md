@@ -141,3 +141,10 @@ The owner tested the 0.95 km loop in-game and reported that it looked good.
 - [ ] Pass through the Santa's Workshop portal in both outer lanes and follow the truck through the hall. Check that the
       portal clears the truck, the drivable shoulders and the existing interior geometry.
 - [ ] Restart and leave the course. Check that scenery rebuilds once and clears with the course.
+
+## Arctic and finale checks after placement
+
+- [ ] Approach the intact ice wall from the grid. Check that the truck clears the opened path and the separated pieces read as ice at pixelization 4.
+- [ ] Enter the North Pole. Check that the placed striped pole reads through the ambient snow and that the aurora leaves the road and attack silhouettes readable.
+- [ ] On a cleared run, watch the train pull into the station. Check wheels on the rails, rods following their pins, headlamp visibility, steam and the bell, whistle and chuff mix.
+- [ ] Watch the sleigh follow the train. Check the five bucks, attachment points, runner sparks and nose halo, and listen for sleigh bells as the team approaches and leaves.

@@ -227,6 +227,17 @@ on `gpt-branch-one`. For each new playtest, update the mod and README version an
   The Blender previews sampled the actor's floor clearance. Check the live lighting and sightlines at driving speed
   during the [full-fight playthrough](TESTING.md#full-fight-development-checks).
 
+## Arctic and North Pole finale assets (2026-12-04)
+
+- [Arctic assets](../tools/arctic/README.md) contain the eight-piece breakaway wall, reusable ice and snow assets, original 2-8-4
+  locomotive, tender, coach, rail sections, station platform and effect files. The awning side of the platform faces the tracks.
+- `BerkshireConsist` builds two to four coaches and exposes car transforms, wheel motion and the stack outlet. The aurora, snow
+  and steam sprites and train WAVs ship under `SantasWorkshop/arctic/`. The existing striped pole and firs can dress the approach.
+- [Sleigh assets](../tools/santa/README.md) came from the documented Open World revision. `SleighRig` uses the Workshop winter bucks
+  for the five-deer formation and provides the sleigh bells, reins, traces and lead nose.
+- Both 0.419 compiles, the boss sim and route check passed. Blender reimport and effect checks were offline. Route placement,
+  the ice break trigger, weather playback and the ending sequence still need to be wired up. See [future game checks](TESTING.md#arctic-and-finale-checks-after-placement).
+
 ## README (2026-12-04)
 
 - The README was rewritten in a standard layout: summary, development-build note, features, install, play, settings,
