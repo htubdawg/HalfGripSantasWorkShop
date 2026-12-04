@@ -151,8 +151,19 @@ on `gpt-branch-one`. For each new playtest, update the mod and README version an
   and triggers. The [offline fallback render](barrel-blast-preview.jpg) was inspected. Stock particles, flash and audio still
   need the [in-game check](TESTING.md#full-fight-development-checks).
 
+## Reindeer rescue (0.0.13-dev)
+
+- After a wreck, the same player or AI car returns to the road behind a pair of winter bucks. The tow catches the pack,
+  hands control back in an open lane and stops short of the finish stripe. If the whole pack wrecks, the team tows forward
+  from the wreck instead of waiting for a driver. The chase clock keeps running.
+- The stock 0.419 player fire reacts to restored HP. The Workshop keeps the stock AI wreck effects and defers destruction
+  during rescue, then restores health and rejoins stock AI driving with the same teammate. The scope is solo and one-human hosts.
+- Both 0.419 compiles, the boss sim and the route check passed. [Formation](reindeer-tow-preview.jpg) and
+  [cockpit framing](reindeer-tow-cockpit.jpg) were rendered offline and inspected. See [TESTING.md](TESTING.md#full-fight-development-checks)
+  for in-game recovery, handoff, another wreck and the finish boundary.
+
 ## Next agent priorities
 
-Continue the full-fight build with reindeer respawn, authored attack wind-ups and the workshop present-grab sequence.
+Continue the full-fight build with authored attack wind-ups and the workshop present-grab sequence.
 The test layout has turns in both directions for checking any later door-side selection.
 See [PLAN.md](PLAN.md#playable-builds).

@@ -13,6 +13,7 @@ CheckAmmoPickup();
 CheckDebrisStun();
 CheckZoneAttacks();
 CheckHealthScale();
+CheckReindeerTow();
 
 BossBrain chase = new BossBrain(Route, 42);
 Require(!chase.Hit(1000f), "The shut door accepted a shot at the grid.");
@@ -355,4 +356,33 @@ static void Require(bool condition, string reason)
 	{
 		throw new Exception(reason);
 	}
+}
+
+static void CheckReindeerTow()
+{
+	Require(TowRules.Destination(float.PositiveInfinity, 500f, Route) == 550f,
+		"A simultaneous wreck left the reindeer waiting for a live driver.");
+	Require(TowRules.Destination(Route + 200f, Route, Route) == Route - 32f &&
+		TowRules.Destination(float.PositiveInfinity, Route, Route) == Route - 32f,
+		"A tow could carry a wreck past the finish stripe.");
+	Require(TowRules.Destination(-200f, -220f, Route) == -120f,
+		"An early rescue could tow the car behind the staging area.");
+
+	foreach (float speed in new[] { 0f, 40f, 95f, 150f })
+	{
+		float tail = 1500f;
+		float tow = tail - 310f;
+		float elapsed = 0f;
+		while (tow < TowRules.Destination(tail, 1100f, Route) && elapsed < 10f)
+		{
+			tail += speed * Tick;
+			float goal = TowRules.Destination(tail, 1100f, Route);
+			tow = Math.Min(tow + TowRules.Speed(speed) * Tick, goal);
+			elapsed += Tick;
+		}
+		Require(elapsed < 10f && Math.Abs(tail - tow - 25f) < 0.1f &&
+			TowRules.ReleaseSpeed(speed) is >= 24f and <= 100f,
+			$"The reindeer failed to catch a pack moving at {speed:0} units/s.");
+	}
+	Console.WriteLine("Reindeer tow checks passed (staging, stopped and moving packs, simultaneous wrecks, finish clearance).");
 }

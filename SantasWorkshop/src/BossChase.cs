@@ -26,6 +26,7 @@ namespace HalfGripSantasWorkshop
 		private ChaseEffects effects;
 		private WorkshopAllies allies;
 		private WorkshopProps props;
+		private WorkshopRescue rescue;
 		private float specialTarget, specialLane, pitSide;
 		private bool truckImpact;
 		private float playerDistance;
@@ -41,7 +42,7 @@ namespace HalfGripSantasWorkshop
 		private BossBrain.State shownPhase;
 		private BossBrain.Zone shownZone;
 
-		private static bool SupportsLocalFight => !Net.InRoom || (Net.IsHost && Net.Players.Count <= 1);
+		internal static bool SupportsLocalFight => !Net.InRoom || (Net.IsHost && Net.Players.Count <= 1);
 
 		internal static void Place(Transform course, TrackManager manager, ChasePath path, Shader shader, int floorLayer, string folder)
 		{
@@ -68,6 +69,8 @@ namespace HalfGripSantasWorkshop
 				chase.barrel.Build(chase.path, shader, floorLayer, chase.effects);
 				chase.props = encounter.AddComponent<WorkshopProps>();
 				chase.props.Build(path, shader);
+				chase.rescue = encounter.AddComponent<WorkshopRescue>();
+				chase.rescue.Setup(manager, path, shader);
 				chase.allies = new WorkshopAllies(chase.path, chase.brain, chase.truck, chase.barrel, chase.effects);
 				chase.truck.Pose(chase.path, chase.brain, initial: true);
 				encounter.AddComponent<DashLights>().Setup(manager, chase.brain, folder);
@@ -113,6 +116,7 @@ namespace HalfGripSantasWorkshop
 		private void Drive(float dt)
 		{
 			CarControllerNew player = manager.playerCarController;
+			CarLink vulnerablePlayer = rescue.PlayerInTow ? null : manager.playerCarlink;
 			Vector3 position = player.transform.position;
 			playerDistance = path.Project(position);
 			var axis = path.Sample(playerDistance);
@@ -148,11 +152,14 @@ namespace HalfGripSantasWorkshop
 				}
 				if (BossBrain.IsTruckAttack(brain.Attack) && brain.AttackTime >= BossBrain.UnderhandRelease && !truckImpact)
 				{
-					truckImpact = truck.Strike(player, manager.playerCarlink, brain.Attack, pitSide, playerSpeed - brain.Speed);
+					truckImpact = truck.Strike(player, vulnerablePlayer, brain.Attack, pitSide, playerSpeed - brain.Speed);
 				}
-				barrel.Tick(dt, player, manager.playerCarlink, playerDistance);
+				barrel.Tick(dt, player, vulnerablePlayer, playerDistance);
 				allies.CollectAmmo();
-				CheckRam(player);
+				if (vulnerablePlayer != null)
+				{
+					CheckRam(player);
+				}
 			}
 			else if (state != brain.Phase)
 			{
@@ -262,7 +269,8 @@ namespace HalfGripSantasWorkshop
 		{
 			pack.Clear();
 			int registered = 1;
-			if (manager.playerCarlink == null || manager.playerCarlink.hp > 0f)
+			bool playerDriving = !rescue.PlayerInTow && (manager.playerCarlink == null || manager.playerCarlink.hp > 0f);
+			if (playerDriving)
 			{
 				pack.Add(playerDistance);
 			}
@@ -274,7 +282,7 @@ namespace HalfGripSantasWorkshop
 				}
 				registered++;
 			}
-			allies.Sample(manager, playerDistance, pack);
+			allies.Sample(manager, playerDistance, playerDriving, pack);
 			registeredCars = Math.Max(registeredCars, registered);
 			pack.Sort();
 			return (pack.Count == 0 ? playerDistance : (pack[pack.Count / 2] + pack[(pack.Count - 1) / 2]) * 0.5f,
@@ -340,7 +348,7 @@ namespace HalfGripSantasWorkshop
 			private static bool Prefix(Gun __instance, Vector3 origin, Vector3 direction, ref Vector3 __result)
 			{
 				BossChase chase = current;
-				if (chase == null || !chase.manager.raceStarted || RaceTracker.Ended || GameManager.raceOver)
+				if (chase == null || chase.rescue.PlayerInTow || !chase.manager.raceStarted || RaceTracker.Ended || GameManager.raceOver)
 				{
 					return true;
 				}
@@ -380,7 +388,7 @@ namespace HalfGripSantasWorkshop
 			private static void Postfix(Gun __instance, Vector3 origin, Vector3 direction, ref Vector3 __result)
 			{
 				BossChase chase = current;
-				if (chase == null || !chase.manager.raceStarted || RaceTracker.Ended || GameManager.raceOver || !chase.truck.gameObject.activeSelf)
+				if (chase == null || chase.rescue.PlayerInTow || !chase.manager.raceStarted || RaceTracker.Ended || GameManager.raceOver || !chase.truck.gameObject.activeSelf)
 				{
 					return;
 				}

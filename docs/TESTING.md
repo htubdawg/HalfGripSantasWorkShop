@@ -23,7 +23,7 @@ The playtest logs `Loaded Santa's Workshop 0.0.2`.
 
 ## Full fight development checks
 
-Collect these with the full fight playthrough. The current six-zone prototype logs `Loaded Santa's Workshop 0.0.12-dev`.
+Collect these with the full fight playthrough. The current six-zone prototype logs `Loaded Santa's Workshop 0.0.13-dev`.
 
 - [ ] At pixelization 4, check the six sockets under the stock money and targeting lights. Watch for the coloured icon
       as each attack winds up and for it to go dark at release or if a phase clears. Check visibility with the shifter
@@ -57,6 +57,11 @@ Collect these with the full fight playthrough. The current six-zone prototype lo
       that it keeps driving at its normal pace. Check that a car blocking the shot shields the stack.
 - [ ] Repeat the same opening hit at `[Yeti] HealthScale = 1.0` and `2.0` in a new solo run or one-human room. At `2.0` it
       should remove about half as much of the bar. Both runs should switch phases at the same health marker.
+- [ ] Wreck in a solo run and in a one-human room. Check that the stage clock keeps running, the reindeer appear in front
+      of the car and the traces stay attached through a bend. Check that health returns and steering resumes when the bucks
+      fly away. Let a teammate wreck and confirm the same car returns to the formation and can shoot again.
+- [ ] Wreck near the Arctic finish. Check that the tow lets the car go before the stripe and that driving over it opens the
+      results. Wreck twice in the same run to check that the fire, tow and controls reset each time.
 
 - [ ] Drive away from the six-car grid. Crossing the start stripe should leave the chase running. Follow the truck and AI
       through the bends and look for amber shoulder stripes at each zone entrance on the [point-to-point route](chase-layout.png).

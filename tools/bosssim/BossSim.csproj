@@ -7,5 +7,6 @@
     <Compile Include="../../SantasWorkshop/src/BossBrain.cs" Link="BossBrain.cs" />
     <Compile Include="../../SantasWorkshop/src/Rng.cs" Link="Rng.cs" />
     <Compile Include="../../SantasWorkshop/src/BarrelRules.cs" Link="BarrelRules.cs" />
+    <Compile Include="../../SantasWorkshop/src/TowRules.cs" Link="TowRules.cs" />
   </ItemGroup>
 </Project>

@@ -48,10 +48,10 @@ namespace HalfGripSantasWorkshop
 			this.effects = effects;
 		}
 
-		internal void Sample(TrackManager manager, float playerDistance, List<float> pack)
+		internal void Sample(TrackManager manager, float playerDistance, bool playerDriving, List<float> pack)
 		{
 			player = Measure(manager.playerCarController, playerDistance);
-			if (manager.playerCarlink != null && manager.playerCarlink.hp <= 0f)
+			if (!playerDriving)
 			{
 				player.Distance = float.NegativeInfinity;
 			}
