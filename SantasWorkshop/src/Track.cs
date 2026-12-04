@@ -141,6 +141,7 @@ namespace HalfGripSantasWorkshop
 			laps.trackLine = line;
 			laps.enemyTrackLines = new List<PathManager> { line };
 
+			RouteDressing.Place(root.transform, shader);
 			PlaceGrid(playerSlot, aiSlots, semaphore);
 			BossChase.Place(root.transform, manager, route.Path, shader, ground.gameObject.layer, modFolder);
 			Physics.SyncTransforms();

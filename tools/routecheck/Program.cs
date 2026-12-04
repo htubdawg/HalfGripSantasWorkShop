@@ -226,6 +226,56 @@ Require(WorkshopStageLayout.Partition - .625f > TestRoute.HalfWidth && WorkshopS
 	"The partition or an overhead fixture can clip the truck or the driving lanes.");
 Console.WriteLine("Grid, finish, racing line, road mesh and factory hall checks passed.");
 
+// Set dressing: an independent pass over the final list. Nothing but the factory front (built over the road) and the rails
+// (on the snow beside the exit) may come within a shoulder of the asphalt.
+var dressing = DressingPlan.Placements;
+int nearest = int.MaxValue;
+float closest = float.PositiveInfinity;
+foreach (var piece in dressing)
+{
+	if (piece.Piece is Scenery.SantasWorkshop or Scenery.RailSection)
+	{
+		continue;
+	}
+	var box = DressingPlan.Footprint(piece.Piece);
+	float s = (float)Math.Sin(piece.Yaw * Math.PI / 180.0), c = (float)Math.Cos(piece.Yaw * Math.PI / 180.0);
+	foreach (CourseLeg leg in legs)
+	{
+		for (int i = 0; i < leg.X.Length; i += 2)
+		{
+			float dx = leg.X[i] - piece.X, dz = leg.Z[i] - piece.Z;
+			if (dx * dx + dz * dz > 200f * 200f * piece.Scale * piece.Scale)
+			{
+				continue;
+			}
+			float lx = (dx * c - dz * s) / piece.Scale, lz = (dx * s + dz * c) / piece.Scale;
+			float ox = Math.Max(Math.Max(box.X0 - lx, lx - box.X1), 0f) * piece.Scale;
+			float oz = Math.Max(Math.Max(box.Z0 - lz, lz - box.Z1), 0f) * piece.Scale;
+			float gap = (float)Math.Sqrt(ox * ox + oz * oz) - TestRoute.HalfWidth;
+			closest = Math.Min(closest, gap);
+		}
+	}
+}
+Require(closest >= 3.5f, $"A dressing piece stands {closest:0.0} units from the road edge.");
+var front = dressing.Single(p => p.Piece == Scenery.SantasWorkshop);
+Require((new Vector3(front.X, 0f, front.Z) - ChasePath.OnLeg(hallLeg, hallLocal - 62f).Point).magnitude < 0.5f,
+	"The factory front isn't centred over the Toy Works road.");
+Require(dressing.Count is > 1500 and < 4000, $"Unexpected amount of dressing ({dressing.Count}).");
+Console.WriteLine($"Set dressing: {dressing.Count} pieces, nearest {closest:0.0} units beyond the road edge, factory front over the road.");
+
+if (args.Length > 1)
+{
+	using var json = new StreamWriter(args[1]);
+	json.WriteLine("[");
+	for (int i = 0; i < dressing.Count; i++)
+	{
+		var p = dressing[i];
+		json.Write(string.Create(CultureInfo.InvariantCulture, $"[\"{p.Piece}\",{p.X:0.##},{p.Z:0.##},{p.Yaw:0.##},{p.Scale:0.###}]"));
+		json.WriteLine(i + 1 < dressing.Count ? "," : "");
+	}
+	json.WriteLine("]");
+}
+
 if (args.Length > 0)
 {
 	using var csv = new StreamWriter(args[0]);

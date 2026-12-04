@@ -1,18 +1,21 @@
 # Handoff
 
-## Now (2026-12-04, 0.0.19-dev on `claude-branch-one`)
+## Now (2026-12-04, 0.0.20-dev on `claude-branch-one`)
 
-- The owner picked a loop per zone, each a unique mini track. Built in 0.0.19-dev: `CourseLayout` (four loops and the
-  connectors), `LoopCourse` (unrolled distance, a lap or the exit at each fork, lap-aware projection), the truck leading the pack
-  out between phases, and the AI, gifts, hall, tow, leaderboard and racing line moved onto it. See CLAUDE.md Status
-  "Loop per zone" and PLAN "Track" for the roads and how it works. [Layout](chase-layout.png).
-- 0.0.18-dev (same day): 1.5 s ammo fuse, combat resumes on the first car, health × `1 + 0.6 × (cars − 1)`.
-- Checked: both 0.419 compiles (stand-in), `tools/routecheck` and `tools/bosssim`. Nothing run in game.
-- Waiting on the owner: a solo run of 0.0.19-dev against the [full-fight checklist](TESTING.md#full-fight-playthrough). Likely
-  findings: the six-car fight at 4.0× health hitting the five-minute clock (then tune health, damage or the clock), AI corner
-  speed in the Village and the Lake hairpin, the figure-eight crossing, the forks and merges.
-- Next step: fixes from that run, then set dressing per loop (facades, the Workshop rebuild the owner asked to leave until then),
-  then `BossRoom` (priority 2 below).
+- 0.0.20-dev adds the set dressing: about 2,600 kit pieces themed per zone, fitted clear of every road (CLAUDE.md Status "Set
+  dressing", [renders](route-dressing.jpg), preview tool in `tools/dressing`). Built by `RouteDressing` in `Track.Build`;
+  a failure logs once and leaves bare snow.
+- 0.0.19-dev: loop per zone (CLAUDE.md Status "Loop per zone", [layout](chase-layout.png)). 0.0.18-dev: 1.5 s ammo fuse,
+  combat resumes on the first car, health × `1 + 0.6 × (cars − 1)`.
+- Checked: both 0.419 compiles (stand-in), `tools/routecheck` (now with a dressing clearance pass) and `tools/bosssim`.
+  Nothing run in game.
+- Waiting on the owner: a solo run of 0.0.20-dev against the [full-fight checklist](TESTING.md#full-fight-playthrough) and the
+  [dressing checks](TESTING.md#village-dressing-checks-after-placement). Likely findings: the six-car fight at 4.0× hitting the
+  five-minute clock, AI corner speed in the Village and Lake hairpin, frame rate with the dressing.
+- Not done in set dressing: the hall interior and the Workshop building beyond GPT's exterior (owner called the building
+  horrible; ask whether the new exterior fixes it before reworking), the Arctic finale (train arrival, sleigh, breakaway ice
+  wall, aurora), Christmas lamps from Open World.
+- Next step: fixes from the owner's run, then the Arctic finale, then `BossRoom` (priority 2 below).
 
 ## Where things stand (2026-12-03)
 

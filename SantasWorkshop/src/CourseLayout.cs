@@ -28,6 +28,13 @@ namespace HalfGripSantasWorkshop
 		internal static readonly float WorkshopZoneStart;
 		internal static readonly float HallLocal;
 
+		/// <summary>Shootable gift stacks: fixed spots on the loops (leg, distance from its fork, side). The truck can meet each on any lap.</summary>
+		internal static readonly (int Leg, float Local, float Side)[] GiftStacks =
+		{
+			(PoleLoop, 760f, -1f), (PoleLoop, 2650f, 1f), (VillageLoop, 1150f, 1f),
+			(VillageLoop, 3700f, -1f), (LakeLoop, 600f, -1f), (LakeLoop, 3500f, 1f),
+		};
+
 		// Each loop: its fork (start point, on a straight) and its corners in driving order (x, z, setback).
 		// Arctic Glacier: a fast opener. A long straight into a wide carousel, a quick flick over the glacier and a broad sweep home.
 		private static readonly (float X, float Z) ArcticFork = (1250f, StartZ);

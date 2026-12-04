@@ -155,6 +155,15 @@ The owner tested the 0.95 km loop in-game and reported that it looked good.
 
 ## Village dressing checks after placement
 
+0.0.20-dev places the dressing ([renders](route-dressing.jpg)). Also check:
+
+- [ ] Frame rate on each loop, especially the North Pole figure eight and the Village blocks (the densest), and on the overview
+      of a loop from the far side.
+- [ ] Nothing stands on the asphalt or blocks the view of a fork or merge; the North Pole crossing stays readable.
+- [ ] Sliding off the road into a building, fir or ice formation stops the car like a wall; presents don't.
+- [ ] The Toy Works road runs cleanly through the Santa's Workshop front into the hall, truck included.
+- [ ] The railway and platform sit beside the exit straight past the finish.
+
 - [ ] Drive past the storefronts and homes at game pixelization 4. Check that snowy silhouettes, warm windows,
       signs and candy stripes remain distinct in the village lighting.
 - [ ] Approach the North Pole and square tree from the route and check that each is readable as a separate landmark.

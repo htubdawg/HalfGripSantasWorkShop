@@ -72,7 +72,8 @@ tools/arctic/              Breakaway ice, rail consist, station, scenery and eff
 tools/santa/               Reviewed Open World sleigh source and export tool
 tools/check.sh             compile the mod against the game without the game
 tools/bosssim/             offline chase timing, pack gap and phase gate checks
-tools/routecheck/          offline loop, junction, lap, lane and finish checks; plot.py draws docs/chase-layout.png
+tools/routecheck/          offline loop, junction, lap, lane, finish and dressing checks; plot.py draws docs/chase-layout.png
+tools/dressing/            three.js preview of the route dressing in Chromium (render.mjs, views.json)
 tools/halfgriptools-stub/  a stand-in HalfGripTools.dll for check.sh in cloud sessions (never shipped)
 .github/workflows/release.yml   makes a release, only when started on purpose
 docs/PLAN.md               design, owner's decisions, milestones
@@ -80,6 +81,7 @@ docs/HANDOFF.md            where things stand, next step
 docs/TESTING.md            in-game checks for each playable build
 docs/test-course.png       rendered scaffold loop and starting grid
 docs/chase-layout.png      the loop-per-zone layout, forks and zone starts
+docs/route-dressing.jpg    driver's-eye and overview renders of the set dressing
 docs/yeti-preview.jpg      front, back, profile and face views of the Yeti
 docs/yeti-throws-preview.jpg   throw wind-ups and releases through the open left leaf
 docs/truck-livery.png      the livery and accessories, full and 4x pixelated
@@ -102,6 +104,8 @@ docs/trailer-preview.jpg   the assembled truck and open, empty and closed views 
 | `BossChase.cs` | Scene lifetime, pack sampling, gun and ram damage, and stock HUD hooks |
 | `BossTruck.cs` | Truck path pose, articulated collision bodies, rear door, hit volumes and skinned Yeti |
 | `WorkshopAllies.cs` | AI formation, traffic spacing, barrel avoidance, ammo collection and rear-bay shots |
+| `DressingPlan.cs` | Every scenery piece along the roads, by zone theme, fitted clear of the roads, grid, gifts and hall (no Unity types) |
+| `RouteDressing.cs` | Builds the dressing plan from the kits, with box colliders (a mesh collider for the factory front) |
 | `VillageAssets.cs`, `VillageModels.cs`, `ArcticModels.cs` | Shared scenery library and packed mesh data for the Village and Arctic |
 | `BerkshireConsist.cs` | Rail-relative locomotive, tender and coaches with independent car poses and distance-driven wheel motion |
 | `SleighAssets.cs`, `SleighHarness.cs`, `SleighRig.cs` | Sleigh assets, five-buck rig, reins and harness |
@@ -473,6 +477,21 @@ extra laps, grid, racing line, mesh, hall, finish); `tools/bosssim` (no stop whi
 next fork after a late clear, no escape except the clock, drive home after an escape, full runs 241–308 s at scale 1.0 with two
 extra laps). The layout was rendered and looked at. Not run in game. With six cars (4.0× health) the fight will likely run into
 the five-minute clock: tuning waits on the owner's run. A gate cleared just after the commit point costs one quiet lap.
+
+**Set dressing (0.0.20-dev, 2026-12-04):** The owner said to add the set dressing. `DressingPlan` places about 2,600 pieces from
+the Village and Arctic kits, a theme per zone: walls of ice formations, snowbanks and firs (varied up to 3× size) along the
+Arctic Glacier, the Glacier road and the exit; shopfronts, stalls, trees and canes lining both sides of the North Pole figure eight,
+with the North Pole and a market tree in the plaza wedges either side of the crossing; cottages, shopfronts, lanterns and fences
+along the Village blocks, with a square tree ringed by stalls inside; lanterns, canes and present pallets on the Toy Works road,
+with GPT's Santa's Workshop exterior spanning the road just before the hall (the road runs through its opening); ice on the
+lake side and cottages and firs on the shore of the Frozen Lake, canes at the hairpin; the North Pole railway and platform beside
+the exit straight past the finish (no train yet). Firs and ice fill the snow between roads. Every piece is fitted as an
+oriented box against every road sample (≥ 4 units beyond the asphalt), the grid and lights, the gift stacks and the hall, and
+against the other pieces. Solid pieces get box colliders; presents and rails don't. The Workshop building itself (the hall
+interior) is unchanged. Checked: both 0.419 compiles (stand-in) with zero errors and warnings, `tools/routecheck` with an
+independent clearance pass over the final list, `tools/bosssim`; the dressing was rendered in three.js from the kit GLBs and
+looked at ([sheet](docs/route-dressing.jpg)). Not run in game: night readability, frame rate with ~2,600 pieces and collider
+contacts are in `docs/TESTING.md`.
 
 **Village scenery (2026-12-04):** 21 standalone pieces are ready in `tools/village/models/` and `VillageAssets`. The set
 includes three trackside shops, three elf cottages, the Santa's Workshop toy factory exterior, the North Pole centerpiece,

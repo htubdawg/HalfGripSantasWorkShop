@@ -16,16 +16,7 @@ namespace HalfGripSantasWorkshop
 			(new Vector3(-0.7f, 2.85f, 0.25f), new Vector3(2.15f, 1.5f, 2.2f)),
 			(new Vector3(1.95f, 0.78f, 0.65f), new Vector3(1.4f, 1.56f, 1.6f)),
 		};
-		// Fixed spots on the loops (leg, distance from its fork, side). The truck can meet each stack on any lap.
-		private static readonly (int Leg, float Local, float Side)[] Locations =
-		{
-			(CourseLayout.PoleLoop, 760f, -1f),
-			(CourseLayout.PoleLoop, 2650f, 1f),
-			(CourseLayout.VillageLoop, 1150f, 1f),
-			(CourseLayout.VillageLoop, 3700f, -1f),
-			(CourseLayout.LakeLoop, 600f, -1f),
-			(CourseLayout.LakeLoop, 3500f, 1f),
-		};
+		private static readonly (int Leg, float Local, float Side)[] Locations = CourseLayout.GiftStacks;
 		private ChasePath path;
 
 		private sealed class Stack
