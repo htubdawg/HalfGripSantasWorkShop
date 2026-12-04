@@ -64,8 +64,8 @@ into the dark), then the results.
 ## The Yeti and his truck
 
 - **Path and gap**: the truck drives a spline along the track. Its speed keeps it a set gap ahead of the pack's median car: it eases
-  off when everyone falls behind and leaves enough closing speed to approach or pass during combat. Between phases it sprints far ahead and waits, out of range, at
-  the next zone's start.
+  off when everyone falls behind and leaves enough closing speed to approach or pass during combat. Between phases it leaves the track onto its own hidden route,
+  waits out of view, and rejoins from the side at an angle when the first car reaches the next zone (owner, 2026-12-04).
 - **Doors**: one leaf opens while he throws (he can be hit). Both shut while he hunkers down or sets up a ram (damage does nothing).
   Shots see the Yeti and platform through the open half. Rams still use the rear frame. When the truck has a route, consider choosing
   the open side from the upcoming bend. If used, the host should pick the side and switch with both leaves closed.

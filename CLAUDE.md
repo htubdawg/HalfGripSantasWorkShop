@@ -430,4 +430,7 @@ pixelated and inspected. Both checks compile with zero errors and warnings. Not 
 5. Ammo barrel fuse too long (now `ChaseBarrel.AmmoFuse` = 2.35 s).
 6. The truck gets its own secret route: after each phase it leaves the track, drives out of the players' view to the next
    phase start, and rejoins from the side at an angle.
-Discussed, not yet built. Open questions to the owner are in `docs/HANDOFF.md`.
+Owner's answers (2026-12-04): the car scale counts every car, AI included (six cars = 4.0x). Combat resumes when the
+**first** car arrives. Fuse about 1.5 s is fine. The Workshop building looks horrible: leave it until the set-dressing stage.
+The truck hides off the track between phases and comes onto the track when the first car shows up (this replaces "waits at
+the next zone's start" in PLAN). Not built yet: notes only, until the owner says to build.

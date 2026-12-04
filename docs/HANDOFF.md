@@ -230,9 +230,10 @@ See CLAUDE.md Status for the six points. Proposed answers (discussion, nothing b
   the truck's side roads.
 - **Fuse (5).** Shorten 2.35 s to about 1.5 s.
 
-Questions for the owner: does "each additional car" count every car (AI included) or only human players? Does combat resume
-on the first car's arrival or a majority's? Fuse value? What is wrong with the Workshop besides the scene (the hall, its
-length, its look)? Is changing the PLAN rule "waits at the rendezvous" approved?
+Owner's answers (2026-12-04): every car counts toward the health scale, AI included. Combat resumes on the first car's
+arrival. Fuse about 1.5 s. The Workshop building is to be left alone until set dressing (it looks horrible, not even a good
+placeholder). The truck waits hidden off the track and rejoins when the first car arrives; no waiting on the road.
+Nothing is built: the owner asked for notes only. Build only when the owner says so.
 
 ## Next agent priorities (plan of action, 2026-12-04; playtest items above come first)
 
