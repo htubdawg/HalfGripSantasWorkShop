@@ -263,6 +263,25 @@ namespace HalfGripSantasWorkshop
 			return reach < 1000f;
 		}
 
+		internal bool AmmoPickup(out float distance, out float targetLane, out float timeLeft)
+		{
+			distance = StopDistance;
+			targetLane = lane;
+			timeLeft = AmmoFuse - elapsed;
+			return live && IsAmmo;
+		}
+
+		internal bool TryAllyPickup(CarControllerNew car, float distance)
+		{
+			if (!live || !IsAmmo || elapsed < RollEntryTime || car.rb == null ||
+				!BarrelRules.CanClaimAmmo(distance, rollStart) || !TouchCar(car, barrel.position, barrel.position, AmmoHitRadius))
+			{
+				return false;
+			}
+			Clear();
+			return true;
+		}
+
 		internal void ClaimAmmo(CarLink link, float playerDistance, Gun gun = null)
 		{
 			if (!live || !IsAmmo || link == null || link.hp <= 0f)

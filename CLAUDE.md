@@ -93,7 +93,8 @@ docs/trailer-preview.jpg   the assembled truck and open, empty and closed views 
 | `BossBrain.cs` | Chase speed, attack schedule, shared health and zone gates without Unity dependencies |
 | `BossChase.cs` | Scene lifetime, pack sampling, gun and ram damage, and stock HUD hooks |
 | `BossTruck.cs` | Truck path pose, articulated collision bodies, rear door, hit volumes and skinned Yeti |
-| `WorkshopAllies.cs` | AI formation, traffic spacing, barrel avoidance and rear-bay shots |
+| `WorkshopAllies.cs` | AI formation, traffic spacing, barrel avoidance, ammo collection and rear-bay shots |
+| `WorkshopProps.cs` | Shootable gift stacks and debris that slows the truck |
 | `BossModel.cs` | Generated truck meshes, Yeti skinning data and sampled throw clips |
 | `ChasePath.cs` | Signed distance from the start and sampling along the open road |
 | `ChaseBarrel.cs` | Physical attack barrels, timed ammo rollouts and blast warnings |
@@ -330,5 +331,14 @@ is read when the authoritative chase starts. It defaults to `1.0` and accepts `0
 **Checked:** Both Half Grip 0.419 compiles passed with zero warnings and errors. `tools/bosssim` covered the scaled health and
 unchanged gates, and `tools/routecheck` passed. Checked the AI and plow patch targets against the 0.419 decompile. No game run.
 
-**Next:** Continue the full fight with shootable props, AI ammo collection, reindeer respawn, authored attack wind-ups and the
-workshop set piece. See [the handoff](docs/HANDOFF.md#next-agent-priorities).
+**Gift props and ally ammo (0.0.11-dev):** Six roadside gift stacks in the North Pole, Village and finale break on one clear
+gun hit. The boxes tumble into the truck's path for six seconds. Crossing active debris briefly slows the truck during combat.
+AI teammates take turns shooting from their own limited ammo reserves. A low-ammo teammate can drive over a blue barrel
+before its fuse expires. The player gets first chance at a barrel they are about to reach.
+
+**Checked:** Both Half Grip 0.419 compiles passed with zero warnings and errors. `tools/bosssim` checked the debris slowdown,
+recovery, phase transfer and AI approach estimates. `tools/routecheck` passed. The [gift preview](docs/gift-props-preview.jpg)
+was rendered in Blender and inspected. The in-game shot, debris timing and AI pickup checks are in `docs/TESTING.md`.
+
+**Next:** Continue the full fight with reindeer respawn, authored attack wind-ups and the workshop present-grab sequence.
+See [the handoff](docs/HANDOFF.md#next-agent-priorities).

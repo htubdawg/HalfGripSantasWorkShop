@@ -25,6 +25,7 @@ namespace HalfGripSantasWorkshop
 		private ChaseBarrel barrel;
 		private ChaseEffects effects;
 		private WorkshopAllies allies;
+		private WorkshopProps props;
 		private float specialTarget, specialLane, pitSide;
 		private bool truckImpact;
 		private float playerDistance;
@@ -65,6 +66,8 @@ namespace HalfGripSantasWorkshop
 				chase.effects.Build(shader);
 				chase.barrel = encounter.AddComponent<ChaseBarrel>();
 				chase.barrel.Build(chase.path, shader, floorLayer, chase.effects);
+				chase.props = encounter.AddComponent<WorkshopProps>();
+				chase.props.Build(path, shader);
 				chase.allies = new WorkshopAllies(chase.path, chase.brain, chase.truck, chase.barrel, chase.effects);
 				chase.truck.Pose(chase.path, chase.brain, initial: true);
 				encounter.AddComponent<DashLights>().Setup(manager, chase.brain, folder);
@@ -119,8 +122,10 @@ namespace HalfGripSantasWorkshop
 			BossBrain.Throw previous = brain.Attack;
 			BossBrain.State state = brain.Phase;
 			BossBrain.Zone zone = brain.CurrentZone;
+			float truckBefore = brain.Distance;
 			var (median, majority) = SamplePack();
 			BossBrain.Throw release = brain.Tick(dt, median, majority, playerDistance, playerSpeed);
+			props.Tick(dt, truckBefore, brain);
 			bool visible = !brain.TruckGone;
 			if (visible)
 			{
@@ -146,6 +151,7 @@ namespace HalfGripSantasWorkshop
 					truckImpact = truck.Strike(player, manager.playerCarlink, brain.Attack, pitSide, playerSpeed - brain.Speed);
 				}
 				barrel.Tick(dt, player, manager.playerCarlink, playerDistance);
+				allies.CollectAmmo();
 				CheckRam(player);
 			}
 			else if (state != brain.Phase)
@@ -340,18 +346,30 @@ namespace HalfGripSantasWorkshop
 				}
 
 				Ray ray = new Ray(origin, direction.normalized);
-				if (!chase.barrel.AimAtAmmo(ray, out float reach) ||
+				bool ammo = chase.barrel.AimAtAmmo(ray, out float reach);
+				if (!ammo)
+				{
+					reach = 1000f;
+				}
+				int prop = chase.props.Aim(ray, ref reach);
+				if ((!ammo && prop < 0) ||
 					Physics.Raycast(ray, reach, __instance.hitLayers) ||
 					CarTireDamage.Seen(ray, reach, __instance.hitLayers, out _, out _, out _) != null ||
-					chase.truck.Shot(ray, reach, chase.brain.Door, out _, out _))
+					(chase.truck.gameObject.activeSelf && chase.truck.Shot(ray, reach, chase.brain.Door, out _, out _)))
 				{
 					return true;
 				}
 
 				__result = ray.GetPoint(reach);
-				CarControllerNew player = chase.manager.playerCarController;
-				float distance = chase.path.Project(player.transform.position);
-				chase.barrel.ClaimAmmo(chase.manager.playerCarlink, distance, __instance);
+				if (prop >= 0)
+				{
+					chase.props.Break(prop);
+				}
+				else
+				{
+					float distance = chase.path.Project(chase.manager.playerCarController.transform.position);
+					chase.barrel.ClaimAmmo(chase.manager.playerCarlink, distance, __instance);
+				}
 				if (__instance.bulletHitEffect != null)
 				{
 					Object.Instantiate(__instance.bulletHitEffect, __result, Quaternion.LookRotation(-ray.direction));

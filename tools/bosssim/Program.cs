@@ -10,6 +10,7 @@ Check(BossBrain.Throw.AmmoRoll);
 Check(BossBrain.Throw.Underhand);
 CheckRollSequence();
 CheckAmmoPickup();
+CheckDebrisStun();
 CheckZoneAttacks();
 CheckHealthScale();
 
@@ -258,7 +259,35 @@ static void CheckAmmoPickup()
 		BarrelRules.AmmoThatFits(2, 2, 10) == 4, "A pump shotgun rack refused a partial refill or exceeded the reward.");
 	Require(BarrelRules.AmmoThatFits(2, 2, 0) == 0 && BarrelRules.AmmoThatFits(0, 1, 3) == 0,
 		"The ammo offer exceeded rack capacity or ignored a zero pickup stat.");
-	Console.WriteLine("Ammo rollout reach and partial clip and shell refills passed.");
+	float inLane = BarrelRules.ApproachTime(NearbyCar, 0f, 100f, Rollout, 0f);
+	float laneChange = BarrelRules.ApproachTime(NearbyCar, BarrelRules.LaneWidth, 100f, Rollout, 0f);
+	Require(inLane < 0.7f && laneChange > inLane, "Ally pickup timing ignored the extra time to change lanes.");
+	Require(float.IsPositiveInfinity(BarrelRules.ApproachTime(Rollout + 10f, 0f, 80f, Rollout, 0f)) &&
+		float.IsPositiveInfinity(BarrelRules.ApproachTime(Rollout - 8f, -BarrelRules.LaneWidth, 80f, Rollout, BarrelRules.LaneWidth)),
+		"An ally tried to reach a barrel that it already passed or could no longer line up with.");
+	Console.WriteLine("Ammo rollout reach, partial refills and ally approach estimates passed.");
+}
+
+static void CheckDebrisStun()
+{
+	var boss = new BossBrain(Route, 42);
+	void Advance(float seconds)
+	{
+		for (int i = 0; i < (int)Math.Round(seconds / Tick); i++)
+		{
+			float pack = boss.Distance - 145f;
+			boss.Tick(Tick, pack, pack, pack, 110f);
+		}
+	}
+
+	Advance(2.5f);
+	Require(boss.Speed > 80f && boss.StunFromDebris(), "Debris did not interrupt a moving combat truck.");
+	Advance(0.6f);
+	Require(boss.Speed <= 35.1f && boss.Health == BossBrain.MaxHealth, "Debris failed to slow the truck or dealt damage.");
+	Advance(1.4f);
+	Require(boss.Speed > 80f, "The truck did not resume its normal pace after hitting debris.");
+	Require(boss.Hit(1000f) && !boss.StunFromDebris(), "Roadside debris interrupted a phase transfer.");
+	Console.WriteLine("Gift debris braking, recovery and phase transfer passed.");
 }
 
 static void CheckRollSequence()

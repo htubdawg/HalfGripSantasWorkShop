@@ -133,8 +133,17 @@ on `gpt-branch-one`. For each new playtest, update the mod and README version an
 - Both compiles, the boss sim including health scales, and the route check passed. The stock patch targets were checked in the
   0.419 decompile. Contacts, AI driving and shots still need the full-fight in-game checks in [TESTING.md](TESTING.md#full-fight-development-checks).
 
+## Shootable gifts and ally ammo (0.0.11-dev)
+
+- Two roadside gift stacks each in the North Pole, Village and finale break on one clear shot. The boxes tumble onto the truck's
+  line. The truck slows for 1.1 seconds if it reaches the debris during combat and within six seconds of the shot.
+- AI teammates take turns firing, spend their own ammo and collect blue barrels by driving into them when low. The player
+  gets priority when about to reach the barrel. A successful AI pickup clears the barrel and cancels the fuse.
+- Both 0.419 compiles, the boss sim and the route check passed. The [gift stack and scattered boxes](gift-props-preview.jpg)
+  were rendered and inspected in Blender. Gun hits, truck timing and AI pickup still need the in-game checks.
+
 ## Next agent priorities
 
-Continue the full-fight build with shootable props, ally ammo collection, reindeer respawn, authored attack wind-ups and the workshop
-present-grab sequence. The test layout has turns in both directions for checking any later door-side selection.
+Continue the full-fight build with reindeer respawn, authored attack wind-ups and the workshop present-grab sequence.
+The test layout has turns in both directions for checking any later door-side selection.
 See [PLAN.md](PLAN.md#playable-builds).

@@ -23,7 +23,7 @@ The playtest logs `Loaded Santa's Workshop 0.0.2`.
 
 ## Full fight development checks
 
-Collect these with the full fight playthrough. The current six-zone prototype logs `Loaded Santa's Workshop 0.0.10-dev`.
+Collect these with the full fight playthrough. The current six-zone prototype logs `Loaded Santa's Workshop 0.0.11-dev`.
 
 - [ ] At pixelization 4, check the six sockets under the stock money and targeting lights. Watch for the coloured icon
       as each attack winds up and for it to go dark at release or if a phase clears. Check visibility with the shifter
@@ -48,6 +48,11 @@ Collect these with the full fight playthrough. The current six-zone prototype lo
       reacts at the visible surface, that it can still pass, and that the open bay still admits gunshots.
 - [ ] Follow the five AI through a bend and a phase gate. Look for their tracers entering the open rear and lowering the shared
       bar. Check that they give the closed trailer room, avoid marked lanes and hold fire when a teammate blocks the shot.
+- [ ] Let the AI fire for a while. When an AI with low ammo has a clear path to a blue barrel, check that it moves into the lane
+      and collects the barrel before it explodes. Approach another blue barrel yourself and check that you can still claim it.
+- [ ] In the North Pole, shoot a gift stack shortly before the truck reaches it. One clear hit should scatter the gifts into
+      its path and briefly slow the truck when it crosses them. Shoot a second stack with the truck already past it and check
+      that it keeps driving at its normal pace. Check that a car blocking the shot shields the stack.
 - [ ] Repeat the same opening hit at `[Yeti] HealthScale = 1.0` and `2.0` in a new solo run or one-human room. At `2.0` it
       should remove about half as much of the bar. Both runs should switch phases at the same health marker.
 

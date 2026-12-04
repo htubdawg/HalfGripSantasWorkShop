@@ -10,6 +10,8 @@ namespace HalfGripSantasWorkshop
 		private const float ShotSpacing = 2.4f;
 		private const float ShotDamage = 3f;
 		private const float FollowingSpace = 22f;
+		private const int AmmoCapacity = 7;
+		private const int LowAmmo = 2;
 		private static readonly float[] Lanes = { -2.2f, -BarrelRules.LaneWidth, BarrelRules.LaneWidth };
 		private readonly List<Driver> drivers = new List<Driver>(TestRoute.GridSize - 1);
 		private readonly RaycastHit[] sight = new RaycastHit[24];
@@ -19,6 +21,8 @@ namespace HalfGripSantasWorkshop
 		private readonly ChaseBarrel barrel;
 		private readonly ChaseEffects effects;
 		private float rearDistance, nextShot;
+		private int firingSlot;
+		private Driver collector;
 		private Traffic player;
 
 		private struct Traffic
@@ -32,6 +36,7 @@ namespace HalfGripSantasWorkshop
 			internal EnemyGun Gun;
 			internal Traffic Position;
 			internal float HoldUntil;
+			internal int Ammo = AmmoCapacity;
 		}
 
 		internal WorkshopAllies(ChasePath path, BossBrain brain, BossTruck truck, ChaseBarrel barrel, ChaseEffects effects)
@@ -112,14 +117,26 @@ namespace HalfGripSantasWorkshop
 				return false;
 			}
 
-			Traffic car = drivers[index].Position;
+			Driver teammate = drivers[index];
+			Traffic car = teammate.Position;
 			bool exposed = brain.CanDamage;
 			float standOff = (exposed ? 36f : 67f) + 25f * (index / Lanes.Length);
 			float lane = Lanes[index % Lanes.Length];
 			float lookAhead = 26f + Mathf.Max(0f, car.Speed) * 0.27f;
-			if (barrel.WarnsLane(car.Distance - 10f, car.Distance + lookAhead + 20f, lane))
+			bool collecting = barrel.AmmoPickup(out float pickup, out float pickupLane, out _) && collector == teammate;
+			if (collecting)
 			{
-				lane = lane < 0f ? BarrelRules.LaneWidth : -BarrelRules.LaneWidth;
+				lane = pickupLane;
+				standOff = Mathf.Min(standOff, rearDistance - pickup - 5f);
+				// Enter the pickup lane before accelerating through the barrel.
+				if (Mathf.Abs(car.Lane - lane) > 4f)
+				{
+					lookAhead = Mathf.Min(lookAhead, Mathf.Max(12f, (pickup - car.Distance) * 0.65f));
+				}
+			}
+			else if (barrel.WarnsLane(car.Distance - 10f, car.Distance + lookAhead + 20f, lane))
+			{
+				lane = OpenLane(car.Distance - 10f, car.Distance + lookAhead + 20f, lane);
 			}
 			if (car.Distance > rearDistance - 15f)
 			{
@@ -139,11 +156,62 @@ namespace HalfGripSantasWorkshop
 			Vector3 aim = path.Sample(car.Distance + lookAhead, lane).Point - enemy.transform.position;
 			float angle = Vector3.SignedAngle(enemy.transform.forward, aim, Vector3.up);
 			bool holding = target < 4f && Mathf.Abs(angle) < 35f && Mathf.Abs(car.Lane) < TestRoute.HalfWidth - 3f;
-			drivers[index].HoldUntil = holding ? Time.fixedTime + 2f * Time.fixedDeltaTime : 0f;
+			teammate.HoldUntil = holding ? Time.fixedTime + 2f * Time.fixedDeltaTime : 0f;
 			enemy.carController.steeringAngleDeg = Mathf.Clamp(angle, -45f, 45f);
 			// The stock throttle coasts between 80% and 90% of its input target.
 			enemy.DriveTowardsSpeed(Mathf.Min(target / 0.85f, enemy.GetIdealSpeedHere()));
 			return true;
+		}
+
+		private float OpenLane(float start, float end, float preferred)
+		{
+			float best = preferred;
+			float closest = float.PositiveInfinity;
+			foreach (float lane in Lanes)
+			{
+				float change = Mathf.Abs(lane - preferred);
+				if (change < closest && !barrel.WarnsLane(start, end, lane))
+				{
+					best = lane;
+					closest = change;
+				}
+			}
+			return best;
+		}
+
+		internal void CollectAmmo()
+		{
+			collector = null;
+			if (!barrel.AmmoPickup(out float distance, out float lane, out float timeLeft))
+			{
+				return;
+			}
+
+			float earliest = BarrelRules.ApproachTime(player.Distance, player.Lane, player.Speed, distance, lane);
+			if (earliest > 0.7f)
+			{
+				earliest = timeLeft - 0.35f;
+				foreach (Driver driver in drivers)
+				{
+					if (driver.Ammo > LowAmmo || driver.Enemy == null || !driver.Enemy.alive || !driver.Enemy.canMove)
+					{
+						continue;
+					}
+					Traffic car = driver.Position;
+					float arrival = BarrelRules.ApproachTime(car.Distance, car.Lane, car.Speed, distance, lane);
+					if (arrival < earliest)
+					{
+						collector = driver;
+						earliest = arrival;
+					}
+				}
+			}
+			if (collector != null && barrel.TryAllyPickup(collector.Enemy.carController, collector.Position.Distance))
+			{
+				collector.Ammo = AmmoCapacity;
+				collector = null;
+				Mod.Info("A Workshop AI teammate collected an ammo barrel.");
+			}
 		}
 
 		private static float TrafficLimit(float target, Traffic car, Traffic lead, float lane)
@@ -165,11 +233,13 @@ namespace HalfGripSantasWorkshop
 				return 0f;
 			}
 
-			foreach (Driver driver in drivers)
+			for (int offset = 0; offset < drivers.Count; offset++)
 			{
+				int index = (firingSlot + offset) % drivers.Count;
+				Driver driver = drivers[index];
 				EnemyController enemy = driver.Enemy;
 				float gap = rearDistance - driver.Position.Distance;
-				if (enemy == null || !enemy.alive || !enemy.canMove || gap <= 12f || gap > ShotRange)
+				if (driver.Ammo == 0 || enemy == null || !enemy.alive || !enemy.canMove || gap <= 12f || gap > ShotRange)
 				{
 					continue;
 				}
@@ -183,6 +253,8 @@ namespace HalfGripSantasWorkshop
 				{
 					continue;
 				}
+				driver.Ammo--;
+				firingSlot = (index + 1) % drivers.Count;
 				nextShot = brain.Elapsed + ShotSpacing;
 				effects.AllyShot(origin, hit);
 				if (gun != null && gun.shootSounds?.Length > 0)

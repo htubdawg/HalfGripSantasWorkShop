@@ -59,6 +59,7 @@ namespace HalfGripSantasWorkshop
 		private float nextAttack = FirstAttack;
 		private float doorReadyAt = 1f;
 		private float hitSurge;
+		private float debrisSlowUntil;
 		private float sprintGoal;
 		private int rollsWithoutAmmo;
 		private int specialIndex;
@@ -121,6 +122,10 @@ namespace HalfGripSantasWorkshop
 			if (Attack == Throw.BrakeCheck && AttackTime >= UnderhandRelease - dt)
 			{
 				targetSpeed = Math.Min(targetSpeed, 26f);
+			}
+			if (Elapsed < debrisSlowUntil)
+			{
+				targetSpeed = Math.Min(targetSpeed, 35f);
 			}
 			Speed = MoveToward(Speed, targetSpeed, (targetSpeed < Speed ? ChaseBraking : ChaseAcceleration) * dt);
 			Distance = Math.Min(exit, Distance + Speed * dt);
@@ -208,6 +213,7 @@ namespace HalfGripSantasWorkshop
 			if (Health == floor)
 			{
 				Attack = Throw.None;
+				debrisSlowUntil = 0f;
 				if (CurrentZone == Zone.Finale)
 				{
 					Phase = State.Cleared;
@@ -220,6 +226,16 @@ namespace HalfGripSantasWorkshop
 					sprintGoal = TransferGoal(CurrentZone + 1);
 				}
 			}
+			return true;
+		}
+
+		internal bool StunFromDebris()
+		{
+			if (Phase != State.Chasing)
+			{
+				return false;
+			}
+			debrisSlowUntil = Elapsed + 1.1f;
 			return true;
 		}
 
