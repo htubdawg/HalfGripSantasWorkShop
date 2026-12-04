@@ -40,6 +40,46 @@ namespace HalfGripSantasWorkshop
 
 		internal Flight Launch(Transform parent) => new Flight(this, parent);
 
+		internal Transform[] AddBuck(Transform parent, Vector3 position, float size)
+		{
+			Transform deer = Child("Winter buck", parent);
+			deer.localPosition = position;
+			deer.localScale = Vector3.one * size;
+			var skeleton = new Transform[offsets.Length];
+			for (int bone = 0; bone < skeleton.Length; bone++)
+			{
+				int preceding = DeerModel.BoneParents[bone];
+				skeleton[bone] = Child(DeerModel.BoneNames[bone], preceding < 0 ? deer : skeleton[preceding]);
+				skeleton[bone].localPosition = offsets[bone];
+			}
+			var renderer = deer.gameObject.AddComponent<SkinnedMeshRenderer>();
+			renderer.sharedMesh = buck;
+			renderer.bones = skeleton;
+			renderer.rootBone = skeleton[0];
+			renderer.sharedMaterials = materials;
+			renderer.localBounds = new Bounds(new Vector3(0f, 0f, 0.6f), new Vector3(4f, 7.4f, 9f));
+			renderer.quality = SkinQuality.Bone4;
+			return skeleton;
+		}
+
+		internal void Gallop(Transform[] rig, float strideTime, float offset)
+		{
+			float phase = strideTime * 1.74f * 2f * Mathf.PI + offset;
+			float blend = 0.5f - 0.5f * Mathf.Cos(phase);
+			for (int bone = 0; bone < rig.Length; bone++)
+			{
+				rig[bone].localRotation = Quaternion.Slerp(gather[bone], extend[bone], blend);
+			}
+			rig[0].localPosition = offsets[0] + Vector3.up * (0.115f * Scale * Mathf.Max(0f, Mathf.Sin(phase - 0.6f)));
+		}
+
+		private static Transform Child(string name, Transform parent)
+		{
+			var child = new GameObject(name).transform;
+			child.SetParent(parent, false);
+			return child;
+		}
+
 		private Mesh BuildBuck()
 		{
 			var bind = new Vector3[offsets.Length];
@@ -178,23 +218,7 @@ namespace HalfGripSantasWorkshop
 					for (int i = 0; i < bones.Length; i++)
 					{
 						float side = i == 0 ? -1f : 1f;
-						Transform deer = Child("Winter buck", root);
-						deer.localPosition = new Vector3(side * 2.65f, 0.15f + i * 0.24f, 16f + i * 0.4f);
-						deer.localScale = Vector3.one * 1.06f;
-						var skeleton = bones[i] = new Transform[model.offsets.Length];
-						for (int b = 0; b < skeleton.Length; b++)
-						{
-							int preceding = DeerModel.BoneParents[b];
-							skeleton[b] = Child(DeerModel.BoneNames[b], preceding < 0 ? deer : skeleton[preceding]);
-							skeleton[b].localPosition = model.offsets[b];
-						}
-						var renderer = deer.gameObject.AddComponent<SkinnedMeshRenderer>();
-						renderer.sharedMesh = model.buck;
-						renderer.bones = skeleton;
-						renderer.rootBone = skeleton[0];
-						renderer.sharedMaterials = model.materials;
-						renderer.localBounds = new Bounds(new Vector3(0f, 0f, 0.6f), new Vector3(4f, 7.4f, 9f));
-						renderer.quality = SkinQuality.Bone4;
+						bones[i] = model.AddBuck(root, new Vector3(side * 2.65f, 0.15f + i * 0.24f, 16f + i * 0.4f), 1.06f);
 
 						var rope = traces[i] = Child("Leather trace", root).gameObject.AddComponent<LineRenderer>();
 						rope.sharedMaterial = model.leather;
@@ -211,27 +235,13 @@ namespace HalfGripSantasWorkshop
 				}
 			}
 
-			private static Transform Child(string name, Transform parent)
-			{
-				var child = new GameObject(name).transform;
-				child.SetParent(parent, false);
-				return child;
-			}
-
 			internal void Draw(Vector3 position, Quaternion heading, float strideTime, bool attached)
 			{
 				root.SetPositionAndRotation(position, heading);
 				for (int i = 0; i < bones.Length; i++)
 				{
-					float phase = strideTime * 1.74f * 2f * Mathf.PI + (i == 0 ? 0.32f : 2.71f);
-					float blend = 0.5f - 0.5f * Mathf.Cos(phase);
 					Transform[] rig = bones[i];
-					for (int b = 0; b < rig.Length; b++)
-					{
-						rig[b].localRotation = Quaternion.Slerp(model.gather[b], model.extend[b], blend);
-					}
-					rig[0].localPosition = model.offsets[0] +
-						Vector3.up * (0.115f * Scale * Mathf.Max(0f, Mathf.Sin(phase - 0.6f)));
+					model.Gallop(rig, strideTime, i == 0 ? 0.32f : 2.71f);
 
 					var rope = traces[i];
 					rope.enabled = attached;

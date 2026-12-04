@@ -67,6 +67,8 @@ tools/yeti/                Yeti sculpt, coat atlas and authored attack clips
 tools/trailer/             Trailer rear bay, hinged doors, Blender source and GLB export
 tools/village/             Unplaced village scenery, Blender generator and individual GLBs
 tools/workshop/            Drive-through factory dressing, editable GLB and cockpit renders
+tools/arctic/              Breakaway ice, rail consist, station, scenery and effect generators
+tools/santa/               Reviewed Open World sleigh source and export tool
 tools/check.sh             compile the mod against the game without the game
 tools/bosssim/             offline chase timing, pack gap and phase gate checks
 tools/routecheck/          offline road, open endpoints, lanes and finish checks
@@ -96,7 +98,9 @@ docs/trailer-preview.jpg   the assembled truck and open, empty and closed views 
 | `BossChase.cs` | Scene lifetime, pack sampling, gun and ram damage, and stock HUD hooks |
 | `BossTruck.cs` | Truck path pose, articulated collision bodies, rear door, hit volumes and skinned Yeti |
 | `WorkshopAllies.cs` | AI formation, traffic spacing, barrel avoidance, ammo collection and rear-bay shots |
-| `VillageAssets.cs`, `VillageModels.cs` | Scenery library and generated mesh data for the village dressing pass |
+| `VillageAssets.cs`, `VillageModels.cs`, `ArcticModels.cs` | Shared scenery library and packed mesh data for the Village and Arctic |
+| `BerkshireConsist.cs` | Rail-relative locomotive, tender and coaches with independent car poses and distance-driven wheel motion |
+| `SleighAssets.cs`, `SleighHarness.cs`, `SleighRig.cs` | Sleigh assets, five-buck rig, reins and harness |
 | `PackedMesh.cs` | Shared reader for compact truck, Yeti and village mesh data |
 | `WorkshopProps.cs` | Shootable gift stacks and debris that slows the truck |
 | `WorkshopStage.cs`, `WorkshopStageLayout.cs`, `WorkshopDressingModels.cs` | Drive-through factory, scenery, conveyor and the Yeti's present grab |
@@ -426,3 +430,10 @@ scenery meshes are exported from `tools/workshop/dressing.py` as visual geometry
 compiles, the route check and the boss sim passed. The export checked clearance around the road and Yeti, and the Blender
 rig's present grab and run were sampled for floor clearance. See the [interior renders](tools/workshop/README.md).
 Road-speed visibility and in-game lighting still need the [full-fight check](docs/TESTING.md#full-fight-development-checks).
+
+**Arctic and finale assets (2026-12-04).** Authored a fracture-piece ice wall, reusable ice formations and a snowbank, a
+2-8-4 Berkshire inspired by Pere Marquette 1225, tender, passenger coach, modular rail and the North Pole platform.
+The kit includes a headlamp, aurora, snow and steam textures, train sounds, and Open World's sleigh and five-deer harness.
+Both Half Grip 0.419 compiles, the boss sim and the route check passed. The Arctic GLBs were rendered and reviewed, the
+effect sprites inspected and the sleigh rebuilt byte-for-byte from the cited source. Route placement, break trigger,
+weather playback and ending choreography are pending. See [Arctic assets](tools/arctic/README.md) and [sleigh assets](tools/santa/README.md).

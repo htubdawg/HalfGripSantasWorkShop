@@ -10,8 +10,8 @@ namespace HalfGripSantasWorkshop
 	{
 		private const float UnitsPerMetre = 3.3f;
 		private readonly List<Object> resources = new List<Object>();
-		private readonly Dictionary<VillageAsset, (Mesh mesh, Material[] materials)> models =
-			new Dictionary<VillageAsset, (Mesh, Material[])>();
+		private readonly Dictionary<string, (Mesh mesh, Material[] materials)> models =
+			new Dictionary<string, (Mesh, Material[])>(StringComparer.Ordinal);
 		private Material[] palette;
 
 		internal static VillageAssets Create(Transform parent, Shader shader)
@@ -35,14 +35,20 @@ namespace HalfGripSantasWorkshop
 			}
 		}
 
-		internal Transform Add(VillageAsset asset, Vector3 localPosition, Quaternion localRotation)
+		internal Transform Add(VillageAsset asset, Vector3 localPosition, Quaternion localRotation) =>
+			AddModel(asset.ToString(), VillageModels.Data(asset), localPosition, localRotation);
+
+		internal Transform Add(ArcticAsset asset, Vector3 localPosition, Quaternion localRotation) =>
+			AddModel(asset.ToString(), ArcticModels.Data(asset), localPosition, localRotation);
+
+		private Transform AddModel(string name, string data, Vector3 localPosition, Quaternion localRotation)
 		{
-			if (!models.TryGetValue(asset, out var model))
+			if (!models.TryGetValue(name, out var model))
 			{
-				model = PackedMesh.ReadMesh(asset.ToString(), VillageModels.Data(asset), palette, UnitsPerMetre, resources);
-				models.Add(asset, model);
+				model = PackedMesh.ReadMesh(name, data, palette, UnitsPerMetre, resources);
+				models.Add(name, model);
 			}
-			return Attach(asset.ToString(), model, localPosition, localRotation);
+			return Attach(name, model, localPosition, localRotation);
 		}
 
 		internal void AddPacked(string name, string data)
