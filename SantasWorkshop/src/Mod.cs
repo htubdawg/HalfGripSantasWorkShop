@@ -7,15 +7,14 @@ namespace HalfGripSantasWorkshop
 {
 	/// <summary>
 	/// Santa's Workshop: a point-to-point Christmas chase against a Yeti on a tractor trailer (see <c>docs/PLAN.md</c>).
-	///
-	/// Like Open World, settings here are only what is local to one player: everything that decides the fight (the Yeti's health,
-	/// phases, attacks) must be the same for everybody in a room, so it is never a config value.
+	/// The machine running the encounter reads its health scale once when the chase starts.
 	/// </summary>
 	public class Mod : HalfGripMod
 	{
 		internal static ManualLogSource Log;
 		internal static ConfigEntry<bool> TestMode;
 		internal static ConfigEntry<bool> Verbose;
+		internal static ConfigEntry<float> HealthScale;
 
 		/// <summary>A detail line for the log: only written when Debug.VerboseLog is on.</summary>
 		internal static void Info(string text)
@@ -31,6 +30,9 @@ namespace HalfGripSantasWorkshop
 			Log = ctx.Log;
 			TestMode = ctx.Config.Bind("Map", "TestMode", false, "Start solo races on the Santa's Workshop test course.");
 			Verbose = ctx.Config.Bind("Debug", "VerboseLog", false, "Write the detailed log to the BepInEx log. Off, only warnings and errors are logged.");
+			HealthScale = ctx.Config.Bind("Yeti", "HealthScale", 1f, new ConfigDescription(
+				"Multiply the shared Yeti health for the next chase. In a room the host's setting applies.",
+				new AcceptableValueRange<float>(BossBrain.MinHealthScale, BossBrain.MaxHealthScale)));
 
 			MapEntry.Ensure();
 			ctx.OnSceneLoaded(scene =>

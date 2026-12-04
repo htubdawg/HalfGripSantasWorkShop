@@ -23,7 +23,7 @@ The playtest logs `Loaded Santa's Workshop 0.0.2`.
 
 ## Full fight development checks
 
-Collect these with the full fight playthrough. The six-zone prototype logs `Loaded Santa's Workshop 0.0.9-dev`.
+Collect these with the full fight playthrough. The current six-zone prototype logs `Loaded Santa's Workshop 0.0.10-dev`.
 
 - [ ] At pixelization 4, check the six sockets under the stock money and targeting lights. Watch for the coloured icon
       as each attack winds up and for it to go dark at release or if a phase clears. Check visibility with the shifter
@@ -44,6 +44,12 @@ Collect these with the full fight playthrough. The six-zone prototype logs `Load
       Drive around the marked area. Restart to see a different mix of short ammo rolls and long underhand rolls.
 - [ ] Catch and pass the truck during combat. With a plow or spike, strike its open rear frame at speed and verify the boss
       health drops. Repeat against a shut door or from the side and check the hit does no damage.
+- [ ] Brush the tractor's nose, each side of the trailer and the rear bumper in a bend and on a straight. Check that the car
+      reacts at the visible surface, that it can still pass, and that the open bay still admits gunshots.
+- [ ] Follow the five AI through a bend and a phase gate. Look for their tracers entering the open rear and lowering the shared
+      bar. Check that they give the closed trailer room, avoid marked lanes and hold fire when a teammate blocks the shot.
+- [ ] Repeat the same opening hit at `[Yeti] HealthScale = 1.0` and `2.0` in a new solo run or one-human room. At `2.0` it
+      should remove about half as much of the bar. Both runs should switch phases at the same health marker.
 
 - [ ] Drive away from the six-car grid. Crossing the start stripe should leave the chase running. Follow the truck and AI
       through the bends and look for amber shoulder stripes at each zone entrance on the [point-to-point route](chase-layout.png).

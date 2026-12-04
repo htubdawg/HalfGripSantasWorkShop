@@ -24,6 +24,7 @@ namespace HalfGripSantasWorkshop
 		private BossTruck truck;
 		private ChaseBarrel barrel;
 		private ChaseEffects effects;
+		private WorkshopAllies allies;
 		private float specialTarget, specialLane, pitSide;
 		private bool truckImpact;
 		private float playerDistance;
@@ -57,18 +58,19 @@ namespace HalfGripSantasWorkshop
 				chase.manager = manager;
 				chase.path = path;
 				ulong seed = BitConverter.ToUInt64(Guid.NewGuid().ToByteArray(), 0);
-				chase.brain = new BossBrain(chase.path.Length, seed);
+				chase.brain = new BossBrain(chase.path.Length, seed, Mod.HealthScale.Value);
 				chase.playerDistance = path.Project(manager.playerCarController.transform.position);
 				chase.truck = BossTruck.Create(encounter.transform, shader, folder);
 				chase.effects = encounter.AddComponent<ChaseEffects>();
 				chase.effects.Build(shader);
 				chase.barrel = encounter.AddComponent<ChaseBarrel>();
 				chase.barrel.Build(chase.path, shader, floorLayer, chase.effects);
-				chase.truck.Pose(chase.path, chase.brain);
+				chase.allies = new WorkshopAllies(chase.path, chase.brain, chase.truck, chase.barrel, chase.effects);
+				chase.truck.Pose(chase.path, chase.brain, initial: true);
 				encounter.AddComponent<DashLights>().Setup(manager, chase.brain, folder);
 				chase.active = true;
 				current = chase;
-				Mod.Info($"Built the Santa's Workshop Yeti chase (barrel seed {seed}).");
+				Mod.Info($"Built the Santa's Workshop Yeti chase (barrel seed {seed}, Yeti health scale {chase.brain.HealthScale}).");
 			}
 			catch (Exception e)
 			{
@@ -151,6 +153,7 @@ namespace HalfGripSantasWorkshop
 				barrel.Clear();
 				effects.Clear();
 			}
+			ApplyHit(allies.Attack());
 			if (state != brain.Phase || zone != brain.CurrentZone)
 			{
 				Mod.Info($"Workshop chase: {zone}/{state} to {brain.CurrentZone}/{brain.Phase} at {brain.Distance:0} units.");
@@ -264,11 +267,8 @@ namespace HalfGripSantasWorkshop
 					continue;
 				}
 				registered++;
-				if (enemy.alive)
-				{
-					pack.Add(path.Project(enemy.transform.position));
-				}
 			}
+			allies.Sample(manager, playerDistance, pack);
 			registeredCars = Math.Max(registeredCars, registered);
 			pack.Sort();
 			return (pack.Count == 0 ? playerDistance : (pack[pack.Count / 2] + pack[(pack.Count - 1) / 2]) * 0.5f,
@@ -404,13 +404,47 @@ namespace HalfGripSantasWorkshop
 			}
 		}
 
-		// The stock drivers fill the field until cooperative AI is ready. Their usual attacks on the player are
-		// suppressed during this chase so the barrel checks isolate the Yeti's attacks.
 		[HarmonyPatch(typeof(EnemyGun), "FireAtTarget")]
 		private static class StockAiShots
 		{
-			private static bool Prefix() => current == null;
+			private static bool Prefix(EnemyController ___enemyController) => !IsWorkshopAlly(___enemyController);
 		}
+
+		[HarmonyPatch(typeof(EnemyGun), "Update")]
+		private static class StockAiTargeting
+		{
+			private static bool Prefix(EnemyController ___enemyController) => !IsWorkshopAlly(___enemyController);
+		}
+
+		[HarmonyPatch(typeof(EnemyController), nameof(EnemyController.FollowPath))]
+		private static class AllyDriving
+		{
+			private static bool Prefix(EnemyController __instance, PitGuard ___pitGuard) => !IsWorkshopAlly(__instance) ||
+				(___pitGuard != null && ___pitGuard.Braking) ||
+				!current.manager.raceStarted || RaceTracker.Ended || GameManager.raceOver || !current.allies.Drive(__instance);
+		}
+
+		[HarmonyPatch(typeof(EnemyController), "DetectStateTransitions")]
+		private static class AllyHolding
+		{
+			private static void Prefix(EnemyController __instance, ref float ___stuckTimer)
+			{
+				if (IsWorkshopAlly(__instance) && current.allies.Holding(__instance))
+				{
+					// An upright car deliberately waiting for a gap still gets the stock off-road and rollover checks.
+					___stuckTimer = 0f;
+				}
+			}
+		}
+
+		[HarmonyPatch(typeof(Ram), "OnCollisionEnter")]
+		private static class PlowContact
+		{
+			private static bool Prefix(Collision collision) => current == null || !current.truck.OwnsBody(collision.rigidbody);
+		}
+
+		private static bool IsWorkshopAlly(EnemyController enemy) =>
+			current != null && enemy != null && enemy.trackManager == current.manager;
 
 		[HarmonyPatch(typeof(StatusInfo), "Update")]
 		private static class StatusBoard

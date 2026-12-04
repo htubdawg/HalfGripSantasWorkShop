@@ -121,15 +121,20 @@ on `gpt-branch-one`. For each new playtest, update the mod and README version an
   The owner said the updated map looks good. The [in-game checklist](TESTING.md#full-fight-development-checks) covers the GPS
   and the screen map.
 
+## Truck contacts, cooperative drivers and shared health (0.0.10-dev)
+
+- The owner reported missing or incorrect truck collisions. The tractor and articulated trailer now have separate solid, scripted
+  kinematic bodies. The rear plow overlap is checked through the physics step; the spike keeps its reach check. The chase still
+  requires an exposed rear ram with enough closing speed.
+- The existing AI cars follow the truck in lanes, brake for traffic, avoid nearby attack markers, close in when the rear is exposed
+  and shoot when their line of sight is clear. They retain stock recovery and fall back to stock driving at the end of the chase.
+- `[Yeti] HealthScale` applies to the shared fight and is captured at chase creation. `1.0` preserves the original health, with
+  `0.25` through `4.0` supported. The current fight runs in solo and on a one-human room host. Replication is part of `BossRoom`.
+- Both compiles, the boss sim including health scales, and the route check passed. The stock patch targets were checked in the
+  0.419 decompile. Contacts, AI driving and shots still need the full-fight in-game checks in [TESTING.md](TESTING.md#full-fight-development-checks).
+
 ## Next agent priorities
 
-1. **Fix truck collisions.** The owner reported missing or incorrect collisions. Check physical contact with the tractor and
-   trailer at the front, sides and rear. Verify that contact and the existing rear-ram damage rules work together.
-2. **Make the AI drivers chase and attack the Yeti.** Use the truck as their target and have them follow it, close in behind
-   the trailer and attack when the Yeti is exposed. Replace their normal race-driving priorities for this stage.
-3. **Add a Yeti health scale to the mod CFG.** Use one shared scale for the fight. In multiplayer, the host's setting determines
-   the health for everyone in the room.
-
-The full-fight plan also includes authored attack wind-ups, shootable props, reindeer respawn and the workshop present-grab
-sequence. The test layout has turns in both directions for checking any later door-side selection.
+Continue the full-fight build with shootable props, ally ammo collection, reindeer respawn, authored attack wind-ups and the workshop
+present-grab sequence. The test layout has turns in both directions for checking any later door-side selection.
 See [PLAN.md](PLAN.md#playable-builds).

@@ -1,0 +1,210 @@
+using System.Collections.Generic;
+using UnityEngine;
+
+namespace HalfGripSantasWorkshop
+{
+	/// <summary>Gives Stadium's stock drivers a formation behind the truck and a shared rate of fire.</summary>
+	internal sealed class WorkshopAllies
+	{
+		private const float ShotRange = 105f;
+		private const float ShotSpacing = 2.4f;
+		private const float ShotDamage = 3f;
+		private const float FollowingSpace = 22f;
+		private static readonly float[] Lanes = { -2.2f, -BarrelRules.LaneWidth, BarrelRules.LaneWidth };
+		private readonly List<Driver> drivers = new List<Driver>(TestRoute.GridSize - 1);
+		private readonly RaycastHit[] sight = new RaycastHit[24];
+		private readonly ChasePath path;
+		private readonly BossBrain brain;
+		private readonly BossTruck truck;
+		private readonly ChaseBarrel barrel;
+		private readonly ChaseEffects effects;
+		private float rearDistance, nextShot;
+		private Traffic player;
+
+		private struct Traffic
+		{
+			internal float Distance, Lane, Speed;
+		}
+
+		private sealed class Driver
+		{
+			internal EnemyController Enemy;
+			internal EnemyGun Gun;
+			internal Traffic Position;
+			internal float HoldUntil;
+		}
+
+		internal WorkshopAllies(ChasePath path, BossBrain brain, BossTruck truck, ChaseBarrel barrel, ChaseEffects effects)
+		{
+			this.path = path;
+			this.brain = brain;
+			this.truck = truck;
+			this.barrel = barrel;
+			this.effects = effects;
+		}
+
+		internal void Sample(TrackManager manager, float playerDistance, List<float> pack)
+		{
+			player = Measure(manager.playerCarController, playerDistance);
+			if (manager.playerCarlink != null && manager.playerCarlink.hp <= 0f)
+			{
+				player.Distance = float.NegativeInfinity;
+			}
+
+			// Keep the original slot when a driver is wrecked. Other cars keep their lane assignments.
+			foreach (EnemyController enemy in manager.Enemies)
+			{
+				if (enemy == null || !enemy.alive)
+				{
+					continue;
+				}
+				int index = DriverIndex(enemy);
+				if (index < 0)
+				{
+					index = drivers.Count;
+					drivers.Add(new Driver { Enemy = enemy, Gun = enemy.GetComponent<EnemyGun>() });
+				}
+				float distance = path.Project(enemy.transform.position);
+				drivers[index].Position = Measure(enemy.carController, distance);
+				pack.Add(distance);
+			}
+		}
+
+		private int DriverIndex(EnemyController enemy)
+		{
+			for (int i = 0; i < drivers.Count; i++)
+			{
+				if (drivers[i].Enemy == enemy)
+				{
+					return i;
+				}
+			}
+			return -1;
+		}
+
+		internal bool Holding(EnemyController enemy)
+		{
+			int index = DriverIndex(enemy);
+			return index >= 0 && Time.fixedTime < drivers[index].HoldUntil && enemy.transform.up.y > 0.75f &&
+				brain.Phase is not (BossBrain.State.Cleared or BossBrain.State.Escaped);
+		}
+
+		private Traffic Measure(CarControllerNew car, float distance)
+		{
+			var (point, forward) = path.Sample(distance);
+			return new Traffic
+			{
+				Distance = distance,
+				Lane = Vector3.Dot(car.transform.position - point, Vector3.Cross(Vector3.up, forward)),
+				Speed = car.rb == null ? 0f : Vector3.Dot(car.rb.linearVelocity, forward),
+			};
+		}
+
+		internal bool Drive(EnemyController enemy)
+		{
+			if (brain.Phase is BossBrain.State.Cleared or BossBrain.State.Escaped)
+			{
+				return false;
+			}
+			int index = DriverIndex(enemy);
+			if (index < 0)
+			{
+				return false;
+			}
+
+			Traffic car = drivers[index].Position;
+			bool exposed = brain.CanDamage;
+			float standOff = (exposed ? 36f : 67f) + 25f * (index / Lanes.Length);
+			float lane = Lanes[index % Lanes.Length];
+			float lookAhead = 26f + Mathf.Max(0f, car.Speed) * 0.27f;
+			if (barrel.WarnsLane(car.Distance - 10f, car.Distance + lookAhead + 20f, lane))
+			{
+				lane = lane < 0f ? BarrelRules.LaneWidth : -BarrelRules.LaneWidth;
+			}
+			if (car.Distance > rearDistance - 15f)
+			{
+				// An overshoot stays alongside the truck in a passing lane while the truck pulls away.
+				lane = car.Lane > 0f ? BarrelRules.LaneWidth : -BarrelRules.LaneWidth;
+			}
+
+			float target = Mathf.Max(0f, brain.Speed + (rearDistance - standOff - car.Distance) * 0.9f);
+			target = TrafficLimit(target, car, player, lane);
+			foreach (Driver driver in drivers)
+			{
+				if (driver.Enemy != null && driver.Enemy != enemy && driver.Enemy.alive)
+				{
+					target = TrafficLimit(target, car, driver.Position, lane);
+				}
+			}
+			Vector3 aim = path.Sample(car.Distance + lookAhead, lane).Point - enemy.transform.position;
+			float angle = Vector3.SignedAngle(enemy.transform.forward, aim, Vector3.up);
+			bool holding = target < 4f && Mathf.Abs(angle) < 35f && Mathf.Abs(car.Lane) < TestRoute.HalfWidth - 3f;
+			drivers[index].HoldUntil = holding ? Time.fixedTime + 2f * Time.fixedDeltaTime : 0f;
+			enemy.carController.steeringAngleDeg = Mathf.Clamp(angle, -45f, 45f);
+			// The stock throttle coasts between 80% and 90% of its input target.
+			enemy.DriveTowardsSpeed(Mathf.Min(target / 0.85f, enemy.GetIdealSpeedHere()));
+			return true;
+		}
+
+		private static float TrafficLimit(float target, Traffic car, Traffic lead, float lane)
+		{
+			float gap = lead.Distance - car.Distance;
+			if (gap <= 0f || gap > 50f ||
+				(Mathf.Abs(car.Lane - lead.Lane) > 7f && Mathf.Abs(lane - lead.Lane) > 7f))
+			{
+				return target;
+			}
+			return Mathf.Min(target, Mathf.Max(0f, lead.Speed + (gap - FollowingSpace) * 1.2f));
+		}
+
+		internal float Attack()
+		{
+			rearDistance = path.Project(truck.RearPoint);
+			if (!brain.CanDamage || brain.Elapsed < nextShot)
+			{
+				return 0f;
+			}
+
+			foreach (Driver driver in drivers)
+			{
+				EnemyController enemy = driver.Enemy;
+				float gap = rearDistance - driver.Position.Distance;
+				if (enemy == null || !enemy.alive || !enemy.canMove || gap <= 12f || gap > ShotRange)
+				{
+					continue;
+				}
+				EnemyGun gun = driver.Gun;
+				Vector3 origin = gun != null && gun.gunMount != null ? gun.gunMount.position :
+					enemy.transform.TransformPoint(0f, 2.3f, 4.5f);
+				Vector3 direction = (truck.AimPoint - origin).normalized;
+				if (Vector3.Dot(enemy.transform.forward, direction) < 0.80f ||
+					!truck.Shot(new Ray(origin, direction), ShotRange, brain.Door, out Vector3 hit, out bool exposed) ||
+					!exposed || !ClearShot(enemy, origin, direction, Vector3.Distance(origin, hit)))
+				{
+					continue;
+				}
+				nextShot = brain.Elapsed + ShotSpacing;
+				effects.AllyShot(origin, hit);
+				if (gun != null && gun.shootSounds?.Length > 0)
+				{
+					SoundController.PlayRandomSoundAtPosition(gun.shootSounds, origin, gun.shootSoundVolume, 25f, 500f);
+				}
+				return ShotDamage;
+			}
+			return 0f;
+		}
+
+		private bool ClearShot(EnemyController shooter, Vector3 origin, Vector3 direction, float distance)
+		{
+			int count = Physics.RaycastNonAlloc(origin, direction, sight, distance, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore);
+			for (int i = 0; i < count; i++)
+			{
+				if (!sight[i].collider.transform.IsChildOf(shooter.transform))
+				{
+					return false;
+				}
+			}
+			return count < sight.Length;
+		}
+	}
+}

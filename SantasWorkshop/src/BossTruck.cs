@@ -17,8 +17,13 @@ namespace HalfGripSantasWorkshop
 
 		private readonly List<Object> assets = new List<Object>();
 		private readonly List<Transform> wheels = new List<Transform>();
+		private Transform tractor;
 		private Transform leftDoor;
+		private Transform leftDoorCollision;
 		private Transform trailer;
+		private Rigidbody tractorBody, trailerBody;
+		private Vector3 previousRearPosition;
+		private Quaternion previousRearRotation;
 		private BoxCollider ramTarget;
 		private Light brakeLamp;
 		private Transform[] bones;
@@ -54,8 +59,9 @@ namespace HalfGripSantasWorkshop
 				materials[i + 2] = MakeMaterial(shader, BossModel.Palette[i]);
 			}
 
-			Transform tractor = Part(transform, "Tractor", BossModel.Tractor, materials);
-			trailer = Part(transform, "Trailer shell", BossModel.Trailer, materials, BossModel.Kingpin);
+			tractor = Part(transform, "Tractor", BossModel.Tractor, materials);
+			trailer = Part(tractor, "Trailer shell", BossModel.Trailer, materials, BossModel.Kingpin);
+			BuildCollisions();
 			Transform frame = Part(trailer, "Rear frame", BossModel.RearFrame, materials);
 			frame.gameObject.layer = LayerMask.NameToLayer("Ignore Raycast");
 			ramTarget = frame.gameObject.AddComponent<BoxCollider>();
@@ -74,7 +80,9 @@ namespace HalfGripSantasWorkshop
 			Part(trailer, "Blackout liner", BossModel.Blackout, materials);
 			Part(trailer, "Standing platform", BossModel.Platform, materials);
 			leftDoor = Part(trailer, "Left door", BossModel.LeftDoor, materials, BossModel.LeftHinge);
-			Part(trailer, "Right door", BossModel.RightDoor, materials, BossModel.RightHinge);
+			Transform rightDoor = Part(trailer, "Right door", BossModel.RightDoor, materials, BossModel.RightHinge);
+			leftDoorCollision = DoorCollision(leftDoor);
+			DoorCollision(rightDoor);
 			BuildYeti(materials);
 
 			var wheel = ReadMesh("Truck wheel", BossModel.Wheel, materials);
@@ -86,6 +94,71 @@ namespace HalfGripSantasWorkshop
 			{
 				wheels.Add(Attach(trailer, "Wheel", wheel.mesh, wheel.materials, point));
 			}
+		}
+
+		private void BuildCollisions()
+		{
+			tractorBody = CollisionBody("Tractor collisions");
+			trailerBody = CollisionBody("Trailer collisions");
+			// The box van and its low chassis have different profiles. Leave the rear bay open for shots.
+			Box(tractorBody, new Vector3(-1.23f, 0.33f, -1.47f) * Scale, new Vector3(1.23f, 1.14f, 5.66f) * Scale);
+			Box(tractorBody, new Vector3(-1.23f, 1.14f, 1.15f) * Scale, new Vector3(1.23f, 2.95f, 3.7f) * Scale);
+			Box(tractorBody, new Vector3(-1.10f, 2.95f, 1.28f) * Scale, new Vector3(1.10f, 3.92f, 2.65f) * Scale);
+			Box(tractorBody, new Vector3(-1.23f, 1.14f, 3.85f) * Scale, new Vector3(1.23f, 1.93f, 5.56f) * Scale);
+			float front = 0.91f * Scale;
+			float halfWidth = 1.295f * Scale;
+			Box(trailerBody, new Vector3(-halfWidth, 1.10f * Scale, Rear), new Vector3(halfWidth, 1.36f * Scale, front));
+			Box(trailerBody, new Vector3(-halfWidth, 1.36f * Scale, Rear), new Vector3(-3.9f, 4.11f * Scale, front));
+			Box(trailerBody, new Vector3(3.9f, 1.36f * Scale, Rear), new Vector3(halfWidth, 4.11f * Scale, front));
+			Box(trailerBody, new Vector3(-3.9f, 3.98f * Scale, Rear), new Vector3(3.9f, 4.11f * Scale, front));
+			Box(trailerBody, new Vector3(-3.9f, 1.36f * Scale, front - 0.4f), new Vector3(3.9f, 3.98f * Scale, front));
+			Box(trailerBody, new Vector3(-halfWidth, 0.16f * Scale, -14.25f * Scale),
+				new Vector3(halfWidth, 1.10f * Scale, -11.8f * Scale));
+			// The plow's overlap reaches behind this solid bumper so it can register before the solver pushes the car back.
+			Box(trailerBody, new Vector3(-halfWidth, 0.45f * Scale, Rear - 0.55f),
+				new Vector3(halfWidth, 1.10f * Scale, Rear + 0.35f));
+		}
+
+		private Rigidbody CollisionBody(string name)
+		{
+			GameObject body = new GameObject(name);
+			body.transform.SetParent(transform, false);
+			Rigidbody rigidbody = body.AddComponent<Rigidbody>();
+			rigidbody.isKinematic = true;
+			rigidbody.useGravity = false;
+			rigidbody.collisionDetectionMode = CollisionDetectionMode.ContinuousSpeculative;
+			return rigidbody;
+		}
+
+		private static void Box(Rigidbody body, Vector3 min, Vector3 max)
+		{
+			BoxCollider box = body.gameObject.AddComponent<BoxCollider>();
+			box.center = (min + max) * 0.5f;
+			box.size = max - min;
+		}
+
+		private Transform DoorCollision(Transform door)
+		{
+			GameObject proxy = new GameObject(door.name + " collision");
+			proxy.transform.SetParent(trailerBody.transform, false);
+			proxy.transform.localPosition = door.localPosition;
+			Bounds bounds = door.GetComponent<MeshFilter>().sharedMesh.bounds;
+			BoxCollider box = proxy.AddComponent<BoxCollider>();
+			box.center = bounds.center;
+			box.size = bounds.size;
+			return proxy.transform;
+		}
+
+		private static void PlaceBody(Rigidbody body, Transform visual, bool initial)
+		{
+			if (initial)
+			{
+				body.position = visual.position;
+				body.rotation = visual.rotation;
+				return;
+			}
+			body.MovePosition(visual.position);
+			body.MoveRotation(visual.rotation);
 		}
 
 		private void BuildYeti(Material[] materials)
@@ -136,16 +209,21 @@ namespace HalfGripSantasWorkshop
 			return keys;
 		}
 
-		internal void Pose(ChasePath path, BossBrain brain, float pitSide = 0f)
+		internal void Pose(ChasePath path, BossBrain brain, float pitSide = 0f, bool initial = false)
 		{
+			previousRearPosition = trailer.position;
+			previousRearRotation = trailer.rotation;
 			float maneuver = brain.Attack == BossBrain.Throw.Pit
 				? Mathf.Sin(Mathf.PI * Mathf.Clamp01(brain.AttackTime / BossBrain.UnderhandDuration)) * 3.25f * pitSide : 0f;
 			var front = path.Sample(brain.Distance, maneuver);
-			transform.SetPositionAndRotation(front.Point, Quaternion.LookRotation(front.Forward));
+			tractor.SetPositionAndRotation(front.Point, Quaternion.LookRotation(front.Forward));
 			Vector3 frontPin = trailer.position;
 			Vector3 axle = path.Sample(brain.Distance - TrailerWheelbase, maneuver * 0.9f).Point;
 			trailer.rotation = Quaternion.LookRotation(frontPin - axle);
+			PlaceBody(tractorBody, tractor, initial);
+			PlaceBody(trailerBody, trailer, initial);
 			leftDoor.localRotation = Quaternion.Euler(0f, BossModel.LeftAngle * brain.Door, 0f);
+			leftDoorCollision.localRotation = leftDoor.localRotation;
 			float wheelAngle = brain.Distance / (0.515f * Scale) * Mathf.Rad2Deg;
 			foreach (Transform wheel in wheels)
 			{
@@ -173,6 +251,11 @@ namespace HalfGripSantasWorkshop
 			Vector3 hand = trailer.InverseTransformPoint(bones[BossModel.Hand].TransformPoint(new Vector3(0f, 0.54f, 0f)));
 			return trailer.TransformPoint(Mathf.Clamp(hand.x, -2.5f, -1.5f), Mathf.Clamp(hand.y, 6.6f, 11.7f), Rear - 2.65f);
 		}
+
+		internal Vector3 RearPoint => trailer.TransformPoint(0f, 0f, Rear);
+		internal bool OwnsBody(Rigidbody body) => body != null && (body == tractorBody || body == trailerBody);
+
+		internal Vector3 AimPoint => bones[BossModel.Chest].TransformPoint(new Vector3(0f, 0.7f, 0f));
 
 		internal bool Strike(CarControllerNew player, CarLink link, BossBrain.Throw kind, float side, float closing)
 		{
@@ -217,8 +300,7 @@ namespace HalfGripSantasWorkshop
 
 			float closing = Vector3.Dot(player.rb.linearVelocity - trailer.forward * truckSpeed, trailer.forward);
 			if (plow != null && plow.isActiveAndEnabled && blade != null && blade.enabled && closing >= plow.minImpactSpeed &&
-				Physics.ComputePenetration(blade, blade.transform.position, blade.transform.rotation,
-					ramTarget, ramTarget.transform.position, ramTarget.transform.rotation, out _, out _))
+				BladeReachesRear(blade, player.rb.linearVelocity))
 			{
 				return Stats.Get(Stat.RamDamage, plow.damage);
 			}
@@ -236,6 +318,18 @@ namespace HalfGripSantasWorkshop
 			}
 
 			return 0f;
+		}
+
+		private bool BladeReachesRear(Collider blade, Vector3 velocity)
+		{
+			// Test the last solved pose and the upcoming pose before the solid bumper can take away the closing speed.
+			Vector3 start = blade.transform.position;
+			Vector3 step = (blade.attachedRigidbody != null ? blade.attachedRigidbody.linearVelocity : velocity) * Time.fixedDeltaTime;
+			Quaternion rotation = blade.transform.rotation;
+			return Physics.ComputePenetration(blade, start, rotation, ramTarget, previousRearPosition, previousRearRotation, out _, out _) ||
+				Physics.ComputePenetration(blade, start + step * 0.5f, rotation, ramTarget,
+					Vector3.Lerp(previousRearPosition, trailer.position, 0.5f), Quaternion.Slerp(previousRearRotation, trailer.rotation, 0.5f), out _, out _) ||
+				Physics.ComputePenetration(blade, start + step, rotation, ramTarget, trailer.position, trailer.rotation, out _, out _);
 		}
 
 		internal bool Shot(Ray ray, float reach, float door, out Vector3 point, out bool exposed)
@@ -264,7 +358,7 @@ namespace HalfGripSantasWorkshop
 			// blocked their part of the silhouette at the entry plane.
 			float range = Mathf.Min(reach, t + 6f);
 			float hit = range;
-			TestSphere(ray, bones[BossModel.Chest].TransformPoint(new Vector3(0f, 0.7f, 0f)), 1.8f, t, ref hit);
+			TestSphere(ray, AimPoint, 1.8f, t, ref hit);
 			TestSphere(ray, bones[BossModel.Head].TransformPoint(new Vector3(0f, 0.85f, 0.12f)), 1.03f, t, ref hit);
 			TestSphere(ray, bones[BossModel.Hand].TransformPoint(new Vector3(0f, 0.35f, 0f)), 0.72f, t, ref hit);
 			exposed = hit < range;

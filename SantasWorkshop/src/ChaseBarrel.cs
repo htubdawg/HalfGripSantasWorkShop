@@ -32,6 +32,7 @@ namespace HalfGripSantasWorkshop
 		private Transform barrel, marker;
 		private BossBrain.Throw attack;
 		private float lane, rollStart, elapsed;
+		private float warningStart, warningEnd;
 		private Vector3 origin, previous;
 		private bool live;
 		private bool ammoFullShown;
@@ -320,6 +321,8 @@ namespace HalfGripSantasWorkshop
 
 		private void MarkBlast(bool fill)
 		{
+			warningStart = StopDistance - BlastRadius;
+			warningEnd = StopDistance + BlastRadius;
 			var rest = path.Sample(StopDistance, lane);
 			Vector3 center = rest.Point + Vector3.up * 0.09f;
 			Vector3 right = Vector3.Cross(Vector3.up, rest.Forward);
@@ -348,8 +351,13 @@ namespace HalfGripSantasWorkshop
 
 		internal void EndWarning() => marker.gameObject.SetActive(false);
 
+		internal bool WarnsLane(float start, float end, float offset) => marker.gameObject.activeSelf &&
+			end >= warningStart && start <= warningEnd && Mathf.Abs(offset - lane) < 7f;
+
 		private void Mark(float start, float end)
 		{
+			warningStart = start;
+			warningEnd = end;
 			TestRoute.Surface outline = new TestRoute.Surface();
 			for (int i = 0; i < 8; i++)
 			{

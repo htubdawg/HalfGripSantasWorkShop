@@ -11,6 +11,7 @@ Check(BossBrain.Throw.Underhand);
 CheckRollSequence();
 CheckAmmoPickup();
 CheckZoneAttacks();
+CheckHealthScale();
 
 BossBrain chase = new BossBrain(Route, 42);
 Require(!chase.Hit(1000f), "The shut door accepted a shot at the grid.");
@@ -111,6 +112,27 @@ for (int i = 0; i < 15000 && end.Phase == BossBrain.State.Chasing; i++)
 Require(end.Phase == BossBrain.State.Escaped && end.Elapsed < BossBrain.TimeLimit, "The finish approach did not trigger escape.");
 Require(end.CurrentZone == BossBrain.Zone.ArcticStart, "The truck changed combat phases without a health gate.");
 Console.WriteLine("Throw timing, pack gap, health gates, majority, workshop, victory, timeout and exit passed.");
+
+static void CheckHealthScale()
+{
+	foreach (float scale in new[] { 0.25f, 1f, 2f, 4f })
+	{
+		BossBrain boss = new BossBrain(Route, 42, scale);
+		while (!boss.CanDamage && boss.Elapsed < 3f)
+		{
+			boss.Tick(Tick, -20f, -20f, -20f, 0f);
+		}
+		Require(boss.Health == 100f && boss.Hit(4f) && boss.Health == 100f - 4f / scale,
+			$"Health scale {scale} did not change the damage needed per percent.");
+		Require(boss.Hit(1000f) && boss.Health == 80f && boss.Phase == BossBrain.State.Sprinting,
+			$"Health scale {scale} moved the first gate or let damage spill into the next phase.");
+	}
+	Require(new BossBrain(Route, 42, float.NaN).HealthScale == 1f &&
+		new BossBrain(Route, 42, float.PositiveInfinity).HealthScale == 1f &&
+		new BossBrain(Route, 42, 0f).HealthScale == 0.25f &&
+		new BossBrain(Route, 42, 100f).HealthScale == 4f, "Invalid health scales escaped validation.");
+	Console.WriteLine("Health scale changes damage per percent and preserves phase gates.");
+}
 
 static void CheckCompleteRun(float speed)
 {

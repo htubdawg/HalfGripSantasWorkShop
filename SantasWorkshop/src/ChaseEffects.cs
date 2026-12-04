@@ -11,7 +11,7 @@ namespace HalfGripSantasWorkshop
 		private ParticleSystem flame, sparks, smoke, frost;
 		private Mesh chip, slickMesh;
 		private MeshRenderer slickRenderer;
-		private Material ice, sap;
+		private Material ice, sap, allyTracer;
 		private Vector3 slickCenter, slickForward;
 		private float slickLeft, sapLeft, fogLeft;
 		private bool sapPatch;
@@ -43,6 +43,7 @@ namespace HalfGripSantasWorkshop
 			frost = Emitter("Frost burst", MakeMaterial(shader, new Color(0.63f, 0.87f, 1f), 0.7f), 11f, 1.25f, 1.15f, 0.25f);
 			ice = MakeMaterial(shader, new Color(0.26f, 0.71f, 0.9f), 0.45f);
 			sap = MakeMaterial(shader, new Color(0.37f, 0.75f, 0.18f), 0.55f);
+			allyTracer = MakeMaterial(shader, new Color(0.55f, 0.86f, 1f), 2f);
 
 			GameObject slick = new GameObject("Workshop slick");
 			slick.transform.SetParent(transform, false);
@@ -51,6 +52,19 @@ namespace HalfGripSantasWorkshop
 			slick.AddComponent<MeshFilter>().sharedMesh = slickMesh;
 			slickRenderer = slick.AddComponent<MeshRenderer>();
 			slick.SetActive(false);
+		}
+
+		internal void AllyShot(Vector3 origin, Vector3 impact)
+		{
+			GameObject tracer = new GameObject("Workshop ally tracer");
+			tracer.transform.SetParent(transform, false);
+			LineRenderer line = tracer.AddComponent<LineRenderer>();
+			line.sharedMaterial = allyTracer;
+			line.widthMultiplier = 0.14f;
+			line.positionCount = 2;
+			line.SetPosition(0, origin);
+			line.SetPosition(1, impact);
+			Object.Destroy(tracer, 0.18f);
 		}
 
 		internal void Explosion(Vector3 center)

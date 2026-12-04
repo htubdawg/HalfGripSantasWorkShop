@@ -84,7 +84,7 @@ docs/trailer-preview.jpg   the assembled truck and open, empty and closed views 
 
 | File | Role |
 |---|---|
-| `Mod.cs` | Config (`Map.TestMode`, `Debug.VerboseLog`), mod and scene lifetime |
+| `Mod.cs` | Config (`Map.TestMode`, `Yeti.HealthScale`, `Debug.VerboseLog`), mod and scene lifetime |
 | `MapEntry.cs` | Registers the map, controls test selection and routes it to Stadium |
 | `Track.cs` | Builds the replacement course and connects it to Stadium's race systems |
 | `TestRoute.cs` | Open six-zone test route, grid, road mesh and finish stripe |
@@ -92,7 +92,8 @@ docs/trailer-preview.jpg   the assembled truck and open, empty and closed views 
 | `MiniMapCompatibility.cs` | Keeps the Workshop route open in the optional MiniMap GPS and screen map |
 | `BossBrain.cs` | Chase speed, attack schedule, shared health and zone gates without Unity dependencies |
 | `BossChase.cs` | Scene lifetime, pack sampling, gun and ram damage, and stock HUD hooks |
-| `BossTruck.cs` | Truck path pose, trailer articulation, rear door, hit volumes and skinned Yeti |
+| `BossTruck.cs` | Truck path pose, articulated collision bodies, rear door, hit volumes and skinned Yeti |
+| `WorkshopAllies.cs` | AI formation, traffic spacing, barrel avoidance and rear-bay shots |
 | `BossModel.cs` | Generated truck meshes, Yeti skinning data and sampled throw clips |
 | `ChasePath.cs` | Signed distance from the start and sampling along the open road |
 | `ChaseBarrel.cs` | Physical attack barrels, timed ammo rollouts and blast warnings |
@@ -112,7 +113,7 @@ an offline sim in `tools/` can compile and run it (as Open World's `deersim`, `r
 - **Same fight for everybody in a room.** The room's host is the authority on the boss: health, phase, attacks, the truck's place on its
   path, projectiles. Other machines send their hits to the host and the host decides them (the pattern of Open World's `DeerRoom`:
   claims, the host settles, a Hello for late joiners). What can be worked out from the shared race clock and the room seed is worked out,
-  not sent. The planned CFG health scale is set by the host and applies to the shared fight.
+  not sent. The CFG health scale is read once by the machine running the encounter and applies to the shared fight.
 - **Determinism** where machines compute the same thing on their own (attack schedules from a seed, paths): only `+ - * /`,
   `Math.Floor`, `Math.Sqrt`, `Math.Abs` and a copied `DetMath`/`Rng` (Open World's). Never `System.Random`, `UnityEngine.Random`,
   `Math.Sin`/`Cos`/`Exp`/`Pow` in those parts. Break every tie by index. No walking a dictionary or set in them.
@@ -319,5 +320,15 @@ for its own sampled road. The check rendered the actual MiniMap code against the
 of a closed test circuit before and after. The false line was gone and the test circuit matched pixel for pixel.
 The owner said the updated map looks good.
 
-**Next:** Fix missing or incorrect truck collisions, make AI drivers follow the truck and attack the Yeti, and add a Yeti
-health scale to the mod CFG. See [the handoff](docs/HANDOFF.md#next-agent-priorities).
+**Truck contacts, allies and health (0.0.10-dev):** The truck previously had only a rear trigger. Its tractor and trailer now
+move separate kinematic bodies along the same path as the visuals. The floor and sides of the trailer leave the raised rear
+opening clear for shots. The plow tests the approach through its physics step, and the existing rear-only exposure and cooldown
+apply. Stock AI keep their recovery and driving physics. While on course they space themselves behind the truck, move out of
+marked lanes and share a shot cooldown. Friendly shots use the exposed rear and require a clear line of sight. `[Yeti] HealthScale`
+is read when the authoritative chase starts. It defaults to `1.0` and accepts `0.25` to `4.0`; gate percentages stay fixed.
+
+**Checked:** Both Half Grip 0.419 compiles passed with zero warnings and errors. `tools/bosssim` covered the scaled health and
+unchanged gates, and `tools/routecheck` passed. Checked the AI and plow patch targets against the 0.419 decompile. No game run.
+
+**Next:** Continue the full fight with shootable props, AI ammo collection, reindeer respawn, authored attack wind-ups and the
+workshop set piece. See [the handoff](docs/HANDOFF.md#next-agent-priorities).
