@@ -205,6 +205,12 @@ on `gpt-branch-one`. For each new playtest, update the mod and README version an
   troubleshooting and developer pointers (owner: no authors section). The release workflow's version lines are kept.
   `mod.json` author is `Claude - Codex - Oretsej` (owner's exact text). No code change.
 
+## Truck livery (2026-12-04)
+
+- Stolen Santa's Workshop rig with hot-rod touches, painted by `tools/livery/paint.py` over the copied WARP atlas. See the
+  [preview](truck-livery.png) (full and 4x pixelated). Owner to see it in game with the next playtest build. Stacks, a plow and
+  lit bulbs would be geometry work, not started.
+
 ## Next agent priorities (plan of action, 2026-12-04)
 
 Work now goes to `claude-branch-one`, branched from `gpt-branch-one` at 0.0.17-dev (owner, 2026-12-04). Both 0.419 compiles

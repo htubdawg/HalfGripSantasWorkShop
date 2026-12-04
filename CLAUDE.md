@@ -65,6 +65,7 @@ SantasWorkshop/            what ships (the mod folder)
   src/                     entry point, map registration and generated test course
 tools/yeti/                Yeti sculpt, coat atlas and authored attack clips
 tools/trailer/             Trailer rear bay, hinged doors, Blender source and GLB export
+tools/livery/              truck livery painter (paint.py) and a Blender-free preview (preview.py)
 tools/check.sh             compile the mod against the game without the game
 tools/bosssim/             offline chase timing, pack gap and phase gate checks
 tools/routecheck/          offline road, open endpoints, lanes and finish checks
@@ -77,6 +78,7 @@ docs/test-course.png       rendered scaffold loop and starting grid
 docs/chase-layout.png      current six-zone layout and zone entrances
 docs/yeti-preview.jpg      front, back, profile and face views of the Yeti
 docs/yeti-throws-preview.jpg   throw wind-ups and releases through the open left leaf
+docs/truck-livery.png      the stolen Santa's Workshop livery, full and 4x pixelated
 docs/trailer-preview.jpg   the assembled truck and open, empty and closed views of its rear
 ```
 
@@ -403,3 +405,10 @@ sim and the route check passed. The grid clearance, screen effect, braking and c
 
 **Handover (2026-12-04):** Work moves to `claude-branch-one`. The owner has only run solo tests (one human with AI); no
 two-human room has been tried and the fight is still host-only. Plan of action in `docs/HANDOFF.md` (Next agent priorities).
+
+**Truck livery (2026-12-04):** The owner picked a stolen Santa's Workshop rig with hot-rod touches (ideas 1 and 3) over Open
+World's WARP paint. `tools/livery/paint.py` paints `SantasWorkshop/textures/truck.png` from the copied WARP atlas: red cab and
+chassis, white trailer sides with gold SANTA'S WORKSHOP lettering torn by claw marks, a blue YETI! scrawl, candy-cane skirts,
+icy-blue cab flames, a HO HO roof fairing and painted Christmas bulbs. The [preview](docs/truck-livery.png) was rendered with
+`tools/livery/preview.py` (no Blender in the cloud session) at full size and 4x pixelated and inspected. Texture only; the compile
+still passes. Not yet seen in game. Possible later geometry: chrome stacks, a plow, lit bulbs.

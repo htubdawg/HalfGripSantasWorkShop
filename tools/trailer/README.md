@@ -30,8 +30,8 @@ python3 tools/trailer/export_cs.py > SantasWorkshop/src/BossModel.cs
 cp tools/yeti/Yeti-coat.png SantasWorkshop/textures/yeti-coat.png
 ```
 
-`open-world-truck.json` and `SantasWorkshop/textures/truck.png` are copied from `tools/truck/truck.json` and
-`OpenWorld/textures/truck.png` in `htubdawg/HalfGripOpenWorld` at `008ce305da0c8991e85a5bee0bd0cc6b51bfc48e`.
+`open-world-truck.json` is copied from `tools/truck/truck.json` and `tools/livery/truck-warp.png` (the source of the
+painted `SantasWorkshop/textures/truck.png`, see `tools/livery/`) from `OpenWorld/textures/truck.png` in `htubdawg/HalfGripOpenWorld` at `008ce305da0c8991e85a5bee0bd0cc6b51bfc48e`.
 The exporter reads the rear assembly and animated `YetiRig.glb` and adapts them to Unity's coordinates using the same mirroring and
 winding as Open World's `OpenWorld/src/TruckMesh.cs` at that commit. The packed data stores vertices, normals, UVs and
 submeshes in little-endian order. The generated C# also carries four joint weights per Yeti vertex, the rest hierarchy and
