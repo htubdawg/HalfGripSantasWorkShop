@@ -4,6 +4,7 @@ using System.Linq;
 using HarmonyLib;
 using UnityEngine;
 using UnityEngine.SceneManagement;
+using UnityEngine.Rendering;
 using Object = UnityEngine.Object;
 
 namespace HalfGripSantasWorkshop
@@ -135,7 +136,7 @@ namespace HalfGripSantasWorkshop
 			PlaceGrid(playerSlot, aiSlots, semaphore);
 			BossChase.Place(root.transform, manager, line, shader, modFolder);
 			Physics.SyncTransforms();
-			Mod.Info($"Built Santa's Workshop test loop ({line.trackLength:0} units, {line.sampledPoints.Count} samples, six grid slots).");
+			Mod.Info($"Built Santa's Workshop chase loop ({line.trackLength:0} units, {line.sampledPoints.Count} samples, six grid slots).");
 		}
 
 		private PathManager BuildLine()
@@ -179,6 +180,10 @@ namespace HalfGripSantasWorkshop
 		{
 			Mesh mesh = new Mesh { name = name };
 			assets.Add(mesh);
+			if (surface.Vertices.Count > ushort.MaxValue)
+			{
+				mesh.indexFormat = IndexFormat.UInt32;
+			}
 			mesh.SetVertices(surface.Vertices);
 			mesh.SetTriangles(surface.Triangles, 0);
 			mesh.RecalculateNormals();

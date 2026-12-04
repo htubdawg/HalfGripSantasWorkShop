@@ -8,7 +8,8 @@ Setup: HalfGripTools 1.0.6, `SantasWorkshop/` in `<game>\BepInEx\HalfGripMods\`,
 
 ## Short P1 chase
 
-The 0.0.2 playtest logs `Loaded Santa's Workshop 0.0.2`.
+Use the [checked 0.0.2 mod folder](https://github.com/htubdawg/HalfGripSantasWorkShop/tree/0a97d31609e961ed570f39653cff3a504114089a/SantasWorkshop).
+The playtest logs `Loaded Santa's Workshop 0.0.2`.
 
 - [ ] Select Santa's Workshop from the Multiplayer map picker as the only human, equip a gun and start. Follow the truck
       around the short course. Check that it eases off when the pack falls behind.
@@ -17,6 +18,16 @@ The 0.0.2 playtest logs `Loaded Santa's Workshop 0.0.2`.
 - [ ] Shoot the exposed Yeti and watch the health drop. Check that shots into the shut half deal no damage. At zero health,
       the door shuts and the truck sprints away. Finish the lap and check that the game reports `CHASE CLEARED`. If you
       reach the exit or run down the clock with health left, finish the lap and check for `YETI ESCAPED`.
+
+## Full fight development checks
+
+Collect these with the full fight playthrough. The six-zone prototype logs `Loaded Santa's Workshop 0.0.3-dev`.
+
+- [ ] Check the six-car grid, AI tracking through both turns and one-lap finish on the longer loop.
+- [ ] Clear P1 early and confirm the health stops at its marker and the door shuts. Follow the truck into the North Pole and
+      confirm it resumes combat when most of the pack arrives. Check a late clear too.
+- [ ] Progress through the village and check the workshop has no attacks. Clear the finale and finish the quiet Arctic section
+      for `CHASE CLEARED`. In an escape run, leave health on the Yeti through the village exit and check for `YETI ESCAPED`.
 
 ## 0.0.1 regression notes
 

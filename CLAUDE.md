@@ -85,8 +85,8 @@ docs/trailer-preview.jpg   the assembled truck and open, empty and closed views 
 | `Mod.cs` | Config (`Map.TestMode`, `Debug.VerboseLog`), mod and scene lifetime |
 | `MapEntry.cs` | Registers the map, controls test selection and routes it to Stadium |
 | `Track.cs` | Builds the replacement course before race start and sets one lap |
-| `TestRoute.cs` | Course control points, grid layout and mesh geometry |
-| `BossBrain.cs` | Chase speed, attack schedule, health gate and sprint without Unity dependencies |
+| `TestRoute.cs` | Six-zone test loop, grid layout and mesh geometry |
+| `BossBrain.cs` | Chase speed, attack schedule, shared health and zone gates without Unity dependencies |
 | `BossChase.cs` | Scene lifetime, pack sampling, rear gun hits and the stock HUD hooks |
 | `BossTruck.cs` | Truck path pose, trailer articulation, rear door, hit volumes and skinned Yeti |
 | `BossModel.cs` | Generated truck meshes, Yeti skinning data and sampled throw clips |
@@ -226,7 +226,7 @@ the feet planted. The exported GLB was reimported and checked, and the wind-up a
 compiled against Half Grip 0.419 and HalfGripTools 1.0.6 with zero warnings and errors. The game preview still uses the baked pose.
 Nothing from this step was run in the game.
 
-**Now:** 0.0.2 short P1 chase. the test loop now has a moving truck with pack gap control, an opening left door, both animated throws,
+**Short P1 playtest (0.0.2):** The 0.95 km loop has a moving truck with pack gap control, an opening left door, both animated throws,
 lane warnings, rear-only gun damage, the health board and a sprint or escape. It runs in solo and in a room with one human.
 Stock AI drive the loop while the chase suppresses their shots. The first pass uses a 65-second limit, with an earlier
 escape if the truck reaches the exit approach. The normal lap finish still takes the player to results.
@@ -234,4 +234,16 @@ escape if the truck reaches the exit approach. The normal lap finish still takes
 **Checked:** `tools/check.sh` passed against Half Grip 0.419 with HalfGripTools 1.0.6 and the stand-in. `tools/bosssim`
 exercised gap control, attack timings, the phase gate, timeout and the exit. The exported throws cleared the bay at
 96 samples/s and sampled barrel paths cleared the panels. The barrel and throw poses were rendered and reviewed.
-The 0.0.2 P1 mod is in `SantasWorkshop/` on `gpt-branch-one` and awaits in-game testing. See `docs/HANDOFF.md`.
+The [checked 0.0.2 P1 mod](https://github.com/htubdawg/HalfGripSantasWorkShop/tree/0a97d31609e961ed570f39653cff3a504114089a/SantasWorkshop)
+awaits in-game testing. See `docs/HANDOFF.md`.
+
+**Now (0.0.3-dev):** The undressed Stadium loop is about 20,725 game units (6.3 km). Boss health gates are at 80%, 55%, 30% and
+0%. Early clears close the door and send the truck ahead. Combat resumes when a strict majority of the registered cars reaches
+the next zone. P4 is a quiet drive into the finale. Clearing P5 opens the quiet Arctic exit. The Yeti escapes if he reaches the
+village exit with health remaining or the five-minute clock runs out. The combat zones currently share the two P1 attacks.
+
+**Checked:** Compiled against Half Grip 0.419 with HalfGripTools 1.0.6 and the stand-in, both with zero errors and warnings.
+`tools/bosssim` checked early and late gates, a split and wrecked pack, the P4 breather, victory and escape. Simulated laps took
+181–245 seconds at 85–115 game units/s. The course centerline, road edges and six grid slots were sampled and inspected in an
+offline route plot. The 0.0.3-dev build awaits in-game verification. The next playable build still needs phase-specific
+attacks and dash lights, ammo and props, cooperative AI and reindeer respawn, and the workshop set piece.

@@ -3,15 +3,15 @@ using UnityEngine;
 
 namespace HalfGripSantasWorkshop
 {
-	/// <summary>A flat loop for checking the grid, AI and finish before the six-zone route goes in. Dimensions are in game units.</summary>
+	/// <summary>An undressed loop for testing the six-zone chase before its scenery goes in. Dimensions are in game units.</summary>
 	internal static class TestRoute
 	{
-		private const float HalfStraight = 530f;
-		internal const float Radius = 160f;
+		private const float HalfStraight = 4600f;
+		internal const float Radius = 370f;
 		internal const float HalfWidth = 22f;
 		internal const float SnowHeight = -0.15f;
 		internal const int GridSize = 6;
-		private const int HalfStraightSteps = 12;
+		private const int HalfStraightSteps = 105;
 		private const int TurnSteps = 16;
 
 		internal static IEnumerable<Vector3> ControlPoints()

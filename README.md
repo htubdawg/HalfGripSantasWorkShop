@@ -1,11 +1,14 @@
 # HalfGripSantasWorkShop
 
-Version **0.0.2** · for Half Grip 0.419 · needs [HalfGripTools](https://github.com/4l3x4nd3r0/HalfGripTools) 1.0.6+
+Version **0.0.3-dev** · for Half Grip 0.419 · needs [HalfGripTools](https://github.com/4l3x4nd3r0/HalfGripTools) 1.0.6+
 
 A Christmas track for [Half Grip](https://store.steampowered.com/app/4163270/): one lap at night through the Arctic, the North Pole,
 Santa's Village and Santa's Workshop, raced as a team. Six cars (players through the Multiplayer mod, the rest AI) chase a Yeti who
 fights them from the back of a souped-up tractor trailer, through five phases, before the pack rolls out into the Arctic to see a steam
 train pull into the North Pole with Santa's sleigh close behind.
+
+The development branch now uses a six-zone test loop for the full fight's health gates and pack regrouping. The next
+playtest will include the phase-specific attacks and cooperative AI.
 
 ## Short P1 playtest
 
@@ -13,7 +16,7 @@ Drive the 0.95 km Stadium loop with the moving Yeti truck. Dodge an overhand bar
 exposed Yeti through the open left rear door. Watch the health board, the phase gate and the truck's sprint. Finish the lap
 for the chase outcome.
 
-1. Install [HalfGripTools](https://github.com/4l3x4nd3r0/HalfGripTools) 1.0.6 and copy the [`SantasWorkshop`](SantasWorkshop/) folder from the checked branch
+1. Install [HalfGripTools](https://github.com/4l3x4nd3r0/HalfGripTools) 1.0.6 and copy the [checked 0.0.2 `SantasWorkshop` folder](https://github.com/htubdawg/HalfGripSantasWorkShop/tree/0a97d31609e961ed570f39653cff3a504114089a/SantasWorkshop)
    into `<game>\BepInEx\HalfGripMods\`.
 2. Host a room as the only human and select Santa's Workshop in the Multiplayer map picker. Equip a gun before starting.
    For a solo run, set `[Map] TestMode = true` in the mod's config.

@@ -46,8 +46,9 @@
 
 ## Short P1 chase build (2026-12-03)
 
-The P1 playtest is version 0.0.2 in [the mod folder](../SantasWorkshop/) on `gpt-branch-one`. For each new playtest,
-bump the mod and README version and link the checked commit.
+The P1 playtest is version 0.0.2 in the
+[checked mod folder](https://github.com/htubdawg/HalfGripSantasWorkShop/tree/0a97d31609e961ed570f39653cff3a504114089a/SantasWorkshop)
+on `gpt-branch-one`. For each new playtest, update the mod and README version and link the checked commit.
 
 - The 0.95 km loop now runs the short chase in solo or a room with one human. The moving truck follows the sampled road,
   adjusts its gap to the pack and swings its trailer around corners. Stock AI still drive the loop while their shots at the
@@ -60,9 +61,19 @@ bump the mod and README version and link the checked commit.
   rig and sampled barrel clearance. The [barrel](p1-barrel-preview.jpg) and [throw poses](yeti-throws-preview.jpg) were
   rendered and inspected. The integrated run still needs its [playtest](TESTING.md#short-p1-chase) in Half Grip.
 
+## Full fight in development (2026-12-03)
+
+- The current branch is 0.0.3-dev. It uses an undressed 6.3 km test loop and shared 80%, 55%, 30% and 0% health gates.
+  Overkill stops at the active gate. The truck sprints ahead and waits for at least four cars in a six-car field. A late
+  P1–P3 clear advances the truck from its current position. The workshop passage is immune and leads into the finale when the
+  pack reaches it. Win at zero health in P5 or escape at the village exit or five-minute limit.
+- The board shows the active zone, gate marks and chase status. The first two throws are temporarily used in all four combat
+  zones. Stock AI, solo and one-human rooms carry forward from P1.
+- Both 1.0.6 compiles were clean (real loader and stand-in). `tools/bosssim` passed with 181–245 second simulated laps.
+  The sampled route plot, road edges and grid were inspected offline. No in-game verification for this build yet.
+
 ## Next playable build
 
-Use the short chase feedback to tune gap, lane warnings and shot readability. Then build the full fight across all five
-phases, including dash indicators, the remaining attacks, ammo and props, the AI pack and the reindeer respawn.
-Turn-based door selection remains an option once there are turns in both directions and matching clips for both sides.
-See the build sequence in [PLAN.md](PLAN.md#playable-builds).
+Use short P1 feedback when it arrives to tune gap, lane warnings and shot readability. Next add the P2–P3 attacks and dash
+indicators, then ammo and props, the cooperative AI and reindeer respawn, and the workshop sequence. The turn-based door option
+still needs turns in both directions and clips for both sides. See [PLAN.md](PLAN.md#playable-builds).
