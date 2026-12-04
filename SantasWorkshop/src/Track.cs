@@ -144,7 +144,7 @@ namespace HalfGripSantasWorkshop
 			PlaceGrid(playerSlot, aiSlots, semaphore);
 			BossChase.Place(root.transform, manager, route.Path, shader, ground.gameObject.layer, modFolder);
 			Physics.SyncTransforms();
-			Mod.Info($"Built Santa's Workshop point-to-point chase ({route.Path.Length:0} units, {line.sampledPoints.Count} samples, six grid slots).");
+			Mod.Info($"Built Santa's Workshop loop chase ({CourseLayout.Legs.Length} roads, {line.sampledPoints.Count} racing-line samples, six grid slots).");
 		}
 
 		private PathManager BuildLine()
@@ -175,7 +175,7 @@ namespace HalfGripSantasWorkshop
 				new Lane { offsets = Enumerable.Repeat(-9f, samples).ToArray() },
 				new Lane { offsets = Enumerable.Repeat(9f, samples).ToArray() }
 			};
-			route.Path = new ChasePath(line);
+			route.Path = new ChasePath(new LoopCourse(), line.sampledPoints);
 			return line;
 		}
 
@@ -183,27 +183,33 @@ namespace HalfGripSantasWorkshop
 		{
 			Material asphalt = MakeMaterial(shader, new Color(0.16f, 0.20f, 0.27f));
 			Material snow = MakeMaterial(shader, new Color(0.68f, 0.76f, 0.84f));
-			var (road, paint, field) = TestRoute.BuildSurfaces(line.sampledPoints);
+			var (road, paint, field) = TestRoute.BuildSurfaces(CourseLayout.Legs);
 			HandlingModifier snowHandling = AddSurface("Snowfield", field, snow, floorLayer, true).AddComponent<HandlingModifier>();
 			snowHandling.gripModifier = 0.7f;
 			snowHandling.resistanceModifier = 2f;
 			AddSurface("Test road", road, asphalt, floorLayer, true);
 			AddSurface("Edge lines, start stripe and finish stripe", paint, snow, floorLayer, false);
 			var zonePaint = MakeMaterial(shader, new Color(0.95f, 0.66f, 0.31f));
-			AddSurface("Zone entrance stripes", BuildZoneMarks(route.Path), zonePaint, floorLayer, false);
+			AddSurface("Zone entrance stripes", BuildZoneMarks(), zonePaint, floorLayer, false);
 		}
 
-		private static TestRoute.Surface BuildZoneMarks(ChasePath path)
+		/// <summary>Amber shoulder stripes where each zone begins: the loop merges, the Workshop and the exit road.</summary>
+		private static TestRoute.Surface BuildZoneMarks()
 		{
 			var marks = new TestRoute.Surface();
-			for (var zone = BossBrain.Zone.NorthPole; zone <= BossBrain.Zone.ArcticExit; zone++)
+			var entrances = new (int Leg, float Local)[]
 			{
-				float start = BossBrain.ZoneStart(zone, path.Length);
+				(CourseLayout.PoleLoop, CourseLayout.Merge(1)), (CourseLayout.VillageLoop, CourseLayout.Merge(2)),
+				(CourseLayout.VillageToLake, CourseLayout.WorkshopZoneStart), (CourseLayout.LakeLoop, CourseLayout.Merge(3)),
+				(CourseLayout.Exit, 300f),
+			};
+			foreach (var (leg, start) in entrances)
+			{
 				for (int stripe = 2; stripe >= 0; stripe--)
 				{
-					float distance = start - stripe * 7f;
-					var a = path.Sample(distance - 2f);
-					var b = path.Sample(distance);
+					float local = start - stripe * 7f;
+					var a = ChasePath.OnLeg(leg, local - 2f);
+					var b = ChasePath.OnLeg(leg, local);
 					Vector3 sideA = Vector3.Cross(Vector3.up, a.Forward);
 					Vector3 sideB = Vector3.Cross(Vector3.up, b.Forward);
 					Vector3 from = a.Point + Vector3.up * 0.04f;

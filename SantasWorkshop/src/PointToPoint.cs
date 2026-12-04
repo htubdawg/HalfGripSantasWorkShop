@@ -10,6 +10,10 @@ namespace HalfGripSantasWorkshop
 	{
 		internal ChasePath Path { get; set; }
 		private readonly Dictionary<GameObject, Vector3> lastPosition = new Dictionary<GameObject, Vector3>();
+		// Loops repeat their road every lap, so each car is projected near its own last distance.
+		private readonly Dictionary<GameObject, float> lastDistance = new Dictionary<GameObject, float>();
+		// Leaderboard percentage scale before the finish is known: roughly one lap of each loop plus the roads.
+		private const float NominalRoute = 34000f;
 
 		[HarmonyPatch(typeof(PathManager), nameof(PathManager.SampleCatmullRom))]
 		private static class OpenSpline
@@ -79,13 +83,16 @@ namespace HalfGripSantasWorkshop
 				}
 
 				Vector3 position = car.transform.position;
-				float distance = route.Path.Project(position);
+				float distance = route.lastDistance.TryGetValue(car, out float near)
+					? route.Path.Project(position, near) : route.Path.Project(position, 0f);
+				route.lastDistance[car] = distance;
+				float finish = route.Path.Finish;
 				bool racing = __instance.raceStarted;
 				bool crossed = route.lastPosition.TryGetValue(car, out Vector3 before) && TestRoute.CrossedFinish(before, position);
 				route.lastPosition[car] = position;
 				entry.projectedPoint = route.Path.Sample(distance).Point;
-				entry.totalDistance = Math.Min(distance, route.Path.Length);
-				entry.lapProgress = Mathf.Clamp01(distance / route.Path.Length) * 100f;
+				entry.totalDistance = Math.Min(distance, finish);
+				entry.lapProgress = Mathf.Clamp01(distance / (float.IsInfinity(finish) ? NominalRoute : finish)) * 100f;
 				entry.justStarted = !racing || distance < 0f;
 				entry.currentLap = 0;
 				entry.lapTime += Time.deltaTime;

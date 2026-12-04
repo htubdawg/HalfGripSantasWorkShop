@@ -1,67 +1,50 @@
-using System;
 using System.Collections.Generic;
 using UnityEngine;
 
 namespace HalfGripSantasWorkshop
 {
-	/// <summary>Measures signed progress from the start stripe along the open chase road.</summary>
+	/// <summary>Unity view of the driven course: signed, unrolled distance from the start stripe along the loops and roads.</summary>
 	internal sealed class ChasePath
 	{
-		private readonly PathManager line;
-		private readonly float[] arc;
-		internal float Length { get; }
+		private readonly List<Vector3> nominal;
+		internal LoopCourse Course { get; }
 
-		internal ChasePath(PathManager line)
+		/// <summary>The hint for projections that have no history of their own: set to the truck each tick.</summary>
+		internal float Reference { get; set; }
+
+		/// <summary>Distance of the finish stripe, infinity until the last exit is taken.</summary>
+		internal float Finish => Course.Finish;
+
+		internal ChasePath(LoopCourse course, List<Vector3> nominalSamples)
 		{
-			this.line = line;
-			arc = new float[line.sampledPoints.Count];
-			for (int i = 0; i < arc.Length; i++)
-			{
-				arc[i] = line.segmentLengths[i] - TestRoute.Staging;
-			}
-			Length = arc[arc.Length - 1] - TestRoute.Runoff;
+			Course = course;
+			nominal = nominalSamples;
 		}
 
-		internal bool UsesSamples(List<Vector3> points) => ReferenceEquals(line.sampledPoints, points);
+		internal bool UsesSamples(List<Vector3> points) => ReferenceEquals(nominal, points);
 
 		internal (Vector3 Point, Vector3 Forward) Sample(float distance, float lane = 0f)
 		{
-			distance = Mathf.Clamp(distance, arc[0], arc[arc.Length - 1]);
-			Vector3 point = At(distance);
-			Vector3 forward = (At(distance + 3f) - At(distance - 3f)).normalized;
-			return (point + Vector3.Cross(Vector3.up, forward) * lane, forward);
+			var (x, z, fx, fz) = Course.Sample(distance);
+			Vector3 forward = new Vector3(fx, 0f, fz);
+			return (new Vector3(x, 0f, z) + Vector3.Cross(Vector3.up, forward) * lane, forward);
 		}
 
-		internal float Project(Vector3 position)
-		{
-			int index = line.GetClosestPointIndex(position);
-			int lastSegment = arc.Length - 2;
-			var previous = ProjectSegment(position, Math.Max(index - 1, 0));
-			var next = ProjectSegment(position, Math.Min(index, lastSegment));
-			return previous.Error <= next.Error ? previous.Distance : next.Distance;
-		}
+		internal float Project(Vector3 position) => Course.Project(position.x, position.z, Reference);
 
-		private (float Distance, float Error) ProjectSegment(Vector3 position, int start)
-		{
-			int next = start + 1;
-			Vector3 from = line.sampledPoints[start];
-			Vector3 span = line.sampledPoints[next] - from;
-			float t = Mathf.Clamp01(Vector3.Dot(position - from, span) / span.sqrMagnitude);
-			return (arc[start] + t * span.magnitude, (position - from - span * t).sqrMagnitude);
-		}
+		internal float Project(Vector3 position, float near) => Course.Project(position.x, position.z, near);
 
-		private Vector3 At(float distance)
+		/// <summary>A fixed spot on one leg, as the distance nearest a hint, or NaN until that leg is on the drive.</summary>
+		internal float Unrolled(int leg, float local, float near) => Course.Unrolled(leg, local, near);
+
+		internal static (Vector3 Point, Vector3 Forward) OnLeg(int leg, float local, float lane = 0f)
 		{
-			float along = Mathf.Clamp(distance, arc[0], arc[arc.Length - 1]);
-			int index = Array.BinarySearch(arc, along);
-			if (index >= 0)
-			{
-				return line.sampledPoints[index];
-			}
-			int next = ~index;
-			int start = next - 1;
-			return Vector3.LerpUnclamped(line.sampledPoints[start], line.sampledPoints[next],
-				(along - arc[start]) / (arc[next] - arc[start]));
+			CourseLeg road = CourseLayout.Legs[leg];
+			var (x, z) = road.Point(local);
+			var (ax, az) = road.Point(local - 3f);
+			var (bx, bz) = road.Point(local + 3f);
+			Vector3 forward = new Vector3(bx - ax, 0f, bz - az).normalized;
+			return (new Vector3(x, 0f, z) + Vector3.Cross(Vector3.up, forward) * lane, forward);
 		}
 	}
 }

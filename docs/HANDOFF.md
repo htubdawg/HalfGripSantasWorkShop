@@ -1,17 +1,18 @@
 # Handoff
 
-## Now (2026-12-04, 0.0.18-dev on `claude-branch-one`)
+## Now (2026-12-04, 0.0.19-dev on `claude-branch-one`)
 
-- Built the owner's playtest answers that don't depend on the layout pick: the ammo fuse is 1.5 s (explosive stays 2.35 s),
-  combat resumes when the **first** car reaches the next zone, and health scales by `1 + 0.6 × (cars − 1)` (every car, AI
-  included; six cars give 4.0×; the CFG scale multiplies it). See CLAUDE.md Status "Playtest fixes (0.0.18-dev)".
-- Checked: both 0.419 compiles with the stand-in (zero errors and warnings), `tools/bosssim` (new first-arrival and field-scale
-  checks) and `tools/routecheck`. Not run in game. The six-car fight length at 4.0× is untested offline (the sim's full runs use 1.0).
-- Waiting on the owner: (a) the layout pick, loops per zone or the long chase with the truck's hidden route; the truck still
-  waits on the road between phases until one is built; (b) a solo run of 0.0.18-dev against the
-  [full-fight checklist](TESTING.md#full-fight-playthrough), mainly whether the fight now reaches the winter attacks and
-  ends before the five-minute escape.
-- Next step: build the picked layout (hidden route or loops), then `BossRoom` (priority 2 below).
+- The owner picked a loop per zone, each a unique mini track. Built in 0.0.19-dev: `CourseLayout` (four loops and the
+  connectors), `LoopCourse` (unrolled distance, a lap or the exit at each fork, lap-aware projection), the truck leading the pack
+  out between phases, and the AI, gifts, hall, tow, leaderboard and racing line moved onto it. See CLAUDE.md Status
+  "Loop per zone" and PLAN "Track" for the roads and how it works. [Layout](chase-layout.png).
+- 0.0.18-dev (same day): 1.5 s ammo fuse, combat resumes on the first car, health × `1 + 0.6 × (cars − 1)`.
+- Checked: both 0.419 compiles (stand-in), `tools/routecheck` and `tools/bosssim`. Nothing run in game.
+- Waiting on the owner: a solo run of 0.0.19-dev against the [full-fight checklist](TESTING.md#full-fight-playthrough). Likely
+  findings: the six-car fight at 4.0× health hitting the five-minute clock (then tune health, damage or the clock), AI corner
+  speed in the Village and the Lake hairpin, the figure-eight crossing, the forks and merges.
+- Next step: fixes from that run, then set dressing per loop (facades, the Workshop rebuild the owner asked to leave until then),
+  then `BossRoom` (priority 2 below).
 
 ## Where things stand (2026-12-03)
 
@@ -287,10 +288,9 @@ arrival. Fuse about 1.5 s. The Workshop building is to be left alone until set d
 placeholder). The truck waits hidden off the track and rejoins when the first car arrives; no waiting on the road.
 Nothing is built: the owner asked for notes only. Build only when the owner says so.
 
-## Layout decision pending (2026-12-04)
+## Layout decision (2026-12-04)
 
-Loops per zone joined by connector roads, or the one long chase with the truck's hidden route. See CLAUDE.md Status
-("Layout option under discussion") for what was settled in the discussion. Don't build either until the owner picks.
+The owner picked a loop per zone (unique mini tracks, not circles). Built in 0.0.19-dev; the hidden route is dropped.
 
 ## Next agent priorities (plan of action, 2026-12-04; playtest items above come first)
 

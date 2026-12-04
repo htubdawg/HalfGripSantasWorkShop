@@ -4,7 +4,7 @@ using System.Linq;
 using HalfGripSantasWorkshop;
 
 const float Tick = 0.02f;
-const float Route = 22620f;
+const float Route = 22620f; // An arbitrary finish distance for the tow rules.
 
 Check(BossBrain.Throw.AmmoRoll);
 Check(BossBrain.Throw.Underhand);
@@ -19,7 +19,7 @@ CheckFrontRam();
 
 void CheckLaunch()
 {
-	BossBrain truck = new BossBrain(Route, 42);
+	BossBrain truck = new BossBrain(new LoopCourse(), 42);
 	Require(truck.Distance < -84f && truck.Speed > 0f && truck.Launching, "The truck did not start rolling behind the last row.");
 	while (truck.Launching && truck.Elapsed < 4f)
 	{
@@ -34,7 +34,7 @@ void CheckLaunch()
 
 void CheckFrontRam()
 {
-	BossBrain truck = new BossBrain(Route, 42);
+	BossBrain truck = new BossBrain(new LoopCourse(), 42);
 	FinishLaunch(truck);
 	Require(!truck.TryFrontPass(20f, true) && !truck.TryFrontPass(90f, true) && !truck.TryFrontPass(40f, false),
 		"The front ram started beside the cab, far ahead, or against an invalid target.");
@@ -88,7 +88,7 @@ static void FinishLaunch(BossBrain truck)
 	}
 }
 
-BossBrain chase = new BossBrain(Route, 42);
+BossBrain chase = new BossBrain(new LoopCourse(), 42);
 Require(!chase.Hit(1000f), "The shut door accepted a shot at the grid.");
 float player = -84f;
 for (int i = 0; i < 375; i++)
@@ -103,25 +103,30 @@ Require(chase.Hit(10f) && chase.Health == 90f, "An exposed hit did not decrease 
 Require(chase.Hit(500f) && chase.Phase == BossBrain.State.Sprinting && chase.Health == 80f,
 	"The P1 health gate did not start the sprint or stop overkill.");
 Require(chase.Attack == BossBrain.Throw.None && !chase.CanDamage && !chase.Hit(1f), "Gate did not cancel combat.");
-float sprintStart = chase.Distance;
-float pole = chase.ZoneStart(BossBrain.Zone.NorthPole);
-float noneArrived = BossBrain.PackLeader(new float[] { pole - 9f, pole - 5f, pole - 1f });
-Require(noneArrived < pole && float.IsNegativeInfinity(BossBrain.PackLeader(Array.Empty<float>())),
+Require(BossBrain.PackLeader(new float[] { 10f, 20f, 30f }) == 30f && float.IsNegativeInfinity(BossBrain.PackLeader(Array.Empty<float>())),
 	"The lead car was misread, or a fully wrecked pack counted as arriving.");
-for (int i = 0; i < 1500; i++)
+Require(float.IsPositiveInfinity(chase.ZoneStart(BossBrain.Zone.NorthPole)), "The Pole loop was committed before the truck reached the fork.");
+float follower = player;
+float slowest = float.PositiveInfinity;
+float transferStart = chase.Elapsed;
+while (chase.CurrentZone == BossBrain.Zone.ArcticStart && chase.Elapsed < transferStart + 120f)
 {
-	Require(chase.Tick(Tick, pole, noneArrived, pole, 0f) == BossBrain.Throw.None, "A throw fired during a sprint or regroup.");
+	follower += 100f * Tick;
+	Require(chase.Tick(Tick, follower, follower, follower, 100f) == BossBrain.Throw.None, "A throw fired while the truck led the pack out.");
+	if (chase.Elapsed > transferStart + 3f)
+	{
+		slowest = Math.Min(slowest, chase.Speed);
+		Require(chase.Door == 0f && chase.Distance > follower, "The truck opened its door or fell behind while leading out.");
+	}
 }
-Require(chase.Phase == BossBrain.State.Regrouping && chase.Door == 0f && chase.Distance - sprintStart >= 220f,
-	"The truck did not sprint and wait for the lead car with the door closed.");
-float firstArrived = BossBrain.PackLeader(new float[] { pole - 300f, pole - 200f, pole - 100f, pole - 50f, pole });
-chase.Tick(Tick, pole, firstArrived, pole, 0f);
-Require(chase.CurrentZone == BossBrain.Zone.NorthPole && chase.Phase == BossBrain.State.Chasing && !chase.CanDamage,
-	"The chase did not reopen in P2 when the first car arrived.");
+Require(chase.CurrentZone == BossBrain.Zone.NorthPole && chase.Phase == BossBrain.State.Chasing && !chase.CanDamage &&
+	follower >= chase.ZoneStart(BossBrain.Zone.NorthPole) && chase.Course.LapsCommitted == 0,
+	"The truck did not take the first exit and reopen the fight in the Pole loop when the first car arrived.");
+Require(slowest > 60f, $"The truck slowed to {slowest:0} units/s while leading a moving pack between loops.");
 
 foreach (float overtakingSpeed in new[] { 85f, 100f, 130f })
 {
-	BossBrain pass = new BossBrain(Route, 42);
+	BossBrain pass = new BossBrain(new LoopCourse(), 42);
 	FinishLaunch(pass);
 	player = -84f;
 	for (int i = 0; i < 1000 && player <= pass.Distance + 14f; i++)
@@ -132,32 +137,35 @@ foreach (float overtakingSpeed in new[] { 85f, 100f, 130f })
 	Require(player > pass.Distance + 14f, "The combat truck could not be overtaken.");
 }
 
-BossBrain late = new BossBrain(Route, 42);
+BossBrain late = new BossBrain(new LoopCourse(), 42);
 player = -84f;
-float lateTarget = late.ZoneStart(BossBrain.Zone.NorthPole) + 100f;
-while (late.Distance < lateTarget)
+while (late.Course.LapsCommitted < 2 && late.Elapsed < 200f)
 {
 	float speed = late.Distance - player > 120f ? 105f : 65f;
 	player += speed * Tick;
 	late.Tick(Tick, player, player, player, speed);
 }
-Require(late.CurrentZone == BossBrain.Zone.ArcticStart && late.Hit(100f),
-	"Driving past the next gate skipped the old combat phase.");
-sprintStart = late.Distance;
+Require(late.CurrentZone == BossBrain.Zone.ArcticStart && late.Course.LapsCommitted == 2 && !late.Launching &&
+	float.IsPositiveInfinity(late.ZoneStart(BossBrain.Zone.NorthPole)), "The Arctic loop let the truck leave before its gate.");
+while (!late.Hit(100f) && late.Elapsed < 220f)
+{
+	player += 65f * Tick;
+	late.Tick(Tick, player, player, player, 65f);
+}
 while (late.CurrentZone == BossBrain.Zone.ArcticStart && late.Elapsed < BossBrain.TimeLimit)
 {
 	player += 105f * Tick;
 	late.Tick(Tick, player, player, player, 105f);
 }
-Require(late.CurrentZone == BossBrain.Zone.NorthPole && late.Distance - sprintStart >= 219.99f,
-	$"A late clear failed to sprint forward and reopen the next phase ({late.CurrentZone}, {late.Elapsed:0.0}s, +{late.Distance - sprintStart:R} units).");
+Require(late.CurrentZone == BossBrain.Zone.NorthPole && late.Course.LapsCommitted <= 3,
+	$"A clear after two laps failed to leave at the next fork and reopen the fight ({late.CurrentZone}, {late.Elapsed:0.0}s).");
 
 foreach (float speed in new[] { 85f, 100f, 115f })
 {
 	CheckCompleteRun(speed);
 }
 
-BossBrain braking = new BossBrain(Route, 42);
+BossBrain braking = new BossBrain(new LoopCourse(), 42);
 player = -84f;
 for (int i = 0; i < 700; i++)
 {
@@ -170,22 +178,30 @@ Console.WriteLine($"Stopped-pack gap {braking.Distance - player:0.0}, truck spee
 Require(braking.Speed < 3f && braking.Distance - player < 175f,
 	"The truck continued to pull away from a stopped pack.");
 
-BossBrain timeout = new BossBrain(Route, 42);
+BossBrain timeout = new BossBrain(new LoopCourse(), 42);
 for (int i = 0; i < 15200; i++)
 {
 	timeout.Tick(Tick, -80f, -80f, -80f, 0f);
 }
 Require(timeout.Phase == BossBrain.State.Escaped && timeout.Health == BossBrain.MaxHealth && !timeout.CanDamage,
 	"The timer did not close the encounter with health remaining.");
+float homeward = -80f;
+for (int i = 0; i < 40000 && !(homeward > timeout.Course.Finish); i++)
+{
+	homeward += 120f * Tick;
+	timeout.Tick(Tick, homeward, homeward, homeward, 120f);
+}
+Require(timeout.TruckGone && homeward > timeout.Course.Finish && timeout.Course.LapsCommitted == 0,
+	"After an escape the pack could not drive out through the remaining loops to the finish.");
 
-BossBrain end = new BossBrain(Route, 42);
+BossBrain end = new BossBrain(new LoopCourse(), 42);
 player = -84f;
-for (int i = 0; i < 15000 && end.Phase == BossBrain.State.Chasing; i++)
+for (int i = 0; i < 14000 && end.Phase == BossBrain.State.Chasing; i++)
 {
 	player += 140f * Tick;
 	end.Tick(Tick, player, player, player, 140f);
 }
-Require(end.Phase == BossBrain.State.Escaped && end.Elapsed < BossBrain.TimeLimit, "The finish approach did not trigger escape.");
+Require(end.Phase == BossBrain.State.Chasing && end.Course.LapsCommitted >= 3, "The loop ran out or the Yeti escaped before the clock.");
 Require(end.CurrentZone == BossBrain.Zone.ArcticStart, "The truck changed combat phases without a health gate.");
 Console.WriteLine("Throw timing, pack gap, health gates, first arrival, workshop, victory, timeout and exit passed.");
 
@@ -193,7 +209,7 @@ static void CheckHealthScale()
 {
 	foreach (float scale in new[] { 0.25f, 1f, 2f, 4f })
 	{
-		BossBrain boss = new BossBrain(Route, 42, scale);
+		BossBrain boss = new BossBrain(new LoopCourse(), 42, scale);
 		while (!boss.CanDamage && boss.Elapsed < 4f)
 		{
 			boss.Tick(Tick, -20f, -20f, -20f, 0f);
@@ -205,30 +221,30 @@ static void CheckHealthScale()
 	}
 	foreach ((int cars, float expected) in new[] { (1, 1f), (2, 1.6f), (4, 2.8f), (6, 4f) })
 	{
-		BossBrain field = new BossBrain(Route, 42);
+		BossBrain field = new BossBrain(new LoopCourse(), 42);
 		field.SetFieldCars(cars);
 		field.SetFieldCars(1);
 		Require(Math.Abs(field.HealthScale - expected) < 1e-5f && field.FieldCars == cars,
 			$"{cars} cars gave health scale {field.HealthScale}, not {expected}, or the field shrank.");
 	}
-	BossBrain doubled = new BossBrain(Route, 42, 2f);
+	BossBrain doubled = new BossBrain(new LoopCourse(), 42, 2f);
 	doubled.SetFieldCars(6);
 	Require(Math.Abs(doubled.HealthScale - 8f) < 1e-5f, "The CFG scale did not multiply the car scale.");
-	Require(new BossBrain(Route, 42, float.NaN).HealthScale == 1f &&
-		new BossBrain(Route, 42, float.PositiveInfinity).HealthScale == 1f &&
-		new BossBrain(Route, 42, 0f).HealthScale == 0.25f &&
-		new BossBrain(Route, 42, 100f).HealthScale == 4f, "Invalid health scales escaped validation.");
+	Require(new BossBrain(new LoopCourse(), 42, float.NaN).HealthScale == 1f &&
+		new BossBrain(new LoopCourse(), 42, float.PositiveInfinity).HealthScale == 1f &&
+		new BossBrain(new LoopCourse(), 42, 0f).HealthScale == 0.25f &&
+		new BossBrain(new LoopCourse(), 42, 100f).HealthScale == 4f, "Invalid health scales escaped validation.");
 	Console.WriteLine("Health scale changes damage per percent and preserves phase gates.");
 }
 
 static void CheckCompleteRun(float speed)
 {
-	BossBrain boss = new BossBrain(Route, 42);
+	BossBrain boss = new BossBrain(new LoopCourse(), 42);
 	float player = -84f;
 	float nextHit = 15f;
 	int zonesSeen = 1;
 	var previous = BossBrain.Zone.ArcticStart;
-	for (int i = 0; player < Route; i++)
+	for (int i = 0; player < boss.Course.Finish; i++)
 	{
 		float drivingSpeed = boss.Phase == BossBrain.State.Chasing && boss.Distance - player < 105f ? 52f : speed;
 		player += drivingSpeed * Tick;
@@ -261,19 +277,20 @@ static void CheckCompleteRun(float speed)
 			nextHit = boss.Elapsed + 2f;
 		}
 		Require(boss.Phase != BossBrain.State.Escaped, "The simulated pack failed to clear the fight.");
-		Require(i < 15500, "The simulated run did not finish.");
+		Require(i < 30000, "The simulated run did not finish.");
 	}
 	Require(zonesSeen == 6 && boss.Health == 0f && boss.Phase == BossBrain.State.Cleared && boss.TruckGone,
 		"The finale did not end in a quiet Arctic exit.");
-	Require(boss.Elapsed is >= 180f and <= 300f, "The prototype run took longer or shorter than expected.");
+	// The loops make the run as long as the fight: the drive to the finish follows the clear.
+	Require(boss.Elapsed is >= 150f and <= 400f, $"The prototype run took {boss.Elapsed:0}s with {boss.Course.LapsCommitted} extra laps.");
 	boss.Escape();
 	Require(boss.Phase == BossBrain.State.Cleared, "Crossing the finish overwrote a win.");
-	Console.WriteLine($"Pack at {speed:0} units/s: finished all six zones in {boss.Elapsed:0.0}s.");
+	Console.WriteLine($"Pack at {speed:0} units/s: finished all six zones in {boss.Elapsed:0.0}s, {boss.Course.LapsCommitted} extra laps, finish at {boss.Course.Finish:0} units.");
 }
 
 static void CheckZoneAttacks()
 {
-	BossBrain boss = new BossBrain(Route, 77);
+	BossBrain boss = new BossBrain(new LoopCourse(), 77);
 	FinishLaunch(boss);
 	for (int i = 0; i < 150; i++)
 	{
@@ -357,7 +374,7 @@ static void CheckAmmoPickup()
 
 static void CheckDebrisStun()
 {
-	var boss = new BossBrain(Route, 42);
+	var boss = new BossBrain(new LoopCourse(), 42);
 	FinishLaunch(boss);
 	void Advance(float seconds)
 	{
@@ -393,7 +410,7 @@ static void CheckRollSequence()
 
 static List<BossBrain.Throw> Rolls(ulong seed)
 {
-	BossBrain boss = new BossBrain(Route, seed);
+	BossBrain boss = new BossBrain(new LoopCourse(), seed);
 	List<BossBrain.Throw> rolls = new List<BossBrain.Throw>();
 	for (int i = 0; rolls.Count < 20 && i < 6000; i++)
 	{
@@ -409,7 +426,7 @@ static List<BossBrain.Throw> Rolls(ulong seed)
 
 static void Check(BossBrain.Throw expected)
 {
-	BossBrain boss = new BossBrain(Route, 42);
+	BossBrain boss = new BossBrain(new LoopCourse(), 42);
 	BossBrain.Throw previous = BossBrain.Throw.None;
 	float started = -1f;
 	int releases = 0;

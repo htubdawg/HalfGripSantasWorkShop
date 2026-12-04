@@ -23,7 +23,18 @@ The playtest logs `Loaded Santa's Workshop 0.0.2`.
 
 ## Full fight playthrough
 
-Install the 0.0.18-dev build and start Santa's Workshop solo or as the only human in a Multiplayer room. Equip a gun.
+Install the 0.0.19-dev build and start Santa's Workshop solo or as the only human in a Multiplayer room. Equip a gun.
+
+0.0.19-dev, loop per zone (see the [layout](chase-layout.png)):
+
+- The grid road merges into the Arctic Glacier loop. Keep lapping it while the Yeti has P1 health; the board says ARCTIC GLACIER.
+- Clear the gate: the doors shut, the board says FOLLOW THE TRUCK OUT, and the truck takes the fork onto the Glacier road ahead
+  of you without stopping. If it had just passed the fork, it leads one more quiet lap first.
+- The fight reopens as soon as the first car reaches the North Pole loop. Drive the figure eight through the crossing at the Pole
+  (watch for cars on the other diagonal), then the Village blocks, the Toy Works hall and the Frozen Lake hairpin.
+- After the last gate, the truck leads out onto the exit road and drives off; cross the finish for results. The AI follow.
+- Watch the minimap, the AI in the loops (corner speed in the Village and the Lake hairpin), and whether the six-car fight ends
+  before the five-minute escape.
 
 0.0.18-dev changes to look for (owner's playtest answers, 2026-12-04):
 

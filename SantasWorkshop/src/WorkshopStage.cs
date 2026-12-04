@@ -14,15 +14,16 @@ namespace HalfGripSantasWorkshop
 		private Transform stolenGift;
 		private BossTruck truck;
 		private Mesh cube;
-		private float anchor, elapsed;
+		private ChasePath path;
+		private float elapsed;
 		private bool playing, complete;
 		private Material steel, beam, plaster, rubber, ribbon, red, green, blue;
 
 		internal void Build(ChasePath path, BossTruck boss, Shader shader)
 		{
 			truck = boss;
-			anchor = WorkshopStageLayout.Anchor(path.Length);
-			var road = path.Sample(anchor);
+			this.path = path;
+			var road = ChasePath.OnLeg(WorkshopStageLayout.Leg, WorkshopStageLayout.Local);
 			transform.SetPositionAndRotation(road.Point, Quaternion.LookRotation(road.Forward));
 			cube = WorkshopProps.UnitCube();
 			steel = Paint(shader, 0x24626D, 0.24f);
@@ -158,6 +159,12 @@ namespace HalfGripSantasWorkshop
 
 		internal void Tick(float dt, float playerDistance, float lateral, BossBrain brain)
 		{
+			// The hall's distance depends on how many laps came before it; it is NaN until the Toy Works road is on the drive.
+			float anchor = path.Unrolled(WorkshopStageLayout.Leg, WorkshopStageLayout.Local, playerDistance);
+			if (float.IsNaN(anchor))
+			{
+				return;
+			}
 			float approach = playerDistance - anchor;
 			if (approach >= WorkshopStageLayout.Entrance - 250f && approach < WorkshopStageLayout.Exit + 250f)
 			{

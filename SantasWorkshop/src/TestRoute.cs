@@ -4,71 +4,46 @@ using UnityEngine;
 
 namespace HalfGripSantasWorkshop
 {
-	/// <summary>The open six-zone chase route, including space behind the start and beyond the finish.</summary>
+	/// <summary>Unity side of the course: the grid, the finish stripe, the road meshes and the stock racing line.</summary>
 	internal static class TestRoute
 	{
-		internal const float StartZ = -370f;
-		internal const float Staging = 240f;
-		internal const float FinishX = 16750f;
-		internal const float FinishZ = 700f;
-		internal const float Runoff = 700f;
+		internal const float StartZ = CourseLayout.StartZ;
+		internal const float Staging = CourseLayout.Staging;
+		internal static readonly float FinishX = CourseLayout.FinishX;
+		internal static readonly float FinishZ = CourseLayout.FinishZ;
+		internal const float Runoff = CourseLayout.Runoff;
 		internal const float HalfWidth = 22f;
 		internal const float GridLaneOffset = 11f;
 		internal const float SnowHeight = -0.15f;
 		internal const int GridSize = 6;
 		private const float WaypointSpacing = 40f;
 
-		// Corner anchors from the Arctic grid to the separate Arctic exit.
-		private static readonly (float X, float Z, float Setback)[] Bends =
-		{
-			(1710f, StartZ, 420f), (2570f, 410f, 420f),
-			(4370f, 410f, 410f), (5130f, 1410f, 410f), (5130f, 3340f, 410f),
-			(6050f, 4450f, 360f), (7300f, 4450f, 340f), (8400f, 3350f, 340f),
-			(10700f, 3350f, 455f), (11850f, 4450f, 455f), (13600f, 4450f, 425f),
-			(14600f, 3510f, 390f), (14900f, 1760f, 390f), (16050f, FinishZ, 400f)
-		};
-
+		/// <summary>
+		/// Control points for Stadium's racing line: each road once, each loop once round from where it is entered. The stock
+		/// systems only use it for the minimap, AI corner speeds and stock driving on the final exit road.
+		/// </summary>
 		internal static IEnumerable<Vector3> ControlPoints()
 		{
-			Vector3 start = new Vector3(-Staging, 0f, StartZ);
-			Vector3 end = new Vector3(FinishX + Runoff, 0f, FinishZ);
-			Vector3 straightStart = start;
-			Vector3 previous = start;
-			for (int i = 0; i < Bends.Length; i++)
+			int[] legs = { CourseLayout.Start, CourseLayout.ArcticLoop, CourseLayout.ArcticToPole, CourseLayout.PoleLoop,
+				CourseLayout.PoleToVillage, CourseLayout.VillageLoop, CourseLayout.VillageToLake, CourseLayout.LakeLoop, CourseLayout.Exit };
+			for (int i = 0; i < legs.Length; i++)
 			{
-				var (x, z, setback) = Bends[i];
-				Vector3 corner = new Vector3(x, 0f, z);
-				Vector3 next = i + 1 == Bends.Length ? end : new Vector3(Bends[i + 1].X, 0f, Bends[i + 1].Z);
-				Vector3 incoming = (corner - previous).normalized;
-				Vector3 outgoing = (next - corner).normalized;
-				Vector3 entry = corner - incoming * setback;
-				Vector3 exit = corner + outgoing * setback;
-				foreach (Vector3 point in Straight(straightStart, entry))
+				CourseLeg road = CourseLayout.Legs[legs[i]];
+				float from = 0f, to = road.Length;
+				if (road.Closed)
 				{
-					yield return point;
+					// Entered at the merge, once round, and on to the fork where the next road leaves.
+					from = CourseLayout.Merge(System.Array.IndexOf(LoopCourse.Loops, legs[i]));
+					to = road.Length * 2f;
 				}
-
-				// A cubic approximation to a circular fillet. The entry and exit are tangent to the straights.
-				float cosHalf = (float)Math.Sqrt((1f + Vector3.Dot(incoming, outgoing)) * 0.5f);
-				float handle = (4f / 3f) * setback * cosHalf / (1f + cosHalf);
-				Vector3 nearEntry = entry + incoming * handle;
-				Vector3 nearExit = exit - outgoing * handle;
-				int steps = (int)Math.Ceiling(2f * setback / WaypointSpacing);
-				for (int step = 0; step < steps; step++)
+				int steps = (int)Math.Ceiling((to - from) / WaypointSpacing);
+				bool last = i + 1 == legs.Length;
+				for (int step = 0; step < steps + (last ? 1 : 0); step++)
 				{
-					float t = (float)step / steps;
-					float s = 1f - t;
-					yield return s * s * s * entry + 3f * s * s * t * nearEntry +
-						3f * s * t * t * nearExit + t * t * t * exit;
+					var (x, z) = road.Point(road.Closed ? from + (to - from) * step / steps : Math.Min(from + (to - from) * step / steps, road.Length));
+					yield return new Vector3(x, 0f, z);
 				}
-				straightStart = exit;
-				previous = corner;
 			}
-			foreach (Vector3 point in Straight(straightStart, end))
-			{
-				yield return point;
-			}
-			yield return end;
 		}
 
 		/// <summary>Keep the same interpolation as Half Grip's sampler, with extrapolated end tangents.</summary>
@@ -119,32 +94,57 @@ namespace HalfGripSantasWorkshop
 			return new Vector3(x, 0f, z);
 		}
 
-		internal static (Surface Road, Surface Paint, Surface Snow) BuildSurfaces(IReadOnlyList<Vector3> centers)
+		internal static (Surface Road, Surface Paint, Surface Snow) BuildSurfaces(IReadOnlyList<CourseLeg> legs)
 		{
 			Surface road = new Surface();
 			Surface paint = new Surface();
 			Surface field = new Surface();
-			float width = HalfWidth;
-			float minX = centers[0].x, maxX = minX;
-			float minZ = centers[0].z, maxZ = minZ;
-			foreach (Vector3 center in centers)
+			float minX = float.PositiveInfinity, maxX = float.NegativeInfinity;
+			float minZ = float.PositiveInfinity, maxZ = float.NegativeInfinity;
+			for (int leg = 0; leg < legs.Count; leg++)
 			{
-				minX = Math.Min(minX, center.x);
-				maxX = Math.Max(maxX, center.x);
-				minZ = Math.Min(minZ, center.z);
-				maxZ = Math.Max(maxZ, center.z);
+				CourseLeg course = legs[leg];
+				var centers = new Vector3[course.X.Length];
+				// Connectors sit a hair above the loops they join, so the shared asphalt at a fork doesn't flicker.
+				float lift = course.Closed ? 0f : 0.012f;
+				for (int i = 0; i < centers.Length; i++)
+				{
+					centers[i] = new Vector3(course.X[i], lift, course.Z[i]);
+					minX = Math.Min(minX, course.X[i]);
+					maxX = Math.Max(maxX, course.X[i]);
+					minZ = Math.Min(minZ, course.Z[i]);
+					maxZ = Math.Max(maxZ, course.Z[i]);
+				}
+				AddStrip(road, paint, centers, course.Closed);
 			}
 			const float margin = 1500f;
 			field.Quad(new Vector3(minX - margin, SnowHeight, maxZ + margin), new Vector3(minX - margin, SnowHeight, minZ - margin),
 				new Vector3(maxX + margin, SnowHeight, maxZ + margin), new Vector3(maxX + margin, SnowHeight, minZ - margin));
 
-			Vector3[] across = new Vector3[centers.Count];
-			for (int i = 0; i < across.Length; i++)
+			PaintLine(paint, 0f, StartZ);
+			PaintLine(paint, FinishX, FinishZ);
+			return (road, paint, field);
+		}
+
+		private static void AddStrip(Surface road, Surface paint, Vector3[] centers, bool closed)
+		{
+			float width = HalfWidth;
+			int count = centers.Length;
+			Vector3[] across = new Vector3[count];
+			for (int i = 0; i < count; i++)
 			{
-				Vector3 tangent = centers[Math.Min(i + 1, across.Length - 1)] - centers[Math.Max(i - 1, 0)];
+				// A closed loop repeats its first point at the end; wrap the tangent across that seam.
+				int before = i - 1, after = i + 1;
+				if (closed)
+				{
+					before = before < 0 ? count - 2 : before;
+					after = after >= count ? 1 : after;
+				}
+				Vector3 tangent = centers[Math.Min(after, count - 1)] - centers[Math.Max(before, 0)];
+				tangent.y = 0f;
 				across[i] = Vector3.Cross(Vector3.up, tangent).normalized;
 			}
-			for (int i = 0; i + 1 < centers.Count; i++)
+			for (int i = 0; i + 1 < count; i++)
 			{
 				int next = i + 1;
 				Vector3 a = centers[i];
@@ -153,16 +153,13 @@ namespace HalfGripSantasWorkshop
 				Vector3 sideB = across[next];
 				road.Quad(a - sideA * width, a + sideA * width, b - sideB * width, b + sideB * width);
 
-				a.y = b.y = 0.04f;
+				a.y += 0.04f;
+				b.y += 0.04f;
 				paint.Quad(a + sideA * (-width + 1.3f), a + sideA * (-width + 2f),
 					b + sideB * (-width + 1.3f), b + sideB * (-width + 2f));
 				paint.Quad(a + sideA * (width - 2f), a + sideA * (width - 1.3f),
 					b + sideB * (width - 2f), b + sideB * (width - 1.3f));
 			}
-
-			PaintLine(paint, 0f, StartZ);
-			PaintLine(paint, FinishX, FinishZ);
-			return (road, paint, field);
 		}
 
 		private static void PaintLine(Surface paint, float lineX, float lineZ)
@@ -174,8 +171,8 @@ namespace HalfGripSantasWorkshop
 				{
 					float x = lineX + (row - 1) * 2f;
 					float z = lineZ + (10 - tile) * tileWidth;
-					paint.Quad(new Vector3(x, 0.04f, z), new Vector3(x, 0.04f, z - tileWidth),
-						new Vector3(x + 2f, 0.04f, z), new Vector3(x + 2f, 0.04f, z - tileWidth));
+					paint.Quad(new Vector3(x, 0.06f, z), new Vector3(x, 0.06f, z - tileWidth),
+						new Vector3(x + 2f, 0.06f, z), new Vector3(x + 2f, 0.06f, z - tileWidth));
 				}
 			}
 		}

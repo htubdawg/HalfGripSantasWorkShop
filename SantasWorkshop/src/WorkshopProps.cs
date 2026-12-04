@@ -16,22 +16,25 @@ namespace HalfGripSantasWorkshop
 			(new Vector3(-0.7f, 2.85f, 0.25f), new Vector3(2.15f, 1.5f, 2.2f)),
 			(new Vector3(1.95f, 0.78f, 0.65f), new Vector3(1.4f, 1.56f, 1.6f)),
 		};
-		private static readonly (BossBrain.Zone Zone, float Offset, float Side)[] Locations =
+		// Fixed spots on the loops (leg, distance from its fork, side). The truck can meet each stack on any lap.
+		private static readonly (int Leg, float Local, float Side)[] Locations =
 		{
-			(BossBrain.Zone.NorthPole, 430f, -1f),
-			(BossBrain.Zone.NorthPole, 1160f, 1f),
-			(BossBrain.Zone.Village, 530f, 1f),
-			(BossBrain.Zone.Village, 1310f, -1f),
-			(BossBrain.Zone.Finale, 420f, -1f),
-			(BossBrain.Zone.Finale, 980f, 1f),
+			(CourseLayout.PoleLoop, 760f, -1f),
+			(CourseLayout.PoleLoop, 2650f, 1f),
+			(CourseLayout.VillageLoop, 1150f, 1f),
+			(CourseLayout.VillageLoop, 3700f, -1f),
+			(CourseLayout.LakeLoop, 600f, -1f),
+			(CourseLayout.LakeLoop, 3500f, 1f),
 		};
+		private ChasePath path;
 
 		private sealed class Stack
 		{
 			internal Transform Stand;
 			internal readonly Transform[] Boxes = new Transform[Gifts.Length];
 			internal Vector3 Inside;
-			internal float Distance;
+			internal int Leg;
+			internal float Local;
 			internal float Side;
 			internal float Age;
 			internal bool Broken;
@@ -52,18 +55,19 @@ namespace HalfGripSantasWorkshop
 			Material[] wraps = { red, green, blue };
 			Material[] ribbons = { gold, snow, gold };
 			cube = UnitCube();
-			foreach (var (zone, offset, side) in Locations)
+			this.path = path;
+			foreach (var (leg, local, side) in Locations)
 			{
-				float distance = BossBrain.ZoneStart(zone, path.Length) + offset;
-				var shoulder = path.Sample(distance, Shoulder * side);
+				var shoulder = ChasePath.OnLeg(leg, local, Shoulder * side);
 				Transform stand = new GameObject("Breakable gift stack").transform;
 				stand.SetParent(transform, false);
 				stand.SetPositionAndRotation(shoulder.Point, Quaternion.LookRotation(shoulder.Forward));
 				var stack = new Stack
 				{
 					Stand = stand,
-					Inside = stand.InverseTransformPoint(path.Sample(distance + 10f, 1.4f * side).Point),
-					Distance = distance + 10f,
+					Inside = stand.InverseTransformPoint(ChasePath.OnLeg(leg, local + 10f, 1.4f * side).Point),
+					Leg = leg,
+					Local = local + 10f,
 					Side = side,
 				};
 				stacks.Add(stack);
@@ -122,11 +126,11 @@ namespace HalfGripSantasWorkshop
 				{
 					Tumble(stack);
 				}
-				if (!stack.Spent && stack.Age >= SlideTime &&
-					truckBefore <= stack.Distance && brain.Distance >= stack.Distance && brain.StunFromDebris())
+				float distance = stack.Spent || stack.Age < SlideTime ? float.NaN : path.Unrolled(stack.Leg, stack.Local, brain.Distance);
+				if (!float.IsNaN(distance) && truckBefore <= distance && brain.Distance >= distance && brain.StunFromDebris())
 				{
 					stack.Spent = true;
-					Mod.Info($"Workshop truck struck gift debris at {stack.Distance:0} units.");
+					Mod.Info($"Workshop truck struck gift debris at {distance:0} units.");
 				}
 			}
 		}

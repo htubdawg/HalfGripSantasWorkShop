@@ -34,17 +34,19 @@ namespace HalfGripSantasWorkshop
 		internal const float TransferSpeed = 165f;
 		private const float TransferAcceleration = 72f;
 		private const float TransferBraking = 96f;
-		private const float TransferGap = 220f;
-		private const float SprintMinimum = 220f;
+		// Between phases the truck leads the first car out of the loop and on to the next one, without stopping on the road.
+		internal const float LeadGap = 230f;
+		private const float LeadGain = 1.4f;
+		private const float LeadCrawl = 40f;
+		private const float ExitDistance = 120f;
 		private const int MaxAttackBarrelsWithoutAmmo = 2;
 
 		// The workshop is a breather. Its health floor matches the preceding combat zone.
 		private static readonly float[] HealthFloors = { 80f, 55f, 30f, 30f, 0f };
-		private static readonly float[] ZoneStarts = { 0f, 45f, 95f, 145f, 190f, 230f };
 		private static readonly Throw[] NorthPoleAttacks = { Throw.Explosive, Throw.Sap, Throw.Underhand };
 		private static readonly Throw[] WinterAttacks = { Throw.Snow, Throw.Ice, Throw.BrakeCheck, Throw.Pit,
 			Throw.Explosive, Throw.Sap, Throw.Underhand };
-		private readonly float routeLength;
+		private readonly LoopCourse course;
 		private readonly Rng rng;
 		/// <summary>The host's CFG scale, read once when the chase starts.</summary>
 		internal float ConfigScale { get; }
@@ -83,20 +85,25 @@ namespace HalfGripSantasWorkshop
 		private bool frontRamLunging, frontRamSpent;
 		private bool frontPassUsed;
 		private float sprintGoal;
+		private bool sprintGoalSet;
 		private int rollsWithoutAmmo;
 		private int specialIndex;
 
-		internal BossBrain(float routeLength, ulong seed, float healthScale = 1f)
+		internal BossBrain(LoopCourse course, ulong seed, float healthScale = 1f)
 		{
-			this.routeLength = routeLength;
+			this.course = course;
 			rng = new Rng(seed);
 			ConfigScale = float.IsNaN(healthScale) || float.IsInfinity(healthScale)
 				? 1f : Math.Clamp(healthScale, MinHealthScale, MaxHealthScale);
 		}
 
-		internal float ZoneStart(Zone zone) => ZoneStart(zone, routeLength);
+		internal LoopCourse Course => course;
 
-		internal static float ZoneStart(Zone zone, float length) => length * (ZoneStarts[(int)zone] / 255f);
+		/// <summary>The distance where a zone's loop is entered, or infinity until the road to it is committed.</summary>
+		internal float ZoneStart(Zone zone) => course.ZoneStart(zone);
+
+		/// <summary>After a gate, every remaining fork is an exit, so the truck and the pack leave the loop they are on.</summary>
+		private bool WantsExit => Phase is State.Sprinting or State.Regrouping or State.Cleared or State.Escaped;
 
 		internal static bool IsHealthGate(int health) => health > 0 && Array.IndexOf(HealthFloors, (float)health) >= 0;
 
@@ -149,17 +156,32 @@ namespace HalfGripSantasWorkshop
 		internal Throw Tick(float dt, float medianDistance, float leaderDistance, float playerDistance, float playerSpeed)
 		{
 			Elapsed += dt;
+			// The truck decides each fork; after it has gone, the lead car does, so the pack can still drive out to the finish.
+			course.Commit(TruckGone ? Math.Max(Distance, leaderDistance) : Distance, WantsExit);
 			if (Phase == State.Cleared || Phase == State.Escaped)
 			{
-				if (!TruckGone && DriveTransfer(dt))
+				if (TruckGone)
+				{
+					return Throw.None;
+				}
+				if (Phase == State.Cleared && !(Distance >= ZoneStart(Zone.ArcticExit) + ExitDistance))
+				{
+					DriveLead(dt, leaderDistance);
+					return Throw.None;
+				}
+				if (!sprintGoalSet)
+				{
+					sprintGoalSet = true;
+					sprintGoal = Math.Min(Distance + (Phase == State.Cleared ? 530f : 410f), course.End - 60f);
+				}
+				if (DriveTransfer(dt))
 				{
 					TruckGone = true;
 				}
 				return Throw.None;
 			}
 
-			float exit = ZoneStart(Zone.ArcticExit);
-			if (Elapsed >= TimeLimit || Distance >= exit)
+			if (Elapsed >= TimeLimit)
 			{
 				Escape();
 				return Throw.None;
@@ -206,12 +228,7 @@ namespace HalfGripSantasWorkshop
 				targetSpeed = Math.Min(targetSpeed, 35f);
 			}
 			Speed = MoveToward(Speed, targetSpeed, (targetSpeed < Speed ? ChaseBraking : ChaseAcceleration) * dt);
-			Distance = Math.Min(exit, Distance + Speed * dt);
-			if (Distance >= exit)
-			{
-				Escape();
-				return Throw.None;
-			}
+			Distance += Speed * dt;
 			hitSurge = Math.Max(0f, hitSurge - 16f * dt);
 			float goalDoor = FrontIceActive || IsTruckAttack(Attack) ? 0f : Math.Clamp(Elapsed - doorReadyAt, 0f, 1f);
 			Door = MoveToward(Door, goalDoor, 3f * dt);
@@ -253,12 +270,9 @@ namespace HalfGripSantasWorkshop
 		private void AdvanceZone(float dt, float leaderDistance)
 		{
 			Zone nextZone = CurrentZone + 1;
-			bool arrived = DriveTransfer(dt);
-			if (arrived && Phase == State.Sprinting)
-			{
-				Phase = State.Regrouping;
-			}
-			if (!arrived || leaderDistance < ZoneStart(nextZone))
+			DriveLead(dt, leaderDistance);
+			float start = ZoneStart(nextZone);
+			if (float.IsInfinity(start) || Distance < start || leaderDistance < start)
 			{
 				return;
 			}
@@ -268,7 +282,6 @@ namespace HalfGripSantasWorkshop
 			if (CurrentZone == Zone.Workshop)
 			{
 				Phase = State.Workshop;
-				sprintGoal = TransferGoal(Zone.Finale);
 				return;
 			}
 
@@ -297,12 +310,10 @@ namespace HalfGripSantasWorkshop
 				{
 					Phase = State.Cleared;
 					CurrentZone = Zone.ArcticExit;
-					sprintGoal = Math.Min(Math.Max(Distance + 530f, ZoneStart(Zone.ArcticExit)), routeLength - 60f);
 				}
 				else
 				{
 					Phase = State.Sprinting;
-					sprintGoal = TransferGoal(CurrentZone + 1);
 				}
 			}
 			return true;
@@ -325,16 +336,19 @@ namespace HalfGripSantasWorkshop
 				Phase = State.Escaped;
 				Attack = Throw.None;
 				CancelFrontIce();
-				sprintGoal = Math.Min(Distance + 410f, routeLength - 60f);
 			}
 		}
 
-		private float TransferGoal(Zone nextZone)
+		/// <summary>Hold a lead over the first car with the doors shut. The truck only slows to a crawl if every car stops.</summary>
+		private void DriveLead(float dt, float leaderDistance)
 		{
-			// Late clears advance the truck from its current position, even if it already drove through the zone marker.
-			// Leave room to resume fighting before the village exit.
-			float approach = ZoneStart(Zone.ArcticExit) - 105f;
-			return Math.Max(Distance, Math.Min(approach, Math.Max(Distance + SprintMinimum, ZoneStart(nextZone) + TransferGap)));
+			Door = Math.Max(0f, Door - 3f * dt);
+			float targetSpeed = float.IsNegativeInfinity(leaderDistance)
+				? LeadCrawl
+				: Math.Clamp((leaderDistance + LeadGap - Distance) * LeadGain, 0f, TransferSpeed);
+			float change = (Speed > targetSpeed ? TransferBraking : TransferAcceleration) * dt;
+			Speed = MoveToward(Speed, targetSpeed, change);
+			Distance += Speed * dt;
 		}
 
 		private bool DriveTransfer(float dt)

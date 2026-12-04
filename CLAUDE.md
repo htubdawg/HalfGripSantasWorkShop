@@ -72,14 +72,14 @@ tools/arctic/              Breakaway ice, rail consist, station, scenery and eff
 tools/santa/               Reviewed Open World sleigh source and export tool
 tools/check.sh             compile the mod against the game without the game
 tools/bosssim/             offline chase timing, pack gap and phase gate checks
-tools/routecheck/          offline road, open endpoints, lanes and finish checks
+tools/routecheck/          offline loop, junction, lap, lane and finish checks; plot.py draws docs/chase-layout.png
 tools/halfgriptools-stub/  a stand-in HalfGripTools.dll for check.sh in cloud sessions (never shipped)
 .github/workflows/release.yml   makes a release, only when started on purpose
 docs/PLAN.md               design, owner's decisions, milestones
 docs/HANDOFF.md            where things stand, next step
 docs/TESTING.md            in-game checks for each playable build
 docs/test-course.png       rendered scaffold loop and starting grid
-docs/chase-layout.png      current six-zone layout and zone entrances
+docs/chase-layout.png      the loop-per-zone layout, forks and zone starts
 docs/yeti-preview.jpg      front, back, profile and face views of the Yeti
 docs/yeti-throws-preview.jpg   throw wind-ups and releases through the open left leaf
 docs/truck-livery.png      the livery and accessories, full and 4x pixelated
@@ -93,7 +93,9 @@ docs/trailer-preview.jpg   the assembled truck and open, empty and closed views 
 | `Mod.cs` | Config (`Map.TestMode`, `Yeti.HealthScale`, `Debug.VerboseLog`), mod and scene lifetime |
 | `MapEntry.cs` | Registers the map, controls test selection and routes it to Stadium |
 | `Track.cs` | Builds the replacement course and connects it to Stadium's race systems |
-| `TestRoute.cs` | Open six-zone test route, grid, road mesh and finish stripe |
+| `CourseLayout.cs` | The roads: four loops with their own character, the connectors, merges, finish and hall spot (no Unity types) |
+| `LoopCourse.cs` | The driven course as it grows lap by lap: unrolled distance, lap or exit at each fork, lap-aware projection |
+| `TestRoute.cs` | Grid, road meshes, finish stripe and Stadium's racing line built from the layout |
 | `PointToPoint.cs` | Workshop-only open path sampling, race progress and AI braking after the finish |
 | `MiniMapCompatibility.cs` | Keeps the Workshop route open in the optional MiniMap GPS and screen map |
 | `BossBrain.cs` | Chase speed, attack schedule, shared health and zone gates without Unity dependencies |
@@ -110,7 +112,7 @@ docs/trailer-preview.jpg   the assembled truck and open, empty and closed views 
 | `ReindeerTeam.cs`, `DeerModel.cs` | Winter buck rig, traces, gallop and fly-off |
 | `BossModel.cs` | Generated truck meshes, Yeti skinning data and sampled throw clips |
 | `TruckAccessories.cs` | Generated stacks, roof horns, plow and trailer bulbs (`tools/livery/accessories.py`) |
-| `ChasePath.cs` | Signed distance from the start and sampling along the open road |
+| `ChasePath.cs` | Unity view of `LoopCourse`: signed distance from the start and sampling along the driven road |
 | `ChaseBarrel.cs` | Physical attack barrels, timed ammo rollouts and blast warnings |
 | `BarrelAmmo.cs` | Partial refills in the equipped gun's stock rack |
 | `BarrelRules.cs` | Lane and blast dimensions, pickup reach and refill limits |
@@ -193,6 +195,7 @@ an offline sim in `tools/` can compile and run it (as Open World's `deersim`, `r
   animation and effects on the Yeti and truck plus the dash lights. Don't name or explain the lights: they make sense on the first attack.
 - The train is an original steam locomotive based on the real **Pere Marquette 1225**, not the film's Polar Express.
 - No late joiners mid-race (2026-12-04): only clients that finish loading at different times. Sync for that, not for joins.
+- A loop per zone, each a unique mini track with its own personality, never a basic circle (2026-12-04).
 - Ask for in-game feedback on playable builds only. The owner wants to try a complete gameplay loop in one sitting (2026-12-04).
 
 ## Checking changes
@@ -454,12 +457,23 @@ compiles (stand-in) passed with zero errors and warnings. `tools/bosssim` checke
 scales, CFG × car scale and that the field never shrinks; `tools/routecheck` passed. The sim's full runs still use scale 1.0, so
 the six-car fight length (4.0×, against the five-minute escape) is untested: that is what the owner's next run shows. Not run in game.
 
-**Layout option under discussion (2026-12-04, not decided):** the owner raised a series of loops (one per zone, joined by
-connector roads; the truck leads the pack out when a phase clears) instead of one long chase with the truck's hidden route.
-Same work either way: the existing open-road code carries over (distance wraps around each loop; AI follow the connector at a
-turn-off; our own finish ends the run). Lap counts don't matter (phases end on health) and the MiniMap shows the whole track
-either way. Run time is set by health and damage in both layouts. Only difference: a loop can't run out of road during a long
-phase but repeats its stretch; the long chase keeps the planned layout and needs the hidden route. Waiting on the owner's pick.
+**Loop per zone (0.0.19-dev, 2026-12-04):** The owner picked loops over the long chase and the hidden route: "a loop per zone but
+not just basic circles... several unique mini tracks with their own personality". Built: Arctic Glacier (fast carousel), North
+Pole Crossing (figure eight crossing at grade at the Pole), Village Streets (square blocks, stair-step, chicane), the Toy Works
+road (P4 drive-through with the hall, no loop: nothing to clear there) and Frozen Lake (hairpin and esses), joined by connectors
+that leave at each loop's fork and merge into the next loop's straight ([layout](docs/chase-layout.png), PLAN "Track").
+`LoopCourse` keeps the drive as a list of leg pieces with unrolled distance; the truck commits a lap or the exit 80 units before
+each fork; between phases the truck leads the first car out with the doors shut and never stops while the pack moves; combat
+resumes when the first car reaches the next loop. Only a time-limit escape remains; after one, every fork is an exit so the pack
+drives home. The AI drive the loops themselves until the final exit road (stock driving reads the racing line one way only there).
+Gift stacks and the hall are placed on fixed spots of their legs and find their distance for the current lap.
+Checked: both 0.419 compiles (stand-in) with zero errors and warnings; `tools/routecheck` (lap lengths 4,455–4,992, corner radii
+≥ 138, clearance ≥ 64 between roads outside junctions, a 90° Pole crossing, unrolled distance round-trips within 0.1 over eight
+extra laps, grid, racing line, mesh, hall, finish); `tools/bosssim` (no stop while leading out, laps until the gate, exit at the
+next fork after a late clear, no escape except the clock, drive home after an escape, full runs 241–308 s at scale 1.0 with two
+extra laps). The layout was rendered and looked at. Not run in game. With six cars (4.0× health) the fight will likely run into
+the five-minute clock: tuning waits on the owner's run. A gate cleared just after the commit point costs one quiet lap.
+
 **Village scenery (2026-12-04):** 21 standalone pieces are ready in `tools/village/models/` and `VillageAssets`. The set
 includes three trackside shops, three elf cottages, the Santa's Workshop toy factory exterior, the North Pole centerpiece,
 two glossy striped candy canes, three trees, four presents, a gift pallet, a lantern, a market stall and a fence section.

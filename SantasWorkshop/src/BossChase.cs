@@ -63,8 +63,8 @@ namespace HalfGripSantasWorkshop
 				chase.manager = manager;
 				chase.path = path;
 				ulong seed = BitConverter.ToUInt64(Guid.NewGuid().ToByteArray(), 0);
-				chase.brain = new BossBrain(chase.path.Length, seed, Mod.HealthScale.Value);
-				chase.playerDistance = path.Project(manager.playerCarController.transform.position);
+				chase.brain = new BossBrain(chase.path.Course, seed, Mod.HealthScale.Value);
+				chase.playerDistance = path.Project(manager.playerCarController.transform.position, 0f);
 				chase.truck = BossTruck.Create(encounter.transform, shader, folder);
 				chase.effects = encounter.AddComponent<ChaseEffects>();
 				chase.effects.Build(shader, manager);
@@ -143,7 +143,9 @@ namespace HalfGripSantasWorkshop
 			CarControllerNew player = manager.playerCarController;
 			CarLink vulnerablePlayer = rescue.PlayerInTow ? null : manager.playerCarlink;
 			Vector3 position = player.transform.position;
-			playerDistance = path.Project(position);
+			// Projections without a history of their own pick the lap nearest the truck.
+			path.Reference = brain.Distance - 60f;
+			playerDistance = path.Project(position, playerDistance);
 			var axis = path.Sample(playerDistance);
 			float playerSpeed = player.rb == null ? 0f : Vector3.Dot(player.rb.linearVelocity, axis.Forward);
 			float lateral = Vector3.Dot(position - axis.Point, Vector3.Cross(Vector3.up, axis.Forward));
@@ -367,17 +369,16 @@ namespace HalfGripSantasWorkshop
 			shownZone = brain.CurrentZone;
 			string zone = brain.CurrentZone switch
 			{
-				BossBrain.Zone.NorthPole => "NORTH POLE",
-				BossBrain.Zone.Village => "SANTA'S VILLAGE",
-				BossBrain.Zone.Workshop => "SANTA'S WORKSHOP",
-				BossBrain.Zone.Finale => "VILLAGE FINALE",
+				BossBrain.Zone.NorthPole => "NORTH POLE CROSSING",
+				BossBrain.Zone.Village => "VILLAGE STREETS",
+				BossBrain.Zone.Workshop => "TOY WORKS ROAD",
+				BossBrain.Zone.Finale => "FROZEN LAKE",
 				BossBrain.Zone.ArcticExit => "ARCTIC EXIT",
-				_ => "ARCTIC START"
+				_ => "ARCTIC GLACIER"
 			};
 			string status = brain.Phase switch
 			{
-				BossBrain.State.Sprinting => "TRUCK SPRINTING",
-				BossBrain.State.Regrouping => "REGROUP WITH THE PACK",
+				BossBrain.State.Sprinting or BossBrain.State.Regrouping => "FOLLOW THE TRUCK OUT",
 				BossBrain.State.Workshop => "DRIVE THROUGH THE WORKSHOP",
 				BossBrain.State.Cleared => "CHASE CLEARED",
 				BossBrain.State.Escaped => "YETI ESCAPED",
@@ -441,7 +442,7 @@ namespace HalfGripSantasWorkshop
 				}
 				else
 				{
-					float distance = chase.path.Project(chase.manager.playerCarController.transform.position);
+					float distance = chase.path.Project(chase.manager.playerCarController.transform.position, chase.playerDistance);
 					chase.barrel.ClaimAmmo(chase.manager.playerCarlink, distance, __instance);
 				}
 				if (__instance.bulletHitEffect != null)

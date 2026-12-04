@@ -11,6 +11,7 @@ namespace HalfGripSantasWorkshop
 		private const float ShotDamage = 3f;
 		private const float FollowingSpace = 22f;
 		private const float LaunchPace = 44f;
+		private const float FinishCruise = 90f;
 		private const int AmmoCapacity = 7;
 		private const int LowAmmo = 2;
 		private static readonly float[] Lanes = { -2.2f, -BarrelRules.LaneWidth, BarrelRules.LaneWidth };
@@ -65,9 +66,9 @@ namespace HalfGripSantasWorkshop
 				{
 					continue;
 				}
-				float distance = path.Project(enemy.transform.position);
-				Traffic position = Measure(enemy.carController, distance);
 				int index = DriverIndex(enemy);
+				float distance = index >= 0 ? path.Project(enemy.transform.position, drivers[index].Position.Distance) : path.Project(enemy.transform.position);
+				Traffic position = Measure(enemy.carController, distance);
 				if (index < 0)
 				{
 					index = drivers.Count;
@@ -110,10 +111,6 @@ namespace HalfGripSantasWorkshop
 
 		internal bool Drive(EnemyController enemy)
 		{
-			if (brain.Phase is BossBrain.State.Cleared or BossBrain.State.Escaped)
-			{
-				return false;
-			}
 			int index = DriverIndex(enemy);
 			if (index < 0)
 			{
@@ -123,6 +120,18 @@ namespace HalfGripSantasWorkshop
 			Driver teammate = drivers[index];
 			Traffic car = teammate.Position;
 			float lookAhead = 26f + Mathf.Max(0f, car.Speed) * 0.27f;
+			if (brain.Phase is BossBrain.State.Cleared or BossBrain.State.Escaped)
+			{
+				// Stock driving follows the racing line, which only reads one way on the final exit road. Until then the
+				// teammates drive the loops' exits themselves, behind the truck or, once it has gone, at a cruise.
+				if (car.Distance >= brain.ZoneStart(BossBrain.Zone.ArcticExit) + 60f)
+				{
+					return false;
+				}
+				float cruise = brain.TruckGone ? FinishCruise : Mathf.Max(0f, brain.Speed + (rearDistance - 67f - car.Distance) * 0.9f);
+				DriveAt(teammate, Lanes[index % Lanes.Length], lookAhead, cruise);
+				return true;
+			}
 			if (brain.Launching)
 			{
 				// Start driving with the green light, leaving the center lane open for the truck.
@@ -243,7 +252,7 @@ namespace HalfGripSantasWorkshop
 
 		internal float Attack()
 		{
-			rearDistance = path.Project(truck.RearPoint);
+			rearDistance = path.Project(truck.RearPoint, brain.Distance);
 			if (!brain.CanDamage || brain.Elapsed < nextShot)
 			{
 				return 0f;

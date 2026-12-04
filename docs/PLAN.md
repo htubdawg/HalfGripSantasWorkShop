@@ -18,6 +18,9 @@ stand: don't reopen them.
 - **The truck follows a scripted path**; it is not a physics AI. Physics is used only for its brake-checks and PIT moves.
 - **Phases are tied to zones.** When a phase's health is gone, the Yeti goes immune and the truck **drives off fast** to the next zone,
   staying out of range until the pack catches up there.
+- **A loop per zone** (owner, 2026-12-04). Each combat zone is its own mini track with a personality, not a basic circle, joined to
+  the next by a connector road. The pack laps the loop until the phase's health is gone, then the truck leads everyone out at the
+  loop's fork. Replaces the one long chase and the truck's hidden route.
 - **Attacks are shown in advance (telegraphed)** by an animation and effect on the Yeti and truck, plus **new indicator lights on the
   dash** (colour and icon per attack). There is no player "mode" or switch to change, and the lights are not named or explained: they
   make sense the first time he attacks.
@@ -64,9 +67,9 @@ into the dark), then the results.
 ## The Yeti and his truck
 
 - **Path and gap**: the truck drives a spline along the track. Its speed keeps it a set gap ahead of the pack's median car: it eases
-  off when everyone falls behind and leaves enough closing speed to approach or pass during combat. Between phases it leaves the track onto its own hidden route,
-  waits out of view, and rejoins from the side at an angle when the first car reaches the next zone (owner, 2026-12-04). Built so far
-  (0.0.18-dev): combat resumes on the first car's arrival; the truck still waits on the road until the hidden route exists.
+  off when everyone falls behind and leaves enough closing speed to approach or pass during combat. Between phases it shuts the
+  doors and leads the first car out of the loop and along the connector, holding a lead without stopping on the road. Combat
+  resumes when the first car reaches the next loop (owner, 2026-12-04).
 - **Doors**: one leaf opens while he throws (he can be hit). Both shut while he hunkers down or sets up a ram (damage does nothing).
   Shots see the Yeti and platform through the open half. Rams still use the rear frame. When the truck has a route, consider choosing
   the open side from the upcoming bend. If used, the host should pick the side and switch with both leaves closed.
@@ -140,9 +143,22 @@ track index 29, with Mountain Night supplying the scaffold's weather and music.
 The map is registered the way Open World's `MapEntry.cs` adds Tokyo, and the course is built in code inside Stadium as in the
 Highway mod in HalfGripMods.
 
-The [current test layout](chase-layout.png) is a 6.9 km stage from the Arctic grid to the Arctic exit. It keeps both turn
-directions, a long Arctic opening for barrel tests and room beyond the finish for the AI cars to brake. Amber shoulder stripes
-mark the five zone entrances.
+The [current layout](chase-layout.png) (0.0.19-dev) is a loop per zone, in `CourseLayout.cs`:
+
+| Road | Zone | Character | Lap |
+|---|---|---|---|
+| Arctic Glacier | P1 | Fast opener: long straight, wide carousel, a quick flick and a broad sweep home | 4,455 |
+| North Pole Crossing | P2 | Figure eight round the Pole; the diagonals cross at grade in the plaza | 4,469 |
+| Village Streets | P3 | Square town blocks, a stair-step through the houses and a chicane past the square | 4,542 |
+| Toy Works road | P4 | Drive-through: the long straight through the factory hall, no lap | 4,649 long |
+| Frozen Lake | P5 | Long shore run, a tight hairpin at the far end and fast esses over the ice | 4,992 |
+
+Connectors leave each loop at its fork like a highway exit and merge into a straight of the next. The truck commits to another
+lap or the exit 80 units before each fork (`LoopCourse.CommitLead`): a gate cleared after that means one more quiet lap. Distance
+is unrolled (it keeps growing lap after lap), so the boss, barrels, AI and tow code are unchanged; projections pick the lap near a
+hint (the car's last distance, or the truck's). The Workshop is the one zone without a loop: nothing there needs clearing. After
+an escape every remaining fork is an exit, so the pack drives home through each loop's entry to the finish. The finish stripe is
+east of every other road, with 700 units of runoff for the AI to brake. Amber shoulder stripes mark the zone entrances.
 
 ## Assets
 
@@ -220,8 +236,9 @@ Push finished work to `gpt-branch-one` and run offline checks along the way. Whe
 - `tools/check.sh` after every change (zero errors). See `CLAUDE.md`, "Checking changes".
 - `tools/bosssim`: runs `BossBrain` and the truck's gap control against pretend packs (fast, slow, a lone player with AI) for the run
   time, the phase timing and that each phase starts with the pack there.
-- `dotnet run --project tools/routecheck -c Release`: checks the open road mesh, staging grid, distance projection, lane offsets,
-  and a forward finish crossing. Use the sibling `HalfGripRefs` checkout or pass `-p:GameDir=<refs>/game`.
+- `dotnet run --project tools/routecheck -c Release -- legs.csv`: checks lap lengths, corner radii, clearance between roads
+  outside the forks, merges and the Pole crossing, unrolled distance over many laps, the grid, the racing line, the road mesh, the
+  factory hall and a forward finish crossing. `python3 tools/routecheck/plot.py legs.csv docs/chase-layout.png` draws the layout. Use the sibling `HalfGripRefs` checkout or pass `-p:GameDir=<refs>/game`.
 - Model previews for the Yeti, the truck and the train, as the deer's and truck's tools render them.
 - In game: one checklist in `docs/TESTING.md` per playable build. The owner or a tester runs it.
 

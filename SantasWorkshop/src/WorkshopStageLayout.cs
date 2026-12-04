@@ -16,6 +16,8 @@ namespace HalfGripSantasWorkshop
 		internal const float ActorStart = 116f;
 		internal const float ActorExit = 260f;
 
-		internal static float Anchor(float length) => BossBrain.ZoneStart(BossBrain.Zone.Workshop, length) + 1725f;
+		/// <summary>The hall stands on the Toy Works road's long straight.</summary>
+		internal static int Leg => CourseLayout.VillageToLake;
+		internal static float Local => CourseLayout.HallLocal;
 	}
 }

@@ -138,7 +138,7 @@ namespace HalfGripSantasWorkshop
 			}
 
 			float start = rescue.Team != null ? rescue.WreckDistance : path.Project(rescue.Car.transform.position);
-			float goal = TowRules.Destination(rear, start, path.Length);
+			float goal = TowRules.Destination(rear, start, path.Finish);
 			if (rescue.Team == null)
 			{
 				rescue.Wait -= dt;

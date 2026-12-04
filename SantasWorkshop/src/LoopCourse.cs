@@ -1,0 +1,358 @@
+using System;
+using System.Collections.Generic;
+
+namespace HalfGripSantasWorkshop
+{
+	/// <summary>One drawn road: a closed loop or an open connector, densely sampled in the ground plane.</summary>
+	internal sealed class CourseLeg
+	{
+		internal readonly string Name;
+		internal readonly bool Closed;
+		internal readonly float[] X, Z, Arc;
+		internal readonly float Length;
+
+		internal CourseLeg(string name, bool closed, List<(float X, float Z)> points)
+		{
+			Name = name;
+			Closed = closed;
+			int count = points.Count + (closed ? 1 : 0);
+			X = new float[count];
+			Z = new float[count];
+			Arc = new float[count];
+			for (int i = 0; i < count; i++)
+			{
+				var (x, z) = points[i % points.Count];
+				X[i] = x;
+				Z[i] = z;
+				if (i > 0)
+				{
+					float dx = x - X[i - 1], dz = z - Z[i - 1];
+					Arc[i] = Arc[i - 1] + (float)Math.Sqrt(dx * dx + dz * dz);
+				}
+			}
+			Length = Arc[count - 1];
+		}
+
+		/// <summary>Wrap a closed loop's distance and clamp an open one.</summary>
+		internal float Wrap(float local)
+		{
+			if (!Closed)
+			{
+				return Math.Clamp(local, 0f, Length);
+			}
+			float wrapped = local - (float)Math.Floor(local / Length) * Length;
+			return wrapped >= Length ? 0f : wrapped;
+		}
+
+		internal (float X, float Z) Point(float local)
+		{
+			float along = Wrap(local);
+			int index = Array.BinarySearch(Arc, along);
+			if (index >= 0)
+			{
+				return (X[index], Z[index]);
+			}
+			int next = ~index;
+			int start = next - 1;
+			float t = (along - Arc[start]) / (Arc[next] - Arc[start]);
+			return (X[start] + (X[next] - X[start]) * t, Z[start] + (Z[next] - Z[start]) * t);
+		}
+
+		/// <summary>The nearest point to (x, z) on the samples between two local distances, unwrapped from <paramref name="from"/>.</summary>
+		internal (float Local, float Error) Nearest(float x, float z, float from, float to)
+		{
+			float best = from, error = float.PositiveInfinity;
+			float span = to - from;
+			if (span <= 0f)
+			{
+				return (best, error);
+			}
+			float start = Wrap(from);
+			int index = Math.Max(0, Array.BinarySearch(Arc, start) is int found && found >= 0 ? found : ~found - 1);
+			float walked = Arc[index] - start;
+			while (walked < span)
+			{
+				int next = index + 1;
+				if (next >= Arc.Length)
+				{
+					if (!Closed)
+					{
+						break;
+					}
+					index = 0;
+					continue;
+				}
+				float ax = X[index], az = Z[index];
+				float sx = X[next] - ax, sz = Z[next] - az;
+				float lengthSquared = sx * sx + sz * sz;
+				float t = lengthSquared > 0f ? Math.Clamp(((x - ax) * sx + (z - az) * sz) / lengthSquared, 0f, 1f) : 0f;
+				float ex = x - ax - sx * t, ez = z - az - sz * t;
+				float candidate = ex * ex + ez * ez;
+				float along = walked + t * (Arc[next] - Arc[index]);
+				if (candidate < error && along >= 0f && along <= span)
+				{
+					error = candidate;
+					best = from + along;
+				}
+				walked += Arc[next] - Arc[index];
+				index = next;
+			}
+			return (best, error);
+		}
+	}
+
+	/// <summary>
+	/// The chase road as it is actually driven: a list of leg pieces that grows lap by lap. Distance is unrolled, so it only
+	/// grows along the drive, and each loop adds another lap until the host's truck takes the exit after the phase clears.
+	/// </summary>
+	internal sealed class LoopCourse
+	{
+		/// <summary>The truck commits to a lap or the exit this far before a fork, after the pack can see which road it takes.</summary>
+		internal const float CommitLead = 80f;
+		private const float ProjectWindow = 1400f;
+		private const float HintWeight = 0.08f;
+
+		private struct Piece
+		{
+			internal int Leg;
+			internal float From, Length, Start;
+			internal bool Tentative;
+		}
+
+		private readonly List<Piece> pieces = new List<Piece>();
+		private readonly float[] zoneStarts = new float[6];
+		private int loopIndex;
+
+		internal static readonly int[] Loops = { CourseLayout.ArcticLoop, CourseLayout.PoleLoop, CourseLayout.VillageLoop, CourseLayout.LakeLoop };
+		private static readonly int[] Connectors = { CourseLayout.ArcticToPole, CourseLayout.PoleToVillage, CourseLayout.VillageToLake, CourseLayout.Exit };
+
+		internal CourseLeg[] Legs => CourseLayout.Legs;
+
+		/// <summary>Distance from the start stripe to the finish stripe, known once the last exit is taken.</summary>
+		internal float Finish { get; private set; } = float.PositiveInfinity;
+
+		/// <summary>Distance of the next undecided fork, or infinity once the exit to the finish is taken.</summary>
+		internal float NextFork => pieces[pieces.Count - 1].Tentative ? pieces[pieces.Count - 1].Start : float.PositiveInfinity;
+
+		internal int LapsCommitted { get; private set; }
+
+		internal float Start => pieces[0].Start;
+		internal float End => pieces[pieces.Count - 1].Start + pieces[pieces.Count - 1].Length;
+
+		internal LoopCourse()
+		{
+			for (int i = 0; i < zoneStarts.Length; i++)
+			{
+				zoneStarts[i] = float.PositiveInfinity;
+			}
+			zoneStarts[(int)BossBrain.Zone.ArcticStart] = 0f;
+			Add(CourseLayout.Start, 0f, Legs[CourseLayout.Start].Length, -CourseLayout.Staging);
+			EnterLoop();
+		}
+
+		internal float ZoneStart(BossBrain.Zone zone) => zoneStarts[(int)zone];
+
+		/// <summary>Decide the next fork once the deciding car is close to it: another lap, or the exit after a cleared phase.</summary>
+		internal bool Commit(float position, bool exit)
+		{
+			bool changed = false;
+			while (pieces[pieces.Count - 1].Tentative && position >= NextFork - CommitLead)
+			{
+				Piece lap = pieces[pieces.Count - 1];
+				pieces.RemoveAt(pieces.Count - 1);
+				if (exit)
+				{
+					TakeExit();
+				}
+				else
+				{
+					lap.Tentative = false;
+					pieces.Add(lap);
+					LapsCommitted++;
+					AddLap();
+				}
+				changed = true;
+			}
+			return changed;
+		}
+
+		private void TakeExit()
+		{
+			int connector = Connectors[loopIndex];
+			float start = End;
+			Add(connector, 0f, Legs[connector].Length, start);
+			loopIndex++;
+			if (connector == CourseLayout.VillageToLake)
+			{
+				zoneStarts[(int)BossBrain.Zone.Workshop] = start + CourseLayout.WorkshopZoneStart;
+			}
+			if (connector == CourseLayout.Exit)
+			{
+				zoneStarts[(int)BossBrain.Zone.ArcticExit] = start;
+				Finish = start + CourseLayout.FinishLocal;
+				return;
+			}
+			EnterLoop();
+		}
+
+		private void EnterLoop()
+		{
+			int leg = Loops[loopIndex];
+			float merge = CourseLayout.Merge(loopIndex);
+			float start = End;
+			Add(leg, merge, Legs[leg].Length - merge, start);
+			BossBrain.Zone zone = loopIndex switch
+			{
+				0 => BossBrain.Zone.ArcticStart,
+				1 => BossBrain.Zone.NorthPole,
+				2 => BossBrain.Zone.Village,
+				_ => BossBrain.Zone.Finale,
+			};
+			if (loopIndex > 0)
+			{
+				zoneStarts[(int)zone] = start;
+			}
+			AddLap();
+		}
+
+		private void AddLap()
+		{
+			int leg = Loops[loopIndex];
+			Add(leg, 0f, Legs[leg].Length, End, tentative: true);
+		}
+
+		private void Add(int leg, float from, float length, float start, bool tentative = false)
+		{
+			pieces.Add(new Piece { Leg = leg, From = from, Length = length, Start = start, Tentative = tentative });
+		}
+
+		private int PieceAt(float distance)
+		{
+			int low = 0, high = pieces.Count - 1;
+			while (low < high)
+			{
+				int mid = (low + high + 1) / 2;
+				if (pieces[mid].Start <= distance)
+				{
+					low = mid;
+				}
+				else
+				{
+					high = mid - 1;
+				}
+			}
+			return low;
+		}
+
+		/// <summary>The leg and its local distance at an unrolled distance, clamped to both ends of the drive.</summary>
+		internal (int Leg, float Local) Locate(float distance)
+		{
+			Piece piece = pieces[PieceAt(distance)];
+			float within = Math.Clamp(distance - piece.Start, 0f, piece.Length);
+			if (piece.Leg == CourseLayout.Start && distance < piece.Start)
+			{
+				within = distance - piece.Start;
+			}
+			return (piece.Leg, piece.From + within);
+		}
+
+		/// <summary>The point and unit direction at an unrolled distance. The staging straight extends behind the grid.</summary>
+		internal (float X, float Z, float Fx, float Fz) Sample(float distance)
+		{
+			var a = PointAt(distance - 3f);
+			var b = PointAt(distance + 3f);
+			var p = PointAt(distance);
+			float fx = b.X - a.X, fz = b.Z - a.Z;
+			float length = (float)Math.Sqrt(fx * fx + fz * fz);
+			return length > 0f ? (p.X, p.Z, fx / length, fz / length) : (p.X, p.Z, 1f, 0f);
+		}
+
+		private (float X, float Z) PointAt(float distance)
+		{
+			var (leg, local) = Locate(distance);
+			CourseLeg road = Legs[leg];
+			if (!road.Closed && local < 0f)
+			{
+				var (x0, z0) = road.Point(0f);
+				var (x1, z1) = road.Point(10f);
+				float scale = local / 10f;
+				return (x0 + (x1 - x0) * scale, z0 + (z1 - z0) * scale);
+			}
+			return road.Point(local);
+		}
+
+		/// <summary>
+		/// The unrolled distance of a point, picked near a hint. Loops repeat their geometry every lap and the Pole loop
+		/// crosses itself, so the hint (the car's last distance, or the truck's) chooses the lap and the branch.
+		/// </summary>
+		internal float Project(float x, float z, float near)
+		{
+			if (float.IsNaN(near) || float.IsInfinity(near))
+			{
+				near = 0f;
+			}
+			near = Math.Clamp(near, Start, End);
+			float low = near - ProjectWindow, high = near + ProjectWindow;
+			float best = near, score = float.PositiveInfinity;
+			for (int i = PieceAt(low); i < pieces.Count && pieces[i].Start <= high; i++)
+			{
+				Piece piece = pieces[i];
+				float from = Math.Max(low, piece.Start), to = Math.Min(high, piece.Start + piece.Length);
+				if (to <= from)
+				{
+					continue;
+				}
+				CourseLeg road = Legs[piece.Leg];
+				var (local, error) = road.Nearest(x, z, piece.From + (from - piece.Start), piece.From + (to - piece.Start));
+				float distance = piece.Start + (local - piece.From);
+				float drift = (distance - near) * HintWeight;
+				float candidate = error + drift * drift;
+				if (candidate < score)
+				{
+					score = candidate;
+					best = distance;
+				}
+			}
+			// Behind the grid, keep extrapolating along the staging straight.
+			Piece first = pieces[0];
+			if (best <= first.Start + 0.01f)
+			{
+				CourseLeg start = Legs[first.Leg];
+				var (x0, z0) = start.Point(0f);
+				var (x1, z1) = start.Point(10f);
+				float dx = (x1 - x0) / 10f, dz = (z1 - z0) / 10f;
+				float behind = (x - x0) * dx + (z - z0) * dz;
+				if (behind < 0f)
+				{
+					best = first.Start + behind;
+				}
+			}
+			return best;
+		}
+
+		/// <summary>The unrolled distance of a fixed spot on a leg nearest a hint, or NaN while that leg is not on the drive.</summary>
+		internal float Unrolled(int leg, float local, float near)
+		{
+			float best = float.NaN;
+			foreach (Piece piece in pieces)
+			{
+				if (piece.Leg != leg)
+				{
+					continue;
+				}
+				CourseLeg road = Legs[leg];
+				float within = road.Closed ? road.Wrap(local - piece.From) : local - piece.From;
+				if (within < 0f || within > piece.Length)
+				{
+					continue;
+				}
+				float distance = piece.Start + within;
+				if (float.IsNaN(best) || Math.Abs(distance - near) < Math.Abs(best - near))
+				{
+					best = distance;
+				}
+			}
+			return best;
+		}
+	}
+}
