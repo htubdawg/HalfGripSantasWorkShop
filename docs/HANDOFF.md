@@ -204,8 +204,10 @@ on `gpt-branch-one`. For each new playtest, update the mod and README version an
 - 21 independent, ground-pivoted meshes are ready for placement. See the [GLBs and placement notes](../tools/village),
   [building sheet](village-buildings.jpg) and [prop sheet](village-props.jpg).
 - The North Pole is the candy-striped plaza centerpiece. Use the full-depth cottages where the camera sees their sides
-  and the bakery, post office and toy shop as shallow trackside fronts. The Santa's Workshop portal matches the
-  existing drive-through hall's scale. Its 16.4 m × 5.65 m clear opening can span the 44-unit road with room at the edges.
+  and the bakery, post office and toy shop as shallow trackside fronts. The rebuilt Santa's Workshop exterior is an
+  asymmetrical red toy factory with illuminated display windows, an awning and a wreath. See the
+  [exterior render](workshop-exterior.jpg). Its 16.4 m × 5.65 m opening
+  spans the 44-unit road, and the placement pivot is at the centre of the opening.
 - The asset library caches meshes and materials for each instantiated type. Place pieces later through
   `VillageAssets.Create(parent, shader)` and `Add(asset, localPosition, localRotation)`. Use the existing course shader.
   The gift pallet is static scenery. The shootable gifts and the animated Workshop interior use their existing systems.

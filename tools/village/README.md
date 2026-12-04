@@ -8,7 +8,7 @@ mesh data used by HalfGripTools. The [buildings and landmarks](../../docs/villag
 | --- | --- |
 | Trackside facades | Bakery, toy shop and post office. Shallow models with front signage and snow-topped sides. |
 | Elf homes | Gingerbread, mint and plum cottages. Full-depth models with front doors and side windows. |
-| Landmarks | Santa's Workshop portal with lit signage and a clear 16.4 m wide × 5.65 m high opening, and a 12.4 m North Pole centerpiece. |
+| Landmarks | Santa's Workshop toy factory with an open loading bay and a clear 16.4 m wide × 5.65 m high opening, and a 12.4 m North Pole centerpiece. |
 | Candy canes | Red-and-cream and mint-and-cream striped canes with rounded hooks. |
 | Trees | Snowy fir, decorated Christmas tree and a 10.5 m market-square tree. |
 | Presents | Four wrapped boxes and a loaded pallet. |
@@ -17,8 +17,8 @@ mesh data used by HalfGripTools. The [buildings and landmarks](../../docs/villag
 ## Placement
 
 The GLBs are in metres, Y up, with their front along +Z and placement pivots at ground level. The canes pivot at the stem,
-the workshop pivots in the centre of the opening and other assets pivot at their base centre. The fence post centres are
-4.12 m apart. The workshop roof is about 5.2 m deep. Place it in front of the drive-through hall far enough
+the workshop pivots in the centre of its offset loading bay and other assets pivot at their base centre. The fence post centres are
+4.12 m apart. The workshop roof is about 7.2 m deep. Place it in front of the drive-through hall far enough
 forward to clear the existing building geometry.
 
 The game source is [VillageModels.cs](../../SantasWorkshop/src/VillageModels.cs). Use

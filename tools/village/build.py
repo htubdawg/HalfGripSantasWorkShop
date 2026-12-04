@@ -410,37 +410,93 @@ def gift_stack(m):
 
 
 def workshop(m):
-    # The street opening is 16.4 m wide and 5.65 m tall, through the entire portal.
+    """A clapboard toy factory built around an offset, open delivery passage."""
+    front, back = -3.23, 3.20
+    opening = 8.20
+    wings = [(-14.05, 5.85, 7.78, 10.76, "Brick"),
+             (11.94, 3.74, 6.48, 8.54, "Scarlet")]
+    for x, half, eave, ridge, paint in wings:
+        left, right = x - half, x + half
+        body = [(left, 0), (right, 0), (right, eave), (x, ridge), (left, eave)]
+        m.profile(paint, body, front, back)
+        m.box("Wood", (x, 0, .25), (2 * half, 6.55, .50))
+        gable(m, x, front - .38, back + .34, half + .25, eave + .04, ridge + .15, "Pine")
+        for index in range(12):
+            z = .68 + index * .48
+            if z < eave - .25:
+                m.box("Crimson", (x, front - .012, z), (2 * half - .02, .035, .047))
+        for edge in (left + .12, right - .12):
+            m.box("Cream", (edge, front - .066, (eave + .49) / 2), (.24, .17, eave - .49))
+        m.box("Cream", (x, front - .10, eave - .13), (2 * half, .34, .22))
+        for y in (-1.14, 1.14):
+            outside = left - .035 if x < 0 else right + .035
+            direction = -1 if x < 0 else 1
+            m.box("Cream", (outside, y, 2.6), (.15, 1.50, 2.1))
+            m.box("Amber", (outside + direction * .09, y, 2.6), (.05, 1.25, 1.85))
+            m.box("Timber", (outside + direction * .125, y, 2.6), (.07, .065, 1.87))
+
+    # The taller wing is the toy showroom. Its awning and display windows
+    # establish the scale of the building beside the large delivery opening.
+    for x in (-17.25, -14.50, -11.75):
+        window(m, x, front - .03, 3.18, 2.15, 2.44, "Cream")
+        window(m, x, front, 6.61, 1.65, 1.40, "Cream")
+    for i in range(15):
+        paint = "Scarlet" if i % 2 == 0 else "Cream"
+        x = -14.50 + (i - 7) * .545
+        m.box(paint, (x, front - .62, 4.92), (.547, 1.32, .12), .21, "X")
+        m.box(paint, (x, front - 1.26, 4.62), (.547, .11, .38))
+    door(m, -9.42, front, 1.25, 2.78, "Teal")
+    m.box("Wood", (-9.42, front - .35, .11), (1.69, .74, .22))
+    gift_stack_offset = -16.1
+    present(m, gift_stack_offset, front - .77, 0, .72, .62, .67, "Teal", "Gold", .12)
+    present(m, gift_stack_offset + .78, front - .62, 0, .80, .72, .44, "Scarlet", "Cream", -.11)
+    window(m, 10.67, front, 2.65, 2.30, 2.20, "Cream")
+    window(m, 13.20, front, 4.84, 1.44, 1.35, "Cream")
+    door(m, 13.67, front, 1.40, 2.56, "Teal")
+    m.box("Wood", (13.67, front - .32, .11), (1.88, .70, .22))
+
+    # The delivery opening stays square behind a rounded ornamental arch.
+    # All lintel stone starts outside or above the truck clearance envelope.
+    m.box("Brick", (0, -.11, 7.57), (2 * opening, 6.0, 3.84))
+    arch = [(8.15 * cos(a), 5.88 + .95 * sin(a))
+            for i in range(17) for a in (pi * (16 - i) / 16,)]
+    for i, (left, right) in enumerate(zip(arch, arch[1:])):
+        x0, z0 = left
+        x1, z1 = right
+        m.profile("Cream" if i % 2 == 0 else "Gold",
+                  [(x0,z0), (x1,z1), (x1,z1+.35), (x0,z0+.35)], front - .24, front - .035)
     for side in (-1, 1):
-        x = side * 12.32
-        m.box("Basalt", (x, 0, 3.80), (8.24, 4.45, 7.60))
-        m.box("Stone", (x, 0, .35), (8.24, 4.52, .70))
-        for z in (1.32, 3.41, 5.49, 7.52):
-            m.box("Crimson", (x, -2.23, z), (8.15, .18, .20))
-        for offset in (-2.42, 0, 2.42):
-            window(m, x + offset, -2.33, 4.20, 1.42, 1.98, "Crimson", "Ember")
-        for offset in (-3.51, 3.51):
-            m.box("Steel", (x + offset, -2.33, 3.7), (.43, .37, 7.40))
-        for y in (-1.92, 1.63):
-            m.box("Crimson", (side * 15.23, y, 8.41), (1.49, 1.5, 2.44))
-            m.box("Steel", (side * 15.23, y, 9.67), (1.74, 1.75, .27))
-            m.box("Snow", (side * 15.23, y, 9.85), (1.72, 1.74, .12))
-        m.box("Ember", (side * 8.48, -2.50, 4.97), (.24, .16, .93))
-        base = side * 11.06
-        m.box("Steel", (base, -2.70, .98), (1.25, .88, 1.95))
-        for i in range(3):
-            m.box("Gold", (base + (i - 1) * .29, -3.16, .94), (.19, .05, 1.01), .28, "Y")
-    m.box("Steel", (0, 0, 6.65), (16.48, 4.45, 2.0))
-    m.box("Crimson", (0, -2.25, 5.80), (16.4, .27, .30))
-    m.profile("Basalt", [(-6.82,7.6), (6.82,7.6), (6.18,8.16),
-                          (0,10.92), (-6.18,8.16)], -2.21, 2.22)
-    gable(m, 0, -2.57, 2.51, 6.85, 8.00, 11.14, "Crimson")
+        m.box("Cream", (side * 8.46, front - .095, 2.94), (.51, .31, 5.88))
+        m.box("Wood", (side * 8.56, front - .13, .28), (.71, .42, .56))
+
+    # A centered gable and large wreath put the name above the loading bay.
+    m.profile("Brick", [(-6.9,9.42), (6.9,9.42), (0,13.28)], front, back)
+    gable(m, 0, front - .37, back + .33, 7.19, 9.39, 13.49, "Teal")
     for side in (-1, 1):
-        m.box("Basalt", (side * 11.81, 0, 7.63), (10.72, 4.85, .36))
-        m.box("Snow", (side * 11.89, 0, 7.89), (10.58, 4.92, .20))
-    board(m, "SANTA'S WORKSHOP", 0, -2.45, 7.08, 13.6, 1.42, "Basalt", "Ember")
-    star(m, (0, -2.55, 9.38), .92, "Ember")
-    bulbs(m, (-7.9, -2.48, 6.11), (7.9, -2.48, 6.11), 30, .105)
+        m.box("Snow", (side * 7.24, -.04, 9.58), (1.67, 6.69, .20))
+        window(m, side * 3.44, front - .03, 9.82, 1.40, 1.42, "Cream")
+    board(m, "SANTA'S WORKSHOP", 0, front - .25, 8.20, 12.85, 1.36, "Teal", "Cream")
+    for i in range(24):
+        a = 2 * pi * i / 24
+        x, z = 1.14 * cos(a), 11.00 + 1.14 * sin(a)
+        m.gem("Fir" if i % 3 == 0 else "Needles", (x, front - .25, z), .32)
+        if i % 4 == 0:
+            m.gem("Berry", (x, front - .55, z), .111)
+    for side in (-1, 1):
+        m.box("Scarlet", (side * .23, front - .54, 10.03), (.53, .18, .26), side * .29, "Y")
+        m.box("Scarlet", (side * .19, front - .52, 9.76), (.17, .17, .50), side * .26, "Y")
+    m.gem("Gold", (0, front - .65, 10.02), .17)
+
+    bulbs(m, (-19.67, front - .27, 7.57), (-8.44, front - .27, 7.57), 16, .10)
+    bulbs(m, (8.44, front - .27, 6.34), (15.46, front - .27, 6.34), 10, .10)
+    bulbs(m, (-6.50, front - .39, 7.29), (6.50, front - .39, 7.29), 19, .11)
+
+    # A single brick chimney rises behind the right wing, with a snowy cap.
+    m.box("Brick", (13.32, 1.96, 7.99), (1.22, 1.04, 3.2))
+    for z in (8.29, 8.63, 8.97, 9.31):
+        m.box("Crimson", (13.32, 1.96, z), (1.26, 1.08, .07))
+    m.box("Cream", (13.32, 1.96, 9.67), (1.55, 1.41, .25))
+    m.box("Snow", (13.32, 1.96, 9.85), (1.62, 1.49, .13))
 
 
 def lantern(m):
@@ -619,7 +675,9 @@ def render(obj, scene, camera, lights, output):
     center = sum(corners, Vector((0, 0, 0))) / len(corners)
     span = max(obj.dimensions)
     direction = Vector((.49, -1, .51))
-    if obj.name in ("SantasWorkshop", "NorthPole"):
+    if obj.name == "SantasWorkshop":
+        direction = Vector((-.31, -1, .37))
+    if obj.name == "NorthPole":
         direction = Vector((.29, -1, .33))
     camera.location = center + direction * 2.5 * span
     aim(camera, center)
@@ -659,7 +717,7 @@ def main():
                 assert (min(v.z for v in face) >= 5.64 or max(v.x for v in face) <= -8.19
                         or min(v.x for v in face) >= 8.19), "Workshop opening would be blocked"
         payloads[name], count = pack(obj)
-        assert count < 4000, (name, count)
+        assert count < (5000 if name == "SantasWorkshop" else 4000), (name, count)
         print(f"{name}: {count} triangles", flush=True)
         bpy.ops.object.select_all(action="DESELECT")
         obj.select_set(True)

@@ -404,8 +404,12 @@ car, with a brief slide before the brakes settle it. Fog and brakes end when the
 sim and the route check passed. The grid clearance, screen effect, braking and contact still need the live playthrough.
 
 **Village scenery (2026-12-04):** 21 standalone pieces are ready in `tools/village/models/` and `VillageAssets`. The set
-includes three trackside shops, three elf cottages, the Santa's Workshop portal, the North Pole centerpiece,
+includes three trackside shops, three elf cottages, the Santa's Workshop toy factory exterior, the North Pole centerpiece,
 two glossy striped candy canes, three trees, four presents, a gift pallet, a lantern, a market stall and a fence section.
 The route dressing pass can attach them through `VillageAssets.Add`. Both 0.419 compiles, the boss sim and route check
 passed. Every model was rendered and reviewed in Blender. See the [buildings](docs/village-buildings.jpg),
 [props](docs/village-props.jpg) and [placement notes](tools/village/README.md). In-game checks follow scene placement.
+
+**Workshop exterior revision:** The owner asked for a full redesign. The new model is an asymmetrical red clapboard toy
+factory with a showroom awning, warm display windows, a wreath and a smaller loading wing. The delivery opening retains
+its clearance for the existing course and interior. See the [new exterior](docs/workshop-exterior.jpg).
