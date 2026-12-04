@@ -53,7 +53,7 @@ blender -b tools/trailer/TrailerRear.blend --python-exit-code 1 --python tools/t
 ```
 
 The check samples the meshes and foot positions at 96 samples per second with the left leaf fully open and the right leaf shut.
-It checks 15 mm of clearance from the rigid bay panels and allows the soles to contact the deck. The parked truck in the mod
-still plays its door cycle with the baked peeking pose. The throw clips are prepared for the scripted chase.
+It checks 15 mm of clearance from the rigid bay panels and allows the soles to contact the deck. The P1 chase uses these clips on
+the skinned Yeti. Rebuild the runtime data with [the trailer exporter](../trailer/README.md#rebuild-the-in-game-meshes).
 
 [Wind-up and release preview](../../docs/yeti-throws-preview.jpg)

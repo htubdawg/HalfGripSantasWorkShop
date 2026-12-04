@@ -66,6 +66,7 @@ SantasWorkshop/            what ships (the mod folder)
 tools/yeti/                Yeti sculpt, coat atlas and rig with the first two attack clips
 tools/trailer/             Trailer rear bay, hinged doors, Blender source and GLB export
 tools/check.sh             compile the mod against the game without the game
+tools/bosssim/             offline chase timing, pack gap and phase gate checks
 tools/halfgriptools-stub/  a stand-in HalfGripTools.dll for check.sh in cloud sessions (never shipped)
 .github/workflows/release.yml   makes a release, only when started on purpose
 docs/PLAN.md               design, owner's decisions, milestones
@@ -85,8 +86,12 @@ docs/trailer-preview.jpg   the assembled truck and open, empty and closed views 
 | `MapEntry.cs` | Registers the map, controls test selection and routes it to Stadium |
 | `Track.cs` | Builds the replacement course before race start and sets one lap |
 | `TestRoute.cs` | Course control points, grid layout and mesh geometry |
-| `BossTruckPreview.cs` | Parked boss truck on the Workshop course, with a repeating rear door cycle |
-| `BossModel.cs` | Generated tractor, rear bay and peeking Yeti meshes for the runtime preview |
+| `BossBrain.cs` | Chase speed, attack schedule, health gate and sprint without Unity dependencies |
+| `BossChase.cs` | Scene lifetime, pack sampling, rear gun hits and the stock HUD hooks |
+| `BossTruck.cs` | Truck path pose, trailer articulation, rear door, hit volumes and skinned Yeti |
+| `BossModel.cs` | Generated truck meshes, Yeti skinning data and sampled throw clips |
+| `ChasePath.cs` | Arc-distance projection and sampling on the Stadium loop |
+| `ChaseBarrel.cs` | Lane warnings, barrel mesh, launch animation and local impacts |
 
 The planned parts and their roles are in `docs/PLAN.md` ("How it will be built"). Code with no Unity types goes in its own files, so
 an offline sim in `tools/` can compile and run it (as Open World's `deersim`, `railsim`, `trafficsim` do).
@@ -219,6 +224,12 @@ the feet planted. The exported GLB was reimported and checked, and the wind-up a
 compiled against Half Grip 0.419 and HalfGripTools 1.0.6 with zero warnings and errors. The game preview still uses the baked pose.
 Nothing from this step was run in the game.
 
-**Next playable build:** the short P1 chase. Continue with the scripted truck path and pack gap, then wire in the throws, lane
-warnings, rear hits, health display, phase gate and sprint. Fold the door and coat checks into this drive. The owner asked to
-test playable builds only (2026-12-04). See `docs/HANDOFF.md`.
+**Short P1 chase:** the test loop now has a moving truck with pack gap control, an opening left door, both animated throws,
+lane warnings, rear-only gun damage, the health board and a sprint or escape. It runs in solo and in a room with one human.
+Stock AI drive the loop while the chase suppresses their shots. The first pass uses a 65-second limit, with an earlier
+escape if the truck reaches the exit approach. The normal lap finish still takes the player to results.
+
+**Checked:** `tools/check.sh` passed against Half Grip 0.419 with HalfGripTools 1.0.6 and the stand-in. `tools/bosssim`
+exercised gap control, attack timings, the phase gate, timeout and the exit. The exported throws cleared the bay at
+96 samples/s and sampled barrel paths cleared the panels. The barrel and throw poses were rendered and reviewed.
+The integrated build awaits in-game testing. See `docs/HANDOFF.md`.

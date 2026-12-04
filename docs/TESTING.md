@@ -6,16 +6,15 @@ the owner's results in `CLAUDE.md`'s Status. See the build sequence in [PLAN.md]
 Setup: HalfGripTools 1.0.6, `SantasWorkshop/` in `<game>\BepInEx\HalfGripMods\`, `Debug.VerboseLog=true` in the mod's cfg. The log is
 `BepInEx\LogOutput.log`.
 
-## Next playable build: Short P1 chase
+## Short P1 chase
 
-Run these checks together once the integrated build is handed over.
-
-- [ ] Select Santa's Workshop from the Multiplayer map picker as the only human. Start cleanly and follow the truck around
-      the short course. It should ease off if the pack falls behind.
-- [ ] Read and dodge both barrel attacks. With pixelization at 4, check that the two wind-ups and the Yeti's face and coat are
-      visible through the left opening. The barrel should release into the marked lane clear of the trailer, with the right door shut.
-- [ ] Shoot the exposed rear and watch the shared health drop. Confirm the phase gate shuts the door, damage stops, and the truck
-      sprints to the end of the test.
+- [ ] Select Santa's Workshop from the Multiplayer map picker as the only human, equip a gun and start. Follow the truck
+      around the short course. Check that it eases off when the pack falls behind.
+- [ ] Dodge both marked lanes. At pixelization 4, look for the high overhand wind-up, the low rolling release and the Yeti's
+      face and coat through the left opening. Confirm the barrels clear the trailer with the right door shut.
+- [ ] Shoot the exposed Yeti and watch the health drop. Check that shots into the shut half deal no damage. At zero health,
+      the door shuts and the truck sprints away. Finish the lap and check that the game reports `CHASE CLEARED`. If you
+      reach the exit or run down the clock with health left, finish the lap and check for `YETI ESCAPED`.
 
 ## 0.0.1 regression notes
 
@@ -38,19 +37,3 @@ The owner tested the 0.95 km loop in-game and reported that it looked good.
 - [ ] Once the Yeti is in the trailer, check the coat with pixelization at the authored setting (4). From approach distance,
       check that the lighter chest, darker arms and face stay distinct against the snowy track and that fur stays continuous at
       the UV seams in close views.
-
-### Trailer rear bay
-
-- [ ] Leave `[Map] TestMode = false`, select Santa's Workshop in multiplayer, and pull onto the snowy right shoulder by the starting straight. The parked
-      truck should show the WARP livery and roof, cab and wheels. With verbose logging, look for `Parked the Santa's Workshop boss truck`.
-- [ ] Observe a full cycle. The left door starts closed, holds for six seconds, swings open in one second, holds for six seconds,
-      then closes in one second. The right door stays closed throughout.
-- [ ] Check the bay directly behind the truck and off-center. The Yeti's face and shoulder should read beside the closed door with
-      pixelization at 4. Check that his face disappears when the moving door closes and his model clears the trailer walls.
-
-### P1 throws (once wired into the chase)
-
-- [ ] Follow the truck as the left door opens. With pixelization at 4, distinguish the raised arm of the overhand wind-up from
-      the low sweep of the underhand roll. Check both against the [pose preview](yeti-throws-preview.jpg).
-- [ ] Confirm the barrel appears at release and clears the fixed frame and closed right door. Watch the Yeti return to the
-      guarded pose before the next attack and confirm his feet stay on the platform while the truck moves.

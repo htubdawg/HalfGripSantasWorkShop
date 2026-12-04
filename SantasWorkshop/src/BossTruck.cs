@@ -1,0 +1,323 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.IO.Compression;
+using UnityEngine;
+using Object = UnityEngine.Object;
+
+namespace HalfGripSantasWorkshop
+{
+	/// <summary>Poses the tractor, hinged trailer and skinned Yeti along the scripted chase.</summary>
+	internal sealed class BossTruck : MonoBehaviour
+	{
+		internal const float Scale = 3.3f;
+		private const float TrailerWheelbase = 42f;
+		private static readonly float Rear = BossModel.LeftHinge.z * Scale;
+
+		private readonly List<Object> assets = new List<Object>();
+		private readonly List<Transform> wheels = new List<Transform>();
+		private Transform leftDoor;
+		private Transform trailer;
+		private Transform[] bones;
+		private Quaternion[] overhand;
+		private Quaternion[] underhand;
+
+		internal static BossTruck Create(Transform course, Shader shader, string folder)
+		{
+			GameObject truck = new GameObject("Yeti truck");
+			truck.SetActive(false);
+			truck.transform.SetParent(course, false);
+			BossTruck model = truck.AddComponent<BossTruck>();
+			try
+			{
+				model.Build(shader, folder);
+				truck.SetActive(true);
+				return model;
+			}
+			catch
+			{
+				model.ReleaseAssets();
+				Object.Destroy(truck);
+				throw;
+			}
+		}
+
+		private void Build(Shader shader, string folder)
+		{
+			Material[] materials = new Material[BossModel.Palette.Length + 2];
+			materials[0] = MakeMaterial(shader, Color.white, LoadTexture(folder, "truck.png"));
+			materials[1] = MakeMaterial(shader, Color.white, LoadTexture(folder, "yeti-coat.png"));
+			for (int i = 0; i < BossModel.Palette.Length; i++)
+			{
+				materials[i + 2] = MakeMaterial(shader, BossModel.Palette[i]);
+			}
+
+			Transform tractor = Part(transform, "Tractor", BossModel.Tractor, materials);
+			trailer = Part(transform, "Trailer shell", BossModel.Trailer, materials, BossModel.Kingpin);
+			Part(trailer, "Rear frame", BossModel.RearFrame, materials);
+			Part(trailer, "Blackout liner", BossModel.Blackout, materials);
+			Part(trailer, "Standing platform", BossModel.Platform, materials);
+			leftDoor = Part(trailer, "Left door", BossModel.LeftDoor, materials, BossModel.LeftHinge);
+			Part(trailer, "Right door", BossModel.RightDoor, materials, BossModel.RightHinge);
+			BuildYeti(materials);
+
+			var wheel = ReadMesh("Truck wheel", BossModel.Wheel, materials);
+			foreach (Vector3 point in BossModel.TractorWheels)
+			{
+				wheels.Add(Attach(tractor, "Wheel", wheel.mesh, wheel.materials, point));
+			}
+			foreach (Vector3 point in BossModel.TrailerWheels)
+			{
+				wheels.Add(Attach(trailer, "Wheel", wheel.mesh, wheel.materials, point));
+			}
+		}
+
+		private void BuildYeti(Material[] materials)
+		{
+			Transform yeti = new GameObject("Yeti").transform;
+			yeti.SetParent(trailer, false);
+			yeti.localPosition = BossModel.YetiStand * Scale;
+			yeti.localRotation = Quaternion.Euler(0f, 180f, 0f);
+
+			bones = new Transform[BossModel.Bones.Length];
+			Matrix4x4[] bindposes = new Matrix4x4[bones.Length];
+			for (int i = 0; i < bones.Length; i++)
+			{
+				var joint = BossModel.Bones[i];
+				Transform bone = new GameObject(joint.Name).transform;
+				bone.SetParent(joint.Parent < 0 ? yeti : bones[joint.Parent], false);
+				bone.localPosition = joint.Position * Scale;
+				bone.localRotation = joint.Rotation;
+				bones[i] = bone;
+				bindposes[i] = bone.worldToLocalMatrix * yeti.localToWorldMatrix;
+			}
+
+			var body = ReadMesh("Yeti skin", BossModel.Yeti, materials, bindposes);
+			SkinnedMeshRenderer skin = yeti.gameObject.AddComponent<SkinnedMeshRenderer>();
+			skin.sharedMesh = body.mesh;
+			skin.sharedMaterials = body.materials;
+			skin.bones = bones;
+			skin.quality = SkinQuality.Bone4;
+			// Bounds are in the renderer's local space, including the arm at full stretch.
+			skin.localBounds = new Bounds(new Vector3(0f, 4.1f, 0f), new Vector3(11f, 9.5f, 8f));
+			overhand = ReadClip(BossModel.Overhand, BossBrain.OverhandDuration);
+			underhand = ReadClip(BossModel.Underhand, BossBrain.UnderhandDuration);
+			PoseYeti(BossBrain.Throw.None, 0f);
+		}
+
+		private Quaternion[] ReadClip(string data, float duration)
+		{
+			using BinaryReader reader = Open(data);
+			int frames = reader.ReadUInt16();
+			if (frames != Mathf.RoundToInt(duration * 24f) + 1)
+			{
+				throw new InvalidDataException("The exported throw clip does not match the chase timing.");
+			}
+			Quaternion[] keys = new Quaternion[bones.Length * frames];
+			for (int i = 0; i < keys.Length; i++)
+			{
+				keys[i] = new Quaternion(reader.ReadSingle(), reader.ReadSingle(), reader.ReadSingle(), reader.ReadSingle());
+			}
+			return keys;
+		}
+
+		internal void Pose(ChasePath path, BossBrain brain)
+		{
+			var front = path.Sample(brain.Distance);
+			transform.SetPositionAndRotation(front.Point, Quaternion.LookRotation(front.Forward));
+			Vector3 frontPin = trailer.position;
+			Vector3 axle = path.Sample(brain.Distance - TrailerWheelbase).Point;
+			trailer.rotation = Quaternion.LookRotation(frontPin - axle);
+			leftDoor.localRotation = Quaternion.Euler(0f, BossModel.LeftAngle * brain.Door, 0f);
+			float wheelAngle = brain.Distance / (0.515f * Scale) * Mathf.Rad2Deg;
+			foreach (Transform wheel in wheels)
+			{
+				wheel.localRotation = Quaternion.Euler(wheelAngle, 0f, 0f);
+			}
+			PoseYeti(brain.Attack, brain.AttackTime);
+		}
+
+		private void PoseYeti(BossBrain.Throw attack, float time)
+		{
+			Quaternion[] keys = attack == BossBrain.Throw.Underhand ? underhand : overhand;
+			float frame = attack == BossBrain.Throw.None ? 0f : Mathf.Min(24f * time, keys.Length / bones.Length - 1);
+			int first = (int)frame;
+			int next = Mathf.Min(first + 1, keys.Length / bones.Length - 1);
+			for (int i = 0; i < bones.Length; i++)
+			{
+				bones[i].localRotation = Quaternion.Slerp(keys[first * bones.Length + i], keys[next * bones.Length + i], frame - first);
+			}
+		}
+
+		internal Vector3 ReleasePoint()
+		{
+			// Start the barrel just outside the rear plane. Move with the articulated trailer's opening.
+			Vector3 hand = trailer.InverseTransformPoint(bones[BossModel.Hand].TransformPoint(new Vector3(0f, 0.54f, 0f)));
+			return trailer.TransformPoint(Mathf.Clamp(hand.x, -2.5f, -1.5f), Mathf.Clamp(hand.y, 6.6f, 11.7f), Rear - 2.65f);
+		}
+
+		internal bool Shot(Ray ray, float reach, float door, out Vector3 point, out bool exposed)
+		{
+			point = default;
+			exposed = false;
+			Vector3 from = trailer.InverseTransformPoint(ray.origin);
+			Vector3 direction = trailer.InverseTransformDirection(ray.direction);
+			if (from.z >= Rear || direction.z <= 0.2f)
+			{
+				return false;
+			}
+			float t = (Rear - from.z) / direction.z;
+			Vector3 entry = from + t * direction;
+			if (t >= reach || Mathf.Abs(entry.x) > 4.28f || entry.y < 4.19f || entry.y > 13.56f)
+			{
+				return false;
+			}
+			point = ray.GetPoint(t);
+			if (door < 1f || entry.x >= 0f || entry.x < -3.9f || entry.y < 4.57f || entry.y > 13.1f)
+			{
+				return true;
+			}
+
+			// These target volumes follow the posed rig. The closed leaf and frame have already
+			// blocked their part of the silhouette at the entry plane.
+			float range = Mathf.Min(reach, t + 6f);
+			float hit = range;
+			TestSphere(ray, bones[BossModel.Chest].TransformPoint(new Vector3(0f, 0.7f, 0f)), 1.8f, t, ref hit);
+			TestSphere(ray, bones[BossModel.Head].TransformPoint(new Vector3(0f, 0.85f, 0.12f)), 1.03f, t, ref hit);
+			TestSphere(ray, bones[BossModel.Hand].TransformPoint(new Vector3(0f, 0.35f, 0f)), 0.72f, t, ref hit);
+			exposed = hit < range;
+			point = ray.GetPoint(exposed ? hit : range);
+			return true;
+		}
+
+		private static void TestSphere(Ray ray, Vector3 center, float radius, float minimum, ref float best)
+		{
+			Vector3 offset = center - ray.origin;
+			float depth = Vector3.Dot(offset, ray.direction);
+			float discriminant = radius * radius - (offset - depth * ray.direction).sqrMagnitude;
+			if (discriminant < 0f)
+			{
+				return;
+			}
+			float half = Mathf.Sqrt(discriminant);
+			float first = Mathf.Max(minimum, depth - half);
+			if (depth + half >= first && first < best)
+			{
+				best = first;
+			}
+		}
+
+		private Transform Part(Transform parent, string name, string model, Material[] materials, Vector3 position = default)
+		{
+			var part = ReadMesh(name, model, materials);
+			return Attach(parent, name, part.mesh, part.materials, position);
+		}
+
+		private static Transform Attach(Transform parent, string name, Mesh mesh, Material[] materials, Vector3 position)
+		{
+			GameObject part = new GameObject(name);
+			part.transform.SetParent(parent, false);
+			part.transform.localPosition = position * Scale;
+			part.AddComponent<MeshFilter>().sharedMesh = mesh;
+			part.AddComponent<MeshRenderer>().sharedMaterials = materials;
+			return part.transform;
+		}
+
+		private (Mesh mesh, Material[] materials) ReadMesh(string name, string model, Material[] palette, Matrix4x4[] bindposes = null)
+		{
+			using BinaryReader reader = Open(model);
+			int count = reader.ReadUInt16();
+			Vector3[] vertices = new Vector3[count];
+			Vector3[] normals = new Vector3[count];
+			Vector2[] uv = new Vector2[count];
+			for (int i = 0; i < count; i++)
+			{
+				vertices[i] = ReadVector(reader) * Scale;
+				normals[i] = ReadVector(reader);
+				uv[i] = new Vector2(reader.ReadSingle(), reader.ReadSingle());
+			}
+
+			Mesh mesh = new Mesh { name = name, hideFlags = HideFlags.HideAndDontSave };
+			assets.Add(mesh);
+			mesh.vertices = vertices;
+			mesh.normals = normals;
+			mesh.uv = uv;
+			if (bindposes != null)
+			{
+				BoneWeight[] weights = new BoneWeight[count];
+				for (int i = 0; i < count; i++)
+				{
+					weights[i] = new BoneWeight
+					{
+						boneIndex0 = reader.ReadByte(), boneIndex1 = reader.ReadByte(),
+						boneIndex2 = reader.ReadByte(), boneIndex3 = reader.ReadByte(),
+						weight0 = reader.ReadSingle(), weight1 = reader.ReadSingle(),
+						weight2 = reader.ReadSingle(), weight3 = reader.ReadSingle(),
+					};
+				}
+				mesh.boneWeights = weights;
+				mesh.bindposes = bindposes;
+			}
+			mesh.subMeshCount = reader.ReadByte();
+			Material[] materials = new Material[mesh.subMeshCount];
+			for (int sub = 0; sub < materials.Length; sub++)
+			{
+				materials[sub] = palette[reader.ReadByte()];
+				int[] triangles = new int[reader.ReadUInt16()];
+				for (int i = 0; i < triangles.Length; i++)
+				{
+					triangles[i] = reader.ReadUInt16();
+				}
+				mesh.SetTriangles(triangles, sub, false);
+			}
+			mesh.RecalculateBounds();
+			mesh.UploadMeshData(true);
+			return (mesh, materials);
+		}
+
+		private static BinaryReader Open(string model) => new BinaryReader(
+			new DeflateStream(new MemoryStream(Convert.FromBase64String(model)), CompressionMode.Decompress));
+
+		private static Vector3 ReadVector(BinaryReader reader) => new Vector3(reader.ReadSingle(), reader.ReadSingle(), reader.ReadSingle());
+
+		private Material MakeMaterial(Shader shader, Color color, Texture2D texture = null)
+		{
+			// Use the same lit shader as Stadium's floor, which is available in the player build.
+			Material material = new Material(shader) { color = color, hideFlags = HideFlags.HideAndDontSave };
+			assets.Add(material);
+			if (texture != null)
+			{
+				material.SetTexture("_BaseMap", texture);
+			}
+			material.SetFloat("_Smoothness", 0.10f);
+			return material;
+		}
+
+		private Texture2D LoadTexture(string folder, string name)
+		{
+			byte[] png = File.ReadAllBytes(Path.Combine(folder, "textures", name));
+			Texture2D texture = new Texture2D(2, 2, TextureFormat.RGBA32, true)
+			{
+				name = name, filterMode = FilterMode.Point, wrapMode = TextureWrapMode.Clamp,
+				hideFlags = HideFlags.HideAndDontSave,
+			};
+			assets.Add(texture);
+			if (!ImageConversion.LoadImage(texture, png, true))
+			{
+				throw new InvalidDataException("Could not read " + name);
+			}
+			return texture;
+		}
+
+		private void OnDestroy() => ReleaseAssets();
+
+		private void ReleaseAssets()
+		{
+			foreach (Object asset in assets)
+			{
+				Object.Destroy(asset);
+			}
+			assets.Clear();
+		}
+	}
+}

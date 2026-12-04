@@ -1,4 +1,4 @@
-"""Pack the truck, rear assembly and neutral Yeti for the HalfGripTools source mod."""
+"""Pack the truck, rear assembly and animated Yeti for the HalfGripTools source mod."""
 
 import base64
 from dataclasses import dataclass, field
@@ -18,6 +18,7 @@ ROOT = HERE.parents[1]
 class Mesh:
     vertices: list = field(default_factory=list)
     groups: dict = field(default_factory=dict)
+    skin: list = field(default_factory=list)
 
     def append(self, positions, normals, uvs, indices, material):
         offset = len(self.vertices)
@@ -30,6 +31,9 @@ class Mesh:
         data = bytearray(struct.pack('<H', len(self.vertices)))
         for (x, y, z), (nx, ny, nz), (u, v) in self.vertices:
             data += struct.pack('<8f', -x, y, z, -nx, ny, nz, u, v)
+        assert not self.skin or len(self.skin) == len(self.vertices)
+        for joints, weights in self.skin:
+            data += struct.pack('<4B4f', *joints, *weights)
         data += struct.pack('<B', len(self.groups))
         for material, indices in self.groups.items():
             data += struct.pack('<BH', material, len(indices))
@@ -94,21 +98,19 @@ class Glb:
     def accessor(self, index):
         accessor = self.doc['accessors'][index]
         view = self.doc['bufferViews'][accessor['bufferView']]
-        fmt = {5123: 'H', 5125: 'I', 5126: 'f'}[accessor['componentType']]
+        fmt = {5121: 'B', 5123: 'H', 5125: 'I', 5126: 'f'}[accessor['componentType']]
         width = {'SCALAR': 1, 'VEC2': 2, 'VEC3': 3, 'VEC4': 4}[accessor['type']]
         entry = struct.Struct('<' + fmt * width)
         assert 'sparse' not in accessor and view.get('byteStride', entry.size) == entry.size
         offset = view.get('byteOffset', 0) + accessor.get('byteOffset', 0)
         return list(entry.iter_unpack(self.binary[offset:offset + entry.size * accessor['count']]))
 
-    def append_mesh(self, result, node, palette, bake_transform=False):
+    def append_mesh(self, result, node, palette):
         for primitive in self.doc['meshes'][node['mesh']]['primitives']:
             assert primitive.get('mode', 4) == 4
             attr = primitive['attributes']
             positions = self.accessor(attr['POSITION'])
             normals = self.accessor(attr['NORMAL'])
-            if bake_transform:
-                positions, normals = apply_transform(node, positions, normals)
             if 'TEXCOORD_0' in attr:
                 # glTF rows count down; the Unity texture UV origin is at the bottom.
                 uv = [(u, 1 - v) for u, v in self.accessor(attr['TEXCOORD_0'])]
@@ -124,25 +126,8 @@ class Glb:
                 material_id = 2 + palette.index(color)
             indices = [index for index, in self.accessor(primitive['indices'])]
             result.append(positions, normals, uv, indices, material_id)
-
-
-def apply_transform(node, positions, normals):
-    assert 'matrix' not in node
-    x, y, z, w = node.get('rotation', (0, 0, 0, 1))
-    rotate = (
-        (1 - 2 * (y*y + z*z), 2 * (x*y - z*w), 2 * (x*z + y*w)),
-        (2 * (x*y + z*w), 1 - 2 * (x*x + z*z), 2 * (y*z - x*w)),
-        (2 * (x*z - y*w), 2 * (y*z + x*w), 1 - 2 * (x*x + y*y)),
-    )
-    scale = node.get('scale', (1, 1, 1))
-    origin = node.get('translation', (0, 0, 0))
-
-    def rotated(vector):
-        return tuple(sum(a * b for a, b in zip(row, vector)) for row in rotate)
-
-    pos = [tuple(a + b for a, b in zip(rotated([p * s for p, s in zip(v, scale)]), origin)) for v in positions]
-    nrm = [rotated([n / s for n, s in zip(v, scale)]) for v in normals]
-    return pos, [tuple(n / math.hypot(*v) for n in v) for v in nrm]
+            if 'skin' in node:
+                result.skin.extend(zip(self.accessor(attr['JOINTS_0']), self.accessor(attr['WEIGHTS_0']), strict=True))
 
 
 def srgb(value):
@@ -159,15 +144,6 @@ def peek_position(position):
     return (x - 0.40 * weight, y, z + 0.08 * weight), (-0.40 * slope, 0.08 * slope)
 
 
-def peek_vertex(vertex):
-    position, (nx, ny, nz), uv = vertex
-    position, (dx, dz) = peek_position(position)
-    # Transform the normals by the inverse transpose of the lean's local shear.
-    normal = (nx, ny - nx * dx - nz * dz, nz)
-    length = math.hypot(*normal)
-    return position, tuple(component / length for component in normal), uv
-
-
 def cs_float(value):
     return f'{value:.7g}f'
 
@@ -175,6 +151,62 @@ def cs_float(value):
 def cs_vector(pos):
     x, y, z = pos
     return 'new Vector3(' + ', '.join(map(cs_float, (-x, y, z))) + ')'
+
+
+def unity_rotation(rotation):
+    x, y, z, w = rotation
+    return (x, -y, -z, w)
+
+
+def emit_rig(yeti):
+    skin, = yeti.doc['skins']
+    nodes = yeti.doc['nodes']
+    joints = skin['joints']
+    parent = {child: i for i in joints for child in nodes[i].get('children', [])}
+    print('		internal static readonly (string Name, int Parent, Vector3 Position, Quaternion Rotation)[] Bones = {')
+    for i, index in enumerate(joints):
+        node = nodes[index]
+        p = joints.index(parent[index]) if index in parent else -1
+        assert p < i and all(abs(s - 1) < 1e-5 for s in node.get('scale', (1, 1, 1)))
+        position = cs_vector(node.get('translation', (0, 0, 0)))
+        q = unity_rotation(node.get('rotation', (0, 0, 0, 1)))
+        print(f'			("{node["name"]}", {p}, {position}, new Quaternion({", ".join(map(cs_float, q))})),')
+    print('		};')
+    for name in ('Head', 'Chest', 'Hand.R'):
+        joint = joints.index(nodes.index(yeti.nodes[name]))
+        print(f'		internal const int {name.replace(".R", "")} = {joint};')
+    for name, field in (('Overhand throw', 'Overhand'), ('Underhand roll', 'Underhand')):
+        clip, = (clip for clip in yeti.doc['animations'] if clip['name'] == name)
+        rotations = {}
+        frames = None
+        for channel in clip['channels']:
+            target = channel['target']
+            sample = clip['samplers'][channel['sampler']]
+            values = yeti.accessor(sample['output'])
+            if target['path'] != 'rotation':
+                assert all(value == values[0] for value in values)
+                continue
+            times = yeti.accessor(sample['input'])
+            if len(values) > 2:
+                assert sample['interpolation'] == 'LINEAR'
+                assert all(abs(time[0] - i / 24) < 1e-5 for i, time in enumerate(times))
+                assert frames is None or frames == len(times)
+                frames = len(times)
+            else:
+                assert values[0] == values[-1]
+            rotations[target['node']] = values
+        data = bytearray(struct.pack('<H', frames))
+        for i in range(frames):
+            for joint in joints:
+                values = rotations[joint]
+                data += struct.pack('<4f', *unity_rotation(values[i if len(values) == frames else 0]))
+        emit_packed(field, base64.b64encode(zlib.compress(bytes(data), level=9, wbits=-15)).decode('ascii'))
+
+
+def emit_packed(name, encoded):
+    print(f'\n		internal const string {name} =')
+    chunks = textwrap.wrap(encoded, 116)
+    print(' +\n'.join(f'			"{chunk}"' for chunk in chunks) + ';')
 
 
 def generate():
@@ -187,16 +219,12 @@ def generate():
     for field_name, node_name in objects.items():
         mesh = meshes[field_name] = Mesh()
         rear.append_mesh(mesh, rear.nodes[node_name], palette)
-    yeti = Glb(HERE.parent / 'yeti' / 'Yeti.glb')
-    body = meshes['YetiPeek'] = Mesh()
-    root = yeti.nodes['Yeti']
-    assert not ({'translation', 'rotation', 'scale', 'matrix'} & root.keys())
-    yeti.append_mesh(body, root, palette)
-    for child in root['children']:
-        node = yeti.doc['nodes'][child]
-        assert 'children' not in node
-        yeti.append_mesh(body, node, palette, bake_transform=True)
-    body.vertices = [peek_vertex(vertex) for vertex in body.vertices]
+    yeti = Glb(HERE.parent / 'yeti' / 'YetiRig.glb')
+    body = meshes['Yeti'] = Mesh()
+    for node in yeti.doc['nodes']:
+        if 'mesh' in node:
+            assert node.get('skin') == 0 and not ({'translation', 'rotation', 'scale', 'matrix'} & node.keys())
+            yeti.append_mesh(body, node, palette)
 
     clip, = rear.doc['animations']
     angles = {}
@@ -231,10 +259,9 @@ def generate():
     for r, g, b in palette:
         print(f'\t\t\tnew Color32({r}, {g}, {b}, 255),')
     print('\t\t};')
+    emit_rig(yeti)
     for name, mesh in meshes.items():
-        print(f'\n\t\tinternal const string {name} =')
-        chunks = textwrap.wrap(mesh.encode(), 116)
-        print(' +\n'.join(f'\t\t\t"{chunk}"' for chunk in chunks) + ';')
+        emit_packed(name, mesh.encode())
     print('\t}\n}')
 
 

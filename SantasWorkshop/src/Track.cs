@@ -133,7 +133,7 @@ namespace HalfGripSantasWorkshop
 			laps.enemyTrackLines = new List<PathManager> { line };
 
 			PlaceGrid(playerSlot, aiSlots, semaphore);
-			BossTruckPreview.Place(root.transform, shader, modFolder);
+			BossChase.Place(root.transform, manager, line, shader, modFolder);
 			Physics.SyncTransforms();
 			Mod.Info($"Built Santa's Workshop test loop ({line.trackLength:0} units, {line.sampledPoints.Count} samples, six grid slots).");
 		}

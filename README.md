@@ -7,15 +7,17 @@ Santa's Village and Santa's Workshop, raced as a team. Six cars (players through
 fights them from the back of a souped-up tractor trailer, through five phases, before the pack rolls out into the Arctic to see a steam
 train pull into the North Pole with Santa's sleigh close behind.
 
-**In development.** The first test course is a flat 0.95 km loop with one lap and five stock AI cars in solo play. Set `TestMode = true`
-under `[Map]` in the mod's config to start a solo race, or select Santa's Workshop in multiplayer. See the [course preview](docs/test-course.png) and [plan](docs/PLAN.md).
-In either mode, the boss truck is parked on the right shoulder by the starting straight. Its left rear door cycles automatically
-and reveals the Yeti peeking out beside the closed door. See the [truck preview](docs/trailer-preview.jpg).
+## Short P1 playtest
 
-## Install
+Drive the 0.95 km Stadium loop with the moving Yeti truck. Dodge an overhand barrel and a rolling barrel, then shoot the
+exposed Yeti through the open left rear door. Watch the health board, the phase gate and the truck's sprint. Finish the lap
+for the chase outcome.
 
-1. Install [HalfGripTools](https://github.com/4l3x4nd3r0/HalfGripTools) 1.0.6 or later.
-2. Copy the `SantasWorkshop` folder into `<game>\BepInEx\HalfGripMods\`.
-3. Optional: the RPG mod's explosives also hurt the Yeti.
+1. Install [HalfGripTools](https://github.com/4l3x4nd3r0/HalfGripTools) 1.0.6 and copy the playtest's `SantasWorkshop` folder
+   into `<game>\BepInEx\HalfGripMods\`.
+2. Host a room as the only human and select Santa's Workshop in the Multiplayer map picker. Equip a gun before starting.
+   For a solo run, set `[Map] TestMode = true` in the mod's config.
+3. Follow the [short playthrough](docs/TESTING.md#short-p1-chase). The other phases, co-op synchronization and RPG damage are
+   planned for later builds.
 
 If something does not work, `BepInEx\LogOutput.log` in the game folder should have `Loaded Santa's Workshop 0.0.1`.

@@ -44,12 +44,22 @@
   and reviewed. The parked preview still uses its baked pose. The mod compiled against Half Grip 0.419 and HalfGripTools 1.0.6
   with zero warnings and errors. Nothing from this step was run in the game.
 
+## Short P1 chase build (2026-12-03)
+
+- The 0.95 km loop now runs the short chase in solo or a room with one human. The moving truck follows the sampled road,
+  adjusts its gap to the pack and swings its trailer around corners. Stock AI still drive the loop while their shots at the
+  player are suppressed for this test.
+- The left door opens once the chase starts. The rig alternates overhand throws and underhand rolls, with lane warnings and
+  barrel impacts on the local player. Gun hits require a clear sightline through the open rear. The standings board shows
+  Arctic Start and health. At zero health the truck becomes immune, shuts the door and sprints. At 65 seconds or the exit
+  approach with health left, the Yeti escapes. Finish the lap for the custom outcome and the game's normal results.
+- Offline checks covered the Half Grip 0.419 build with HalfGripTools 1.0.6 and the stand-in, the boss simulation, the exported
+  rig and sampled barrel clearance. The [barrel](p1-barrel-preview.jpg) and [throw poses](yeti-throws-preview.jpg) were
+  rendered and inspected. The integrated run still needs its [playtest](TESTING.md#short-p1-chase) in Half Grip.
+
 ## Next playable build
 
-The owner asked on 2026-12-04 to test playable builds in batches. The next handoff is the short P1 chase, launched from the
-Multiplayer map picker as the only human. Start with the scripted truck path and pack gap, then integrate both throws, lane
-warnings, rear gun hits, the health display and the phase gate and sprint. Check barrel clearance when the projectile geometry
-is available. Revisit turn-based side selection once the truck is following its path.
-
-Keep the one-door and coat observations in the P1 checklist so they can be checked during the same drive. Run offline checks
-while implementing the batch. See the build sequence in [PLAN.md](PLAN.md) and the playthrough in [TESTING.md](TESTING.md).
+Use the short chase feedback to tune gap, lane warnings and shot readability. Then build the full fight across all five
+phases, including dash indicators, the remaining attacks, ammo and props, the AI pack and the reindeer respawn.
+Turn-based door selection remains an option once there are turns in both directions and matching clips for both sides.
+See the build sequence in [PLAN.md](PLAN.md#playable-builds).
