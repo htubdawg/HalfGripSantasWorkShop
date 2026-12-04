@@ -212,7 +212,7 @@ differs. It doesn't compile (no game DLLs there): run `tools/check.sh` before th
 
 ## Working with the owner
 
-- Push track work to `gpt-branch-one`. The owner requests and merges pull requests.
+- Push track work to `claude-branch-one` (owner, 2026-12-04; branched from `gpt-branch-one`). The owner requests and merges pull requests.
 - Keep commits focused and group them into the playable builds in `docs/PLAN.md` for owner testing.
 - Never tell the owner about the session's local branches or how the checkout was set up: sort it out quietly.
 - If you lack access to something (a repo, a host, a tool, game files), ask the owner for it. Don't try workarounds.
@@ -399,3 +399,6 @@ from behind at green, independent of the player, and the AI drive out in their g
 now reuse the cold fog and progressively brake the car to a stop. The ram still applies damage and an impulse to the dynamic
 car, with a brief slide before the brakes settle it. Fog and brakes end when the trailer clears. Both 0.419 compiles, the boss
 sim and the route check passed. The grid clearance, screen effect, braking and contact still need the live playthrough.
+
+**Handover (2026-12-04):** Work moves to `claude-branch-one`. The owner has only run solo tests (one human with AI); no
+two-human room has been tried and the fight is still host-only. Plan of action in `docs/HANDOFF.md` (Next agent priorities).

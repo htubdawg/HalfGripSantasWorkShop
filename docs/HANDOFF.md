@@ -199,7 +199,30 @@ on `gpt-branch-one`. For each new playtest, update the mod and README version an
 - Both 0.419 compiles, the boss sim and the route check passed. The [live checks](TESTING.md#full-fight-playthrough) cover
   the grid departure, fog, braking and the shove.
 
-## Next agent priorities
+## Next agent priorities (plan of action, 2026-12-04)
 
-Collect the full-fight in-game results, then continue with host synchronization for the co-op chase. The test layout has turns
-in both directions for checking any later door-side selection. See [PLAN.md](PLAN.md#playable-builds).
+Work now goes to `claude-branch-one`, branched from `gpt-branch-one` at 0.0.17-dev (owner, 2026-12-04). Both 0.419 compiles
+were re-run on the branch point: zero errors and warnings. Weekly usage is short, so keep steps small and checks targeted.
+
+**Testing so far:** the owner has only run solo tests (the Multiplayer map picker, one human, five AI). No second human has ever
+joined a Workshop room. Every 0.0.x feature is host-only: a second client today would build its own truck, brain, barrels and
+health and see a different fight.
+
+1. **Full-fight results first.** Ask for (or wait on) the owner's 0.0.17-dev solo run against
+   [TESTING.md](TESTING.md#full-fight-playthrough). Record the report in CLAUDE.md Status with causes before fixing. Fix only
+   blockers (grid launch, ice/ram, ammo, phase transfers, finish/results). Bump to 0.0.18-dev for the fixes.
+2. **`BossRoom` (milestone 6), host authority.** Clone `HalfGripOpenWorld` read-only and copy the `DeerRoom` pattern (with a
+   source-commit comment). Plan, in this order, each step compiled and pushed:
+   - Room detection: read the Multiplayer mod's room/host state by name, as `MultiplayerLink.cs` does; solo stays as now.
+   - Host sends: a Hello (seed, captured health scale, chase start time, phase, health, gate state) on join and on request;
+     a low-rate state tick (truck distance and speed, phase, health, door, active attack id and its start time). Barrel kinds
+     and wind-ups come from the seed and shared clock, not sent.
+   - Clients: `BossChase` in follower mode. No `BossBrain` decisions, truck pose interpolated from ticks, local wind-ups and
+     dash lights from the received attack id. Gun, ram and gift hits sent to the host as claims; the host applies and echoes.
+   - Barrels: host owns spawn and fuse. Blue pickups are claims (first valid claim wins); the refill happens on the claimer's
+     own rack. Red rolling physics run locally per client (cosmetic), damage judged per local car.
+   - Rescue, ice/front ram and allies stay per machine for the local car; AI stay host-only.
+   - Offline: extend `tools/bosssim` with a two-brain replay (host plus follower fed delayed ticks) to check phase and health agree.
+3. **Co-op chase playtest (0.0.19-dev).** Needs a real two-human room plus a late joiner. Ask the owner who can be the second
+   player before building the checklist.
+4. Then milestones 7–8 (art dressing, locomotive, sleigh ending, 3–5 minute tuning), per [PLAN.md](PLAN.md#playable-builds).
