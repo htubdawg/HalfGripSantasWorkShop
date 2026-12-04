@@ -412,22 +412,21 @@ def gift_stack(m):
 def workshop(m):
     """A clapboard toy factory built around an offset, open delivery passage."""
     front, back = -3.23, 3.20
-    opening = 8.20
-    wings = [(-14.05, 5.85, 7.78, 10.76, "Brick"),
-             (11.94, 3.74, 6.48, 8.54, "Scarlet")]
-    for x, half, eave, ridge, paint in wings:
+    opening, floor, eave = 8.20, 5.65, 8.97
+    upstairs = (7.53, 1.65, 1.48, "Cream")
+    wings = [(-14.05, 5.85, 11.52, "Brick"), (11.94, 3.74, 10.69, "Scarlet")]
+    for x, half, ridge, paint in wings:
         left, right = x - half, x + half
         body = [(left, 0), (right, 0), (right, eave), (x, ridge), (left, eave)]
         m.profile(paint, body, front, back)
         m.box("Wood", (x, 0, .25), (2 * half, 6.55, .50))
         gable(m, x, front - .38, back + .34, half + .25, eave + .04, ridge + .15, "Pine")
-        for index in range(12):
+        for index in range(17):
             z = .68 + index * .48
             if z < eave - .25:
                 m.box("Crimson", (x, front - .012, z), (2 * half - .02, .035, .047))
         for edge in (left + .12, right - .12):
             m.box("Cream", (edge, front - .066, (eave + .49) / 2), (.24, .17, eave - .49))
-        m.box("Cream", (x, front - .10, eave - .13), (2 * half, .34, .22))
         for y in (-1.14, 1.14):
             outside = left - .035 if x < 0 else right + .035
             direction = -1 if x < 0 else 1
@@ -435,11 +434,11 @@ def workshop(m):
             m.box("Amber", (outside + direction * .09, y, 2.6), (.05, 1.25, 1.85))
             m.box("Timber", (outside + direction * .125, y, 2.6), (.07, .065, 1.87))
 
-    # The taller wing is the toy showroom. Its awning and display windows
-    # establish the scale of the building beside the large delivery opening.
+    # The wider wing is the toy showroom. All three sections use the same
+    # upper window height and continue the same floor band and cornice.
     for x in (-17.25, -14.50, -11.75):
         window(m, x, front - .03, 3.18, 2.15, 2.44, "Cream")
-        window(m, x, front, 6.61, 1.65, 1.40, "Cream")
+        window(m, x, front, *upstairs)
     for i in range(15):
         paint = "Scarlet" if i % 2 == 0 else "Cream"
         x = -14.50 + (i - 7) * .545
@@ -450,53 +449,47 @@ def workshop(m):
     gift_stack_offset = -16.1
     present(m, gift_stack_offset, front - .77, 0, .72, .62, .67, "Teal", "Gold", .12)
     present(m, gift_stack_offset + .78, front - .62, 0, .80, .72, .44, "Scarlet", "Cream", -.11)
-    window(m, 10.67, front, 2.65, 2.30, 2.20, "Cream")
-    window(m, 13.20, front, 4.84, 1.44, 1.35, "Cream")
+    window(m, 10.67, front, 3.18, 2.30, 2.44, "Cream")
+    for x in (10.14, 13.64):
+        window(m, x, front, *upstairs)
     door(m, 13.67, front, 1.40, 2.56, "Teal")
     m.box("Wood", (13.67, front - .32, .11), (1.88, .70, .22))
 
-    # The delivery opening stays square behind a rounded ornamental arch.
-    # All lintel stone starts outside or above the truck clearance envelope.
-    m.box("Brick", (0, -.11, 7.57), (2 * opening, 6.0, 3.84))
-    arch = [(8.15 * cos(a), 5.88 + .95 * sin(a))
-            for i in range(17) for a in (pi * (16 - i) / 16,)]
-    for i, (left, right) in enumerate(zip(arch, arch[1:])):
-        x0, z0 = left
-        x1, z1 = right
-        m.profile("Cream" if i % 2 == 0 else "Gold",
-                  [(x0,z0), (x1,z1), (x1,z1+.35), (x0,z0+.35)], front - .24, front - .035)
+    # The enclosed bridge starts at the wings' second-story floor. The
+    # delivery bay sits under its continuous lintel, without a raised arch.
+    m.box("Brick", (0, (front + back) / 2, (floor + eave) / 2),
+          (2 * opening, back - front, eave - floor))
+    for z, height in ((floor + .13, .26), (eave - .13, .22)):
+        m.box("Cream", (-2.11, front - .10, z), (35.58, .34, height))
+    for x in (-6, -2, 2, 6):
+        window(m, x, front, *upstairs)
     for side in (-1, 1):
-        m.box("Cream", (side * 8.46, front - .095, 2.94), (.51, .31, 5.88))
+        m.box("Cream", (side * 8.48, front - .095, floor / 2), (.52, .31, floor))
         m.box("Wood", (side * 8.56, front - .13, .28), (.71, .42, .56))
 
-    # A centered gable and large wreath put the name above the loading bay.
-    m.profile("Brick", [(-6.9,9.42), (6.9,9.42), (0,13.28)], front, back)
-    gable(m, 0, front - .37, back + .33, 7.19, 9.39, 13.49, "Teal")
-    for side in (-1, 1):
-        m.box("Snow", (side * 7.24, -.04, 9.58), (1.67, 6.69, .20))
-        window(m, side * 3.44, front - .03, 9.82, 1.40, 1.42, "Cream")
-    board(m, "SANTA'S WORKSHOP", 0, front - .25, 8.20, 12.85, 1.36, "Teal", "Cream")
+    # A central gable carries the sign and wreath above the shared cornice.
+    m.profile("Brick", [(-8.2,eave), (8.2,eave), (0,13.28)], front, back)
+    gable(m, 0, front - .37, back + .33, 8.36, eave + .04, 13.49, "Teal")
+    board(m, "SANTA'S WORKSHOP", 0, front - .25, 9.79, 11.52, 1.04, "Teal", "Cream")
     for i in range(24):
         a = 2 * pi * i / 24
-        x, z = 1.14 * cos(a), 11.00 + 1.14 * sin(a)
-        m.gem("Fir" if i % 3 == 0 else "Needles", (x, front - .25, z), .32)
+        x, z = .85 * cos(a), 11.56 + .85 * sin(a)
+        m.gem("Fir" if i % 3 == 0 else "Needles", (x, front - .25, z), .24)
         if i % 4 == 0:
-            m.gem("Berry", (x, front - .55, z), .111)
+            m.gem("Berry", (x, front - .46, z), .090)
     for side in (-1, 1):
-        m.box("Scarlet", (side * .23, front - .54, 10.03), (.53, .18, .26), side * .29, "Y")
-        m.box("Scarlet", (side * .19, front - .52, 9.76), (.17, .17, .50), side * .26, "Y")
-    m.gem("Gold", (0, front - .65, 10.02), .17)
+        m.box("Scarlet", (side * .23, front - .54, 10.74), (.44, .16, .23), side * .29, "Y")
+        m.box("Scarlet", (side * .19, front - .52, 10.60), (.14, .15, .29), side * .26, "Y")
+    m.gem("Gold", (0, front - .65, 10.72), .145)
 
-    bulbs(m, (-19.67, front - .27, 7.57), (-8.44, front - .27, 7.57), 16, .10)
-    bulbs(m, (8.44, front - .27, 6.34), (15.46, front - .27, 6.34), 10, .10)
-    bulbs(m, (-6.50, front - .39, 7.29), (6.50, front - .39, 7.29), 19, .11)
+    bulbs(m, (-19.67, front - .31, 8.57), (15.46, front - .31, 8.57), 42, .10)
 
     # A single brick chimney rises behind the right wing, with a snowy cap.
-    m.box("Brick", (13.32, 1.96, 7.99), (1.22, 1.04, 3.2))
-    for z in (8.29, 8.63, 8.97, 9.31):
+    m.box("Brick", (13.32, 1.96, 9.21), (1.22, 1.04, 3.2))
+    for z in (9.51, 9.85, 10.19, 10.53):
         m.box("Crimson", (13.32, 1.96, z), (1.26, 1.08, .07))
-    m.box("Cream", (13.32, 1.96, 9.67), (1.55, 1.41, .25))
-    m.box("Snow", (13.32, 1.96, 9.85), (1.62, 1.49, .13))
+    m.box("Cream", (13.32, 1.96, 10.89), (1.55, 1.41, .25))
+    m.box("Snow", (13.32, 1.96, 11.07), (1.62, 1.49, .13))
 
 
 def lantern(m):
@@ -665,7 +658,7 @@ def setup_render(scene):
     return camera, lights
 
 
-def render(obj, scene, camera, lights, output):
+def render(obj, scene, camera, lights, output, front_view=False):
     for mesh in bpy.data.objects:
         if mesh.type == "MESH" and mesh.name != "Preview ground":
             mesh.hide_render = mesh != obj
@@ -676,7 +669,7 @@ def render(obj, scene, camera, lights, output):
     span = max(obj.dimensions)
     direction = Vector((.49, -1, .51))
     if obj.name == "SantasWorkshop":
-        direction = Vector((-.31, -1, .37))
+        direction = Vector((0, -1, .12) if front_view else (-.31, -1, .37))
     if obj.name == "NorthPole":
         direction = Vector((.29, -1, .33))
     camera.location = center + direction * 2.5 * span
@@ -691,7 +684,8 @@ def render(obj, scene, camera, lights, output):
         light.data.size = span * 1.1
         light.data.energy = power * span ** 2
         aim(light, center)
-    scene.render.filepath = str(output / f"{obj.name}.png")
+    suffix = "-front" if front_view else ""
+    scene.render.filepath = str(output / f"{obj.name}{suffix}.png")
     bpy.ops.render.render(write_still=True)
 
 
@@ -733,6 +727,8 @@ def main():
         for obj in objects:
             if not selected or obj.name in selected:
                 render(obj, scene, camera, lights, preview)
+                if obj.name == "SantasWorkshop":
+                    render(obj, scene, camera, lights, preview, front_view=True)
 
 
 if __name__ == "__main__":

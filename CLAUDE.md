@@ -413,3 +413,8 @@ passed. Every model was rendered and reviewed in Blender. See the [buildings](do
 **Workshop exterior revision:** The owner asked for a full redesign. The new model is an asymmetrical red clapboard toy
 factory with a showroom awning, warm display windows, a wreath and a smaller loading wing. The delivery opening retains
 its clearance for the existing course and interior. See the [new exterior](docs/workshop-exterior.jpg).
+
+**Workshop floor alignment:** The owner flagged that the bridge appeared half a floor above the wings. The upper windows,
+eaves and continuous floor band now use common heights across the exterior. The bridge starts at the 5.65 m second-story
+floor above the loading bay. Both Half Grip 0.419 compiles and the route check passed. See the
+[front elevation](docs/workshop-front.jpg).

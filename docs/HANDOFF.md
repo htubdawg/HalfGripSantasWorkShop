@@ -206,7 +206,8 @@ on `gpt-branch-one`. For each new playtest, update the mod and README version an
 - The North Pole is the candy-striped plaza centerpiece. Use the full-depth cottages where the camera sees their sides
   and the bakery, post office and toy shop as shallow trackside fronts. The rebuilt Santa's Workshop exterior is an
   asymmetrical red toy factory with illuminated display windows, an awning and a wreath. See the
-  [exterior render](workshop-exterior.jpg). Its 16.4 m × 5.65 m opening
+  [exterior render](workshop-exterior.jpg) and [front elevation](workshop-front.jpg). The bridge and wings share the
+  same second-story floor, window heights and eaves. Its 16.4 m × 5.65 m opening
   spans the 44-unit road, and the placement pivot is at the centre of the opening.
 - The asset library caches meshes and materials for each instantiated type. Place pieces later through
   `VillageAssets.Create(parent, shader)` and `Add(asset, localPosition, localRotation)`. Use the existing course shader.
