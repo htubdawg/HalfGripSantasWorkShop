@@ -174,6 +174,30 @@ namespace HalfGripSantasWorkshop
 			snowHandling.resistanceModifier = 2f;
 			AddSurface("Test road", road, asphalt, floorLayer, true);
 			AddSurface("Edge lines and start/finish", paint, snow, floorLayer, false);
+			var zonePaint = MakeMaterial(shader, new Color(0.95f, 0.66f, 0.31f));
+			AddSurface("Zone entrance stripes", BuildZoneMarks(new ChasePath(line)), zonePaint, floorLayer, false);
+		}
+
+		private static TestRoute.Surface BuildZoneMarks(ChasePath path)
+		{
+			var marks = new TestRoute.Surface();
+			for (var zone = BossBrain.Zone.NorthPole; zone <= BossBrain.Zone.ArcticExit; zone++)
+			{
+				float start = BossBrain.ZoneStart(zone, path.Length);
+				for (int stripe = 2; stripe >= 0; stripe--)
+				{
+					float distance = start - stripe * 7f;
+					var a = path.Sample(distance - 2f);
+					var b = path.Sample(distance);
+					Vector3 sideA = Vector3.Cross(Vector3.up, a.Forward);
+					Vector3 sideB = Vector3.Cross(Vector3.up, b.Forward);
+					Vector3 from = a.Point + Vector3.up * 0.04f;
+					Vector3 to = b.Point + Vector3.up * 0.04f;
+					marks.Quad(from - sideA * 19.5f, from - sideA * 14f, to - sideB * 19.5f, to - sideB * 14f);
+					marks.Quad(from + sideA * 14f, from + sideA * 19.5f, to + sideB * 14f, to + sideB * 19.5f);
+				}
+			}
+			return marks;
 		}
 
 		private GameObject AddSurface(string name, TestRoute.Surface surface, Material material, int layer, bool collides)
@@ -245,7 +269,7 @@ namespace HalfGripSantasWorkshop
 			restore.Push(() => MovePlayer(player, original));
 			MovePlayer(player, target);
 
-			Move(semaphore, new Vector3(5f, semaphore.position.y, -TestRoute.Radius));
+			Move(semaphore, new Vector3(5f, semaphore.position.y, TestRoute.StartZ));
 		}
 
 		private static void MovePlayer(CarControllerNew player, Vector3 position)

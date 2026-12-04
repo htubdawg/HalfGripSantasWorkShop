@@ -63,7 +63,7 @@ on `gpt-branch-one`. For each new playtest, update the mod and README version an
 
 ## Full fight in development (2026-12-03)
 
-- The 0.0.3-dev build introduced the six-zone chase. It uses an undressed 6.3 km test loop and shared 80%, 55%, 30% and 0% health gates.
+- The 0.0.3-dev build introduced the six-zone chase with an undressed 6.3 km test loop and shared 80%, 55%, 30% and 0% health gates.
   Overkill stops at the active gate. The truck sprints ahead and waits for at least four cars in a six-car field. A late
   P1–P3 clear advances the truck from its current position. The workshop passage is immune and leads into the finale when the
   pack reaches it. Win at zero health in P5 or escape at the village exit or five-minute limit.
@@ -104,11 +104,17 @@ on `gpt-branch-one`. For each new playtest, update the mod and README version an
   [offline effects preview](attack-effects-preview.jpg).
 - The 0.419 compiles and expanded boss sim passed. In-game validation is in [TESTING.md](TESTING.md#full-fight-development-checks).
 
+## Dash indicators and test route (0.0.7-dev)
+
+- Six cockpit sockets show attack wind-ups. The [offline sprite preview](dash-preview.png) was inspected. In-car placement
+  and readability still need the full-fight test.
+- The owner asked for a better test layout. The [6.9 km road](chase-layout.png) has an Arctic opening straight, left and right
+  sweepers, a Village S-bend and amber shoulder stripes at the zone boundaries. The six-car grid and finish share the same straight.
+- The route preview was inspected. Both Half Grip 0.419 compiles, offline road and lane checks, lap-counter checks and the
+  full boss sim passed. The [in-game checks](TESTING.md#full-fight-development-checks) cover AI and trailer tracking through the bends.
+
 ## Next playable build
 
-The dedicated dash indicators are in place and compile against Half Grip 0.419 and HalfGripTools 1.0.6.
-The [offline sprite preview](dash-preview.png) was inspected. In-car placement and readability still need the full-fight test.
-
 Add authored attack wind-ups, shootable props, cooperative AI, reindeer respawn and the
-workshop present-grab sequence. Turn-based door selection still needs turns in both directions and clips for both sides.
+workshop present-grab sequence. The test layout now has turns in both directions for checking any later door-side selection.
 See [PLAN.md](PLAN.md#playable-builds).

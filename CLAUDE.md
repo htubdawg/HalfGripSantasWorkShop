@@ -73,6 +73,7 @@ docs/PLAN.md               design, owner's decisions, milestones
 docs/HANDOFF.md            where things stand, next step
 docs/TESTING.md            in-game checks for each playable build
 docs/test-course.png       rendered scaffold loop and starting grid
+docs/chase-layout.png      current six-zone layout and zone entrances
 docs/yeti-preview.jpg      front, back, profile and face views of the Yeti
 docs/yeti-throws-preview.jpg   throw wind-ups and releases through the open left leaf
 docs/trailer-preview.jpg   the assembled truck and open, empty and closed views of its rear
@@ -285,7 +286,7 @@ and partial clip and shell refills. In-game rack, detonation and impact checks a
 one-human room with five AI and has no phase telemetry. The prototype explicitly hid the truck through the workshop and
 restored it at the finale. Its inter-phase sprint also stopped abruptly.
 
-**Now (0.0.6-dev):** The truck stays visible on the continuous road until the terminal departure. It eases into the phase
+**Phase attacks (0.0.6-dev):** The truck stays visible on the continuous road until the terminal departure. It eases into the phase
 rendezvous using a 165-unit/s sprint limit and a braking approach. P2 adds explosive and sap barrels. P3 and P5 also use
 snow clouds, ice, brake-checks and side swipes. The finale starts its special-attack sequence at a different point and has
 shorter intervals. Both timed blasts are 16.5 units in diameter, 1.5 lanes across, with fire, sparks and smoke. Physical
@@ -300,3 +301,10 @@ top socket with distinct icons and colours. Brake-check and PIT share the bottom
 wind-up and clear at release or when the phase ends. The sprite atlas was rendered and inspected
 ([preview](docs/dash-preview.png)), and the mod compiled against Half Grip 0.419 and HalfGripTools 1.0.6.
 Cockpit placement and readability at pixelization 4 still need the full-fight playthrough.
+
+**Test route (0.0.7-dev):** The owner requested a better layout. The [6.9 km loop](docs/chase-layout.png) adds bends in both
+directions, a Village S-bend and amber shoulder stripes marking zone entrances. The opening straight gives the pack room
+for the first barrel warnings. The existing six-car grid and lap seam sit on the same straight. Both 0.419 compiles passed.
+The offline route check verified road mesh winding, stock lane solving, grid positions and stock lap-counter transitions.
+`tools/bosssim` cleared all six zones at the new distance in 221–282 seconds. Driver and truck behavior through the bends
+still needs an in-game check.

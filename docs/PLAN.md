@@ -138,6 +138,9 @@ track index 29, with Mountain Night supplying the scaffold's weather and music.
 The map is registered the way Open World's `MapEntry.cs` adds Tokyo, and the course is built in code inside Stadium as in the
 Highway mod in HalfGripMods.
 
+The [current test layout](chase-layout.png) is a 6.9 km loop with both turn directions, a long Arctic opening for barrel tests,
+a Village S-bend and a straight run to the finish. Amber shoulder stripes mark the five zone entrances.
+
 ## Assets
 
 | Asset | Source | Work |

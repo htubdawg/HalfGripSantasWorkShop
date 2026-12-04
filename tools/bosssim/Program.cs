@@ -4,7 +4,7 @@ using System.Linq;
 using HalfGripSantasWorkshop;
 
 const float Tick = 0.02f;
-const float Route = 20725f;
+const float Route = 22705f;
 
 Check(BossBrain.Throw.AmmoRoll);
 Check(BossBrain.Throw.Underhand);

@@ -21,7 +21,7 @@ The playtest logs `Loaded Santa's Workshop 0.0.2`.
 
 ## Full fight development checks
 
-Collect these with the full fight playthrough. The six-zone prototype logs `Loaded Santa's Workshop 0.0.6-dev`.
+Collect these with the full fight playthrough. The six-zone prototype logs `Loaded Santa's Workshop 0.0.7-dev`.
 
 - [ ] At pixelization 4, check the six sockets under the stock money and targeting lights. Watch for the coloured icon
       as each attack winds up and for it to go dark at release or if a phase clears. Check visibility with the shifter
@@ -43,7 +43,9 @@ Collect these with the full fight playthrough. The six-zone prototype logs `Load
 - [ ] Catch and pass the truck during combat. With a plow or spike, strike its open rear frame at speed and verify the boss
       health drops. Repeat against a shut door or from the side and check the hit does no damage.
 
-- [ ] Check the six-car grid, AI tracking through both turns and one-lap finish on the longer loop.
+- [ ] Check the six-car grid and one-lap finish on the [new layout](chase-layout.png). Follow the truck and AI through the
+      Arctic bends and the Village S-bend. Check that they stay on the road, that the truck and trailer turn smoothly, and
+      that the amber shoulder stripes are visible at each zone entrance.
 - [ ] Clear P1 early and confirm the health stops at its marker and the door shuts. Follow the truck into the North Pole and
       confirm it resumes combat when most of the pack arrives. Check a late clear too.
 - [ ] Progress through the village and check the workshop has no attacks. Clear the finale and finish the quiet Arctic section

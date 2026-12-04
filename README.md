@@ -1,6 +1,6 @@
 # HalfGripSantasWorkShop
 
-Version **0.0.6-dev** · for Half Grip 0.419 · needs [HalfGripTools](https://github.com/4l3x4nd3r0/HalfGripTools) 1.0.6+
+Version **0.0.7-dev** · for Half Grip 0.419 · needs [HalfGripTools](https://github.com/4l3x4nd3r0/HalfGripTools) 1.0.6+
 
 A Christmas track for [Half Grip](https://store.steampowered.com/app/4163270/): one lap at night through the Arctic, the North Pole,
 Santa's Village and Santa's Workshop, raced as a team. Six cars (players through the Multiplayer mod, the rest AI) chase a Yeti who
@@ -12,7 +12,9 @@ ice slicks, brake-checks and side swipes. The finale mixes them at a faster pace
 then burst into fire, sparks and smoke. Claim a blue barrel near its drop point to refill the available ammo slots and cancel
 its fuse. See the [full-fight checks](docs/TESTING.md#full-fight-development-checks).
 
-The current development build logs `Loaded Santa's Workshop 0.0.6-dev`.
+The current development build has a [6.9 km test layout](docs/chase-layout.png) with an opening straight, left and right bends,
+and amber shoulder stripes at each zone entrance. Six cockpit lights signal the Yeti's attack wind-ups.
+The build logs `Loaded Santa's Workshop 0.0.7-dev`.
 
 ## Short P1 playtest
 

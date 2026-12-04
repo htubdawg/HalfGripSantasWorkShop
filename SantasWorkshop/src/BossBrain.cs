@@ -65,7 +65,9 @@ namespace HalfGripSantasWorkshop
 			rng = new Rng(seed);
 		}
 
-		internal float ZoneStart(Zone zone) => routeLength * (ZoneStarts[(int)zone] / 255f);
+		internal float ZoneStart(Zone zone) => ZoneStart(zone, routeLength);
+
+		internal static float ZoneStart(Zone zone, float length) => length * (ZoneStarts[(int)zone] / 255f);
 
 		internal static bool IsHealthGate(int health) => health > 0 && Array.IndexOf(HealthFloors, (float)health) >= 0;
 
