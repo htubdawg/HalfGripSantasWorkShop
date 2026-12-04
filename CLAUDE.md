@@ -386,3 +386,9 @@ Both Half Grip 0.419 compiles, the boss sim and route check passed. The route ch
 The exported clips were checked against the factory floor. The [grab](docs/workshop-grab.jpg) and [escape](docs/workshop-escape.jpg)
 were rendered from the driving aisle and inspected. The full-fight in-game checklist still needs a run before multiplayer work.
 See [the handoff](docs/HANDOFF.md#next-agent-priorities).
+
+**Front-pass ram (0.0.16-dev):** The owner asked for ice, a slowdown and one ram attempt when the player passes the truck.
+During combat, a driver who pulls clear of the cab gets the Workshop frost and reduced grip. The truck briefly matches the
+slowed driver, then accelerates and steers toward their lane for one bumper strike. A hit or a miss uses the attempt until
+the driver drops behind the full rig. Both 0.419 compiles, the boss sim and the route check passed. The timing, contact and
+dodge still need the [full-fight playthrough](docs/TESTING.md#full-fight-playthrough).

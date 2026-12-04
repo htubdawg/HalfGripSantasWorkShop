@@ -22,14 +22,14 @@ namespace HalfGripSantasWorkshop
 		private Light flash;
 		private float blastAge;
 		private Vector3 slickCenter, slickForward;
-		private float slickLeft, sapLeft, fogLeft;
+		private float slickLeft, sapLeft, fogLeft, frontIceLeft;
 		private bool sapPatch;
 		private bool previousFog;
 		private Color previousFogColor;
 		private float previousFogStart, previousFogEnd;
 		private FogMode previousFogMode;
 
-		internal float Grip(Vector3 position) => sapLeft > 0f || OnSlick(position) ? 0.55f : 1f;
+		internal float Grip(Vector3 position) => frontIceLeft > 0f || sapLeft > 0f || OnSlick(position) ? 0.55f : 1f;
 
 		private bool OnSlick(Vector3 position)
 		{
@@ -249,6 +249,14 @@ namespace HalfGripSantasWorkshop
 
 		internal void IcePound(Vector3 deck) => Burst(frost, deck, 15);
 
+		internal void FreezeDriver(Vector3 position)
+		{
+			frontIceLeft = 2f;
+			Burst(frost, position + Vector3.up, 24);
+		}
+
+		internal void ClearDriverIce() => frontIceLeft = 0f;
+
 		internal void Snow(Vector3 center, bool caught)
 		{
 			Burst(frost, center, 64);
@@ -274,6 +282,7 @@ namespace HalfGripSantasWorkshop
 
 		internal void Tick(float dt, Vector3 player)
 		{
+			frontIceLeft = Mathf.Max(0f, frontIceLeft - dt);
 			sapLeft = sapPatch && OnSlick(player) ? 2.5f : Mathf.Max(0f, sapLeft - dt);
 			if (slickLeft > 0f)
 			{
@@ -344,6 +353,7 @@ namespace HalfGripSantasWorkshop
 		internal void Clear()
 		{
 			slickLeft = sapLeft = 0f;
+			ClearDriverIce();
 			breath.Clear();
 			slickRenderer.gameObject.SetActive(false);
 			RestoreFog();

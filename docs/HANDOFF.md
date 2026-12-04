@@ -180,6 +180,14 @@ on `gpt-branch-one`. For each new playtest, update the mod and README version an
   frames per second for floor clearance. The [grab](workshop-grab.jpg) and [escape](workshop-escape.jpg) renders were inspected.
   The complete [full-fight check](TESTING.md#full-fight-development-checks) still needs a live game run.
 
+## Front-pass ram (0.0.16-dev)
+
+- A player who overtakes the truck during combat gets frost, reduced grip and a slowdown. The truck winds up and tries
+  one front-bumper ram, steering toward the player's lane. The player can dodge, and another attempt requires falling
+  behind the trailer and passing again. The sequence stops if the player wrecks or combat ends.
+- Both 0.419 compiles, the boss sim and the route check passed. The sim covered a slowed driver's catch, the single-attempt
+  limit on a hit or miss, and rearming on a fresh overtake. Contact, grip and dodging still need a live game run.
+
 ## Next agent priorities
 
 Collect the full-fight in-game results, then continue with host synchronization for the co-op chase. The test layout has turns

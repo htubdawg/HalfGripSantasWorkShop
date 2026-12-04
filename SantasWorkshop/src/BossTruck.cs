@@ -12,6 +12,7 @@ namespace HalfGripSantasWorkshop
 	{
 		internal const float Scale = 3.3f;
 		private const float TrailerWheelbase = 42f;
+		private const float TractorBumper = 5.66f * Scale;
 		private static readonly float Rear = BossModel.LeftHinge.z * Scale;
 		private static readonly Bounds RearBumper = new Bounds(new Vector3(0f, 2.5f, Rear - 0.25f), new Vector3(8.56f, 4.4f, 2f));
 
@@ -24,6 +25,7 @@ namespace HalfGripSantasWorkshop
 		private Rigidbody tractorBody, trailerBody;
 		private Vector3 previousRearPosition;
 		private Quaternion previousRearRotation;
+		private float frontRamOffset;
 		private BoxCollider ramTarget;
 		private Light brakeLamp, barrelLamp;
 		private Transform yeti;
@@ -103,7 +105,7 @@ namespace HalfGripSantasWorkshop
 			tractorBody = CollisionBody("Tractor collisions");
 			trailerBody = CollisionBody("Trailer collisions");
 			// The box van and its low chassis have different profiles. Leave the rear bay open for shots.
-			Box(tractorBody, new Vector3(-1.23f, 0.33f, -1.47f) * Scale, new Vector3(1.23f, 1.14f, 5.66f) * Scale);
+			Box(tractorBody, new Vector3(-1.23f, 0.33f, -1.47f) * Scale, new Vector3(1.23f * Scale, 1.14f * Scale, TractorBumper));
 			Box(tractorBody, new Vector3(-1.23f, 1.14f, 1.15f) * Scale, new Vector3(1.23f, 2.95f, 3.7f) * Scale);
 			Box(tractorBody, new Vector3(-1.10f, 2.95f, 1.28f) * Scale, new Vector3(1.10f, 3.92f, 2.65f) * Scale);
 			Box(tractorBody, new Vector3(-1.23f, 1.14f, 3.85f) * Scale, new Vector3(1.23f, 1.93f, 5.56f) * Scale);
@@ -224,12 +226,15 @@ namespace HalfGripSantasWorkshop
 			return keys;
 		}
 
-		internal void Pose(ChasePath path, BossBrain brain, float pitSide = 0f, bool initial = false)
+		internal void Pose(ChasePath path, BossBrain brain, float pitSide = 0f, float targetLane = 0f, float dt = 0f, bool initial = false)
 		{
 			previousRearPosition = trailer.position;
 			previousRearRotation = trailer.rotation;
-			float maneuver = brain.Attack == BossBrain.Throw.Pit
+			float ramLane = brain.FrontRamActive ? Mathf.Clamp(targetLane, -BarrelRules.LaneWidth, BarrelRules.LaneWidth) : 0f;
+			frontRamOffset = Mathf.MoveTowards(frontRamOffset, ramLane, 18f * dt);
+			float maneuver = !brain.FrontRamActive && brain.Attack == BossBrain.Throw.Pit
 				? Mathf.Sin(Mathf.PI * Mathf.Clamp01(brain.AttackTime / BossBrain.UnderhandDuration)) * 3.25f * pitSide : 0f;
+			maneuver += frontRamOffset;
 			var front = path.Sample(brain.Distance, maneuver);
 			tractor.SetPositionAndRotation(front.Point, Quaternion.LookRotation(front.Forward));
 			Vector3 frontPin = trailer.position;
@@ -318,6 +323,21 @@ namespace HalfGripSantasWorkshop
 		internal bool OwnsBody(Rigidbody body) => body != null && (body == tractorBody || body == trailerBody);
 
 		internal Vector3 AimPoint => bones[BossModel.Chest].TransformPoint(new Vector3(0f, 0.7f, 0f));
+
+		internal bool StrikeFront(CarControllerNew player, CarLink link, float truckSpeed)
+		{
+			Vector3 relative = tractor.InverseTransformPoint(player.transform.position);
+			float gap = relative.z - TractorBumper;
+			float closing = truckSpeed - Vector3.Dot(player.rb.linearVelocity, tractor.forward);
+			// Resolve the blow at the nose, before the kinematic bumper pushes away the car's rear.
+			if (gap < 0f || gap > 7f || Mathf.Abs(relative.x) > 6f || Mathf.Abs(relative.y) > 4.5f || closing < 6f)
+			{
+				return false;
+			}
+			player.rb.AddForce(tractor.forward * 24f + Vector3.up * 3f, ForceMode.VelocityChange);
+			link.TakeCrashDamage(12f);
+			return true;
+		}
 
 		internal bool Strike(CarControllerNew player, CarLink link, BossBrain.Throw kind, float side, float closing)
 		{

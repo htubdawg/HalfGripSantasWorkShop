@@ -14,6 +14,7 @@ namespace HalfGripSantasWorkshop
 	{
 		private const float ShotDamageScale = 0.34f;
 		private const float RamDamageScale = 0.5f;
+		private const float IcedSpeedLimit = 55f;
 		private static BossChase current;
 
 		private BossBrain brain;
@@ -143,6 +144,27 @@ namespace HalfGripSantasWorkshop
 			var axis = path.Sample(playerDistance);
 			float playerSpeed = player.rb == null ? 0f : Vector3.Dot(player.rb.linearVelocity, axis.Forward);
 			float lateral = Vector3.Dot(position - axis.Point, Vector3.Cross(Vector3.up, axis.Forward));
+			bool driving = vulnerablePlayer != null && vulnerablePlayer.hp > 0f && player.rb != null;
+			bool onRoad = Mathf.Abs(lateral) <= TestRoute.HalfWidth && Mathf.Abs(position.y - axis.Point.y) < 4.5f;
+			bool frontPass = brain.TryFrontPass(playerDistance - brain.Distance, driving && onRoad);
+			if (!driving)
+			{
+				brain.EndFrontRam();
+				effects.ClearDriverIce();
+			}
+			if (frontPass)
+			{
+				effects.FreezeDriver(position);
+				TextController.EnqueueRandomText(0.8f, "ICED! TRUCK RAM INCOMING");
+				Mod.Info("Workshop chase: truck started a front ram.");
+			}
+			if (brain.FrontRamActive)
+			{
+				// Limit forward speed only, so steering and jumps can still evade the lunge.
+				float slowed = Mathf.Min(frontPass && playerSpeed > 0f ? playerSpeed * 0.55f : playerSpeed, IcedSpeedLimit);
+				player.rb.linearVelocity += axis.Forward * (slowed - playerSpeed);
+				playerSpeed = slowed;
+			}
 
 			BossBrain.Throw previous = brain.Attack;
 			float previousAttackTime = brain.AttackTime;
@@ -155,7 +177,7 @@ namespace HalfGripSantasWorkshop
 			bool visible = !brain.TruckGone;
 			if (visible)
 			{
-				truck.Pose(path, brain, pitSide);
+				truck.Pose(path, brain, pitSide, lateral, dt);
 			}
 			if (visible != truck.gameObject.activeSelf)
 			{
@@ -178,7 +200,15 @@ namespace HalfGripSantasWorkshop
 				{
 					ReleaseAttack(release, lateral);
 				}
-				if (BossBrain.IsTruckAttack(brain.Attack) && brain.AttackTime >= BossBrain.UnderhandRelease && !truckImpact)
+				if (brain.FrontRamActive)
+				{
+					if (brain.FrontRamLunging && truck.StrikeFront(player, vulnerablePlayer, brain.Speed))
+					{
+						brain.EndFrontRam();
+						Mod.Info("Workshop chase: truck front ram hit.");
+					}
+				}
+				else if (BossBrain.IsTruckAttack(brain.Attack) && brain.AttackTime >= BossBrain.UnderhandRelease && !truckImpact)
 				{
 					truckImpact = truck.Strike(player, vulnerablePlayer, brain.Attack, pitSide, playerSpeed - brain.Speed);
 				}

@@ -14,6 +14,42 @@ CheckDebrisStun();
 CheckZoneAttacks();
 CheckHealthScale();
 CheckReindeerTow();
+CheckFrontRam();
+
+void CheckFrontRam()
+{
+	BossBrain truck = new BossBrain(Route, 42);
+	Require(!truck.TryFrontPass(20f, true) && !truck.TryFrontPass(90f, true) && !truck.TryFrontPass(40f, false),
+		"The front ram started beside the cab, far ahead, or against an invalid target.");
+	Require(truck.TryFrontPass(40f, true) && truck.FrontRamActive && !truck.FrontRamLunging,
+		"A clean pass did not start the ice wind-up.");
+	float icedPlayer = truck.Distance + 40f;
+	bool caught = false;
+	for (int i = 0; i < 100 && truck.FrontRamActive; i++)
+	{
+		icedPlayer += 55f * Tick;
+		truck.Tick(Tick, icedPlayer, icedPlayer, icedPlayer, 55f);
+		if (truck.FrontRamLunging && icedPlayer - truck.Distance <= 25f)
+		{
+			caught = true;
+			break;
+		}
+	}
+	Require(caught, "The truck could not catch a slowed driver before the lunge expired.");
+	truck.EndFrontRam();
+	Require(!truck.FrontRamActive && !truck.TryFrontPass(40f, true), "A hit allowed a second ram on the same pass.");
+	Require(!truck.TryFrontPass(-30f, true) && !truck.TryFrontPass(40f, true), "Driving alongside the trailer rearmed the ram.");
+	Require(!truck.TryFrontPass(-65f, true) && truck.TryFrontPass(40f, true), "A fresh overtake did not rearm the ram.");
+	for (int i = 0; i < 105; i++)
+	{
+		float ahead = truck.Distance + 40f;
+		truck.Tick(Tick, ahead, ahead, ahead, 55f);
+	}
+	Require(!truck.FrontRamActive && !truck.TryFrontPass(40f, true), "A missed ram retried on the same pass.");
+	truck.Escape();
+	Require(!truck.TryFrontPass(-65f, true) && !truck.TryFrontPass(40f, true), "The truck attempted a ram outside combat.");
+	Console.WriteLine("Front-pass wind-up, catch, hit, miss and rearm checks passed.");
+}
 
 BossBrain chase = new BossBrain(Route, 42);
 Require(!chase.Hit(1000f), "The shut door accepted a shot at the grid.");

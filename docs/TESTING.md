@@ -23,10 +23,11 @@ The playtest logs `Loaded Santa's Workshop 0.0.2`.
 
 ## Full fight playthrough
 
-Install the 0.0.15-dev build and start Santa's Workshop solo or as the only human in a Multiplayer room. Equip a gun.
+Install the 0.0.16-dev build and start Santa's Workshop solo or as the only human in a Multiplayer room. Equip a gun.
 
 - Follow the five AI through the first three phases. Read the dash and Yeti wind-ups, claim a blue ammo barrel and fire
   through the open rear. Let a car wreck and watch the reindeer return it to driving behind the pack.
+- Pass the truck during combat. Check that frost and a slowdown precede a single lunge, and try dodging it.
 - Look through the right-side openings in the Workshop for the conveyor and present grab. Keep driving and meet the truck
   for the finale.
 - Clear the last health gate and drive through the Arctic finish for `CHASE CLEARED`. Try another run with health left
@@ -34,7 +35,7 @@ Install the 0.0.15-dev build and start Santa's Workshop solo or as the only huma
 
 ## Full fight development checks
 
-Collect these with the full fight playthrough. The current six-zone prototype logs `Loaded Santa's Workshop 0.0.15-dev`.
+Collect these with the full fight playthrough. The current six-zone prototype logs `Loaded Santa's Workshop 0.0.16-dev`.
 
 - [ ] At pixelization 4, check the six sockets under the stock money and targeting lights. Watch for the coloured icon
       as each attack winds up and for it to go dark at release or if a phase clears. Check visibility with the shifter
@@ -60,6 +61,9 @@ Collect these with the full fight playthrough. The current six-zone prototype lo
       Drive around the marked area. Restart to see a different mix of short ammo rolls and long underhand rolls.
 - [ ] Catch and pass the truck during combat. With a plow or spike, strike its open rear frame at speed and verify the boss
       health drops. Repeat against a shut door or from the side and check the hit does no damage.
+- [ ] Pull clear of the cab and check the frost, brief loss of grip and slowdown. Stay in the truck's path for one hit,
+      then try a new pass and steer away for a miss. Staying ahead after either outcome should produce no second lunge.
+      Fall behind the entire trailer and pass again to check that the lunge rearms. Passing during the Workshop should be safe.
 - [ ] Brush the tractor's nose, each side of the trailer and the rear bumper in a bend and on a straight. Check that the car
       reacts at the visible surface, that it can still pass, and that the open bay still admits gunshots.
 - [ ] Follow the five AI through a bend and a phase gate. Look for their tracers entering the open rear and lowering the shared
