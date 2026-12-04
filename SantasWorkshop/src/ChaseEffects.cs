@@ -7,11 +7,20 @@ namespace HalfGripSantasWorkshop
 	/// <summary>Owns the temporary blast, snow and slick effects for this race scene.</summary>
 	internal sealed class ChaseEffects : MonoBehaviour
 	{
+		private const float WaveDuration = 0.32f;
+		private const float FlashDuration = 0.18f;
+		private static readonly Color WaveColor = new Color(0.76f, 0.94f, 1f);
 		private readonly List<Object> assets = new List<Object>();
 		private ParticleSystem flame, sparks, smoke, frost;
 		private Mesh chip, slickMesh;
 		private MeshRenderer slickRenderer;
-		private Material ice, sap, allyTracer;
+		private Material ice, sap, allyTracer, waveMaterial;
+		private TrackManager manager;
+		private GameObject stockBlast;
+		private AudioClip stockBoom;
+		private Transform wave;
+		private Light flash;
+		private float blastAge;
 		private Vector3 slickCenter, slickForward;
 		private float slickLeft, sapLeft, fogLeft;
 		private bool sapPatch;
@@ -30,16 +39,17 @@ namespace HalfGripSantasWorkshop
 				Mathf.Abs(Vector3.Dot(offset, Vector3.Cross(Vector3.up, slickForward))) <= 5f;
 		}
 
-		internal void Build(Shader shader)
+		internal void Build(Shader shader, TrackManager trackManager)
 		{
+			manager = trackManager;
 			chip = new Mesh { name = "Workshop particle" };
 			chip.vertices = new[] { Vector3.up, Vector3.down, Vector3.forward, Vector3.right, Vector3.back, Vector3.left };
 			chip.triangles = new[] { 0, 2, 3, 0, 3, 4, 0, 4, 5, 0, 5, 2, 1, 3, 2, 1, 4, 3, 1, 5, 4, 1, 2, 5 };
 			chip.RecalculateNormals();
 			assets.Add(chip);
-			flame = Emitter("Blast flash", MakeMaterial(shader, new Color(1f, 0.66f, 0.19f), 3.5f), 7.5f, 0.30f, 3.4f, -0.18f);
-			sparks = Emitter("Blast sparks", MakeMaterial(shader, new Color(1f, 0.48f, 0.08f), 2.5f), 17f, 0.5f, 0.55f, 1.1f);
-			smoke = Emitter("Blast smoke", MakeMaterial(shader, new Color(0.25f, 0.27f, 0.31f), 0.1f), 5f, 1.15f, 2.2f, -0.25f);
+			flame = Emitter("Blast fireball", MakeMaterial(shader, new Color(1f, 0.39f, 0.07f), 2.8f), 11f, 0.44f, 4.2f, -0.20f);
+			sparks = Emitter("Blast sparks", MakeMaterial(shader, new Color(1f, 0.68f, 0.22f), 3f), 23f, 0.72f, 0.48f, 1.1f);
+			smoke = Emitter("Blast smoke", MakeMaterial(shader, new Color(0.24f, 0.27f, 0.33f), 0.1f), 6f, 1.7f, 3.2f, -0.38f);
 			frost = Emitter("Frost burst", MakeMaterial(shader, new Color(0.63f, 0.87f, 1f), 0.7f), 11f, 1.25f, 1.15f, 0.25f);
 			ice = MakeMaterial(shader, new Color(0.26f, 0.71f, 0.9f), 0.45f);
 			sap = MakeMaterial(shader, new Color(0.37f, 0.75f, 0.18f), 0.55f);
@@ -52,6 +62,22 @@ namespace HalfGripSantasWorkshop
 			slick.AddComponent<MeshFilter>().sharedMesh = slickMesh;
 			slickRenderer = slick.AddComponent<MeshRenderer>();
 			slick.SetActive(false);
+
+			wave = new GameObject("Barrel shock ring").transform;
+			wave.SetParent(transform, false);
+			waveMaterial = MakeMaterial(shader, WaveColor, 2.5f);
+			wave.gameObject.AddComponent<MeshFilter>().sharedMesh = WaveMesh();
+			MeshRenderer waveRenderer = wave.gameObject.AddComponent<MeshRenderer>();
+			waveRenderer.sharedMaterial = waveMaterial;
+			waveRenderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+			wave.gameObject.SetActive(false);
+
+			flash = new GameObject("Barrel blast light").AddComponent<Light>();
+			flash.transform.SetParent(transform, false);
+			flash.type = LightType.Point;
+			flash.color = new Color(1f, 0.62f, 0.27f);
+			flash.range = BarrelRules.BlastRadius * 4f;
+			flash.enabled = false;
 		}
 
 		internal void AllyShot(Vector3 origin, Vector3 impact)
@@ -67,11 +93,128 @@ namespace HalfGripSantasWorkshop
 			Object.Destroy(tracer, 0.18f);
 		}
 
-		internal void Explosion(Vector3 center)
+		internal void Explosion(Vector3 center, Vector3 road)
 		{
-			Burst(flame, center + Vector3.up * 1.5f, 20);
-			Burst(sparks, center, 48);
-			Burst(smoke, center + Vector3.up * 2.3f, 22);
+			FindStockBlast();
+			if (stockBlast == null)
+			{
+				Burst(flame, center + Vector3.up * 0.5f, 24);
+				Burst(sparks, center, 48);
+				Burst(smoke, center + Vector3.up, 21);
+			}
+			else
+			{
+				GameObject made = Object.Instantiate(stockBlast, center, Quaternion.identity, transform);
+				made.transform.localScale = Vector3.one * 1.15f;
+				Transform carParts = made.transform.Find("CarParticles");
+				if (carParts != null)
+				{
+					carParts.gameObject.SetActive(false);
+				}
+				foreach (ParticleSystem particles in made.GetComponentsInChildren<ParticleSystem>())
+				{
+					var main = particles.main;
+					// The clone has a single owner and lifetime. The stock emitters destroy themselves on stop.
+					main.stopAction = ParticleSystemStopAction.None;
+					particles.Stop(false, ParticleSystemStopBehavior.StopEmittingAndClear);
+					main.scalingMode = ParticleSystemScalingMode.Hierarchy;
+					main.startLifetimeMultiplier *= 0.75f;
+					particles.Play(false);
+				}
+				Object.Destroy(made, 4f);
+			}
+			if (stockBoom != null)
+			{
+				SoundController.PlaySoundAtPosition(stockBoom, center, 0.8f, 25f, 500f);
+			}
+
+			wave.position = road + Vector3.up * 0.11f;
+			flash.transform.position = center + Vector3.up * 0.65f;
+			blastAge = 0f;
+			wave.gameObject.SetActive(true);
+			UpdateBlast();
+		}
+
+		// Stock wreck particles and sound lookup adapted from htubdawg/HalfGripGrenade,
+		// Grenade/src/Effects.cs at dc10736e97c2644e92258bfb5a0f1cae7b723556.
+		private void FindStockBlast()
+		{
+			if (stockBlast != null && stockBoom != null)
+			{
+				return;
+			}
+			foreach (EnemyController car in manager.Enemies)
+			{
+				if (car == null)
+				{
+					continue;
+				}
+				if (stockBlast == null)
+				{
+					EnemyCarEffectController source = car.GetComponentInChildren<EnemyCarEffectController>(true);
+					if (source != null)
+					{
+						stockBlast = source.bigExplosionEffect;
+					}
+				}
+				if (stockBoom == null)
+				{
+					stockBoom = car.destroySound;
+				}
+				if (stockBlast != null && stockBoom != null)
+				{
+					break;
+				}
+			}
+		}
+
+		private void Update()
+		{
+			if (wave != null && wave.gameObject.activeSelf)
+			{
+				blastAge += Time.deltaTime;
+				UpdateBlast();
+			}
+		}
+
+		private void UpdateBlast()
+		{
+			float t = Mathf.Clamp01(blastAge / WaveDuration);
+			float travel = 1f - t;
+			float radius = BarrelRules.BlastRadius * (1f - 0.82f * travel * travel);
+			float fade = 1f - Mathf.SmoothStep(0f, 1f, (t - 0.3f) / 0.7f);
+			wave.localScale = new Vector3(radius, 1f, radius);
+			waveMaterial.color = Color.Lerp(new Color(0.16f, 0.20f, 0.27f), WaveColor, fade);
+			waveMaterial.SetColor("_EmissionColor", WaveColor * (2.5f * fade * fade));
+			wave.gameObject.SetActive(t < 1f);
+
+			float light = 1f - Mathf.Clamp01(blastAge / FlashDuration);
+			flash.intensity = 25f * light * light;
+			flash.enabled = light > 0f;
+		}
+
+		private Mesh WaveMesh()
+		{
+			const int segments = 36;
+			var ring = new TestRoute.Surface();
+			for (int i = 0; i < segments; i++)
+			{
+				float a = i * 2f * Mathf.PI / segments;
+				float b = (i + 1) * 2f * Mathf.PI / segments;
+				Vector3 start = new Vector3(Mathf.Sin(a), 0f, Mathf.Cos(a));
+				Vector3 end = new Vector3(Mathf.Sin(b), 0f, Mathf.Cos(b));
+				ring.Quad(start, start * 0.89f, end, end * 0.89f);
+				if (i % 4 < 2)
+				{
+					ring.Quad(start * 0.78f, start * 0.72f, end * 0.78f, end * 0.72f);
+				}
+			}
+			var mesh = new Mesh { name = "Barrel shock ring" };
+			mesh.SetVertices(ring.Vertices);
+			mesh.SetTriangles(ring.Triangles, 0);
+			mesh.RecalculateNormals();
+			assets.Add(mesh);
+			return mesh;
 		}
 
 		internal void Slick(Vector3 center, Vector3 forward, bool frozen)
@@ -206,7 +349,18 @@ namespace HalfGripSantasWorkshop
 			RenderSettings.fogEndDistance = previousFogEnd;
 		}
 
-		private void OnDisable() => RestoreFog();
+		private void OnDisable()
+		{
+			RestoreFog();
+			if (wave != null)
+			{
+				wave.gameObject.SetActive(false);
+			}
+			if (flash != null)
+			{
+				flash.enabled = false;
+			}
+		}
 
 		private void OnDestroy()
 		{

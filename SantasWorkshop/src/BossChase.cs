@@ -63,7 +63,7 @@ namespace HalfGripSantasWorkshop
 				chase.playerDistance = path.Project(manager.playerCarController.transform.position);
 				chase.truck = BossTruck.Create(encounter.transform, shader, folder);
 				chase.effects = encounter.AddComponent<ChaseEffects>();
-				chase.effects.Build(shader);
+				chase.effects.Build(shader, manager);
 				chase.barrel = encounter.AddComponent<ChaseBarrel>();
 				chase.barrel.Build(chase.path, shader, floorLayer, chase.effects);
 				chase.props = encounter.AddComponent<WorkshopProps>();

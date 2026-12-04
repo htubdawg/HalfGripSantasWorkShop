@@ -142,6 +142,15 @@ on `gpt-branch-one`. For each new playtest, update the mod and README version an
 - Both 0.419 compiles, the boss sim and the route check passed. The [gift stack and scattered boxes](gift-props-preview.jpg)
   were rendered and inspected in Blender. Gun hits, truck timing and AI pickup still need the in-game checks.
 
+## Barrel effects (0.0.12-dev)
+
+- Following the [Grenade prototype](https://github.com/htubdawg/HalfGripGrenade/blob/dc10736e97c2644e92258bfb5a0f1cae7b723556/Grenade/src/Effects.cs),
+  both timed barrels use Half Grip's wreck fire, sparks, smoke and sound. A warm flash lights the road and a pale shock ring
+  expands to the blast footprint. The Workshop provides its own particles when the stock effect is unavailable.
+- Both 0.419 compiles and the boss sim passed. The stock prefab was checked for particle-only components and disabled collision
+  and triggers. The [offline fallback render](barrel-blast-preview.jpg) was inspected. Stock particles, flash and audio still
+  need the [in-game check](TESTING.md#full-fight-development-checks).
+
 ## Next agent priorities
 
 Continue the full-fight build with reindeer respawn, authored attack wind-ups and the workshop present-grab sequence.

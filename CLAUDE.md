@@ -340,5 +340,14 @@ before its fuse expires. The player gets first chance at a barrel they are about
 recovery, phase transfer and AI approach estimates. `tools/routecheck` passed. The [gift preview](docs/gift-props-preview.jpg)
 was rendered in Blender and inspected. The in-game shot, debris timing and AI pickup checks are in `docs/TESTING.md`.
 
+**Barrel effects (0.0.12-dev):** The owner pointed to the [Grenade prototype](https://github.com/htubdawg/HalfGripGrenade/blob/dc10736e97c2644e92258bfb5a0f1cae7b723556/Grenade/src/Effects.cs).
+Both timed barrels now use the stock car-wreck fire, sparks, smoke and audio, with a warm point light and a road-level shock
+ring sized to the 16.5-unit blast diameter. The timed barrel warning gives way to the ring at detonation. If a race cannot
+supply the stock prefab, the Workshop renders its own fire, sparks and smoke.
+
+**Checked:** Both 0.419 compiles and `tools/bosssim` passed. The 0.419 stock prefab contains particle systems with collision
+and triggers disabled. The [offline fallback preview](docs/barrel-blast-preview.jpg) shows the added flash and ring.
+The stock effect, exposure and sound mix still need the full-fight in-game pass.
+
 **Next:** Continue the full fight with reindeer respawn, authored attack wind-ups and the workshop present-grab sequence.
 See [the handoff](docs/HANDOFF.md#next-agent-priorities).

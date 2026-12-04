@@ -11,7 +11,6 @@ namespace HalfGripSantasWorkshop
 		private const float AmmoRollTime = 0.9f;
 		private const float AmmoRollSpeed = 16f;
 		private const float AmmoFuse = 2.35f;
-		private const float BlastFlash = 0.22f;
 		private const float BlastRadius = BarrelRules.BlastRadius;
 		private const float AmmoHitRadius = 1.7f;
 		private const float RollEntryTime = 0.36f;
@@ -39,7 +38,6 @@ namespace HalfGripSantasWorkshop
 		private bool ammoRangeShown;
 		private bool touchingAmmo;
 		private bool fuseLit;
-		private float flashLeft;
 		private bool IsAmmo => attack == BossBrain.Throw.AmmoRoll;
 		private bool HasFuse => IsAmmo || attack == BossBrain.Throw.Explosive;
 		private bool IsHeavy => attack == BossBrain.Throw.Underhand;
@@ -139,7 +137,7 @@ namespace HalfGripSantasWorkshop
 			barrel.gameObject.SetActive(true);
 			if (HasFuse)
 			{
-				MarkBlast(false);
+				MarkBlast();
 			}
 			live = true;
 			elapsed = 0f;
@@ -149,14 +147,6 @@ namespace HalfGripSantasWorkshop
 		{
 			if (!live)
 			{
-				if (flashLeft > 0f)
-				{
-					flashLeft -= dt;
-					if (flashLeft <= 0f)
-					{
-						marker.gameObject.SetActive(false);
-					}
-				}
 				return;
 			}
 
@@ -219,10 +209,9 @@ namespace HalfGripSantasWorkshop
 			{
 				live = false;
 				barrel.gameObject.SetActive(false);
-				flashLeft = BlastFlash;
-				MarkBlast(true);
-				effects.Explosion(position);
+				marker.gameObject.SetActive(false);
 				AreaBlast.Apply(position, BlastRadius, IsAmmo ? 18f : 26f, 4f, BlastSource.World);
+				effects.Explosion(position, path.Sample(StopDistance, lane).Point);
 				return;
 			}
 
@@ -327,7 +316,6 @@ namespace HalfGripSantasWorkshop
 		internal void Clear()
 		{
 			live = false;
-			flashLeft = 0f;
 			barrelCollider.enabled = false;
 			if (!barrelBody.isKinematic)
 			{
@@ -338,7 +326,7 @@ namespace HalfGripSantasWorkshop
 			marker.gameObject.SetActive(false);
 		}
 
-		private void MarkBlast(bool fill)
+		private void MarkBlast()
 		{
 			warningStart = StopDistance - BlastRadius;
 			warningEnd = StopDistance + BlastRadius;
@@ -347,17 +335,17 @@ namespace HalfGripSantasWorkshop
 			Vector3 right = Vector3.Cross(Vector3.up, rest.Forward);
 			TestRoute.Surface circle = new TestRoute.Surface();
 			const int sides = 20;
+			float inside = BlastRadius - 0.8f;
 			for (int i = 0; i < sides; i++)
 			{
 				float a = i * 2f * Mathf.PI / sides;
 				float b = (i + 1) * 2f * Mathf.PI / sides;
 				Vector3 first = rest.Forward * Mathf.Sin(a) + right * Mathf.Cos(a);
 				Vector3 second = rest.Forward * Mathf.Sin(b) + right * Mathf.Cos(b);
-				float inside = fill ? 0f : BlastRadius - 0.8f;
 				circle.Quad(center + first * inside, center + first * BlastRadius,
 					center + second * inside, center + second * BlastRadius);
 			}
-			markerRenderer.sharedMaterial = fill ? paint : Warning;
+			markerRenderer.sharedMaterial = Warning;
 			SetMarker(circle);
 		}
 

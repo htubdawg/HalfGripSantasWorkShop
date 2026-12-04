@@ -23,15 +23,17 @@ The playtest logs `Loaded Santa's Workshop 0.0.2`.
 
 ## Full fight development checks
 
-Collect these with the full fight playthrough. The current six-zone prototype logs `Loaded Santa's Workshop 0.0.11-dev`.
+Collect these with the full fight playthrough. The current six-zone prototype logs `Loaded Santa's Workshop 0.0.12-dev`.
 
 - [ ] At pixelization 4, check the six sockets under the stock money and targeting lights. Watch for the coloured icon
       as each attack winds up and for it to go dark at release or if a phase clears. Check visibility with the shifter
       and hand in use, and confirm the extra sockets are absent on another track.
 - [ ] Follow the truck after a phase clear and through the workshop. Check that it stays visible, follows the road and
       slows into the next phase. With verbose logging on, the log includes the distance at each phase transition.
-- [ ] In the North Pole, dodge an explosive barrel and drive through a green sap patch. Check that the blast shows fire,
-      sparks and smoke, that its warning ring spans 1.5 lanes, and that the sap briefly reduces grip.
+- [ ] In the North Pole, let a red explosive barrel and a blue ammo barrel detonate. Check that the warning ring spans
+      1.5 lanes and gives way to a pale shock ring and a brief warm light on the road. Look for fire, sparks and smoke,
+      listen for one wreck sound per barrel, and check that the road stays readable through the blast.
+- [ ] Drive through a green sap patch and check that the sap briefly reduces grip.
 - [ ] In the Village, try staying in and then leaving the marked lane before a snow or ice attack. Check that fog and grip
       recover. Test the brake-check straight behind the trailer and the side swipe beside it.
 
