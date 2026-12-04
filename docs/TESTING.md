@@ -23,6 +23,9 @@ The playtest logs `Loaded Santa's Workshop 0.0.2`.
 
 Collect these with the full fight playthrough. The six-zone prototype logs `Loaded Santa's Workshop 0.0.6-dev`.
 
+- [ ] At pixelization 4, check the six sockets under the stock money and targeting lights. Watch for the coloured icon
+      as each attack winds up and for it to go dark at release or if a phase clears. Check visibility with the shifter
+      and hand in use, and confirm the extra sockets are absent on another track.
 - [ ] Follow the truck after a phase clear and through the workshop. Check that it stays visible, follows the road and
       slows into the next phase. With verbose logging on, the log includes the distance at each phase transition.
 - [ ] In the North Pole, dodge an explosive barrel and drive through a green sap patch. Check that the blast shows fire,

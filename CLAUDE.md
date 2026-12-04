@@ -95,6 +95,7 @@ docs/trailer-preview.jpg   the assembled truck and open, empty and closed views 
 | `BarrelAmmo.cs` | Partial refills in the equipped gun's stock rack |
 | `BarrelRules.cs` | Lane and blast dimensions, pickup reach and refill limits |
 | `ChaseEffects.cs` | Blast particles, snow visibility and temporary slicks |
+| `DashLights.cs` | Local cockpit attack indicators timed to the boss wind-up |
 | `Rng.cs` | Seeded barrel selection |
 
 The planned parts and their roles are in `docs/PLAN.md` ("How it will be built"). Code with no Unity types goes in its own files, so
@@ -292,4 +293,10 @@ car reaction and fog still need validation in Half Grip. See [the effects previe
 
 **Checked:** Compiled against Half Grip 0.419 with HalfGripTools 1.0.6 and the stand-in. The sim checked continuous
 transfers, zone attack sets, closed-door ram immunity and the blast diameter. The effects were rendered offline and
-inspected. Dedicated dash indicators, authored Yeti wind-ups, and the P4 present-grab set piece are pending.
+inspected. Authored Yeti wind-ups and the P4 present-grab set piece are pending.
+
+**Dash indicators:** Six pixel-art sockets sit below the money and targeting LEDs. Ammo and rolling barrels share the
+top socket with distinct icons and colours. Brake-check and PIT share the bottom socket. The lights follow the current
+wind-up and clear at release or when the phase ends. The sprite atlas was rendered and inspected
+([preview](docs/dash-preview.png)), and the mod compiled against Half Grip 0.419 and HalfGripTools 1.0.6.
+Cockpit placement and readability at pixelization 4 still need the full-fight playthrough.

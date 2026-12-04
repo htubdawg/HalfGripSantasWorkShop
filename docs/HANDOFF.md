@@ -106,6 +106,9 @@ on `gpt-branch-one`. For each new playtest, update the mod and README version an
 
 ## Next playable build
 
-Add the dedicated dash indicators, authored attack wind-ups, shootable props, cooperative AI, reindeer respawn and the
+The dedicated dash indicators are in place and compile against Half Grip 0.419 and HalfGripTools 1.0.6.
+The [offline sprite preview](dash-preview.png) was inspected. In-car placement and readability still need the full-fight test.
+
+Add authored attack wind-ups, shootable props, cooperative AI, reindeer respawn and the
 workshop present-grab sequence. Turn-based door selection still needs turns in both directions and clips for both sides.
 See [PLAN.md](PLAN.md#playable-builds).

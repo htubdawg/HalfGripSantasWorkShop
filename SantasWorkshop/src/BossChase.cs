@@ -66,6 +66,7 @@ namespace HalfGripSantasWorkshop
 				chase.barrel = encounter.AddComponent<ChaseBarrel>();
 				chase.barrel.Build(chase.path, shader, floorLayer, chase.effects);
 				chase.truck.Pose(chase.path, chase.brain);
+				encounter.AddComponent<DashLights>().Setup(manager, chase.brain, folder);
 				chase.active = true;
 				current = chase;
 				Mod.Info($"Built the Santa's Workshop Yeti chase (barrel seed {seed}).");
