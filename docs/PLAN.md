@@ -109,8 +109,8 @@ replaced by the time to beat (the lose condition).
 
 ## The cooperative side
 
-- **Health**: one shared bar. There are always six cars, so the health is fixed. The AI's damage output is tuned so a lone player with
-  five AI can win.
+- **Health**: one shared bar. Add a Yeti health scale to the mod CFG. The host's setting applies to the whole room. Tune the AI's
+  damage output so a lone player with five AI can win at the default scale.
 - **AI teammates**: drive the lane grid. They dodge out of a marked lane, collect ammo when low, close up behind the open doors and
   fire. They back off when the doors shut.
 - **Respawn**: the wrecked car is reset onto the track and towed by reindeer (the Open World winter buck) faster than the pack drives.

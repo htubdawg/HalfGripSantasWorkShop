@@ -112,7 +112,7 @@ an offline sim in `tools/` can compile and run it (as Open World's `deersim`, `r
 - **Same fight for everybody in a room.** The room's host is the authority on the boss: health, phase, attacks, the truck's place on its
   path, projectiles. Other machines send their hits to the host and the host decides them (the pattern of Open World's `DeerRoom`:
   claims, the host settles, a Hello for late joiners). What can be worked out from the shared race clock and the room seed is worked out,
-  not sent. Anything that decides the fight is never a config value.
+  not sent. The planned CFG health scale is set by the host and applies to the shared fight.
 - **Determinism** where machines compute the same thing on their own (attack schedules from a seed, paths): only `+ - * /`,
   `Math.Floor`, `Math.Sqrt`, `Math.Abs` and a copied `DetMath`/`Rng` (Open World's). Never `System.Random`, `UnityEngine.Random`,
   `Math.Sin`/`Cos`/`Exp`/`Pow` in those parts. Break every tie by index. No walking a dictionary or set in them.
@@ -317,4 +317,7 @@ still need verification in Half Grip.
 1.2.6 draws every route as a circuit independently of the game's path sampler. Workshop now adapts the loaded renderer
 for its own sampled road. The check rendered the actual MiniMap code against the Workshop route and compared the pixels
 of a closed test circuit before and after. The false line was gone and the test circuit matched pixel for pixel.
-The in-game GPS and screen map remain to be checked.
+The owner said the updated map looks good.
+
+**Next:** Fix missing or incorrect truck collisions, make AI drivers follow the truck and attack the Yeti, and add a Yeti
+health scale to the mod CFG. See [the handoff](docs/HANDOFF.md#next-agent-priorities).

@@ -118,10 +118,18 @@ on `gpt-branch-one`. For each new playtest, update the mod and README version an
 - The owner reported that the GPS looked like a loop. MiniMap 1.2.6 draws a closing segment between the final and first samples.
 - The Workshop applies an optional runtime patch scoped to its own path samples. An offline check of the actual MiniMap renderer
   removed the line from the Workshop map and preserved a closed circuit pixel for pixel. Both Half Grip 0.419 compiles passed.
-  The [in-game checklist](TESTING.md#full-fight-development-checks) covers the GPS and the screen map.
+  The owner said the updated map looks good. The [in-game checklist](TESTING.md#full-fight-development-checks) covers the GPS
+  and the screen map.
 
-## Next playable build
+## Next agent priorities
 
-Add authored attack wind-ups, shootable props, cooperative AI, reindeer respawn and the
-workshop present-grab sequence. The test layout now has turns in both directions for checking any later door-side selection.
+1. **Fix truck collisions.** The owner reported missing or incorrect collisions. Check physical contact with the tractor and
+   trailer at the front, sides and rear. Verify that contact and the existing rear-ram damage rules work together.
+2. **Make the AI drivers chase and attack the Yeti.** Use the truck as their target and have them follow it, close in behind
+   the trailer and attack when the Yeti is exposed. Replace their normal race-driving priorities for this stage.
+3. **Add a Yeti health scale to the mod CFG.** Use one shared scale for the fight. In multiplayer, the host's setting determines
+   the health for everyone in the room.
+
+The full-fight plan also includes authored attack wind-ups, shootable props, reindeer respawn and the workshop present-grab
+sequence. The test layout has turns in both directions for checking any later door-side selection.
 See [PLAN.md](PLAN.md#playable-builds).
