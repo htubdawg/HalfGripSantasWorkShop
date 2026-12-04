@@ -199,6 +199,12 @@ on `gpt-branch-one`. For each new playtest, update the mod and README version an
 - Both 0.419 compiles, the boss sim and the route check passed. The [live checks](TESTING.md#full-fight-playthrough) cover
   the grid departure, fog, braking and the shove.
 
+## README (2026-12-04)
+
+- The README was rewritten in a standard layout: summary, development-build note, features, install, play, settings,
+  troubleshooting, developer pointers and authors. The release workflow's version lines are kept. Codex was added to the
+  authors in the README and `mod.json` (`Claude, Codex - Oretsej`). No code change.
+
 ## Next agent priorities (plan of action, 2026-12-04)
 
 Work now goes to `claude-branch-one`, branched from `gpt-branch-one` at 0.0.17-dev (owner, 2026-12-04). Both 0.419 compiles

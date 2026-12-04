@@ -1,40 +1,70 @@
-# HalfGripSantasWorkShop
+# Santa's Workshop
 
-Version **0.0.17-dev** · for Half Grip 0.419 · needs [HalfGripTools](https://github.com/4l3x4nd3r0/HalfGripTools) 1.0.6+
+Version **0.0.17-dev** · for Half Grip 0.419 · needs [HalfGripTools](https://github.com/4l3x4nd3r0/HalfGripTools) 1.0.6
 
-A point-to-point Christmas track for [Half Grip](https://store.steampowered.com/app/4163270/) at night through the Arctic, the North Pole,
-Santa's Village and Santa's Workshop, raced as a team. Six cars (players through the Multiplayer mod, the rest AI) chase a Yeti who
-fights them from the back of a souped-up tractor trailer, through five phases, before the pack rolls out into the Arctic to see a steam
-train pull into the North Pole with Santa's sleigh close behind.
+A cooperative Christmas chase at night for [Half Grip](https://store.steampowered.com/app/4163270/). Six cars (players through the
+Multiplayer mod, the rest AI) chase a Yeti who fights from the back of a souped-up tractor trailer, from the Arctic through the
+North Pole, Santa's Village and Santa's Workshop, in five phases. Bring his shared health down before he escapes.
 
-The truck stays visible as it drives between zones. North Pole adds explosive and sap barrels. The Village adds snow clouds,
-ice slicks, brake-checks and side swipes. The finale mixes them at a faster pace. Timed barrels mark a blast 1.5 lanes across,
-then go off with a warm flash, flying sparks, smoke and a pale shock ring. Claim a blue barrel near its drop point to refill
-the available ammo slots and cancel its fuse. See the [full-fight checks](docs/TESTING.md#full-fight-development-checks).
+> **Development build.** The full fight is playable on an undressed 6.9 km test route. Co-op sync between two human players, the
+> zone dressing and the train and sleigh ending are still to come. See [the plan](docs/PLAN.md#playable-builds).
 
-The [6.9 km test route](docs/chase-layout.png) runs from a six-car Arctic grid to a separate finish at the Arctic exit.
-Amber shoulder stripes mark each zone entrance. Six cockpit lights signal the Yeti's attack wind-ups.
-When HalfGripMiniMap 1.2.6 is installed, its GPS and screen map draw the Workshop road with separate endpoints.
-The tractor and hinged trailer have solid collision bodies. Shoot a roadside gift stack ahead of the truck to scatter presents in
-its path and briefly slow it down. Watch the trailer for distinct cues before the blue ammo roll, red explosive, green sap,
-snow breath and ice pound. AI teammates take turns firing through the open rear bay and drive over blue barrels when low
-on ammo. Set `[Yeti] HealthScale` in the mod CFG to change how much damage the shared bar takes to empty.
-`1.0` is the default and a room uses its host's setting. Two reindeer tow wrecked drivers back behind the pack. In the Workshop, drive past the conveyor windows to see the Yeti
-take a present and run through the loading passage. At green, the moving truck enters from behind the pack and passes between the
-grid columns. Pulling ahead of the cab during combat frosts the view and brakes the car to a stop. The truck tries one ram, and the
-ice holds until the trailer passes. The build logs `Loaded Santa's Workshop 0.0.17-dev`.
+## Features
 
-## Earlier short P1 prototype
+- **One shared boss fight.** The Yeti's health and the current zone show on the standings board. Health gates at 80%, 55% and 30%
+  close the trailer door and send the truck ahead to the next zone, where combat resumes once most of the pack arrives.
+- **Readable attacks.** Blue ammo barrels, red explosive and green sap barrels, snow clouds, ice slicks, brake-checks and side
+  swipes, each with its own wind-up on the Yeti or truck, lane markings and a cockpit light under the money and targeting LEDs.
+- **Ammo on the road.** Shoot or drive into a blue barrel near its drop point to refill the free slots of your gun and cancel its
+  fuse. Unclaimed timed barrels explode with fire, sparks and a shock ring 1.5 lanes across.
+- **Damage through the open rear.** Shoot the Yeti through the open left door, or ram the rear frame with a plow or spikes.
+  Overtake the cab in combat and the truck ices you and tries one ram.
+- **AI teammates** follow the truck in lanes, take turns firing into the bay and pick up blue barrels when low on ammo.
+- **Reindeer rescue.** Two winter bucks tow a wrecked car back behind the pack and hand back control in a clear lane.
+- **Workshop set piece.** Drive past the conveyor windows to see the Yeti grab a present and run through the loading passage.
+- **Shootable gift stacks** scatter presents in the truck's path and slow it briefly.
+- **Point to point.** A six-car Arctic grid and a separate finish line. The optional HalfGripMiniMap 1.2.6 draws the open road.
 
-Drive the 0.95 km Stadium loop with the moving Yeti truck. Dodge an overhand barrel and a rolling barrel, then shoot the
-exposed Yeti through the open left rear door. Watch the health board, the phase gate and the truck's sprint. Finish the lap
-for the chase outcome.
+## Install
 
-1. Install [HalfGripTools](https://github.com/4l3x4nd3r0/HalfGripTools) 1.0.6 and copy the [checked 0.0.2 `SantasWorkshop` folder](https://github.com/htubdawg/HalfGripSantasWorkShop/tree/0a97d31609e961ed570f39653cff3a504114089a/SantasWorkshop)
-   into `<game>\BepInEx\HalfGripMods\`.
-2. Host a room as the only human and select Santa's Workshop in the Multiplayer map picker. Equip a gun before starting.
-   For a solo run, set `[Map] TestMode = true` in the mod's config.
-3. Follow the [short playthrough](docs/TESTING.md#short-p1-chase). The other phases, co-op synchronization and RPG damage are
-   planned for later builds.
+1. Install [HalfGripTools](https://github.com/4l3x4nd3r0/HalfGripTools) 1.0.6.
+2. Copy the `SantasWorkshop` folder into `<game>\BepInEx\HalfGripMods\`, or install it with the
+   [jMods](https://github.com/htubdawg/jMods) pack.
+3. Start the game. `BepInEx\LogOutput.log` should contain `Loaded Santa's Workshop 0.0.17-dev`.
 
-If something does not work, `BepInEx\LogOutput.log` in the game folder should have `Loaded Santa's Workshop 0.0.2`.
+No other mod is required. The [Multiplayer mod](https://github.com/4l3x4nd3r0/HalfGripMods) adds the room and map picker.
+
+## Play
+
+- **Room:** host a room and pick Santa's Workshop in the Multiplayer map picker. Today the fight runs on the host only, so play it as
+  the only human with AI filling the grid.
+- **Solo:** set `[Map] TestMode = true` and start a race.
+- Equip a gun before starting. Follow the [full-fight playthrough](docs/TESTING.md#full-fight-playthrough) when testing.
+
+## Settings
+
+In `BepInEx\config\` (the mod's CFG):
+
+| Setting | Default | What it does |
+|---|---|---|
+| `[Map] TestMode` | `false` | Starts solo races on the Santa's Workshop course. |
+| `[Yeti] HealthScale` | `1.0` | Scales the Yeti's health, `0.25` to `4.0`. Gate percentages stay fixed. A room uses its host's setting. |
+| `[Debug] VerboseLog` | `false` | Writes detailed lines, including phase transitions, to the BepInEx log. |
+
+The mod adds no keys.
+
+## Troubleshooting
+
+If the track is missing or misbehaves, check `BepInEx\LogOutput.log` for the `Loaded Santa's Workshop` line and any warnings from
+Santa's Workshop. Turn on `[Debug] VerboseLog` and send the log with the report.
+
+## For developers
+
+The mod ships as C# source that HalfGripTools compiles at game start. `CLAUDE.md` describes the layout and rules,
+[docs/HANDOFF.md](docs/HANDOFF.md) where work stands, [docs/PLAN.md](docs/PLAN.md) the design and
+[docs/TESTING.md](docs/TESTING.md) the in-game checks. Offline checks are in `tools/` (`check.sh`, `bosssim`, `routecheck`).
+
+## Authors
+
+Claude, Codex - Oretsej. The truck, deer, map entry and seeded RNG are copied from HalfGripOpenWorld. The loader is
+[HalfGripTools](https://github.com/4l3x4nd3r0/HalfGripTools) by 4l3x4nd3r0.
