@@ -182,7 +182,7 @@ worked out from the shared race clock, so every machine sees the same throw at t
 
 ## Milestones
 
-Each is a PR with its checks.
+These are implementation milestones. The playable builds below group them for in-game testing.
 
 1. **Scaffold**: the map entry, a flat test loop in Stadium, the grid of six with AI, one lap. Compiles with
    `tools/check.sh`. In-game checks are listed in `docs/TESTING.md`.
@@ -195,14 +195,26 @@ Each is a PR with its checks.
 7. **Art**: the Yeti sculpt and animations, the truck's build-up and doors, the locomotive, the zones' dressing.
 8. **Ending (P6)** and tuning: the train, the sleigh, the results, the run time against 3 to 5 minutes.
 
+## Playable builds
+
+Push finished work to `gpt-branch-one` and run offline checks along the way. When a build below is playable, hand over one
+installable snapshot of `SantasWorkshop/` at the exact checked commit and one short playthrough checklist in
+[TESTING.md](TESTING.md). Pull requests and releases follow the owner's request.
+
+| Build | What the owner can play |
+|---|---|
+| **Short P1 chase** | Start on the short loop from the usual Multiplayer map picker as the only human. Follow the moving truck, read and dodge both throws, damage the Yeti through the open rear door, and see the health display, phase gate and sprint to a clear end of the test. Include the door and coat checks in this drive. |
+| **Full fight** | Drive the complete route with the AI pack and play all five phases from the start through victory or the escape ending. This includes the dash and additional attacks, ammo and props, the reindeer respawn and the workshop sequence. |
+| **Co-op chase** | Play the full fight in a two-player room. Compare truck, attacks, damage and phase transitions across both clients, then verify the state received by a late joiner. |
+| **Christmas finish** | Play the dressed 3–5 minute route through the train and sleigh ending and results. Check art and readability as part of the drive. |
+
 ## Checks
 
 - `tools/check.sh` after every change (zero errors). See `CLAUDE.md`, "Checking changes".
 - `tools/bosssim`: runs `BossBrain` and the truck's gap control against pretend packs (fast, slow, a lone player with AI) for the run
   time, the phase timing and that each phase starts with the pack there.
 - Model previews for the Yeti, the truck and the train, as the deer's and truck's tools render them.
-- In game: an item in `docs/TESTING.md` for each milestone. The owner or a tester runs them; nothing here can be run in the game from
-  a cloud session.
+- In game: one checklist in `docs/TESTING.md` per playable build. The owner or a tester runs it.
 
 ## Open questions
 

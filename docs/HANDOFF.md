@@ -44,9 +44,12 @@
   and reviewed. The parked preview still uses its baked pose. The mod compiled against Half Grip 0.419 and HalfGripTools 1.0.6
   with zero warnings and errors. Nothing from this step was run in the game.
 
-## Next
+## Next playable build
 
-Check the existing one-door preview in Half Grip for silhouette and coat readability. Continue milestone 2 with the scripted
-truck path and pack gap control. Integrate the two clips with the P1 attack schedule while the left door is open and test barrel
-clearance when the projectile geometry is available. Revisit turn-based side selection once the truck is following its path.
-See [PLAN.md](PLAN.md).
+The owner asked on 2026-12-04 to test playable builds in batches. The next handoff is the short P1 chase, launched from the
+Multiplayer map picker as the only human. Start with the scripted truck path and pack gap, then integrate both throws, lane
+warnings, rear gun hits, the health display and the phase gate and sprint. Check barrel clearance when the projectile geometry
+is available. Revisit turn-based side selection once the truck is following its path.
+
+Keep the one-door and coat observations in the P1 checklist so they can be checked during the same drive. Run offline checks
+while implementing the batch. See the build sequence in [PLAN.md](PLAN.md) and the playthrough in [TESTING.md](TESTING.md).

@@ -70,7 +70,7 @@ tools/halfgriptools-stub/  a stand-in HalfGripTools.dll for check.sh in cloud se
 .github/workflows/release.yml   makes a release, only when started on purpose
 docs/PLAN.md               design, owner's decisions, milestones
 docs/HANDOFF.md            where things stand, next step
-docs/TESTING.md            what the owner checks in the game, per release
+docs/TESTING.md            in-game checks for each playable build
 docs/test-course.png       rendered scaffold loop and starting grid
 docs/yeti-preview.jpg      front, back, profile and face views of the Yeti
 docs/yeti-throws-preview.jpg   throw wind-ups and releases through the open left leaf
@@ -157,6 +157,7 @@ an offline sim in `tools/` can compile and run it (as Open World's `deersim`, `r
 - Keep the gameplay simple and readable: the owner turned down turrets, catapults and a stance or "tire mode" switch. Telegraph with
   animation and effects on the Yeti and truck plus the dash lights. Don't name or explain the lights: they make sense on the first attack.
 - The train is an original steam locomotive based on the real **Pere Marquette 1225**, not the film's Polar Express.
+- Ask for in-game feedback on playable builds only. The owner wants to try a complete gameplay loop in one sitting (2026-12-04).
 
 ## Checking changes
 
@@ -173,8 +174,9 @@ for reference). .NET 8 SDK and Python 3 are there. Chromium and Playwright are p
   check against it too and say so.
 - Members named by string (Harmony targets, `AccessTools`, `Traverse`) aren't checked by a compile: check them in the decompile.
 - Offline sims and renders in `tools/` as they are added (see `docs/PLAN.md`, Checks). Say which ran.
-- **In game**: only the owner or a tester can run it. Say plainly that nothing was run in the game. Add each release's checks to
-  `docs/TESTING.md`. With `Debug.VerboseLog=true` the log is `BepInEx\LogOutput.log`.
+- **In game**: only the owner or a tester can run it. Collect in-game checks in `docs/TESTING.md` as the work lands.
+  Once a playable build is ready, give the owner an installable `SantasWorkshop/` snapshot of the pushed commit and one short
+  checklist for that build. With `Debug.VerboseLog=true` the log is `BepInEx\LogOutput.log`.
 
 ## Releases
 
@@ -185,10 +187,8 @@ differs. It doesn't compile (no game DLLs there): run `tools/check.sh` before th
 
 ## Working with the owner
 
-- The owner merges pull requests. Work on the branch the owner names, push to it, and **open the PR yourself**. Before pushing more to
-  a branch that already has a PR, check that the PR is still open: the owner merges quickly. If it's merged, start a new branch from
-  `main`.
-- One PR per milestone or fix. Don't mix unrelated changes.
+- Push track work to `gpt-branch-one`. The owner requests and merges pull requests.
+- Keep commits focused and group them into the playable builds in `docs/PLAN.md` for owner testing.
 - Never tell the owner about the session's local branches or how the checkout was set up: sort it out quietly.
 - If you lack access to something (a repo, a host, a tool, game files), ask the owner for it. Don't try workarounds.
 - Discussion first when the owner says "discussion only": no code, no commits.
@@ -219,5 +219,6 @@ the feet planted. The exported GLB was reimported and checked, and the wind-up a
 compiled against Half Grip 0.419 and HalfGripTools 1.0.6 with zero warnings and errors. The game preview still uses the baked pose.
 Nothing from this step was run in the game.
 
-Check the one-door preview in Half Grip, then continue milestone 2 with the scripted truck path and wire the new clips into the
-attack schedule. Revisit the owner's turn-based side selection once the path is running. See `docs/HANDOFF.md`.
+**Next playable build:** the short P1 chase. Continue with the scripted truck path and pack gap, then wire in the throws, lane
+warnings, rear hits, health display, phase gate and sprint. Fold the door and coat checks into this drive. The owner asked to
+test playable builds only (2026-12-04). See `docs/HANDOFF.md`.

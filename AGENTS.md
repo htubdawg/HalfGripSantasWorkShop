@@ -12,5 +12,6 @@ Points easy to miss:
   `CLAUDE.md`, "Checking changes".
 - **Update `CLAUDE.md`'s Status and `docs/HANDOFF.md` in the same commit as the change**, and push every finished step.
 - Push current track work to `gpt-branch-one`. Wait for the owner to request pull requests before opening any, regardless of the milestone workflow in `CLAUDE.md` or `docs/PLAN.md`. Never push to `main`.
-- Nothing can be run in the game from an agent's session. Say so, and add the in-game checks to `docs/TESTING.md`.
+- Verify intermediate changes offline and keep in-game notes in `docs/TESTING.md`. Ask the owner to test only when a playable build
+  in `docs/PLAN.md` is ready. Give them one installable snapshot and a short checklist for that build.
 - Render and look at every model or sprite change before handing it over.

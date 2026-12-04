@@ -1,12 +1,23 @@
 # In-game checks
 
-What the owner (or a tester) checks in the game for each release. Agents can't run the game: add an item for every change that needs
-checking there, and move the results into the release's notes in `CLAUDE.md`'s Status when the owner reports them.
+The owner or a tester runs one short checklist per playable build. Keep detailed checks here for regression testing and record
+the owner's results in `CLAUDE.md`'s Status. See the build sequence in [PLAN.md](PLAN.md).
 
 Setup: HalfGripTools 1.0.6, `SantasWorkshop/` in `<game>\BepInEx\HalfGripMods\`, `Debug.VerboseLog=true` in the mod's cfg. The log is
 `BepInEx\LogOutput.log`.
 
-## 0.0.1
+## Next playable build: Short P1 chase
+
+Run these checks together once the integrated build is handed over.
+
+- [ ] Select Santa's Workshop from the Multiplayer map picker as the only human. Start cleanly and follow the truck around
+      the short course. It should ease off if the pack falls behind.
+- [ ] Read and dodge both barrel attacks. With pixelization at 4, check that the two wind-ups and the Yeti's face and coat are
+      visible through the left opening. The barrel should release into the marked lane clear of the trailer, with the right door shut.
+- [ ] Shoot the exposed rear and watch the shared health drop. Confirm the phase gate shuts the door, damage stops, and the truck
+      sprints to the end of the test.
+
+## 0.0.1 regression notes
 
 - [ ] The log has `Loaded Santa's Workshop 0.0.1` and no `does not compile` line for it.
 
