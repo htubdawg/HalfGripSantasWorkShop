@@ -10,6 +10,7 @@ namespace HalfGripSantasWorkshop
 		private const float ShotSpacing = 2.4f;
 		private const float ShotDamage = 3f;
 		private const float FollowingSpace = 22f;
+		private const float LaunchPace = 44f;
 		private const int AmmoCapacity = 7;
 		private const int LowAmmo = 2;
 		private static readonly float[] Lanes = { -2.2f, -BarrelRules.LaneWidth, BarrelRules.LaneWidth };
@@ -36,6 +37,7 @@ namespace HalfGripSantasWorkshop
 			internal EnemyGun Gun;
 			internal Traffic Position;
 			internal float HoldUntil;
+			internal float GridLane;
 			internal int Ammo = AmmoCapacity;
 		}
 
@@ -63,14 +65,15 @@ namespace HalfGripSantasWorkshop
 				{
 					continue;
 				}
+				float distance = path.Project(enemy.transform.position);
+				Traffic position = Measure(enemy.carController, distance);
 				int index = DriverIndex(enemy);
 				if (index < 0)
 				{
 					index = drivers.Count;
-					drivers.Add(new Driver { Enemy = enemy, Gun = enemy.GetComponent<EnemyGun>() });
+				drivers.Add(new Driver { Enemy = enemy, Gun = enemy.GetComponent<EnemyGun>(), GridLane = Mathf.Sign(position.Lane) * TestRoute.GridLaneOffset });
 				}
-				float distance = path.Project(enemy.transform.position);
-				drivers[index].Position = Measure(enemy.carController, distance);
+				drivers[index].Position = position;
 				pack.Add(distance);
 			}
 		}
@@ -119,10 +122,16 @@ namespace HalfGripSantasWorkshop
 
 			Driver teammate = drivers[index];
 			Traffic car = teammate.Position;
+			float lookAhead = 26f + Mathf.Max(0f, car.Speed) * 0.27f;
+			if (brain.Launching)
+			{
+				// Start driving with the green light, leaving the center lane open for the truck.
+				DriveAt(teammate, teammate.GridLane, lookAhead, LaunchPace);
+				return true;
+			}
 			bool exposed = brain.CanDamage;
 			float standOff = (exposed ? 36f : 67f) + 25f * (index / Lanes.Length);
 			float lane = Lanes[index % Lanes.Length];
-			float lookAhead = 26f + Mathf.Max(0f, car.Speed) * 0.27f;
 			bool collecting = barrel.AmmoPickup(out float pickup, out float pickupLane, out _) && collector == teammate;
 			if (collecting)
 			{
@@ -145,6 +154,14 @@ namespace HalfGripSantasWorkshop
 			}
 
 			float target = Mathf.Max(0f, brain.Speed + (rearDistance - standOff - car.Distance) * 0.9f);
+			DriveAt(teammate, lane, lookAhead, target);
+			return true;
+		}
+
+		private void DriveAt(Driver teammate, float lane, float lookAhead, float target)
+		{
+			Traffic car = teammate.Position;
+			EnemyController enemy = teammate.Enemy;
 			target = TrafficLimit(target, car, player, lane);
 			foreach (Driver driver in drivers)
 			{
@@ -160,7 +177,6 @@ namespace HalfGripSantasWorkshop
 			enemy.carController.steeringAngleDeg = Mathf.Clamp(angle, -45f, 45f);
 			// The stock throttle coasts between 80% and 90% of its input target.
 			enemy.DriveTowardsSpeed(Mathf.Min(target / 0.85f, enemy.GetIdealSpeedHere()));
-			return true;
 		}
 
 		private float OpenLane(float start, float end, float preferred)

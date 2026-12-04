@@ -32,7 +32,15 @@ Require(path.Sample(-1000).Forward.x > .99f && path.Sample(path.Length + 1000).F
 Require(Math.Abs(path.Project(samples[0]) + TestRoute.Staging) < .01f, "Staging projection was wrong.");
 Require(Math.Abs(path.Project(samples[^1]) - path.Length - TestRoute.Runoff) < .01f, "Runoff projection was wrong.");
 for (int slot = 0; slot < TestRoute.GridSize; slot++)
-	Require(path.Project(TestRoute.GridSlot(slot)) is < 0f and > -100f, "Grid slot wasn't staged behind the start.");
+{
+	Vector3 position = TestRoute.GridSlot(slot);
+	float distance = path.Project(position);
+	Require(distance is < 0f and > -100f, "Grid slot wasn't staged behind the start.");
+	Require(Math.Abs(position.z - path.Sample(distance).Point.z) >= 10.9f, "A grid slot blocks the truck's center lane.");
+}
+float parkedTruck = new BossBrain(path.Length, 42).Distance;
+Require(parkedTruck > -TestRoute.Staging + 55f && parkedTruck < path.Project(TestRoute.GridSlot(5)) - 30f,
+	"The truck at the green light doesn't fit between the back of staging and the last grid row.");
 
 var finish = new Vector3(TestRoute.FinishX, 0, TestRoute.FinishZ);
 Vector3 before = finish - Vector3.right * 7, after = finish + Vector3.right * 10;

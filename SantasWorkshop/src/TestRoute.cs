@@ -13,6 +13,7 @@ namespace HalfGripSantasWorkshop
 		internal const float FinishZ = 700f;
 		internal const float Runoff = 700f;
 		internal const float HalfWidth = 22f;
+		internal const float GridLaneOffset = 11f;
 		internal const float SnowHeight = -0.15f;
 		internal const int GridSize = 6;
 		private const float WaypointSpacing = 40f;
@@ -114,7 +115,7 @@ namespace HalfGripSantasWorkshop
 		internal static Vector3 GridSlot(int index)
 		{
 			float x = -30f - 27f * (index / 2);
-			float z = StartZ + (index % 2 == 0 ? 8f : -8f);
+			float z = StartZ + (index % 2 == 0 ? GridLaneOffset : -GridLaneOffset);
 			return new Vector3(x, 0f, z);
 		}
 

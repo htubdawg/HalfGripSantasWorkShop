@@ -22,14 +22,15 @@ namespace HalfGripSantasWorkshop
 		private Light flash;
 		private float blastAge;
 		private Vector3 slickCenter, slickForward;
-		private float slickLeft, sapLeft, fogLeft, frontIceLeft;
+		private float slickLeft, sapLeft, fogLeft;
+		private bool frontIced, fogApplied;
 		private bool sapPatch;
 		private bool previousFog;
 		private Color previousFogColor;
 		private float previousFogStart, previousFogEnd;
 		private FogMode previousFogMode;
 
-		internal float Grip(Vector3 position) => frontIceLeft > 0f || sapLeft > 0f || OnSlick(position) ? 0.55f : 1f;
+		internal float Grip(Vector3 position) => frontIced || sapLeft > 0f || OnSlick(position) ? 0.55f : 1f;
 
 		private bool OnSlick(Vector3 position)
 		{
@@ -251,11 +252,19 @@ namespace HalfGripSantasWorkshop
 
 		internal void FreezeDriver(Vector3 position)
 		{
-			frontIceLeft = 2f;
+			frontIced = true;
 			Burst(frost, position + Vector3.up, 24);
+			UpdateFog();
 		}
 
-		internal void ClearDriverIce() => frontIceLeft = 0f;
+		internal void ClearDriverIce()
+		{
+			if (frontIced)
+			{
+				frontIced = false;
+				UpdateFog();
+			}
+		}
 
 		internal void Snow(Vector3 center, bool caught)
 		{
@@ -264,25 +273,35 @@ namespace HalfGripSantasWorkshop
 			{
 				return;
 			}
-			if (fogLeft <= 0f)
+			fogLeft = 3f;
+			UpdateFog();
+		}
+
+		private void UpdateFog()
+		{
+			if (!frontIced && fogLeft <= 0f)
 			{
+				RestoreFog();
+				return;
+			}
+			if (!fogApplied)
+			{
+				fogApplied = true;
 				previousFog = RenderSettings.fog;
 				previousFogColor = RenderSettings.fogColor;
 				previousFogStart = RenderSettings.fogStartDistance;
 				previousFogEnd = RenderSettings.fogEndDistance;
 				previousFogMode = RenderSettings.fogMode;
 			}
-			fogLeft = 3f;
 			RenderSettings.fog = true;
 			RenderSettings.fogMode = FogMode.Linear;
 			RenderSettings.fogColor = new Color(0.46f, 0.58f, 0.69f);
 			RenderSettings.fogStartDistance = 8f;
-			RenderSettings.fogEndDistance = 104f;
+			RenderSettings.fogEndDistance = frontIced ? 72f : 104f;
 		}
 
 		internal void Tick(float dt, Vector3 player)
 		{
-			frontIceLeft = Mathf.Max(0f, frontIceLeft - dt);
 			sapLeft = sapPatch && OnSlick(player) ? 2.5f : Mathf.Max(0f, sapLeft - dt);
 			if (slickLeft > 0f)
 			{
@@ -292,13 +311,13 @@ namespace HalfGripSantasWorkshop
 					slickRenderer.gameObject.SetActive(false);
 				}
 			}
-			if (fogLeft > 0f && fogLeft <= dt)
+			if (fogLeft > 0f)
 			{
-				RestoreFog();
-			}
-			else if (fogLeft > 0f)
-			{
-				fogLeft -= dt;
+				fogLeft = Mathf.Max(0f, fogLeft - dt);
+				if (fogLeft == 0f)
+				{
+					UpdateFog();
+				}
 			}
 		}
 
@@ -354,6 +373,7 @@ namespace HalfGripSantasWorkshop
 		{
 			slickLeft = sapLeft = 0f;
 			ClearDriverIce();
+			fogLeft = 0f;
 			breath.Clear();
 			slickRenderer.gameObject.SetActive(false);
 			RestoreFog();
@@ -361,11 +381,11 @@ namespace HalfGripSantasWorkshop
 
 		private void RestoreFog()
 		{
-			if (fogLeft <= 0f)
+			if (!fogApplied)
 			{
 				return;
 			}
-			fogLeft = 0f;
+			fogApplied = false;
 			RenderSettings.fog = previousFog;
 			RenderSettings.fogMode = previousFogMode;
 			RenderSettings.fogColor = previousFogColor;

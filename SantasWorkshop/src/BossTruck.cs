@@ -230,9 +230,9 @@ namespace HalfGripSantasWorkshop
 		{
 			previousRearPosition = trailer.position;
 			previousRearRotation = trailer.rotation;
-			float ramLane = brain.FrontRamActive ? Mathf.Clamp(targetLane, -BarrelRules.LaneWidth, BarrelRules.LaneWidth) : 0f;
+			float ramLane = brain.FrontIceActive ? Mathf.Clamp(targetLane, -BarrelRules.LaneWidth, BarrelRules.LaneWidth) : 0f;
 			frontRamOffset = Mathf.MoveTowards(frontRamOffset, ramLane, 18f * dt);
-			float maneuver = !brain.FrontRamActive && brain.Attack == BossBrain.Throw.Pit
+			float maneuver = !brain.FrontIceActive && brain.Attack == BossBrain.Throw.Pit
 				? Mathf.Sin(Mathf.PI * Mathf.Clamp01(brain.AttackTime / BossBrain.UnderhandDuration)) * 3.25f * pitSide : 0f;
 			maneuver += frontRamOffset;
 			var front = path.Sample(brain.Distance, maneuver);
@@ -324,7 +324,7 @@ namespace HalfGripSantasWorkshop
 
 		internal Vector3 AimPoint => bones[BossModel.Chest].TransformPoint(new Vector3(0f, 0.7f, 0f));
 
-		internal bool StrikeFront(CarControllerNew player, CarLink link, float truckSpeed)
+		internal bool StrikeFront(CarControllerNew player, CarLink link, float truckSpeed, float passSide)
 		{
 			Vector3 relative = tractor.InverseTransformPoint(player.transform.position);
 			float gap = relative.z - TractorBumper;
@@ -334,7 +334,7 @@ namespace HalfGripSantasWorkshop
 			{
 				return false;
 			}
-			player.rb.AddForce(tractor.forward * 24f + Vector3.up * 3f, ForceMode.VelocityChange);
+			player.rb.AddForce(tractor.forward * 24f - tractor.right * passSide * 11f + Vector3.up * 3f, ForceMode.VelocityChange);
 			link.TakeCrashDamage(12f);
 			return true;
 		}

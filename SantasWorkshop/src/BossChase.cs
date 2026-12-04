@@ -14,7 +14,7 @@ namespace HalfGripSantasWorkshop
 	{
 		private const float ShotDamageScale = 0.34f;
 		private const float RamDamageScale = 0.5f;
-		private const float IcedSpeedLimit = 55f;
+		private const float IceBraking = 125f;
 		private static BossChase current;
 
 		private BossBrain brain;
@@ -30,6 +30,7 @@ namespace HalfGripSantasWorkshop
 		private WorkshopRescue rescue;
 		private WorkshopStage stage;
 		private float specialTarget, specialLane, pitSide;
+		private float icePassSide;
 		private bool truckImpact;
 		private float playerDistance;
 		private Ram plow;
@@ -121,6 +122,8 @@ namespace HalfGripSantasWorkshop
 			}
 			if (!manager.raceStarted || RaceTracker.Ended || GameManager.raceOver)
 			{
+				brain.CancelFrontIce();
+				effects.ClearDriverIce();
 				return;
 			}
 
@@ -144,26 +147,23 @@ namespace HalfGripSantasWorkshop
 			var axis = path.Sample(playerDistance);
 			float playerSpeed = player.rb == null ? 0f : Vector3.Dot(player.rb.linearVelocity, axis.Forward);
 			float lateral = Vector3.Dot(position - axis.Point, Vector3.Cross(Vector3.up, axis.Forward));
-			bool driving = vulnerablePlayer != null && vulnerablePlayer.hp > 0f && player.rb != null;
+			bool driving = vulnerablePlayer != null && vulnerablePlayer.hp > 0f && player.rb != null && !player.rb.isKinematic;
 			bool onRoad = Mathf.Abs(lateral) <= TestRoute.HalfWidth && Mathf.Abs(position.y - axis.Point.y) < 4.5f;
 			bool frontPass = brain.TryFrontPass(playerDistance - brain.Distance, driving && onRoad);
 			if (!driving)
 			{
-				brain.EndFrontRam();
-				effects.ClearDriverIce();
+				brain.CancelFrontIce();
 			}
 			if (frontPass)
 			{
+				icePassSide = lateral >= 0f ? -1f : 1f;
 				effects.FreezeDriver(position);
 				TextController.EnqueueRandomText(0.8f, "ICED! TRUCK RAM INCOMING");
 				Mod.Info("Workshop chase: truck started a front ram.");
 			}
-			if (brain.FrontRamActive)
+			else if (!brain.FrontIceActive)
 			{
-				// Limit forward speed only, so steering and jumps can still evade the lunge.
-				float slowed = Mathf.Min(frontPass && playerSpeed > 0f ? playerSpeed * 0.55f : playerSpeed, IcedSpeedLimit);
-				player.rb.linearVelocity += axis.Forward * (slowed - playerSpeed);
-				playerSpeed = slowed;
+				effects.ClearDriverIce();
 			}
 
 			BossBrain.Throw previous = brain.Attack;
@@ -172,12 +172,14 @@ namespace HalfGripSantasWorkshop
 			BossBrain.Zone zone = brain.CurrentZone;
 			float truckBefore = brain.Distance;
 			var (median, majority) = SamplePack();
-			BossBrain.Throw release = brain.Tick(dt, median, majority, playerDistance, playerSpeed);
+			float chaseSpeed = brain.FrontIceActive ? Vector3.ProjectOnPlane(player.rb.linearVelocity, Vector3.up).magnitude : playerSpeed;
+			BossBrain.Throw release = brain.Tick(dt, median, majority, playerDistance, chaseSpeed);
 			props.Tick(dt, truckBefore, brain);
 			bool visible = !brain.TruckGone;
 			if (visible)
 			{
-				truck.Pose(path, brain, pitSide, lateral, dt);
+				float targetLane = brain.FrontRamActive ? lateral : icePassSide * BarrelRules.LaneWidth;
+				truck.Pose(path, brain, pitSide, targetLane, dt);
 			}
 			if (visible != truck.gameObject.activeSelf)
 			{
@@ -200,11 +202,11 @@ namespace HalfGripSantasWorkshop
 				{
 					ReleaseAttack(release, lateral);
 				}
-				if (brain.FrontRamActive)
+				if (brain.FrontIceActive)
 				{
-					if (brain.FrontRamLunging && truck.StrikeFront(player, vulnerablePlayer, brain.Speed))
+					if (brain.FrontRamLunging && truck.StrikeFront(player, vulnerablePlayer, brain.Speed, icePassSide))
 					{
-						brain.EndFrontRam();
+						brain.EndFrontRam(hit: true);
 						Mod.Info("Workshop chase: truck front ram hit.");
 					}
 				}
@@ -485,6 +487,41 @@ namespace HalfGripSantasWorkshop
 				if (chase != null && __instance == chase.manager.playerCarController)
 				{
 					__result *= chase.effects.Grip(__instance.transform.position);
+				}
+			}
+		}
+
+		[HarmonyPatch(typeof(CarControllerNew), "FixedUpdate")]
+		private static class IceBrakes
+		{
+			private static void Prefix(CarControllerNew __instance, out (float Engine, float Brake)? __state)
+			{
+				__state = null;
+				BossChase chase = current;
+				if (chase == null || __instance != chase.manager.playerCarController || !chase.brain.FrontIceActive ||
+					chase.rescue.PlayerInTow || chase.manager.playerCarlink == null || chase.manager.playerCarlink.hp <= 0f ||
+					RaceTracker.Ended || GameManager.raceOver || __instance.rb == null || __instance.rb.isKinematic)
+				{
+					return;
+				}
+
+				__state = (__instance.engineAccel, __instance.brakeAccel);
+				__instance.engineAccel = 0f;
+				__instance.brakeAccel = __instance.carStats.brakeDeccel;
+			if (!chase.brain.FrontImpactSliding)
+				{
+					// Ease into a stop even on ice. Leave the rigidbody free to react to a hit.
+					Vector3 velocity = __instance.rb.linearVelocity;
+					__instance.rb.linearVelocity = Vector3.MoveTowards(velocity, Vector3.up * velocity.y, IceBraking * Time.fixedDeltaTime);
+				}
+			}
+
+			private static void Postfix(CarControllerNew __instance, (float Engine, float Brake)? __state)
+			{
+				if (__state is { } controls)
+				{
+					__instance.engineAccel = controls.Engine;
+					__instance.brakeAccel = controls.Brake;
 				}
 			}
 		}

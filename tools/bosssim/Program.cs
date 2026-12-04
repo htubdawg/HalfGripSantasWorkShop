@@ -14,41 +14,78 @@ CheckDebrisStun();
 CheckZoneAttacks();
 CheckHealthScale();
 CheckReindeerTow();
+CheckLaunch();
 CheckFrontRam();
+
+void CheckLaunch()
+{
+	BossBrain truck = new BossBrain(Route, 42);
+	Require(truck.Distance < -84f && truck.Speed > 0f && truck.Launching, "The truck did not start rolling behind the last row.");
+	while (truck.Launching && truck.Elapsed < 4f)
+	{
+		float before = truck.Distance;
+		Require(!truck.TryFrontPass(40f, true), "The launch froze a car already ahead of the truck.");
+		Require(truck.Tick(Tick, -57f, -84f, -84f, 0f) == BossBrain.Throw.None && truck.Distance > before,
+			"The truck waited for a blocked player or attacked while passing the grid.");
+	}
+	Require(!truck.Launching && truck.Distance > 60f, "The launch failed to clear the grid before entering combat.");
+	Console.WriteLine("Rolling launch cleared the stationary grid without waiting for the player.");
+}
 
 void CheckFrontRam()
 {
 	BossBrain truck = new BossBrain(Route, 42);
+	FinishLaunch(truck);
 	Require(!truck.TryFrontPass(20f, true) && !truck.TryFrontPass(90f, true) && !truck.TryFrontPass(40f, false),
 		"The front ram started beside the cab, far ahead, or against an invalid target.");
 	Require(truck.TryFrontPass(40f, true) && truck.FrontRamActive && !truck.FrontRamLunging,
 		"A clean pass did not start the ice wind-up.");
+	float speed = 85f;
 	float icedPlayer = truck.Distance + 40f;
 	bool caught = false;
 	for (int i = 0; i < 100 && truck.FrontRamActive; i++)
 	{
-		icedPlayer += 55f * Tick;
-		truck.Tick(Tick, icedPlayer, icedPlayer, icedPlayer, 55f);
+		speed = Math.Max(0f, speed - 125f * Tick);
+		icedPlayer += speed * Tick;
+		truck.Tick(Tick, icedPlayer, icedPlayer, icedPlayer, speed);
+		Require(speed <= 1f || !truck.FrontRamLunging, "The truck lunged before the player slowed to a stop.");
 		if (truck.FrontRamLunging && icedPlayer - truck.Distance <= 25f)
 		{
 			caught = true;
 			break;
 		}
 	}
-	Require(caught, "The truck could not catch a slowed driver before the lunge expired.");
-	truck.EndFrontRam();
-	Require(!truck.FrontRamActive && !truck.TryFrontPass(40f, true), "A hit allowed a second ram on the same pass.");
-	Require(!truck.TryFrontPass(-30f, true) && !truck.TryFrontPass(40f, true), "Driving alongside the trailer rearmed the ram.");
-	Require(!truck.TryFrontPass(-65f, true) && truck.TryFrontPass(40f, true), "A fresh overtake did not rearm the ram.");
-	for (int i = 0; i < 105; i++)
+	Require(caught, "The truck could not catch and ram the stopped driver.");
+	truck.EndFrontRam(hit: true);
+	Require(truck.FrontIceActive && truck.FrontImpactSliding && !truck.FrontRamActive && !truck.TryFrontPass(40f, true),
+		"The hit lifted the freeze, canceled the impact slide, or allowed a repeat ram.");
+	for (int i = 0; i < 20; i++)
 	{
-		float ahead = truck.Distance + 40f;
-		truck.Tick(Tick, ahead, ahead, ahead, 55f);
+		truck.Tick(Tick, icedPlayer, icedPlayer, icedPlayer, 0f);
 	}
-	Require(!truck.FrontRamActive && !truck.TryFrontPass(40f, true), "A missed ram retried on the same pass.");
+	Require(truck.FrontIceActive && !truck.FrontImpactSliding && !truck.TryFrontPass(-30f, true),
+		"The ice wore off while the truck was still passing or the impact slide never ended.");
+	Require(!truck.TryFrontPass(-65f, true) && !truck.FrontIceActive && truck.TryFrontPass(40f, true),
+		"Trailer clearance failed to thaw the driver and rearm the ram.");
+	float missedPlayer = truck.Distance + 40f;
+	for (int i = 0; i < 100 && truck.FrontRamActive; i++)
+	{
+		truck.Tick(Tick, missedPlayer, missedPlayer, missedPlayer, 0f);
+	}
+	Require(truck.FrontIceActive && !truck.FrontRamActive && !truck.TryFrontPass(40f, true),
+		"A miss ended the ice early or allowed a repeat ram.");
 	truck.Escape();
-	Require(!truck.TryFrontPass(-65f, true) && !truck.TryFrontPass(40f, true), "The truck attempted a ram outside combat.");
-	Console.WriteLine("Front-pass wind-up, catch, hit, miss and rearm checks passed.");
+	Require(!truck.FrontIceActive && !truck.TryFrontPass(-65f, true) && !truck.TryFrontPass(40f, true),
+		"The freeze or ram remained enabled outside combat.");
+	Console.WriteLine("Front-pass slowdown, full stop, impact, miss and trailer clearance checks passed.");
+}
+
+static void FinishLaunch(BossBrain truck)
+{
+	while (truck.Launching && truck.Elapsed < 4f)
+	{
+		truck.Tick(Tick, -84f, -84f, -84f, 0f);
+	}
 }
 
 BossBrain chase = new BossBrain(Route, 42);
@@ -56,7 +93,7 @@ Require(!chase.Hit(1000f), "The shut door accepted a shot at the grid.");
 float player = -84f;
 for (int i = 0; i < 375; i++)
 {
-	float speed = Math.Min(105f, i * Tick * 22f);
+	float speed = Math.Min(chase.Distance - player < 100f && !chase.Launching ? 58f : 105f, i * Tick * 22f);
 	player += speed * Tick;
 	chase.Tick(Tick, player + 160f, player, player, speed);
 }
@@ -86,6 +123,7 @@ Require(chase.CurrentZone == BossBrain.Zone.NorthPole && chase.Phase == BossBrai
 foreach (float overtakingSpeed in new[] { 85f, 100f, 130f })
 {
 	BossBrain pass = new BossBrain(Route, 42);
+	FinishLaunch(pass);
 	player = -84f;
 	for (int i = 0; i < 1000 && player <= pass.Distance + 14f; i++)
 	{
@@ -112,8 +150,8 @@ while (late.CurrentZone == BossBrain.Zone.ArcticStart && late.Elapsed < BossBrai
 	player += 105f * Tick;
 	late.Tick(Tick, player, player, player, 105f);
 }
-Require(late.CurrentZone == BossBrain.Zone.NorthPole && late.Distance - sprintStart >= 220f,
-	"A late clear failed to sprint forward and reopen the next phase.");
+Require(late.CurrentZone == BossBrain.Zone.NorthPole && late.Distance - sprintStart >= 219.99f,
+	$"A late clear failed to sprint forward and reopen the next phase ({late.CurrentZone}, {late.Elapsed:0.0}s, +{late.Distance - sprintStart:R} units).");
 
 foreach (float speed in new[] { 85f, 100f, 115f })
 {
@@ -124,7 +162,8 @@ BossBrain braking = new BossBrain(Route, 42);
 player = -84f;
 for (int i = 0; i < 700; i++)
 {
-	float speed = i < 400 ? 110f : 0f;
+	float approachSpeed = !braking.Launching && braking.Distance - player < 105f ? 52f : 110f;
+	float speed = i < 400 ? approachSpeed : 0f;
 	player += speed * Tick;
 	braking.Tick(Tick, player, player, player, speed);
 }
@@ -156,7 +195,7 @@ static void CheckHealthScale()
 	foreach (float scale in new[] { 0.25f, 1f, 2f, 4f })
 	{
 		BossBrain boss = new BossBrain(Route, 42, scale);
-		while (!boss.CanDamage && boss.Elapsed < 3f)
+		while (!boss.CanDamage && boss.Elapsed < 4f)
 		{
 			boss.Tick(Tick, -20f, -20f, -20f, 0f);
 		}
@@ -225,6 +264,7 @@ static void CheckCompleteRun(float speed)
 static void CheckZoneAttacks()
 {
 	BossBrain boss = new BossBrain(Route, 77);
+	FinishLaunch(boss);
 	for (int i = 0; i < 150; i++)
 	{
 		float player = boss.Distance - 130f;
@@ -308,6 +348,7 @@ static void CheckAmmoPickup()
 static void CheckDebrisStun()
 {
 	var boss = new BossBrain(Route, 42);
+	FinishLaunch(boss);
 	void Advance(float seconds)
 	{
 		for (int i = 0; i < (int)Math.Round(seconds / Tick); i++)

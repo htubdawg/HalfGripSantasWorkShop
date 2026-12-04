@@ -23,9 +23,12 @@ namespace HalfGripSantasWorkshop
 		private const float CombatSpeedLimit = 105f;
 		private const float PassingHeadroom = 20f;
 		private const float ClosePace = 55f;
-		private const float FrontRamDuration = 2f;
+		private const float LaunchSpeed = 96f;
+		private const float LaunchEnd = 103f;
+		private const float TrailerClearance = 60f; // Distance behind the tractor for the trailer and car to clear.
 		private const float FrontRamWindup = 0.25f;
-		private const float FrontRamSpeed = 125f;
+		private const float FrontRamSpeed = 65f;
+		private const float FrontPassSpeed = 55f;
 		private const float ChaseAcceleration = 85f;
 		private const float ChaseBraking = 180f;
 		internal const float TransferSpeed = 165f;
@@ -45,8 +48,8 @@ namespace HalfGripSantasWorkshop
 		private readonly Rng rng;
 		internal float HealthScale { get; }
 
-		internal float Distance { get; private set; } = 62f;
-		internal float Speed { get; private set; }
+		internal float Distance { get; private set; } = -168f;
+		internal float Speed { get; private set; } = LaunchSpeed;
 		// Store health as a percentage so gate positions are identical at every scale.
 		internal float Health { get; private set; } = MaxHealth;
 		internal float Elapsed { get; private set; }
@@ -56,16 +59,21 @@ namespace HalfGripSantasWorkshop
 		internal float AttackTime { get; private set; }
 		internal float Door { get; private set; }
 		internal bool TruckGone { get; private set; }
-		internal bool FrontRamActive => Phase == State.Chasing && Elapsed < frontRamUntil;
-		internal bool FrontRamLunging => FrontRamActive && Elapsed >= frontRamUntil - FrontRamDuration + FrontRamWindup;
-		internal bool CanDamage => Phase == State.Chasing && Door >= 1f && !FrontRamActive && !IsTruckAttack(Attack);
+		internal bool Launching => Phase == State.Chasing && Distance < LaunchEnd;
+		internal bool FrontIceActive => Phase == State.Chasing && frontIceAt >= 0f;
+		internal bool FrontRamActive => FrontIceActive && !frontRamSpent;
+		internal bool FrontRamLunging => FrontRamActive && frontRamLunging;
+		internal bool FrontImpactSliding => Elapsed < frontImpactUntil;
+		internal bool CanDamage => Phase == State.Chasing && Door >= 1f && !FrontIceActive && !IsTruckAttack(Attack);
 		internal static bool IsTruckAttack(Throw kind) => kind is Throw.BrakeCheck or Throw.Pit;
 		internal static bool IsBarrel(Throw kind) => kind is Throw.AmmoRoll or Throw.Underhand or Throw.Explosive or Throw.Sap;
 		private float nextAttack = FirstAttack;
 		private float doorReadyAt = 1f;
 		private float hitSurge;
 		private float debrisSlowUntil;
-		private float frontRamUntil;
+		private float frontIceAt = -1f;
+		private float frontImpactUntil;
+		private bool frontRamLunging, frontRamSpent;
 		private bool frontPassUsed;
 		private float sprintGoal;
 		private int rollsWithoutAmmo;
@@ -96,21 +104,35 @@ namespace HalfGripSantasWorkshop
 		/// <summary>Commit to one lunge until the player has fallen behind the entire rig again.</summary>
 		internal bool TryFrontPass(float lead, bool targetable)
 		{
-			if (lead < -60f)
+			if (lead <= -TrailerClearance)
 			{
 				frontPassUsed = false;
-				EndFrontRam();
+				CancelFrontIce();
 			}
-			if (!targetable || Phase != State.Chasing || frontPassUsed || lead < 34f || lead > 70f)
+			if (!targetable || Phase != State.Chasing || Launching || frontPassUsed || lead < 34f || lead > 70f)
 			{
 				return false;
 			}
 			frontPassUsed = true;
-			frontRamUntil = Elapsed + FrontRamDuration;
+			frontIceAt = Elapsed;
+			frontRamSpent = frontRamLunging = false;
 			return true;
 		}
 
-		internal void EndFrontRam() => frontRamUntil = 0f;
+		internal void EndFrontRam(bool hit = false)
+		{
+			frontRamSpent = true;
+			if (hit)
+			{
+				frontImpactUntil = Elapsed + 0.3f;
+			}
+		}
+
+		internal void CancelFrontIce()
+		{
+			frontIceAt = -1f;
+			frontImpactUntil = 0f;
+		}
 
 		/// <summary>Return the attack released during this tick exactly once.</summary>
 		internal Throw Tick(float dt, float medianDistance, float majorityDistance, float playerDistance, float playerSpeed)
@@ -137,17 +159,32 @@ namespace HalfGripSantasWorkshop
 				AdvanceZone(dt, majorityDistance);
 				return Throw.None;
 			}
+			if (Launching)
+			{
+				Distance += Speed * dt;
+				return Throw.None;
+			}
 
 			// Bias the gap toward the human while the stock drivers fill the rest of the pack.
 			float anchor = Math.Clamp(medianDistance, playerDistance - 32f, playerDistance + 52f);
 			float gap = Distance - playerDistance;
-			// Ease off within approach range, leaving closing speed for a ram or a pass even after a hit.
-			float passingPace = Math.Max(ClosePace, playerSpeed - PassingHeadroom + Math.Max(0f, gap - 150f));
+			// Leave closing speed after the rolling start as well as when the player is already close.
+			float passingPace = Math.Max(ClosePace, playerSpeed - PassingHeadroom);
 			float limit = Math.Min(CombatSpeedLimit, passingPace);
 			float targetSpeed = Math.Clamp(playerSpeed + (anchor + WantedGap - Distance) * 1.15f + hitSurge, 0f, limit);
-			if (FrontRamActive)
+			if (FrontIceActive)
 			{
-				targetSpeed = FrontRamLunging ? FrontRamSpeed : Math.Max(0f, playerSpeed);
+				if (FrontRamActive && gap >= -17f)
+				{
+					EndFrontRam();
+				}
+				if (FrontRamActive && Elapsed >= frontIceAt + FrontRamWindup && Math.Abs(playerSpeed) <= 1f)
+				{
+					frontRamLunging = true;
+				}
+				targetSpeed = FrontRamActive
+					? (FrontRamLunging ? FrontRamSpeed : Math.Clamp(playerSpeed, 0f, FrontRamSpeed))
+					: FrontPassSpeed;
 			}
 			else if (Attack == Throw.BrakeCheck && AttackTime >= UnderhandRelease - dt)
 			{
@@ -165,7 +202,7 @@ namespace HalfGripSantasWorkshop
 				return Throw.None;
 			}
 			hitSurge = Math.Max(0f, hitSurge - 16f * dt);
-			float goalDoor = FrontRamActive || IsTruckAttack(Attack) ? 0f : Math.Clamp(Elapsed - doorReadyAt, 0f, 1f);
+			float goalDoor = FrontIceActive || IsTruckAttack(Attack) ? 0f : Math.Clamp(Elapsed - doorReadyAt, 0f, 1f);
 			Door = MoveToward(Door, goalDoor, 3f * dt);
 
 			if (Attack != Throw.None)
@@ -180,7 +217,7 @@ namespace HalfGripSantasWorkshop
 				return released;
 			}
 
-			if (!FrontRamActive && Elapsed >= nextAttack && gap >= 72f && gap <= 240f)
+			if (!FrontIceActive && Elapsed >= nextAttack && gap >= 72f && gap <= 240f)
 			{
 				bool ammoRoll = (rng.Next() & 1UL) == 0UL || rollsWithoutAmmo >= MaxAttackBarrelsWithoutAmmo;
 				Attack = ammoRoll ? Throw.AmmoRoll : NextSpecial();
@@ -243,7 +280,7 @@ namespace HalfGripSantasWorkshop
 			if (Health == floor)
 			{
 				Attack = Throw.None;
-				EndFrontRam();
+				CancelFrontIce();
 				debrisSlowUntil = 0f;
 				if (CurrentZone == Zone.Finale)
 				{
@@ -276,7 +313,7 @@ namespace HalfGripSantasWorkshop
 			{
 				Phase = State.Escaped;
 				Attack = Throw.None;
-				EndFrontRam();
+				CancelFrontIce();
 				sprintGoal = Math.Min(Distance + 410f, routeLength - 60f);
 			}
 		}

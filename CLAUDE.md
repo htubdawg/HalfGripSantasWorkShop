@@ -392,3 +392,10 @@ During combat, a driver who pulls clear of the cab gets the Workshop frost and r
 slowed driver, then accelerates and steers toward their lane for one bumper strike. A hit or a miss uses the attempt until
 the driver drops behind the full rig. Both 0.419 compiles, the boss sim and the route check passed. The timing, contact and
 dodge still need the [full-fight playthrough](docs/TESTING.md#full-fight-playthrough).
+
+**Rolling start and sustained ice (0.0.17-dev):** The owner's truck stalled until the player drove around the back row.
+The truck's player-biased gap and the AI's truck-relative formation both commanded a hold at the grid. The truck now enters
+from behind at green, independent of the player, and the AI drive out in their grid lanes before forming up. Combat overtakes
+now reuse the cold fog and progressively brake the car to a stop. The ram still applies damage and an impulse to the dynamic
+car, with a brief slide before the brakes settle it. Fog and brakes end when the trailer clears. Both 0.419 compiles, the boss
+sim and the route check passed. The grid clearance, screen effect, braking and contact still need the live playthrough.

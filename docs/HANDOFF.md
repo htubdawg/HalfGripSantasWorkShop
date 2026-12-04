@@ -188,6 +188,17 @@ on `gpt-branch-one`. For each new playtest, update the mod and README version an
 - Both 0.419 compiles, the boss sim and the route check passed. The sim covered a slowed driver's catch, the single-attempt
   limit on a hit or miss, and rearming on a fresh overtake. Contact, grip and dodging still need a live game run.
 
+## Rolling start and sustained ice (0.0.17-dev)
+
+- At green the truck rolls down the center from behind the grid. The wider grid columns leave it room; the AI stay in their
+  starting lanes until they can follow the truck. A player stuck at the back no longer holds the launch. The combat pace still
+  leaves closing speed for a player catching up after the launch.
+- A player who overtakes in combat gets the Workshop cold fog, reduced grip and progressive braking to a stop. The dynamic
+  car can still be moved and damaged by the one ram. After the impact slide the brakes hold until the full trailer passes.
+  A miss keeps the same thaw condition. Wrecking or ending combat clears the ice.
+- Both 0.419 compiles, the boss sim and the route check passed. The [live checks](TESTING.md#full-fight-playthrough) cover
+  the grid departure, fog, braking and the shove.
+
 ## Next agent priorities
 
 Collect the full-fight in-game results, then continue with host synchronization for the co-op chase. The test layout has turns

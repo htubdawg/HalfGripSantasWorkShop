@@ -23,11 +23,13 @@ The playtest logs `Loaded Santa's Workshop 0.0.2`.
 
 ## Full fight playthrough
 
-Install the 0.0.16-dev build and start Santa's Workshop solo or as the only human in a Multiplayer room. Equip a gun.
+Install the 0.0.17-dev build and start Santa's Workshop solo or as the only human in a Multiplayer room. Equip a gun.
 
+- Hold your spot at green. Watch the truck come through the center from behind as the AI pull away, then follow the pack.
 - Follow the five AI through the first three phases. Read the dash and Yeti wind-ups, claim a blue ammo barrel and fire
   through the open rear. Let a car wreck and watch the reindeer return it to driving behind the pack.
-- Pass the truck during combat. Check that frost and a slowdown precede a single lunge, and try dodging it.
+- Pass the truck during combat. Check that the view frosts over and the brakes bring you to a stop. The ram should move your
+  car, and you should regain the throttle and clear view once the trailer passes.
 - Look through the right-side openings in the Workshop for the conveyor and present grab. Keep driving and meet the truck
   for the finale.
 - Clear the last health gate and drive through the Arctic finish for `CHASE CLEARED`. Try another run with health left
@@ -35,7 +37,7 @@ Install the 0.0.16-dev build and start Santa's Workshop solo or as the only huma
 
 ## Full fight development checks
 
-Collect these with the full fight playthrough. The current six-zone prototype logs `Loaded Santa's Workshop 0.0.16-dev`.
+Collect these with the full fight playthrough. The current six-zone prototype logs `Loaded Santa's Workshop 0.0.17-dev`.
 
 - [ ] At pixelization 4, check the six sockets under the stock money and targeting lights. Watch for the coloured icon
       as each attack winds up and for it to go dark at release or if a phase clears. Check visibility with the shifter
@@ -61,9 +63,10 @@ Collect these with the full fight playthrough. The current six-zone prototype lo
       Drive around the marked area. Restart to see a different mix of short ammo rolls and long underhand rolls.
 - [ ] Catch and pass the truck during combat. With a plow or spike, strike its open rear frame at speed and verify the boss
       health drops. Repeat against a shut door or from the side and check the hit does no damage.
-- [ ] Pull clear of the cab and check the frost, brief loss of grip and slowdown. Stay in the truck's path for one hit,
-      then try a new pass and steer away for a miss. Staying ahead after either outcome should produce no second lunge.
-      Fall behind the entire trailer and pass again to check that the lunge rearms. Passing during the Workshop should be safe.
+- [ ] Pull clear of the cab and hold the throttle. Check that the icy view persists and the brakes bring you to a full stop.
+      Take a hit and check for one shove with damage. Check that the brakes hold after the shove until the trailer clears.
+      Overtake again from behind the trailer. Check that a missed ram also keeps the brakes on until the trailer clears,
+      and that passing during the Workshop is safe.
 - [ ] Brush the tractor's nose, each side of the trailer and the rear bumper in a bend and on a straight. Check that the car
       reacts at the visible surface, that it can still pass, and that the open bay still admits gunshots.
 - [ ] Follow the five AI through a bend and a phase gate. Look for their tracers entering the open rear and lowering the shared
@@ -81,7 +84,9 @@ Collect these with the full fight playthrough. The current six-zone prototype lo
 - [ ] Wreck near the Arctic finish. Check that the tow lets the car go before the stripe and that driving over it opens the
       results. Wreck twice in the same run to check that the fire, tow and controls reset each time.
 
-- [ ] Drive away from the six-car grid. Crossing the start stripe should leave the chase running. Follow the truck and AI
+- [ ] At green, stay behind the back row. The truck should already be rolling between the two AI columns, with its door shut.
+      The AI should advance in their grid lanes and regroup behind the truck once it clears. Crossing the start stripe should
+      leave the chase running. Follow the truck and AI
       through the bends and look for amber shoulder stripes at each zone entrance on the [point-to-point route](chase-layout.png).
 - [ ] Drive forward through the separate finish stripe at the Arctic exit once. Check that results open and that the AI cars
       brake in the runoff. In another run, cross the finish from the side in the snow or backwards and verify the chase continues.

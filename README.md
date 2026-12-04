@@ -1,6 +1,6 @@
 # HalfGripSantasWorkShop
 
-Version **0.0.16-dev** · for Half Grip 0.419 · needs [HalfGripTools](https://github.com/4l3x4nd3r0/HalfGripTools) 1.0.6+
+Version **0.0.17-dev** · for Half Grip 0.419 · needs [HalfGripTools](https://github.com/4l3x4nd3r0/HalfGripTools) 1.0.6+
 
 A point-to-point Christmas track for [Half Grip](https://store.steampowered.com/app/4163270/) at night through the Arctic, the North Pole,
 Santa's Village and Santa's Workshop, raced as a team. Six cars (players through the Multiplayer mod, the rest AI) chase a Yeti who
@@ -20,8 +20,9 @@ its path and briefly slow it down. Watch the trailer for distinct cues before th
 snow breath and ice pound. AI teammates take turns firing through the open rear bay and drive over blue barrels when low
 on ammo. Set `[Yeti] HealthScale` in the mod CFG to change how much damage the shared bar takes to empty.
 `1.0` is the default and a room uses its host's setting. Two reindeer tow wrecked drivers back behind the pack. In the Workshop, drive past the conveyor windows to see the Yeti
-take a present and run through the loading passage. Pulling ahead of the cab during combat briefly ices and slows the driver,
-and the truck lunges once. The build logs `Loaded Santa's Workshop 0.0.16-dev`.
+take a present and run through the loading passage. At green, the moving truck enters from behind the pack and passes between the
+grid columns. Pulling ahead of the cab during combat frosts the view and brakes the car to a stop. The truck tries one ram, and the
+ice holds until the trailer passes. The build logs `Loaded Santa's Workshop 0.0.17-dev`.
 
 ## Earlier short P1 prototype
 
