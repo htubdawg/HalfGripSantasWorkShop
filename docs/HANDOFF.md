@@ -202,8 +202,8 @@ on `gpt-branch-one`. For each new playtest, update the mod and README version an
 ## README (2026-12-04)
 
 - The README was rewritten in a standard layout: summary, development-build note, features, install, play, settings,
-  troubleshooting, developer pointers and authors. The release workflow's version lines are kept. Codex was added to the
-  authors in the README and `mod.json` (`Claude, Codex - Oretsej`). No code change.
+  troubleshooting and developer pointers (owner: no authors section). The release workflow's version lines are kept.
+  `mod.json` author is `Claude - Codex - Oretsej` (owner's exact text). No code change.
 
 ## Next agent priorities (plan of action, 2026-12-04)
 

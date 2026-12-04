@@ -63,8 +63,3 @@ Santa's Workshop. Turn on `[Debug] VerboseLog` and send the log with the report.
 The mod ships as C# source that HalfGripTools compiles at game start. `CLAUDE.md` describes the layout and rules,
 [docs/HANDOFF.md](docs/HANDOFF.md) where work stands, [docs/PLAN.md](docs/PLAN.md) the design and
 [docs/TESTING.md](docs/TESTING.md) the in-game checks. Offline checks are in `tools/` (`check.sh`, `bosssim`, `routecheck`).
-
-## Authors
-
-Claude, Codex - Oretsej. The truck, deer, map entry and seeded RNG are copied from HalfGripOpenWorld. The loader is
-[HalfGripTools](https://github.com/4l3x4nd3r0/HalfGripTools) by 4l3x4nd3r0.
