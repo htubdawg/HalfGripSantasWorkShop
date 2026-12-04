@@ -73,7 +73,7 @@ tools/santa/               Reviewed Open World sleigh source and export tool
 tools/check.sh             compile the mod against the game without the game
 tools/bosssim/             offline chase timing, pack gap and phase gate checks
 tools/routecheck/          offline loop, junction, lap, lane, finish and dressing checks; plot.py draws docs/chase-layout.png
-tools/dressing/            three.js preview of the route dressing in Chromium (render.mjs, views.json)
+tools/dressing/            three.js preview of the route dressing and finale in Chromium (render.mjs, views.json, views-finale.json)
 tools/halfgriptools-stub/  a stand-in HalfGripTools.dll for check.sh in cloud sessions (never shipped)
 .github/workflows/release.yml   makes a release, only when started on purpose
 docs/PLAN.md               design, owner's decisions, milestones
@@ -82,6 +82,7 @@ docs/TESTING.md            in-game checks for each playable build
 docs/test-course.png       rendered scaffold loop and starting grid
 docs/chase-layout.png      the loop-per-zone layout, forks and zone starts
 docs/route-dressing.jpg    driver's-eye and overview renders of the set dressing
+docs/arctic-finale.jpg     the standing train at the station and the sleigh's line, from the road
 docs/yeti-preview.jpg      front, back, profile and face views of the Yeti
 docs/yeti-throws-preview.jpg   throw wind-ups and releases through the open left leaf
 docs/truck-livery.png      the livery and accessories, full and 4x pixelated
@@ -110,6 +111,8 @@ docs/trailer-preview.jpg   the assembled truck and open, empty and closed views 
 | `BerkshireConsist.cs` | Rail-relative locomotive, tender and coaches with independent car poses and distance-driven wheel motion |
 | `SleighAssets.cs`, `SleighHarness.cs`, `SleighRig.cs` | Sleigh assets, five-buck rig, reins and harness |
 | `PackedMesh.cs` | Shared reader for compact truck, Yeti and village mesh data |
+| `FinaleTimeline.cs` | Where the train stops, its approach and braking, and the sleigh's sampled flight line (no Unity types) |
+| `ArcticFinale.cs` | The Arctic exit's reward: the train runs in and stands at the station, the sleigh sweeps in behind it |
 | `WorkshopProps.cs` | Shootable gift stacks and debris that slows the truck |
 | `WorkshopStage.cs`, `WorkshopStageLayout.cs`, `WorkshopDressingModels.cs` | Drive-through factory, scenery, conveyor and the Yeti's present grab |
 | `WorkshopRescue.cs`, `TowRules.cs` | Player and AI wreck recovery, pack rendezvous, and driving handoff |
@@ -532,3 +535,19 @@ and interior in on purpose: they are the current Workshop assets. Don't rework t
 **GPT Arctic assets merged (2026-12-04):** `gpt-branch-one` commit `ae13c8e` (Arctic ice, Berkshire consist, North Pole
 platform, effects, train sounds, sleigh rig) was merged into `claude-branch-one`. Only notes conflicted, both sides kept.
 Compiled with the stand-in: zero errors and warnings. The Arctic and sleigh pieces are still unplaced.
+
+**Arctic finale (0.0.21-dev, 2026-12-04):** The owner said to continue the plan; no report on 0.0.20-dev yet. `ArcticFinale` plays
+the reward on each machine for its own driver (cosmetic): once the driver is 350 units down the exit road (past the Frozen Lake
+turn-off) and the Yeti is beaten, or there is no local fight (a room of two humans), the North Pole train (locomotive, tender,
+three coaches) runs in from the east on the rail beside the straight, cruising at 70 units/s and braking at 5 units/s², timed
+from the driver's distance and speed to stand 2.5 s before they cross: locomotive 45 units past the finish stripe, middle coach
+at the platform. Whistle at the start and at the stop, chuff quickening with speed, bell while braking, pixel steam puffs from the
+stack. Santa's sleigh and five bucks follow the line in `FinaleTimeline.SleighLine`: in over the rail, low over the coaches (33
+units, coach roofs 13), across the platform, down the road toward the arriving cars at about 40 units and up to the north-west,
+at 55 units/s, beside the locomotive 1.5 s after it stops. After an escape there is no train. The rail now runs 2,000 units
+past the finish (the train starts out of sight) with a clear 9-unit corridor reserved in `DressingPlan`.
+Checked: both 0.419 compiles (stand-in) with zero errors and warnings; `tools/routecheck` (stop at the finish and platform, start
+on laid rail, nothing within 9 units of the rail, rail 78 units from every road, the train halts on time and never backs up for
+five driver speeds, the sleigh at least 29 units up and 19 above any scenery within 20 units of its line); `tools/bosssim`.
+Rendered in the three.js preview and looked at ([sheet](docs/arctic-finale.jpg)). Not run in game: the results screen may cut
+the scene short after the finish, sound levels (plain AudioSources, no mixer group) and the sleigh's bank are unseen.

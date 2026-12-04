@@ -1,21 +1,25 @@
 # Handoff
 
-## Now (2026-12-04, 0.0.20-dev on `claude-branch-one`)
+## Now (2026-12-04, 0.0.21-dev on `claude-branch-one`)
 
-- 0.0.20-dev adds the set dressing: about 2,600 kit pieces themed per zone, fitted clear of every road (CLAUDE.md Status "Set
-  dressing", [renders](route-dressing.jpg), preview tool in `tools/dressing`). Built by `RouteDressing` in `Track.Build`;
-  a failure logs once and leaves bare snow.
-- 0.0.19-dev: loop per zone (CLAUDE.md Status "Loop per zone", [layout](chase-layout.png)). 0.0.18-dev: 1.5 s ammo fuse,
-  combat resumes on the first car, health × `1 + 0.6 × (cars − 1)`.
-- Checked: both 0.419 compiles (stand-in), `tools/routecheck` (now with a dressing clearance pass) and `tools/bosssim`.
+- 0.0.21-dev adds the Arctic finale: the North Pole train runs in on the rail beside the exit straight and stands at the station
+  as the driver crosses the finish, and Santa's sleigh sweeps in low behind it, down the road and away (CLAUDE.md Status "Arctic
+  finale", [sheet](arctic-finale.jpg)). `ArcticFinale` (scene) and `FinaleTimeline` (pure timing and flight line). Cosmetic, per
+  machine. No train after an escape. A failure logs once and leaves the station empty.
+- 0.0.20-dev: set dressing (about 2,600 kit pieces, [renders](route-dressing.jpg)). 0.0.19-dev: loop per zone. 0.0.18-dev: 1.5 s
+  ammo fuse, combat resumes on the first car, health × `1 + 0.6 × (cars − 1)`.
+- Checked: both 0.419 compiles (stand-in), `tools/routecheck` (now with finale checks) and `tools/bosssim`. The finale preview:
+  `dotnet run --project tools/routecheck -c Release -- legs.csv placements.json finale.json`, then
+  `node tools/dressing/render.mjs <three> legs.csv placements.json tools/dressing/views-finale.json <out> finale.json`.
   Nothing run in game.
-- Waiting on the owner: a solo run of 0.0.20-dev against the [full-fight checklist](TESTING.md#full-fight-playthrough) and the
-  [dressing checks](TESTING.md#village-dressing-checks-after-placement). Likely findings: the six-car fight at 4.0× hitting the
-  five-minute clock, AI corner speed in the Village and Lake hairpin, frame rate with the dressing.
-- Not done in set dressing: the hall interior and the Workshop building beyond GPT's exterior (owner called the building
-  horrible; ask whether the new exterior fixes it before reworking), the Arctic finale (train arrival, sleigh, breakaway ice
-  wall, aurora), Christmas lamps from Open World.
-- Next step: fixes from the owner's run, then the Arctic finale, then `BossRoom` (priority 2 below).
+- Waiting on the owner: a solo run of 0.0.21-dev against the [full-fight checklist](TESTING.md#full-fight-playthrough), the
+  [dressing checks](TESTING.md#village-dressing-checks-after-placement) and the [finale checks](TESTING.md#arctic-and-finale-checks-after-placement).
+  Likely findings: the six-car fight at 4.0× hitting the five-minute clock, AI corner speed in the Village and Lake hairpin, frame
+  rate with the dressing, the results screen cutting the finale short, train sound levels.
+- Not done: the Arctic start's breakaway ice wall (the truck bursting through at green, PLAN P1) and the aurora over the grid
+  and exit (assets ready in `SantasWorkshop/arctic/` and `ArcticModels.WallPieces`); the hall interior and Workshop building beyond
+  GPT's exterior (ask the owner whether the new exterior fixes "horrible" before reworking); Open World's Christmas lamps.
+- Next step: fixes from the owner's run; else the ice wall and aurora (small, cosmetic), then `BossRoom` (priority 2 below).
 
 ## Where things stand (2026-12-03)
 

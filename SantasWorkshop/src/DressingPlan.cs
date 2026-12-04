@@ -41,6 +41,8 @@ namespace HalfGripSantasWorkshop
 	{
 		private const float RoadHalfWidth = 22f;
 		private const float Cell = 64f;
+		/// <summary>Half width kept clear along the rail: the train is about 3.2 m wide.</summary>
+		internal const float RailCorridor = 9f;
 
 		// Footprints in game units, in the game's axes (the exporter negates the glTF X): x min, x max, z min, z max.
 		// The front of every piece is +Z.
@@ -165,13 +167,16 @@ namespace HalfGripSantasWorkshop
 			result.Add(new Placement(Scenery.SantasWorkshop, fx, fz, facing, true));
 			Reserve(fx, fz, facing, Footprints[(int)Scenery.SantasWorkshop]);
 
-			// The North Pole railway beside the exit straight, with the platform just past the finish.
-			float railZ = CourseLayout.FinishZ - 78f;
-			for (float x = CourseLayout.FinishX - 1000f; x <= CourseLayout.FinishX + CourseLayout.Runoff + 200f; x += 19.8f)
+			// The North Pole railway beside the exit straight, with the platform just past the finish. The rail runs on east
+			// out of sight, where the finale's train starts, and keeps a clear corridor so nothing stands in the train's way.
+			float railZ = FinaleTimeline.RailZ;
+			for (float x = FinaleTimeline.RailWestX; x <= FinaleTimeline.RailEastX; x += 19.8f)
 			{
 				result.Add(new Placement(Scenery.RailSection, x, railZ, 90f, false));
 			}
-			TryPlace(result, Scenery.NorthPolePlatform, CourseLayout.FinishX + 160f, railZ + 4f + 2f + 10.6f, -90f, true, 6f);
+			TryPlace(result, Scenery.NorthPolePlatform, FinaleTimeline.PlatformX, FinaleTimeline.PlatformZ, -90f, true, 6f);
+			float half = (FinaleTimeline.RailEastX - FinaleTimeline.RailWestX) * 0.5f + 30f;
+			Reserve((FinaleTimeline.RailEastX + FinaleTimeline.RailWestX) * 0.5f, railZ, 0f, (-half, half, -RailCorridor, RailCorridor));
 
 			// Candy canes at the Frozen Lake hairpin, on the outside of the turn.
 			TryPlace(result, Scenery.MintCandyCane, 11300f, 1060f, 0f, true, 6f);

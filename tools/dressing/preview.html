@@ -77,6 +77,32 @@ for (const [name, x, z, yaw, scale] of plan) {
   copy.rotation.y = Math.PI - yaw * Math.PI / 180;
   scene.add(copy);
 }
+// The Arctic finale, when routecheck wrote it: the standing train, the sleigh's line and the sleigh at a point on it.
+const finale = await fetch('/data/finale.json').then(r => r.ok ? r.json() : null).catch(() => null);
+let sleigh = null;
+if (finale) {
+  for (const [name, x, y, z, yaw] of finale.cars) {
+    const copy = (await loader.loadAsync(`/models/arctic/${name}.glb`)).scene;
+    copy.scale.setScalar(3.3);
+    copy.position.copy(S(x, z, y));
+    copy.rotation.y = Math.PI - yaw * Math.PI / 180;
+    scene.add(copy);
+  }
+  const line = new THREE.BufferGeometry().setFromPoints(finale.flight.map(([x, y, z]) => S(x, z, y)));
+  scene.add(new THREE.Line(line, new THREE.LineBasicMaterial({ color: 0xff4040 })));
+  sleigh = (await loader.loadAsync('/models/santa/sleigh.glb')).scene;
+  sleigh.scale.setScalar(3.3);
+  scene.add(sleigh);
+  const head = new THREE.PointLight(0xffd090, 4, 300, 1);
+  head.position.copy(S(finale.cars[0][1] - 18, finale.cars[0][3], 11));
+  scene.add(head);
+}
+window.sleighAt = (index) => {
+  if (!sleigh) return;
+  const f = finale.flight, a = f[Math.min(index, f.length - 1)], b = f[Math.min(index + 2, f.length - 1)];
+  sleigh.position.copy(S(a[0], a[2], a[1]));
+  sleigh.lookAt(S(b[0], b[2], b[1]));
+};
 // Point filtering, like the game.
 scene.traverse(o => {
   if (o.material) for (const m of [].concat(o.material)) { if (m.map) { m.map.magFilter = THREE.NearestFilter; m.map.minFilter = THREE.NearestFilter; } }

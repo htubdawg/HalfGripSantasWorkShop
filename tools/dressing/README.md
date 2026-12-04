@@ -16,3 +16,12 @@ node tools/dressing/render.mjs /tmp/three/node_modules/three /tmp/legs.csv /tmp/
 
 The lighting is a flat night stand-in, not the game's: check placement, scale and facing here, and colours and readability in
 the game at pixelization 4. [docs/route-dressing.jpg](../../docs/route-dressing.jpg) is the current sheet.
+
+The Arctic finale has its own views: pass a third file to routecheck and to the renderer, which then draws the standing train,
+the sleigh's flight line (red) and the sleigh at the line sample each view names. The preview's sleigh facing is approximate;
+in the game the team faces along the line. [docs/arctic-finale.jpg](../../docs/arctic-finale.jpg) is the current sheet.
+
+```bash
+dotnet run --project tools/routecheck -c Release -- /tmp/legs.csv /tmp/placements.json /tmp/finale.json
+node tools/dressing/render.mjs /tmp/three/node_modules/three /tmp/legs.csv /tmp/placements.json tools/dressing/views-finale.json /tmp/finale-renders /tmp/finale.json
+```

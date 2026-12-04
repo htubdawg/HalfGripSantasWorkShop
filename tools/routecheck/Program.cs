@@ -263,6 +263,107 @@ Require((new Vector3(front.X, 0f, front.Z) - ChasePath.OnLeg(hallLeg, hallLocal 
 Require(dressing.Count is > 1500 and < 4000, $"Unexpected amount of dressing ({dressing.Count}).");
 Console.WriteLine($"Set dressing: {dressing.Count} pieces, nearest {closest:0.0} units beyond the road edge, factory front over the road.");
 
+// Arctic finale: the train stands with the locomotive by the finish and the middle coach at the platform, it starts on laid
+// rail, nothing stands in its corridor, the rail keeps off the roads, the timing halts on time, and the sleigh flies clear.
+float BoxGap(Placement piece, float px, float pz)
+{
+	var box = DressingPlan.Footprint(piece.Piece);
+	float s = (float)Math.Sin(piece.Yaw * Math.PI / 180.0), c = (float)Math.Cos(piece.Yaw * Math.PI / 180.0);
+	float dx = px - piece.X, dz = pz - piece.Z;
+	float lx = (dx * c - dz * s) / piece.Scale, lz = (dx * s + dz * c) / piece.Scale;
+	float ox = Math.Max(Math.Max(box.X0 - lx, lx - box.X1), 0f) * piece.Scale;
+	float oz = Math.Max(Math.Max(box.Z0 - lz, lz - box.Z1), 0f) * piece.Scale;
+	return (float)Math.Sqrt(ox * ox + oz * oz);
+}
+var platform = dressing.Single(p => p.Piece == Scenery.NorthPolePlatform);
+float railZ = FinaleTimeline.RailZ;
+int lastCar = FinaleTimeline.Coaches + 1;
+Require(Math.Abs(FinaleTimeline.StopX - TestRoute.FinishX) < 60f, $"The locomotive stands {FinaleTimeline.StopX - TestRoute.FinishX:0} units from the finish.");
+Require(Math.Abs(FinaleTimeline.StopX + FinaleTimeline.CarBehind(3) - platform.X) < 0.5f && Math.Abs(platform.Z - FinaleTimeline.PlatformZ) < 0.5f,
+	"The middle coach doesn't stand at the platform.");
+Require(BoxGap(platform, platform.X, railZ) is > 2f and < 7f, "The platform's edge isn't beside the train.");
+Require(FinaleTimeline.StopX + FinaleTimeline.MaxApproach + FinaleTimeline.CarBehind(lastCar) + 30f <= FinaleTimeline.RailEastX,
+	"The train would start off the end of the laid rail.");
+Require(FinaleTimeline.StopX - 30f >= FinaleTimeline.RailWestX, "The locomotive would stand off the west end of the rail.");
+float corridor = float.PositiveInfinity;
+foreach (var piece in dressing)
+{
+	if (piece.Piece is Scenery.RailSection or Scenery.NorthPolePlatform || Math.Abs(piece.Z - railZ) > 250f * piece.Scale)
+	{
+		continue;
+	}
+	for (float x = FinaleTimeline.RailWestX; x <= FinaleTimeline.RailEastX; x += 2f)
+	{
+		if (Math.Abs(x - piece.X) < 250f * piece.Scale)
+		{
+			corridor = Math.Min(corridor, BoxGap(piece, x, railZ));
+		}
+	}
+}
+Require(corridor >= DressingPlan.RailCorridor, $"A dressing piece stands {corridor:0.0} units from the rail.");
+float railToRoad = float.PositiveInfinity;
+foreach (CourseLeg leg in legs)
+{
+	for (int i = 0; i < leg.X.Length; i++)
+	{
+		if (leg.X[i] < FinaleTimeline.RailWestX - 200f)
+		{
+			continue;
+		}
+		float x = Math.Clamp(leg.X[i], FinaleTimeline.RailWestX, FinaleTimeline.RailEastX);
+		railToRoad = Math.Min(railToRoad, Hypot(leg.X[i] - x, leg.Z[i] - railZ));
+	}
+}
+Require(railToRoad >= TestRoute.HalfWidth + DressingPlan.RailCorridor + 20f, $"The rail runs {railToRoad:0} units from a road's centre line.");
+foreach (var (remaining, speed) in new[] { (2400f, 60f), (1700f, 100f), (1700f, 130f), (1000f, 160f), (200f, 30f) })
+{
+	float stopTime = FinaleTimeline.StopTime(remaining, speed);
+	float approach = FinaleTimeline.Approach(stopTime);
+	float stand = FinaleTimeline.Arrival(approach);
+	Require(approach <= FinaleTimeline.MaxApproach && (approach >= FinaleTimeline.MaxApproach - 1f || Math.Abs(stand - stopTime) < 0.05f),
+		$"The train misses its stop time ({stand:0.00} s against {stopTime:0.00} s).");
+	float previousLeft = approach;
+	for (float t = 0f; t <= stand + 2f; t += 0.05f)
+	{
+		var (left, v) = FinaleTimeline.Train(approach, t);
+		Require(left <= previousLeft + 1e-3f && v >= 0f && v <= FinaleTimeline.CruiseSpeed + 1e-3f, "The train backs up or speeds past its cruise.");
+		previousLeft = left;
+	}
+	Require(FinaleTimeline.Train(approach, stand + 0.01f).Remaining == 0f, "The train doesn't stand at its stop.");
+}
+// Heights in game units from the kit GLBs' bounds (tools/arctic/models, tools/village/models), times 3.3.
+var heights = new Dictionary<Scenery, float>
+{
+	[Scenery.IceShelf] = 7.9f, [Scenery.IceSpires] = 12.4f, [Scenery.Snowbank] = 3.3f, [Scenery.NorthPolePlatform] = 15f,
+	[Scenery.BakeryFacade] = 23.4f, [Scenery.CandyCane] = 8.1f, [Scenery.ChristmasTree] = 15.9f, [Scenery.FenceSection] = 5f,
+	[Scenery.GingerbreadCottage] = 18f, [Scenery.MarketStall] = 10.3f, [Scenery.MintCandyCane] = 12.1f, [Scenery.MintCottage] = 17.6f,
+	[Scenery.NorthPole] = 41f, [Scenery.PlumCottage] = 20.1f, [Scenery.PostOfficeFacade] = 22.5f, [Scenery.PresentPallet] = 6.7f,
+	[Scenery.SantasWorkshop] = 45.4f, [Scenery.SnowyFir] = 16.2f, [Scenery.SquareChristmasTree] = 34.8f, [Scenery.ToyShopFacade] = 22.1f,
+	[Scenery.VillageLantern] = 17.1f,
+};
+var (flight, flightArc) = FinaleTimeline.SleighFlight();
+float lowest = float.PositiveInfinity, headroom = float.PositiveInfinity;
+for (int i = 0; i < flight.Length; i++)
+{
+	var (fx, fy, fz) = flight[i];
+	lowest = Math.Min(lowest, fy);
+	foreach (var piece in dressing)
+	{
+		// The sleigh and team span about 4 m across and 11 m long: anything within 20 units of its line must sit well below it.
+		if (piece.Piece != Scenery.RailSection && Math.Abs(piece.X - fx) < 300f && Math.Abs(piece.Z - fz) < 300f && BoxGap(piece, fx, fz) < 20f)
+		{
+			float top = (heights.TryGetValue(piece.Piece, out float h) ? h : 5f) * piece.Scale;
+			headroom = Math.Min(headroom, fy - top);
+		}
+	}
+}
+var beside = flight[FinaleTimeline.SleighBesideEngine * FinaleTimeline.SleighSteps];
+Require(lowest >= 20f, $"The sleigh dips to {lowest:0} units.");
+Require(headroom >= 15f, $"The sleigh passes {headroom:0} units above a piece of scenery.");
+Require(Math.Abs(beside.X - FinaleTimeline.StopX) < 200f && flightArc[^1] > 1500f, "The sleigh doesn't pass the standing locomotive.");
+Console.WriteLine($"Arctic finale: locomotive {FinaleTimeline.StopX - TestRoute.FinishX:0} units past the finish, rail corridor {corridor:0.0}, " +
+	$"rail {railToRoad:0} from the roads, sleigh at least {lowest:0} high and {headroom:0} above scenery, {flightArc[^1]:0} units of flight.");
+
 if (args.Length > 1)
 {
 	using var json = new StreamWriter(args[1]);
@@ -274,6 +375,26 @@ if (args.Length > 1)
 		json.WriteLine(i + 1 < dressing.Count ? "," : "");
 	}
 	json.WriteLine("]");
+}
+
+if (args.Length > 2)
+{
+	// The finale as the preview draws it: the train standing at the station and the sleigh's sampled line.
+	using var json = new StreamWriter(args[2]);
+	string[] cars = { "Locomotive", "Tender" };
+	json.Write("{\"cars\":[");
+	for (int car = 0; car <= lastCar; car++)
+	{
+		string name = car < 2 ? cars[car] : "Coach";
+		json.Write(string.Create(CultureInfo.InvariantCulture,
+			$"{(car > 0 ? "," : "")}[\"{name}\",{FinaleTimeline.StopX + FinaleTimeline.CarBehind(car):0.##},{FinaleTimeline.RailheadHeight:0.##},{railZ:0.##},-90]"));
+	}
+	json.Write("],\"flight\":[");
+	for (int i = 0; i < flight.Length; i++)
+	{
+		json.Write(string.Create(CultureInfo.InvariantCulture, $"{(i > 0 ? "," : "")}[{flight[i].X:0.#},{flight[i].Y:0.#},{flight[i].Z:0.#}]"));
+	}
+	json.WriteLine(string.Create(CultureInfo.InvariantCulture, $"],\"steps\":{FinaleTimeline.SleighSteps}}}"));
 }
 
 if (args.Length > 0)

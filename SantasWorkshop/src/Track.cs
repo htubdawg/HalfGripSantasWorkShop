@@ -144,6 +144,7 @@ namespace HalfGripSantasWorkshop
 			RouteDressing.Place(root.transform, shader);
 			PlaceGrid(playerSlot, aiSlots, semaphore);
 			BossChase.Place(root.transform, manager, route.Path, shader, ground.gameObject.layer, modFolder);
+			ArcticFinale.Place(root.transform, manager, shader, modFolder);
 			Physics.SyncTransforms();
 			Mod.Info($"Built Santa's Workshop loop chase ({CourseLayout.Legs.Length} roads, {line.sampledPoints.Count} racing-line samples, six grid slots).");
 		}

@@ -175,5 +175,12 @@ The owner tested the 0.95 km loop in-game and reported that it looked good.
 
 - [ ] Approach the intact ice wall from the grid. Check that the truck clears the opened path and the separated pieces read as ice at pixelization 4.
 - [ ] Enter the North Pole. Check that the placed striped pole reads through the ambient snow and that the aurora leaves the road and attack silhouettes readable.
-- [ ] On a cleared run, watch the train pull into the station. Check wheels on the rails, rods following their pins, headlamp visibility, steam and the bell, whistle and chuff mix.
-- [ ] Watch the sleigh follow the train. Check the five bucks, attachment points, runner sparks and nose halo, and listen for sleigh bells as the team approaches and leaves.
+- [ ] On a cleared run (0.0.21-dev), drive the exit road. Once past the Frozen Lake turn-off, the train's headlamp should come
+  toward you from the east on the rail to the right of the straight, and the train stand at the station (locomotive by the
+  finish stripe, middle coach at the platform) a moment before you cross. Check wheels on the rails, rods following their pins,
+  headlamp visibility, steam and the bell, whistle and chuff mix.
+- [ ] Watch the sleigh follow the train in, low over the coaches, cross the platform, come down the road over you and climb away
+  to the north-west. Check the five bucks face the way it flies, the harness, the red nose and its glow, and the sleigh bells.
+- [ ] Say whether the results screen leaves time to see the train and sleigh after the finish, and whether the train arrives too
+  early or late at your speed.
+- [ ] After an escape (let the clock run out), drive to the finish: there should be no train.

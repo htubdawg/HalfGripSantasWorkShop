@@ -45,6 +45,9 @@ namespace HalfGripSantasWorkshop
 		private BossBrain.State shownPhase;
 		private BossBrain.Zone shownZone;
 
+		/// <summary>The Arctic finale plays unless this machine's chase is still on or the Yeti got away. Rooms without a local fight get it.</summary>
+		internal static bool FinaleAllowed => current == null || current.brain.Phase == BossBrain.State.Cleared;
+
 		internal static bool SupportsLocalFight => !Net.InRoom || (Net.IsHost && Net.Players.Count <= 1);
 
 		internal static void Place(Transform course, TrackManager manager, ChasePath path, Shader shader, int floorLayer, string folder)

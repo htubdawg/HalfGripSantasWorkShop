@@ -164,6 +164,11 @@ Set dressing (0.0.20-dev, `DressingPlan.cs`): ice and firs in the Arctic, shopfr
 the Village, the factory front and lamps on the Toy Works road, a shore of cottages round the Frozen Lake and the railway station
 at the exit. [Renders](route-dressing.jpg).
 
+Finale (0.0.21-dev, `ArcticFinale.cs`, `FinaleTimeline.cs`): on the exit road after a win, the train runs in from the east on the
+rail to the right of the straight and stands with its locomotive beside the finish and its middle coach at the platform as the
+driver arrives; the sleigh comes in low over the coaches, down the road over the cars and up into the sky. Each machine plays it
+for its own driver. [Renders](arctic-finale.jpg).
+
 ## Assets
 
 | Asset | Source | Work |
