@@ -1,0 +1,77 @@
+using System;
+using System.Collections.Generic;
+using UnityEngine;
+using Object = UnityEngine.Object;
+
+namespace HalfGripSantasWorkshop
+{
+	/// <summary>Owns and shares meshes and materials for scenery added by the route dresser.</summary>
+	internal sealed class VillageAssets : MonoBehaviour
+	{
+		private const float UnitsPerMetre = 3.3f;
+		private readonly List<Object> resources = new List<Object>();
+		private readonly Dictionary<VillageAsset, (Mesh mesh, Material[] materials)> models =
+			new Dictionary<VillageAsset, (Mesh, Material[])>();
+		private Material[] palette;
+
+		internal static VillageAssets Create(Transform parent, Shader shader)
+		{
+			if (shader == null)
+			{
+				throw new ArgumentNullException(nameof(shader));
+			}
+			GameObject root = new GameObject("Village scenery");
+			root.transform.SetParent(parent, false);
+			VillageAssets assets = root.AddComponent<VillageAssets>();
+			try
+			{
+				assets.BuildPalette(shader);
+				return assets;
+			}
+			catch
+			{
+				Object.Destroy(root);
+				throw;
+			}
+		}
+
+		internal Transform Add(VillageAsset asset, Vector3 localPosition, Quaternion localRotation)
+		{
+			if (!models.TryGetValue(asset, out var model))
+			{
+				model = PackedMesh.ReadMesh(asset.ToString(), VillageModels.Data(asset), palette, UnitsPerMetre, resources);
+				models.Add(asset, model);
+			}
+			GameObject prop = new GameObject(asset.ToString());
+			prop.transform.SetParent(transform, false);
+			prop.transform.SetLocalPositionAndRotation(localPosition, localRotation);
+			prop.AddComponent<MeshFilter>().sharedMesh = model.mesh;
+			prop.AddComponent<MeshRenderer>().sharedMaterials = model.materials;
+			return prop.transform;
+		}
+
+		private void BuildPalette(Shader shader)
+		{
+			palette = new Material[VillageModels.Colors.Length];
+			for (int i = 0; i < palette.Length; i++)
+			{
+				uint rgb = VillageModels.Colors[i];
+				Color color = new Color32((byte)(rgb >> 16), (byte)(rgb >> 8), (byte)rgb, 255);
+				Material paint = new Material(shader) { color = color, hideFlags = HideFlags.HideAndDontSave };
+				resources.Add(paint);
+				paint.SetFloat("_Smoothness", VillageModels.Smoothness[i]);
+				paint.EnableKeyword("_EMISSION");
+				paint.SetColor("_EmissionColor", color * VillageModels.Emission[i]);
+				palette[i] = paint;
+			}
+		}
+
+		private void OnDestroy()
+		{
+			foreach (Object resource in resources)
+			{
+				Object.Destroy(resource);
+			}
+		}
+	}
+}

@@ -65,6 +65,7 @@ SantasWorkshop/            what ships (the mod folder)
   src/                     entry point, map registration and generated test course
 tools/yeti/                Yeti sculpt, coat atlas and authored attack clips
 tools/trailer/             Trailer rear bay, hinged doors, Blender source and GLB export
+tools/village/             Unplaced village scenery, Blender generator and individual GLBs
 tools/check.sh             compile the mod against the game without the game
 tools/bosssim/             offline chase timing, pack gap and phase gate checks
 tools/routecheck/          offline road, open endpoints, lanes and finish checks
@@ -94,6 +95,8 @@ docs/trailer-preview.jpg   the assembled truck and open, empty and closed views 
 | `BossChase.cs` | Scene lifetime, pack sampling, gun and ram damage, and stock HUD hooks |
 | `BossTruck.cs` | Truck path pose, articulated collision bodies, rear door, hit volumes and skinned Yeti |
 | `WorkshopAllies.cs` | AI formation, traffic spacing, barrel avoidance, ammo collection and rear-bay shots |
+| `VillageAssets.cs`, `VillageModels.cs` | Scenery library and generated mesh data for the village dressing pass |
+| `PackedMesh.cs` | Shared reader for compact truck, Yeti and village mesh data |
 | `WorkshopProps.cs` | Shootable gift stacks and debris that slows the truck |
 | `WorkshopStage.cs`, `WorkshopStageLayout.cs` | Drive-through factory, conveyor and the Yeti's present grab |
 | `WorkshopRescue.cs`, `TowRules.cs` | Player and AI wreck recovery, pack rendezvous, and driving handoff |
@@ -399,3 +402,10 @@ from behind at green, independent of the player, and the AI drive out in their g
 now reuse the cold fog and progressively brake the car to a stop. The ram still applies damage and an impulse to the dynamic
 car, with a brief slide before the brakes settle it. Fog and brakes end when the trailer clears. Both 0.419 compiles, the boss
 sim and the route check passed. The grid clearance, screen effect, braking and contact still need the live playthrough.
+
+**Village scenery (2026-12-04):** 21 standalone pieces are ready in `tools/village/models/` and `VillageAssets`. The set
+includes three trackside shops, three elf cottages, the Santa's Workshop portal, the North Pole centerpiece,
+two glossy striped candy canes, three trees, four presents, a gift pallet, a lantern, a market stall and a fence section.
+The route dressing pass can attach them through `VillageAssets.Add`. Both 0.419 compiles, the boss sim and route check
+passed. Every model was rendered and reviewed in Blender. See the [buildings](docs/village-buildings.jpg),
+[props](docs/village-props.jpg) and [placement notes](tools/village/README.md). In-game checks follow scene placement.

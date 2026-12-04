@@ -199,6 +199,20 @@ on `gpt-branch-one`. For each new playtest, update the mod and README version an
 - Both 0.419 compiles, the boss sim and the route check passed. The [live checks](TESTING.md#full-fight-playthrough) cover
   the grid departure, fog, braking and the shove.
 
+## Village asset kit (2026-12-04)
+
+- 21 independent, ground-pivoted meshes are ready for placement. See the [GLBs and placement notes](../tools/village),
+  [building sheet](village-buildings.jpg) and [prop sheet](village-props.jpg).
+- The North Pole is the candy-striped plaza centerpiece. Use the full-depth cottages where the camera sees their sides
+  and the bakery, post office and toy shop as shallow trackside fronts. The Santa's Workshop portal matches the
+  existing drive-through hall's scale. Its 16.4 m × 5.65 m clear opening can span the 44-unit road with room at the edges.
+- The asset library caches meshes and materials for each instantiated type. Place pieces later through
+  `VillageAssets.Create(parent, shader)` and `Add(asset, localPosition, localRotation)`. Use the existing course shader.
+  The gift pallet is static scenery. The shootable gifts and the animated Workshop interior use their existing systems.
+- Both Half Grip 0.419 compiles, the boss sim and route check passed. The GLBs and packed mesh data were validated
+  and all 21 Blender renders reviewed. Night visibility and road clearance still need the checks in
+  [TESTING.md](TESTING.md#village-dressing-checks-after-placement).
+
 ## Next agent priorities
 
 Collect the full-fight in-game results, then continue with host synchronization for the co-op chase. The test layout has turns

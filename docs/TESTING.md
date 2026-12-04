@@ -123,3 +123,12 @@ The owner tested the 0.95 km loop in-game and reported that it looked good.
 - [ ] Once the Yeti is in the trailer, check the coat with pixelization at the authored setting (4). From approach distance,
       check that the lighter chest, darker arms and face stay distinct against the snowy track and that fur stays continuous at
       the UV seams in close views.
+
+## Village dressing checks after placement
+
+- [ ] Drive past the storefronts and homes at game pixelization 4. Check that snowy silhouettes, warm windows,
+      signs and candy stripes remain distinct in the village lighting.
+- [ ] Approach the North Pole and square tree from the route and check that each is readable as a separate landmark.
+- [ ] Pass through the Santa's Workshop portal in both outer lanes and follow the truck through the hall. Check that the
+      portal clears the truck, the drivable shoulders and the existing interior geometry.
+- [ ] Restart and leave the course. Check that scenery rebuilds once and clears with the course.
