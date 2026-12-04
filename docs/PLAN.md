@@ -1,6 +1,6 @@
 # Santa's Workshop: initial plan
 
-A Christmas track mod for Half Grip: one long lap at night through the Arctic, the North Pole, Santa's Village and Santa's Workshop,
+A point-to-point Christmas track mod for Half Grip at night through the Arctic, the North Pole, Santa's Village and Santa's Workshop,
 raced **cooperatively**. Six cars (at least one player, the rest players or AI, through the Multiplayer mod) chase a Yeti who fights
 them from the back of a souped-up tractor trailer. He goes through five phases before he is beaten; then the cars leave the village into
 the Arctic and see a steam train pulling into the North Pole, with Santa's sleigh close behind.
@@ -10,7 +10,7 @@ stand: don't reopen them.
 
 ## The owner's decisions
 
-- **One lap, 3 to 5 minutes**, at night, very Christmassy.
+- **One point-to-point run, 3 to 5 minutes**, at night, very Christmassy. The start and finish are in separate places.
 - **Co-op, not a race**: everybody fights the Yeti. The race standings don't matter.
 - **The Yeti is sculpted** the way the Open World deer and Claudeinoid's human are.
 - **The trailer is attacked only from behind.** Only one rear door opens at a time, and the Yeti peeks around the closed leaf.
@@ -138,8 +138,9 @@ track index 29, with Mountain Night supplying the scaffold's weather and music.
 The map is registered the way Open World's `MapEntry.cs` adds Tokyo, and the course is built in code inside Stadium as in the
 Highway mod in HalfGripMods.
 
-The [current test layout](chase-layout.png) is a 6.9 km loop with both turn directions, a long Arctic opening for barrel tests,
-a Village S-bend and a straight run to the finish. Amber shoulder stripes mark the five zone entrances.
+The [current test layout](chase-layout.png) is a 6.9 km stage from the Arctic grid to the Arctic exit. It keeps both turn
+directions, a long Arctic opening for barrel tests and room beyond the finish for the AI cars to brake. Amber shoulder stripes
+mark the five zone entrances.
 
 ## Assets
 
@@ -166,7 +167,7 @@ Proposed parts (names not final):
 
 | Part | Role |
 |---|---|
-| `MapEntry` | The map in `RunConfig.maps`, its track index, one lap, the six-car grid with AI. |
+| `MapEntry` | The map in `RunConfig.maps`, its track index and the six-car grid with AI. |
 | `Track` | The course spline, zones, phase gates, lane grid, checkpoints. |
 | `BossBrain` | Phase state, health, threat, choosing attacks and their timing. No Unity types, so a sim can run it. |
 | `BossTruck` | The truck on its path, keeping its gap, sprinting between zones, the doors, brake-check and PIT. |
@@ -217,6 +218,8 @@ Push finished work to `gpt-branch-one` and run offline checks along the way. Whe
 - `tools/check.sh` after every change (zero errors). See `CLAUDE.md`, "Checking changes".
 - `tools/bosssim`: runs `BossBrain` and the truck's gap control against pretend packs (fast, slow, a lone player with AI) for the run
   time, the phase timing and that each phase starts with the pack there.
+- `dotnet run --project tools/routecheck -c Release`: checks the open road mesh, staging grid, distance projection, lane offsets,
+  and a forward finish crossing. Use the sibling `HalfGripRefs` checkout or pass `-p:GameDir=<refs>/game`.
 - Model previews for the Yeti, the truck and the train, as the deer's and truck's tools render them.
 - In game: one checklist in `docs/TESTING.md` per playable build. The owner or a tester runs it.
 

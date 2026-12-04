@@ -18,7 +18,6 @@ namespace HalfGripSantasWorkshop
 
 		private BossBrain brain;
 		private readonly List<float> pack = new List<float>(TestRoute.GridSize);
-		private readonly Dictionary<EnemyController, float> enemyDistances = new Dictionary<EnemyController, float>(TestRoute.GridSize);
 		private readonly StringBuilder healthBar = new StringBuilder();
 		private TrackManager manager;
 		private ChasePath path;
@@ -42,7 +41,7 @@ namespace HalfGripSantasWorkshop
 
 		private static bool SupportsLocalFight => !Net.InRoom || (Net.IsHost && Net.Players.Count <= 1);
 
-		internal static void Place(Transform course, TrackManager manager, PathManager line, Shader shader, int floorLayer, string folder)
+		internal static void Place(Transform course, TrackManager manager, ChasePath path, Shader shader, int floorLayer, string folder)
 		{
 			if (!SupportsLocalFight)
 			{
@@ -56,10 +55,10 @@ namespace HalfGripSantasWorkshop
 			try
 			{
 				chase.manager = manager;
-				chase.path = new ChasePath(line);
+				chase.path = path;
 				ulong seed = BitConverter.ToUInt64(Guid.NewGuid().ToByteArray(), 0);
 				chase.brain = new BossBrain(chase.path.Length, seed);
-				chase.playerDistance = chase.path.Project(manager.playerCarController.transform.position, 0f);
+				chase.playerDistance = path.Project(manager.playerCarController.transform.position);
 				chase.truck = BossTruck.Create(encounter.transform, shader, folder);
 				chase.effects = encounter.AddComponent<ChaseEffects>();
 				chase.effects.Build(shader);
@@ -110,7 +109,7 @@ namespace HalfGripSantasWorkshop
 		{
 			CarControllerNew player = manager.playerCarController;
 			Vector3 position = player.transform.position;
-			playerDistance = path.Project(position, playerDistance);
+			playerDistance = path.Project(position);
 			var axis = path.Sample(playerDistance);
 			float playerSpeed = player.rb == null ? 0f : Vector3.Dot(player.rb.linearVelocity, axis.Forward);
 			float lateral = Vector3.Dot(position - axis.Point, Vector3.Cross(Vector3.up, axis.Forward));
@@ -189,7 +188,7 @@ namespace HalfGripSantasWorkshop
 		{
 			if (BossBrain.IsBarrel(attack))
 			{
-				barrel.Launch(truck.ReleasePoint(), brain.Distance);
+				barrel.Launch(truck.ReleasePoint());
 			}
 			else if (attack == BossBrain.Throw.Ice || attack == BossBrain.Throw.Snow)
 			{
@@ -265,12 +264,9 @@ namespace HalfGripSantasWorkshop
 					continue;
 				}
 				registered++;
-				float near = enemyDistances.TryGetValue(enemy, out float distance) ? distance : playerDistance;
-				distance = path.Project(enemy.transform.position, near);
-				enemyDistances[enemy] = distance;
 				if (enemy.alive)
 				{
-					pack.Add(distance);
+					pack.Add(path.Project(enemy.transform.position));
 				}
 			}
 			registeredCars = Math.Max(registeredCars, registered);
@@ -354,7 +350,7 @@ namespace HalfGripSantasWorkshop
 
 				__result = ray.GetPoint(reach);
 				CarControllerNew player = chase.manager.playerCarController;
-				float distance = chase.path.Project(player.transform.position, chase.playerDistance);
+				float distance = chase.path.Project(player.transform.position);
 				chase.barrel.ClaimAmmo(chase.manager.playerCarlink, distance, __instance);
 				if (__instance.bulletHitEffect != null)
 				{
@@ -447,7 +443,7 @@ namespace HalfGripSantasWorkshop
 				}
 				string text = chase.brain.Phase is not (BossBrain.State.Cleared or BossBrain.State.Escaped)
 					? "CHASE " + Mathf.CeilToInt(Mathf.Max(0f, BossBrain.TimeLimit - chase.brain.Elapsed)) + "s"
-					: "FINISH THE LAP";
+					: "REACH THE EXIT";
 				if (__instance.lapCounter.text != text)
 				{
 					__instance.lapCounter.text = text;

@@ -1,6 +1,6 @@
 # HalfGripSantasWorkShop
 
-A Half Grip (Steam app 4163270, Unity, Windows) mod: **Santa's Workshop**, a one-lap Christmas track at night raced **cooperatively**.
+A Half Grip (Steam app 4163270, Unity, Windows) mod: **Santa's Workshop**, a point-to-point Christmas chase at night raced **cooperatively**.
 Six cars (at least one player, through the Multiplayer mod; the rest AI) chase a Yeti who fights them from the back of a souped-up
 tractor trailer, through five phases, then roll out into the Arctic to see a steam train arrive with Santa's sleigh behind it. Part of
 the owner's mod pack, `htubdawg/jMods`. Current release: see `SantasWorkshop/mod.json`.
@@ -67,6 +67,7 @@ tools/yeti/                Yeti sculpt, coat atlas and rig with the first two at
 tools/trailer/             Trailer rear bay, hinged doors, Blender source and GLB export
 tools/check.sh             compile the mod against the game without the game
 tools/bosssim/             offline chase timing, pack gap and phase gate checks
+tools/routecheck/          offline road, open endpoints, lanes and finish checks
 tools/halfgriptools-stub/  a stand-in HalfGripTools.dll for check.sh in cloud sessions (never shipped)
 .github/workflows/release.yml   makes a release, only when started on purpose
 docs/PLAN.md               design, owner's decisions, milestones
@@ -85,13 +86,14 @@ docs/trailer-preview.jpg   the assembled truck and open, empty and closed views 
 |---|---|
 | `Mod.cs` | Config (`Map.TestMode`, `Debug.VerboseLog`), mod and scene lifetime |
 | `MapEntry.cs` | Registers the map, controls test selection and routes it to Stadium |
-| `Track.cs` | Builds the replacement course before race start and sets one lap |
-| `TestRoute.cs` | Six-zone test loop, grid layout and mesh geometry |
+| `Track.cs` | Builds the replacement course and connects it to Stadium's race systems |
+| `TestRoute.cs` | Open six-zone test route, grid, road mesh and finish stripe |
+| `PointToPoint.cs` | Workshop-only open path sampling, race progress and AI braking after the finish |
 | `BossBrain.cs` | Chase speed, attack schedule, shared health and zone gates without Unity dependencies |
 | `BossChase.cs` | Scene lifetime, pack sampling, gun and ram damage, and stock HUD hooks |
 | `BossTruck.cs` | Truck path pose, trailer articulation, rear door, hit volumes and skinned Yeti |
 | `BossModel.cs` | Generated truck meshes, Yeti skinning data and sampled throw clips |
-| `ChasePath.cs` | Arc-distance projection and sampling on the Stadium loop |
+| `ChasePath.cs` | Signed distance from the start and sampling along the open road |
 | `ChaseBarrel.cs` | Physical attack barrels, timed ammo rollouts and blast warnings |
 | `BarrelAmmo.cs` | Partial refills in the equipped gun's stock rack |
 | `BarrelRules.cs` | Lane and blast dimensions, pickup reach and refill limits |
@@ -163,12 +165,13 @@ an offline sim in `tools/` can compile and run it (as Open World's `deersim`, `r
 
 - Stadium's `TrackManager.Awake` caches five AI grid transforms. Its `Start` prepares the race, spawns one AI per cached
   transform and starts the countdown. Move the existing transforms and replace the lap and AI paths in the scene-load callback.
-- `LapManager` registers cars behind the start with lap index -1. The grid crosses to lap 0 at the start and reaches lap 1 after
-  the circuit. The finish stripe is centered where the nearest path sample wraps from the last sample to the first.
+- The stock `PathManager` samples a closing segment and `LapManager` finishes on a sample-index wrap. Workshop hooks use open samples,
+  signed distance from the grid stripe, and an in-road forward crossing at the separate Arctic exit. The stock results screen
+  reads the completed duration from the leaderboard.
 
 ## Owner's wishes
 
-- Co-op chase, not a race. One lap, 3 to 5 minutes, at night, very Christmassy.
+- Co-op chase, not a race. One point-to-point run, 3 to 5 minutes, at night, very Christmassy.
 - Keep the gameplay simple and readable: the owner turned down turrets, catapults and a stance or "tire mode" switch. Telegraph with
   animation and effects on the Yeti and truck plus the dash lights. Don't name or explain the lights: they make sense on the first attack.
 - The train is an original steam locomotive based on the real **Pere Marquette 1225**, not the film's Polar Express.
@@ -302,9 +305,9 @@ wind-up and clear at release or when the phase ends. The sprite atlas was render
 ([preview](docs/dash-preview.png)), and the mod compiled against Half Grip 0.419 and HalfGripTools 1.0.6.
 Cockpit placement and readability at pixelization 4 still need the full-fight playthrough.
 
-**Test route (0.0.7-dev):** The owner requested a better layout. The [6.9 km loop](docs/chase-layout.png) adds bends in both
-directions, a Village S-bend and amber shoulder stripes marking zone entrances. The opening straight gives the pack room
-for the first barrel warnings. The existing six-car grid and lap seam sit on the same straight. Both 0.419 compiles passed.
-The offline route check verified road mesh winding, stock lane solving, grid positions and stock lap-counter transitions.
-`tools/bosssim` cleared all six zones at the new distance in 221–282 seconds. Driver and truck behavior through the bends
-still needs an in-game check.
+**Test route (0.0.8-dev):** The owner clarified that the chase is point to point. The [6.9 km route](docs/chase-layout.png)
+runs from the Arctic grid to a separate finish line. The stage measures about 22,620 game units between the lines. The
+road, boss, barrels and AI lanes share the open centerline. AI brakes after crossing the finish. Both 0.419 compiles
+passed. `tools/routecheck` passed the road mesh, grid, open endpoint, lane and finish-crossing checks.
+`tools/bosssim` cleared all six zones in 221–281 seconds. The actual results transition, AI braking and trailer handling
+still need verification in Half Grip.

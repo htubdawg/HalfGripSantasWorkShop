@@ -104,14 +104,14 @@ on `gpt-branch-one`. For each new playtest, update the mod and README version an
   [offline effects preview](attack-effects-preview.jpg).
 - The 0.419 compiles and expanded boss sim passed. In-game validation is in [TESTING.md](TESTING.md#full-fight-development-checks).
 
-## Dash indicators and test route (0.0.7-dev)
+## Dash indicators and point-to-point test route (0.0.8-dev)
 
 - Six cockpit sockets show attack wind-ups. The [offline sprite preview](dash-preview.png) was inspected. In-car placement
   and readability still need the full-fight test.
-- The owner asked for a better test layout. The [6.9 km road](chase-layout.png) has an Arctic opening straight, left and right
-  sweepers, a Village S-bend and amber shoulder stripes at the zone boundaries. The six-car grid and finish share the same straight.
-- The route preview was inspected. Both Half Grip 0.419 compiles, offline road and lane checks, lap-counter checks and the
-  full boss sim passed. The [in-game checks](TESTING.md#full-fight-development-checks) cover AI and trailer tracking through the bends.
+- The owner clarified that the chase is point to point. The [6.9 km route](chase-layout.png) starts at the Arctic grid and
+  finishes at a separate stripe in the Arctic exit, with runoff for AI to brake. The road and chase distances have open endpoints.
+- The route preview was inspected. Both 0.419 compiles, `dotnet run --project tools/routecheck -c Release` and the boss sim passed.
+  The [in-game checks](TESTING.md#full-fight-development-checks) cover forward finish, results, AI braking and trailer handling.
 
 ## Next playable build
 

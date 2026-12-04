@@ -4,7 +4,7 @@ using System.Linq;
 using HalfGripSantasWorkshop;
 
 const float Tick = 0.02f;
-const float Route = 22705f;
+const float Route = 22620f;
 
 Check(BossBrain.Throw.AmmoRoll);
 Check(BossBrain.Throw.Underhand);
@@ -158,7 +158,7 @@ static void CheckCompleteRun(float speed)
 		"The finale did not end in a quiet Arctic exit.");
 	Require(boss.Elapsed is >= 180f and <= 300f, "The prototype run took longer or shorter than expected.");
 	boss.Escape();
-	Require(boss.Phase == BossBrain.State.Cleared, "Finishing the lap overwrote a win.");
+	Require(boss.Phase == BossBrain.State.Cleared, "Crossing the finish overwrote a win.");
 	Console.WriteLine($"Pack at {speed:0} units/s: finished all six zones in {boss.Elapsed:0.0}s.");
 }
 

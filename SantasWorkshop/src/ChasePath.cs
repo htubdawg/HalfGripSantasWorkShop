@@ -3,12 +3,12 @@ using UnityEngine;
 
 namespace HalfGripSantasWorkshop
 {
-	/// <summary>Uses the same closed centerline as the game's grid, lanes and finish.</summary>
+	/// <summary>Measures signed progress from the start stripe along the open chase road.</summary>
 	internal sealed class ChasePath
 	{
 		private readonly PathManager line;
 		private readonly float[] arc;
-		internal float Length => line.trackLength;
+		internal float Length { get; }
 
 		internal ChasePath(PathManager line)
 		{
@@ -16,30 +16,31 @@ namespace HalfGripSantasWorkshop
 			arc = new float[line.sampledPoints.Count];
 			for (int i = 0; i < arc.Length; i++)
 			{
-				arc[i] = line.segmentLengths[i];
+				arc[i] = line.segmentLengths[i] - TestRoute.Staging;
 			}
+			Length = arc[arc.Length - 1] - TestRoute.Runoff;
 		}
 
 		internal (Vector3 Point, Vector3 Forward) Sample(float distance, float lane = 0f)
 		{
+			distance = Mathf.Clamp(distance, arc[0], arc[arc.Length - 1]);
 			Vector3 point = At(distance);
 			Vector3 forward = (At(distance + 3f) - At(distance - 3f)).normalized;
 			return (point + Vector3.Cross(Vector3.up, forward) * lane, forward);
 		}
 
-		internal float Project(Vector3 position, float near)
+		internal float Project(Vector3 position)
 		{
 			int index = line.GetClosestPointIndex(position);
-			int count = line.sampledPoints.Count;
-			var previous = ProjectSegment(position, (index + count - 1) % count);
-			var next = ProjectSegment(position, index);
-			float distance = previous.Error <= next.Error ? previous.Distance : next.Distance;
-			return distance + Length * Mathf.Round((near - distance) / Length);
+			int lastSegment = arc.Length - 2;
+			var previous = ProjectSegment(position, Math.Max(index - 1, 0));
+			var next = ProjectSegment(position, Math.Min(index, lastSegment));
+			return previous.Error <= next.Error ? previous.Distance : next.Distance;
 		}
 
 		private (float Distance, float Error) ProjectSegment(Vector3 position, int start)
 		{
-			int next = (start + 1) % line.sampledPoints.Count;
+			int next = start + 1;
 			Vector3 from = line.sampledPoints[start];
 			Vector3 span = line.sampledPoints[next] - from;
 			float t = Mathf.Clamp01(Vector3.Dot(position - from, span) / span.sqrMagnitude);
@@ -48,7 +49,7 @@ namespace HalfGripSantasWorkshop
 
 		private Vector3 At(float distance)
 		{
-			float along = Mathf.Repeat(distance, Length);
+			float along = Mathf.Clamp(distance, arc[0], arc[arc.Length - 1]);
 			int index = Array.BinarySearch(arc, along);
 			if (index >= 0)
 			{
@@ -56,9 +57,8 @@ namespace HalfGripSantasWorkshop
 			}
 			int next = ~index;
 			int start = next - 1;
-			float end = next < line.sampledPoints.Count ? arc[next] : Length;
-			return Vector3.LerpUnclamped(line.sampledPoints[start], line.sampledPoints[next % line.sampledPoints.Count],
-				(along - arc[start]) / (end - arc[start]));
+			return Vector3.LerpUnclamped(line.sampledPoints[start], line.sampledPoints[next],
+				(along - arc[start]) / (arc[next] - arc[start]));
 		}
 	}
 }

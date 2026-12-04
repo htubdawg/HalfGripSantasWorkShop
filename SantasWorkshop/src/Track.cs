@@ -21,6 +21,10 @@ namespace HalfGripSantasWorkshop
 		private readonly List<Object> assets = new List<Object>();
 		private readonly Stack<Action> restore = new Stack<Action>();
 		private TrackManager manager;
+		private PointToPoint route;
+
+		internal static PointToPoint RouteFor(LapManager laps) =>
+			current != null && current.manager.lapManager == laps ? current.route : null;
 
 		private Track(Scene scene)
 		{
@@ -134,15 +138,16 @@ namespace HalfGripSantasWorkshop
 			laps.enemyTrackLines = new List<PathManager> { line };
 
 			PlaceGrid(playerSlot, aiSlots, semaphore);
-			BossChase.Place(root.transform, manager, line, shader, ground.gameObject.layer, modFolder);
+			BossChase.Place(root.transform, manager, route.Path, shader, ground.gameObject.layer, modFolder);
 			Physics.SyncTransforms();
-			Mod.Info($"Built Santa's Workshop chase loop ({line.trackLength:0} units, {line.sampledPoints.Count} samples, six grid slots).");
+			Mod.Info($"Built Santa's Workshop point-to-point chase ({route.Path.Length:0} units, {line.sampledPoints.Count} samples, six grid slots).");
 		}
 
 		private PathManager BuildLine()
 		{
 			GameObject path = Child("Workshop racing line");
 			path.SetActive(false);
+			route = path.AddComponent<PointToPoint>();
 			PathManager line = path.AddComponent<PathManager>();
 			line.ignoreTrackWidth = false;
 			line.considerHeightVariations = false;
@@ -155,12 +160,18 @@ namespace HalfGripSantasWorkshop
 				waypoint.gameObject.AddComponent<PathControlPointEditorController>();
 			}
 			path.SetActive(true);
-			line.lanes = RacingLine.Bake(line, 4f, 9f, 250, 0.7f, 0, 0f);
-			if (line.lanes == null)
+			int samples = line.sampledPoints.Count;
+			if (samples < 2 || line.trackLength <= TestRoute.Staging + TestRoute.Runoff)
 			{
-				throw new InvalidOperationException("The test course did not produce usable AI lanes.");
+				throw new InvalidOperationException("The open course did not sample from staging to runoff.");
 			}
-			line.RebuildPath();
+			line.lanes = new List<Lane>
+			{
+				new Lane { offsets = new float[samples] },
+				new Lane { offsets = Enumerable.Repeat(-9f, samples).ToArray() },
+				new Lane { offsets = Enumerable.Repeat(9f, samples).ToArray() }
+			};
+			route.Path = new ChasePath(line);
 			return line;
 		}
 
@@ -173,9 +184,9 @@ namespace HalfGripSantasWorkshop
 			snowHandling.gripModifier = 0.7f;
 			snowHandling.resistanceModifier = 2f;
 			AddSurface("Test road", road, asphalt, floorLayer, true);
-			AddSurface("Edge lines and start/finish", paint, snow, floorLayer, false);
+			AddSurface("Edge lines, start stripe and finish stripe", paint, snow, floorLayer, false);
 			var zonePaint = MakeMaterial(shader, new Color(0.95f, 0.66f, 0.31f));
-			AddSurface("Zone entrance stripes", BuildZoneMarks(new ChasePath(line)), zonePaint, floorLayer, false);
+			AddSurface("Zone entrance stripes", BuildZoneMarks(route.Path), zonePaint, floorLayer, false);
 		}
 
 		private static TestRoute.Surface BuildZoneMarks(ChasePath path)
@@ -295,13 +306,14 @@ namespace HalfGripSantasWorkshop
 		}
 
 		[HarmonyPatch(typeof(TrackManager), "PrepareRace")]
-		private static class OneLap
+		private static class StageResult
 		{
 			[HarmonyPriority(Priority.Last)]
 			private static void Postfix(TrackManager __instance)
 			{
 				if (current != null && current.manager == __instance)
 				{
+				// The stock results use completed laps for the mean time. One completed stage supplies that result.
 					__instance.lapManager.maxLaps = 1;
 				}
 			}

@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <OutputType>Exe</OutputType>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <GameDir Condition="'$(GameDir)' == ''">$(MSBuildThisFileDirectory)../../../HalfGripRefs/game</GameDir>
+    <GameManaged>$(GameDir)/HalfGrip_Data/Managed</GameManaged>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="../../SantasWorkshop/src/TestRoute.cs" Link="TestRoute.cs" />
+    <Compile Include="../../SantasWorkshop/src/ChasePath.cs" Link="ChasePath.cs" />
+    <Reference Include="Assembly-CSharp" HintPath="$(GameManaged)/Assembly-CSharp.dll" />
+    <Reference Include="UnityEngine.CoreModule" HintPath="$(GameManaged)/UnityEngine.CoreModule.dll" />
+  </ItemGroup>
+</Project>

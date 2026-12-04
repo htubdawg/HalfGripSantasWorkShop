@@ -128,9 +128,9 @@ namespace HalfGripSantasWorkshop
 			Mark(target - 20f, target + 20f);
 		}
 
-		internal void Launch(Vector3 release, float truckDistance)
+		internal void Launch(Vector3 release)
 		{
-			rollStart = path.Project(release, truckDistance - 65f) - 5f;
+			rollStart = path.Project(release) - 5f;
 			origin = previous = release;
 			fuseLit = false;
 			barrel.position = release;
