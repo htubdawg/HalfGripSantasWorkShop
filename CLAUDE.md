@@ -181,8 +181,8 @@ for reference). .NET 8 SDK and Python 3 are there. Chromium and Playwright are p
 - Members named by string (Harmony targets, `AccessTools`, `Traverse`) aren't checked by a compile: check them in the decompile.
 - Offline sims and renders in `tools/` as they are added (see `docs/PLAN.md`, Checks). Say which ran.
 - **In game**: only the owner or a tester can run it. Collect in-game checks in `docs/TESTING.md` as the work lands.
-  Once a playable build is ready, give the owner an installable `SantasWorkshop/` snapshot of the pushed commit and one short
-  checklist for that build. With `Debug.VerboseLog=true` the log is `BepInEx\LogOutput.log`.
+  Once a playable build is ready, link the `SantasWorkshop/` folder at the checked GitHub commit and give the owner one
+  short checklist. ZIP packaging is part of the formal release workflow. With `Debug.VerboseLog=true` the log is `BepInEx\LogOutput.log`.
 
 ## Releases
 
@@ -234,4 +234,4 @@ escape if the truck reaches the exit approach. The normal lap finish still takes
 **Checked:** `tools/check.sh` passed against Half Grip 0.419 with HalfGripTools 1.0.6 and the stand-in. `tools/bosssim`
 exercised gap control, attack timings, the phase gate, timeout and the exit. The exported throws cleared the bay at
 96 samples/s and sampled barrel paths cleared the panels. The barrel and throw poses were rendered and reviewed.
-The installable 0.0.2 P1 snapshot is in `playtests/SantasWorkshop-P1.zip` and awaits in-game testing. See `docs/HANDOFF.md`.
+The 0.0.2 P1 mod is in `SantasWorkshop/` on `gpt-branch-one` and awaits in-game testing. See `docs/HANDOFF.md`.

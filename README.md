@@ -13,7 +13,7 @@ Drive the 0.95 km Stadium loop with the moving Yeti truck. Dodge an overhand bar
 exposed Yeti through the open left rear door. Watch the health board, the phase gate and the truck's sprint. Finish the lap
 for the chase outcome.
 
-1. Install [HalfGripTools](https://github.com/4l3x4nd3r0/HalfGripTools) 1.0.6 and copy the playtest's `SantasWorkshop` folder
+1. Install [HalfGripTools](https://github.com/4l3x4nd3r0/HalfGripTools) 1.0.6 and copy the [`SantasWorkshop`](SantasWorkshop/) folder from the checked branch
    into `<game>\BepInEx\HalfGripMods\`.
 2. Host a room as the only human and select Santa's Workshop in the Multiplayer map picker. Equip a gun before starting.
    For a solo run, set `[Map] TestMode = true` in the mod's config.

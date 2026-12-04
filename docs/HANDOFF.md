@@ -46,7 +46,8 @@
 
 ## Short P1 chase build (2026-12-03)
 
-The P1 playtest is version 0.0.2. Bump the mod and README version for each new installable playtest.
+The P1 playtest is version 0.0.2 in [the mod folder](../SantasWorkshop/) on `gpt-branch-one`. For each new playtest,
+bump the mod and README version and link the checked commit.
 
 - The 0.95 km loop now runs the short chase in solo or a room with one human. The moving truck follows the sampled road,
   adjusts its gap to the pack and swings its trailer around corners. Stock AI still drive the loop while their shots at the

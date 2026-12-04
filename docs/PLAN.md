@@ -197,8 +197,8 @@ These are implementation milestones. The playable builds below group them for in
 
 ## Playable builds
 
-Push finished work to `gpt-branch-one` and run offline checks along the way. When a build below is playable, hand over one
-installable snapshot of `SantasWorkshop/` at the exact checked commit and one short playthrough checklist in
+Push finished work to `gpt-branch-one` and run offline checks along the way. When a build below is playable, link the
+`SantasWorkshop/` folder at the checked GitHub commit and give the owner one short playthrough checklist in
 [TESTING.md](TESTING.md). Pull requests and releases follow the owner's request.
 
 | Build | What the owner can play |
