@@ -212,7 +212,29 @@ on `gpt-branch-one`. For each new playtest, update the mod and README version an
   horns, a front plow with a collision box, and coloured bulbs along the trailer top. [Preview](truck-livery.png), full and 4x
   pixelated. Compiles clean. Needs an in-game look: bulb visibility at night, plow at the grid and in the front-pass ram.
 
-## Next agent priorities (plan of action, 2026-12-04)
+## Owner full-fight playtest (2026-12-04)
+
+See CLAUDE.md Status for the six points. Proposed answers (discussion, nothing built yet):
+
+- **Stops and secret route (1, 6) together.** Keep point to point. After a gate clears, the truck turns off onto a hidden
+  side road (behind the new facades or terrain) and is gone from the road. It never waits on the road. It re-enters ahead of
+  the lead car through a side ramp at an angle, already at chase speed, once the lead car reaches a trigger before the next
+  zone. Off-road it can wait as long as needed without anyone seeing it. Stragglers are handled by the pack pacing and the
+  reindeer tow, not by the truck waiting.
+- **Workshop (2).** The truck waits out of view at the Workshop's side dock. When the first car reaches the area, the Yeti
+  runs out of the building with a present and jumps into the trailer, and the truck pulls out onto the road at an angle (the
+  same side-entry as 6). Replaces the drive-through hall scene.
+- **Health (3).** Health = base × `HealthScale` × (1 + 0.6 × additional cars). Six cars gives 4.0×.
+- **Facades (4).** Flat building fronts along both shoulders, a theme per zone (Arctic sheds, North Pole storefronts,
+  Village houses, Workshop factory). Lamps and decorations can be copied from Open World `gpt-christmas-branch`. They also hide
+  the truck's side roads.
+- **Fuse (5).** Shorten 2.35 s to about 1.5 s.
+
+Questions for the owner: does "each additional car" count every car (AI included) or only human players? Does combat resume
+on the first car's arrival or a majority's? Fuse value? What is wrong with the Workshop besides the scene (the hall, its
+length, its look)? Is changing the PLAN rule "waits at the rendezvous" approved?
+
+## Next agent priorities (plan of action, 2026-12-04; playtest items above come first)
 
 Work now goes to `claude-branch-one`, branched from `gpt-branch-one` at 0.0.17-dev (owner, 2026-12-04). Both 0.419 compiles
 were re-run on the branch point: zero errors and warnings. Weekly usage is short, so keep steps small and checks targeted.

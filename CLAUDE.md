@@ -416,3 +416,18 @@ stacks, four roof air horns, a front plow (with a collision box, 2.9 m wide agai
 the grid cars) and red, green, gold and blue bulbs on wires along the trailer's top edges (flat lit colours, no glow). The
 [preview](docs/truck-livery.png) was rendered with `tools/livery/preview.py` (no Blender in the cloud session) at full size and 4x
 pixelated and inspected. Both checks compile with zero errors and warnings. Not yet seen in game.
+
+**Owner full-fight playtest (2026-12-04, 0.0.17-dev plus livery, solo with AI):**
+1. The truck stops dead at each next phase start and holds everyone still until the pack catches up. Cause: between phases
+   it sprints to the next zone's rendezvous and waits on the road for a strict majority of cars (PLAN "Between phases it
+   sprints far ahead and waits"). Owner's options: smart pacing so it never stops, or loops per phase. Owner also asked for
+   a secret route (item 6), which can solve this.
+2. The Workshop "sucks" and the present scene is wrong: you pass the Yeti inside while his truck is already far ahead at speed.
+   Wanted: the Yeti jumps into the back of the truck with a present just as the first car reaches the area.
+3. The Yeti only throws barrels in combat. Proposed health scale `1 + 0.6 * each additional car`, to see whether the fight
+   is too short for the other attacks to show.
+4. More set dressing, mostly facades along the sides of the track.
+5. Ammo barrel fuse too long (now `ChaseBarrel.AmmoFuse` = 2.35 s).
+6. The truck gets its own secret route: after each phase it leaves the track, drives out of the players' view to the next
+   phase start, and rejoins from the side at an angle.
+Discussed, not yet built. Open questions to the owner are in `docs/HANDOFF.md`.
