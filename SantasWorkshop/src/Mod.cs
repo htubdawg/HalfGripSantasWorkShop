@@ -31,7 +31,7 @@ namespace HalfGripSantasWorkshop
 			TestMode = ctx.Config.Bind("Map", "TestMode", false, "Start solo races on the Santa's Workshop test course.");
 			Verbose = ctx.Config.Bind("Debug", "VerboseLog", false, "Write the detailed log to the BepInEx log. Off, only warnings and errors are logged.");
 			HealthScale = ctx.Config.Bind("Yeti", "HealthScale", 1f, new ConfigDescription(
-				"Multiply the shared Yeti health for the next chase. In a room the host's setting applies.",
+				"Multiply the shared Yeti health for the next chase. The fight already adds 60% for each car past the first, AI included. In a room the host's setting applies.",
 				new AcceptableValueRange<float>(BossBrain.MinHealthScale, BossBrain.MaxHealthScale)));
 
 			MapEntry.Ensure();

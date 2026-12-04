@@ -441,7 +441,18 @@ pixelated and inspected. Both checks compile with zero errors and warnings. Not 
 Owner's answers (2026-12-04): the car scale counts every car, AI included (six cars = 4.0x). Combat resumes when the
 **first** car arrives. Fuse about 1.5 s is fine. The Workshop building looks horrible: leave it until the set-dressing stage.
 The truck hides off the track between phases and comes onto the track when the first car shows up (this replaces "waits at
-the next zone's start" in PLAN). Not built yet: notes only, until the owner says to build.
+the next zone's start" in PLAN). Items 3, 5 and the first-car resume are built in 0.0.18-dev (below). The hidden route waits on
+the layout pick; the Workshop scene (2) and facades (4) wait for set dressing.
+
+**Playtest fixes (0.0.18-dev, 2026-12-04):** The owner said to continue the plan. Built the three answers that don't depend on the
+layout choice. (5) The ammo barrel's fuse is 1.5 s; the explosive barrel keeps 2.35 s (`ChaseBarrel.AmmoFuse`/`ExplosiveFuse`).
+(1, partly) Combat resumes when the first active car reaches the next zone (`BossBrain.PackLeader` replaces the strict majority).
+The truck still sprints ahead and waits on the road until then: the hidden route waits on the layout pick. (3) Health scale is the
+CFG scale × `1 + 0.6 × (cars − 1)`, counting every registered car, AI included (`BossBrain.FieldCars`, raised by `BossChase.SamplePack`
+as the stock grid spawns after the scene callback; health is a percentage, so raising it only changes later damage). Both 0.419
+compiles (stand-in) passed with zero errors and warnings. `tools/bosssim` checked first-car arrival, an empty pack, the 1/2/4/6-car
+scales, CFG × car scale and that the field never shrinks; `tools/routecheck` passed. The sim's full runs still use scale 1.0, so
+the six-car fight length (4.0×, against the five-minute escape) is untested: that is what the owner's next run shows. Not run in game.
 
 **Layout option under discussion (2026-12-04, not decided):** the owner raised a series of loops (one per zone, joined by
 connector roads; the truck leads the pack out when a phase clears) instead of one long chase with the truck's hidden route.

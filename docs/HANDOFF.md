@@ -1,5 +1,18 @@
 # Handoff
 
+## Now (2026-12-04, 0.0.18-dev on `claude-branch-one`)
+
+- Built the owner's playtest answers that don't depend on the layout pick: the ammo fuse is 1.5 s (explosive stays 2.35 s),
+  combat resumes when the **first** car reaches the next zone, and health scales by `1 + 0.6 × (cars − 1)` (every car, AI
+  included; six cars give 4.0×; the CFG scale multiplies it). See CLAUDE.md Status "Playtest fixes (0.0.18-dev)".
+- Checked: both 0.419 compiles with the stand-in (zero errors and warnings), `tools/bosssim` (new first-arrival and field-scale
+  checks) and `tools/routecheck`. Not run in game. The six-car fight length at 4.0× is untested offline (the sim's full runs use 1.0).
+- Waiting on the owner: (a) the layout pick, loops per zone or the long chase with the truck's hidden route; the truck still
+  waits on the road between phases until one is built; (b) a solo run of 0.0.18-dev against the
+  [full-fight checklist](TESTING.md#full-fight-playthrough), mainly whether the fight now reaches the winter attacks and
+  ends before the five-minute escape.
+- Next step: build the picked layout (hidden route or loops), then `BossRoom` (priority 2 below).
+
 ## Where things stand (2026-12-03)
 
 - The owner wants ongoing track work pushed to `gpt-branch-one`. Pull requests are on hold until the owner requests one.

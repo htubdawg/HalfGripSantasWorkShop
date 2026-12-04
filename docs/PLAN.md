@@ -65,7 +65,8 @@ into the dark), then the results.
 
 - **Path and gap**: the truck drives a spline along the track. Its speed keeps it a set gap ahead of the pack's median car: it eases
   off when everyone falls behind and leaves enough closing speed to approach or pass during combat. Between phases it leaves the track onto its own hidden route,
-  waits out of view, and rejoins from the side at an angle when the first car reaches the next zone (owner, 2026-12-04).
+  waits out of view, and rejoins from the side at an angle when the first car reaches the next zone (owner, 2026-12-04). Built so far
+  (0.0.18-dev): combat resumes on the first car's arrival; the truck still waits on the road until the hidden route exists.
 - **Doors**: one leaf opens while he throws (he can be hit). Both shut while he hunkers down or sets up a ram (damage does nothing).
   Shots see the Yeti and platform through the open half. Rams still use the rear frame. When the truck has a route, consider choosing
   the open side from the upcoming bend. If used, the host should pick the side and switch with both leaves closed.
@@ -110,7 +111,8 @@ replaced by the time to beat (the lose condition).
 ## The cooperative side
 
 - **Health**: one shared bar. Add a Yeti health scale to the mod CFG. The host's setting applies to the whole room. Tune the AI's
-  damage output so a lone player with five AI can win at the default scale.
+  damage output so a lone player with five AI can win at the default scale. The health also scales with the field:
+  `1 + 0.6 × (cars − 1)`, every car counted, AI included, so six cars give 4.0× (owner, 2026-12-04). The CFG scale multiplies it.
 - **AI teammates**: drive the lane grid. They dodge out of a marked lane, collect ammo when low, close up behind the open doors and
   fire. They back off when the doors shut.
 - **Respawn**: the wrecked car is reset onto the track and towed by reindeer (the Open World winter buck) faster than the pack drives.

@@ -10,7 +10,10 @@ namespace HalfGripSantasWorkshop
 	{
 		private const float AmmoRollTime = 0.9f;
 		private const float AmmoRollSpeed = 16f;
-		private const float AmmoFuse = 2.35f;
+		// Owner (2026-12-04): the ammo barrel's 2.35 s fuse sat too long on the road. The explosive keeps its dodge time.
+		private const float AmmoFuse = 1.5f;
+		private const float ExplosiveFuse = 2.35f;
+		private float Fuse => IsAmmo ? AmmoFuse : ExplosiveFuse;
 		private const float BlastRadius = BarrelRules.BlastRadius;
 		private const float AmmoHitRadius = 1.7f;
 		private const float RollEntryTime = 0.36f;
@@ -205,7 +208,7 @@ namespace HalfGripSantasWorkshop
 
 		private void TickFuse(CarControllerNew player, CarLink link, float playerDistance, Vector3 position)
 		{
-			if (elapsed >= AmmoFuse)
+			if (elapsed >= Fuse)
 			{
 				live = false;
 				barrel.gameObject.SetActive(false);
@@ -225,7 +228,7 @@ namespace HalfGripSantasWorkshop
 				}
 			}
 			touchingAmmo = atAmmo;
-			bool lit = elapsed >= AmmoFuse - 0.85f && (int)(elapsed * 12f) % 2 == 0;
+			bool lit = elapsed >= Fuse - 0.85f && (int)(elapsed * 12f) % 2 == 0;
 			if (lit != fuseLit)
 			{
 				fuseLit = lit;

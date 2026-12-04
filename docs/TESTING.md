@@ -23,7 +23,16 @@ The playtest logs `Loaded Santa's Workshop 0.0.2`.
 
 ## Full fight playthrough
 
-Install the 0.0.17-dev build and start Santa's Workshop solo or as the only human in a Multiplayer room. Equip a gun.
+Install the 0.0.18-dev build and start Santa's Workshop solo or as the only human in a Multiplayer room. Equip a gun.
+
+0.0.18-dev changes to look for (owner's playtest answers, 2026-12-04):
+
+- A blue ammo barrel flashes and explodes about 1.5 seconds after release; a red explosive still gives its longer warning.
+- After a phase clears, the truck starts fighting again as soon as the first car (you or an AI) reaches the next zone,
+  instead of waiting for most of the pack. It still drives ahead and waits on the road until then (the hidden route is not built).
+- With six cars, a hit removes about a quarter as much of the bar as in 0.0.17-dev. With `Debug.VerboseLog` on, the log has
+  `Workshop field: 6 cars, Yeti health scale 4`. Note whether the fight now gets to the snow, ice, brake-check and PIT attacks,
+  and whether it ends before the five-minute escape.
 
 - Hold your spot at green. Watch the truck come through the center from behind as the AI pull away, then follow the pack.
 - Follow the five AI through the first three phases. Read the dash and Yeti wind-ups, claim a blue ammo barrel and fire

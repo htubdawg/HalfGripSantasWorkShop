@@ -80,7 +80,7 @@ namespace HalfGripSantasWorkshop
 				encounter.AddComponent<DashLights>().Setup(manager, chase.brain, folder);
 				chase.active = true;
 				current = chase;
-				Mod.Info($"Built the Santa's Workshop Yeti chase (barrel seed {seed}, Yeti health scale {chase.brain.HealthScale}).");
+				Mod.Info($"Built the Santa's Workshop Yeti chase (barrel seed {seed}, CFG health scale {chase.brain.ConfigScale}).");
 			}
 			catch (Exception e)
 			{
@@ -171,9 +171,9 @@ namespace HalfGripSantasWorkshop
 			BossBrain.State state = brain.Phase;
 			BossBrain.Zone zone = brain.CurrentZone;
 			float truckBefore = brain.Distance;
-			var (median, majority) = SamplePack();
+			var (median, leader) = SamplePack();
 			float chaseSpeed = brain.FrontIceActive ? Vector3.ProjectOnPlane(player.rb.linearVelocity, Vector3.up).magnitude : playerSpeed;
-			BossBrain.Throw release = brain.Tick(dt, median, majority, playerDistance, chaseSpeed);
+			BossBrain.Throw release = brain.Tick(dt, median, leader, playerDistance, chaseSpeed);
 			props.Tick(dt, truckBefore, brain);
 			bool visible = !brain.TruckGone;
 			if (visible)
@@ -326,7 +326,7 @@ namespace HalfGripSantasWorkshop
 			return true;
 		}
 
-		private (float Median, float Majority) SamplePack()
+		private (float Median, float Leader) SamplePack()
 		{
 			pack.Clear();
 			int registered = 1;
@@ -345,9 +345,14 @@ namespace HalfGripSantasWorkshop
 			}
 			allies.Sample(manager, playerDistance, playerDriving, pack);
 			registeredCars = Math.Max(registeredCars, registered);
+			if (registeredCars > brain.FieldCars)
+			{
+				brain.SetFieldCars(registeredCars);
+				Mod.Info($"Workshop field: {registeredCars} cars, Yeti health scale {brain.HealthScale:0.##}.");
+			}
 			pack.Sort();
 			return (pack.Count == 0 ? playerDistance : (pack[pack.Count / 2] + pack[(pack.Count - 1) / 2]) * 0.5f,
-				BossBrain.PackMajority(pack, registeredCars));
+				BossBrain.PackLeader(pack));
 		}
 
 		private string Board()

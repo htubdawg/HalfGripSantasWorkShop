@@ -46,7 +46,14 @@ namespace HalfGripSantasWorkshop
 			Throw.Explosive, Throw.Sap, Throw.Underhand };
 		private readonly float routeLength;
 		private readonly Rng rng;
-		internal float HealthScale { get; }
+		/// <summary>The host's CFG scale, read once when the chase starts.</summary>
+		internal float ConfigScale { get; }
+		/// <summary>Cars in the field, AI included. Grows as the stock grid spawns after the scene callback.</summary>
+		internal int FieldCars { get; private set; } = 1;
+		/// <summary>Owner (2026-12-04): each car past the first adds 60% health, so six cars face 4.0x.</summary>
+		internal float HealthScale => ConfigScale * FieldScale(FieldCars);
+		internal const float HealthPerExtraCar = 0.6f;
+		internal static float FieldScale(int cars) => 1f + HealthPerExtraCar * Math.Max(0, cars - 1);
 
 		internal float Distance { get; private set; } = -168f;
 		internal float Speed { get; private set; } = LaunchSpeed;
@@ -83,7 +90,7 @@ namespace HalfGripSantasWorkshop
 		{
 			this.routeLength = routeLength;
 			rng = new Rng(seed);
-			HealthScale = float.IsNaN(healthScale) || float.IsInfinity(healthScale)
+			ConfigScale = float.IsNaN(healthScale) || float.IsInfinity(healthScale)
 				? 1f : Math.Clamp(healthScale, MinHealthScale, MaxHealthScale);
 		}
 
@@ -93,12 +100,16 @@ namespace HalfGripSantasWorkshop
 
 		internal static bool IsHealthGate(int health) => health > 0 && Array.IndexOf(HealthFloors, (float)health) >= 0;
 
-		/// <summary>The furthest distance crossed by a strict majority, counting wrecked cars as absent.</summary>
-		internal static float PackMajority(IReadOnlyList<float> sortedActiveDistances, int registered)
+		/// <summary>Health is kept as a percentage, so raising the field size only changes later damage.</summary>
+		internal void SetFieldCars(int cars)
 		{
-			int required = registered / 2 + 1;
-			int index = sortedActiveDistances.Count - required;
-			return index >= 0 ? sortedActiveDistances[index] : float.NegativeInfinity;
+			FieldCars = Math.Max(FieldCars, cars);
+		}
+
+		/// <summary>Owner (2026-12-04): combat resumes when the first car arrives. Wrecked cars are absent.</summary>
+		internal static float PackLeader(IReadOnlyList<float> sortedActiveDistances)
+		{
+			return sortedActiveDistances.Count > 0 ? sortedActiveDistances[sortedActiveDistances.Count - 1] : float.NegativeInfinity;
 		}
 
 		/// <summary>Commit to one lunge until the player has fallen behind the entire rig again.</summary>
@@ -135,7 +146,7 @@ namespace HalfGripSantasWorkshop
 		}
 
 		/// <summary>Return the attack released during this tick exactly once.</summary>
-		internal Throw Tick(float dt, float medianDistance, float majorityDistance, float playerDistance, float playerSpeed)
+		internal Throw Tick(float dt, float medianDistance, float leaderDistance, float playerDistance, float playerSpeed)
 		{
 			Elapsed += dt;
 			if (Phase == State.Cleared || Phase == State.Escaped)
@@ -156,7 +167,7 @@ namespace HalfGripSantasWorkshop
 
 			if (Phase != State.Chasing)
 			{
-				AdvanceZone(dt, majorityDistance);
+				AdvanceZone(dt, leaderDistance);
 				return Throw.None;
 			}
 			if (Launching)
@@ -239,7 +250,7 @@ namespace HalfGripSantasWorkshop
 			return attacks[specialIndex++ % attacks.Length];
 		}
 
-		private void AdvanceZone(float dt, float majorityDistance)
+		private void AdvanceZone(float dt, float leaderDistance)
 		{
 			Zone nextZone = CurrentZone + 1;
 			bool arrived = DriveTransfer(dt);
@@ -247,7 +258,7 @@ namespace HalfGripSantasWorkshop
 			{
 				Phase = State.Regrouping;
 			}
-			if (!arrived || majorityDistance < ZoneStart(nextZone))
+			if (!arrived || leaderDistance < ZoneStart(nextZone))
 			{
 				return;
 			}

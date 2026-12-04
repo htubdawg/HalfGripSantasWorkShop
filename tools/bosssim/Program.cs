@@ -105,20 +105,19 @@ Require(chase.Hit(500f) && chase.Phase == BossBrain.State.Sprinting && chase.Hea
 Require(chase.Attack == BossBrain.Throw.None && !chase.CanDamage && !chase.Hit(1f), "Gate did not cancel combat.");
 float sprintStart = chase.Distance;
 float pole = chase.ZoneStart(BossBrain.Zone.NorthPole);
-var threeCars = new float[] { pole - 1f, pole - 1f, pole, pole, pole };
-float threeArrived = BossBrain.PackMajority(threeCars, 6);
-Require(threeArrived < pole && float.IsNegativeInfinity(BossBrain.PackMajority(new float[] { pole, pole, pole }, 6)),
-	"A tie or a half field of surviving cars was counted as a majority.");
+float noneArrived = BossBrain.PackLeader(new float[] { pole - 9f, pole - 5f, pole - 1f });
+Require(noneArrived < pole && float.IsNegativeInfinity(BossBrain.PackLeader(Array.Empty<float>())),
+	"The lead car was misread, or a fully wrecked pack counted as arriving.");
 for (int i = 0; i < 1500; i++)
 {
-	Require(chase.Tick(Tick, pole, threeArrived, pole, 0f) == BossBrain.Throw.None, "A throw fired during a sprint or regroup.");
+	Require(chase.Tick(Tick, pole, noneArrived, pole, 0f) == BossBrain.Throw.None, "A throw fired during a sprint or regroup.");
 }
 Require(chase.Phase == BossBrain.State.Regrouping && chase.Door == 0f && chase.Distance - sprintStart >= 220f,
-	"The truck did not sprint and wait for the pack with the door closed.");
-float fourArrived = BossBrain.PackMajority(new float[] { pole - 1f, pole, pole, pole, pole }, 6);
-chase.Tick(Tick, pole, fourArrived, pole, 0f);
+	"The truck did not sprint and wait for the lead car with the door closed.");
+float firstArrived = BossBrain.PackLeader(new float[] { pole - 300f, pole - 200f, pole - 100f, pole - 50f, pole });
+chase.Tick(Tick, pole, firstArrived, pole, 0f);
 Require(chase.CurrentZone == BossBrain.Zone.NorthPole && chase.Phase == BossBrain.State.Chasing && !chase.CanDamage,
-	"The chase did not reopen in P2 after four cars arrived.");
+	"The chase did not reopen in P2 when the first car arrived.");
 
 foreach (float overtakingSpeed in new[] { 85f, 100f, 130f })
 {
@@ -188,7 +187,7 @@ for (int i = 0; i < 15000 && end.Phase == BossBrain.State.Chasing; i++)
 }
 Require(end.Phase == BossBrain.State.Escaped && end.Elapsed < BossBrain.TimeLimit, "The finish approach did not trigger escape.");
 Require(end.CurrentZone == BossBrain.Zone.ArcticStart, "The truck changed combat phases without a health gate.");
-Console.WriteLine("Throw timing, pack gap, health gates, majority, workshop, victory, timeout and exit passed.");
+Console.WriteLine("Throw timing, pack gap, health gates, first arrival, workshop, victory, timeout and exit passed.");
 
 static void CheckHealthScale()
 {
@@ -204,6 +203,17 @@ static void CheckHealthScale()
 		Require(boss.Hit(1000f) && boss.Health == 80f && boss.Phase == BossBrain.State.Sprinting,
 			$"Health scale {scale} moved the first gate or let damage spill into the next phase.");
 	}
+	foreach ((int cars, float expected) in new[] { (1, 1f), (2, 1.6f), (4, 2.8f), (6, 4f) })
+	{
+		BossBrain field = new BossBrain(Route, 42);
+		field.SetFieldCars(cars);
+		field.SetFieldCars(1);
+		Require(Math.Abs(field.HealthScale - expected) < 1e-5f && field.FieldCars == cars,
+			$"{cars} cars gave health scale {field.HealthScale}, not {expected}, or the field shrank.");
+	}
+	BossBrain doubled = new BossBrain(Route, 42, 2f);
+	doubled.SetFieldCars(6);
+	Require(Math.Abs(doubled.HealthScale - 8f) < 1e-5f, "The CFG scale did not multiply the car scale.");
 	Require(new BossBrain(Route, 42, float.NaN).HealthScale == 1f &&
 		new BossBrain(Route, 42, float.PositiveInfinity).HealthScale == 1f &&
 		new BossBrain(Route, 42, 0f).HealthScale == 0.25f &&
@@ -222,9 +232,9 @@ static void CheckCompleteRun(float speed)
 	{
 		float drivingSpeed = boss.Phase == BossBrain.State.Chasing && boss.Distance - player < 105f ? 52f : speed;
 		player += drivingSpeed * Tick;
-		float majority = player - 20f;
+		float leader = player - 20f;
 		float lastDistance = boss.Distance;
-		BossBrain.Throw release = boss.Tick(Tick, player + 20f, majority, player, drivingSpeed);
+		BossBrain.Throw release = boss.Tick(Tick, player + 20f, leader, player, drivingSpeed);
 		Require(boss.Distance >= lastDistance && boss.Distance - lastDistance <= BossBrain.TransferSpeed * Tick + 0.06f,
 			"The truck reversed or jumped at a phase boundary.");
 		Require(!boss.TruckGone || boss.Phase == BossBrain.State.Cleared, "The truck disappeared before the chase ended.");
@@ -233,7 +243,7 @@ static void CheckCompleteRun(float speed)
 			Require((int)boss.CurrentZone == (int)previous + 1, "A transition skipped a zone.");
 			if (boss.CurrentZone != BossBrain.Zone.ArcticExit)
 			{
-				Require(majority >= boss.ZoneStart(boss.CurrentZone), "A phase started before the pack arrived.");
+				Require(leader >= boss.ZoneStart(boss.CurrentZone), "A phase started before the pack arrived.");
 			}
 			zonesSeen++;
 			previous = boss.CurrentZone;
