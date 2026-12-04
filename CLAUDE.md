@@ -471,4 +471,5 @@ Road-speed visibility and in-game lighting still need the [full-fight check](doc
 **GPT assets merged (2026-12-04):** `gpt-branch-one` (village scenery kit, rebuilt Workshop exterior, floor alignment, interior
 dressing; commits up to `5fbcb2d`) was merged into `claude-branch-one`. Only notes conflicted, both sides kept. The truck
 accessories and the GPT `BossTruck.cs` changes merged cleanly. Compiled with the stand-in: zero errors and warnings. The village
-pieces are still unplaced; the owner's set-dressing focus is trackside facades.
+pieces are still unplaced; the owner's set-dressing focus is trackside facades. The owner brought GPT's Workshop rebuild
+and interior in on purpose: they are the current Workshop assets. Don't rework the Workshop on your own until set dressing.
