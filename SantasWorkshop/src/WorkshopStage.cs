@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using UnityEngine;
 using Object = UnityEngine.Object;
@@ -26,7 +27,7 @@ namespace HalfGripSantasWorkshop
 			cube = WorkshopProps.UnitCube();
 			steel = Paint(shader, 0x24626D, 0.24f);
 			beam = Paint(shader, 0x8C3036, 0.26f);
-			plaster = Paint(shader, 0x84756A, 0.32f);
+			plaster = Paint(shader, 0x947659, 0.32f);
 			rubber = Paint(shader, 0x283138, 0.25f);
 			ribbon = Paint(shader, 0xF1C064, 0.48f);
 			red = Paint(shader, 0xBA3845, 0.32f);
@@ -51,6 +52,29 @@ namespace HalfGripSantasWorkshop
 			float counterHeight = Mathf.Max(0.2f, pickup.y - stolenGift.localScale.y * 0.5f - 0.24f);
 			Block("Dispatch counter", beam, new Vector3(pickup.x, 0.24f + counterHeight * 0.5f, pickup.z),
 				new Vector3(2.8f, counterHeight, 3.7f));
+			BuildDressing(shader);
+		}
+
+		private void BuildDressing(Shader shader)
+		{
+			VillageAssets dressing = null;
+			try
+			{
+				dressing = VillageAssets.Create(transform, shader);
+				dressing.gameObject.name = "Toy works scenery";
+				foreach (var (name, mesh) in WorkshopDressingModels.Sections)
+				{
+					dressing.AddPacked(name, mesh);
+				}
+			}
+			catch (Exception ex)
+			{
+				if (dressing != null)
+				{
+					Object.Destroy(dressing.gameObject);
+				}
+				Mod.Log.LogWarning("Could not dress the Workshop interior: " + ex.Message);
+			}
 		}
 
 		private void BuildHall(Shader shader)
@@ -87,6 +111,12 @@ namespace HalfGripSantasWorkshop
 				LightAt(new Vector3(-0.3f, roof - 2f, z), 30f, 3f);
 				Block("Factory lamp", lamp, new Vector3(39f, 12.2f, z), new Vector3(6f, 0.36f, 2f));
 				LightAt(new Vector3(39f, 11.9f, z), 32f, 5f);
+			}
+			foreach (float z in new[] { 90f, 163f, 244f })
+			{
+				Block("Task fixture casing", steel, new Vector3(45f, 12.76f, z), new Vector3(7.1f, 0.42f, 2.12f));
+				Block("Task fixture", lamp, new Vector3(45f, 12.49f, z), new Vector3(6.7f, 0.18f, 1.76f));
+				LightAt(new Vector3(45f, 11.99f, z), 22f, 4.5f);
 			}
 			for (int i = 0; i < 9; i++)
 			{

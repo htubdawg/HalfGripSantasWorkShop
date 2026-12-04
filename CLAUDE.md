@@ -66,6 +66,7 @@ SantasWorkshop/            what ships (the mod folder)
 tools/yeti/                Yeti sculpt, coat atlas and authored attack clips
 tools/trailer/             Trailer rear bay, hinged doors, Blender source and GLB export
 tools/village/             Unplaced village scenery, Blender generator and individual GLBs
+tools/workshop/            Drive-through factory dressing, editable GLB and cockpit renders
 tools/check.sh             compile the mod against the game without the game
 tools/bosssim/             offline chase timing, pack gap and phase gate checks
 tools/routecheck/          offline road, open endpoints, lanes and finish checks
@@ -98,7 +99,7 @@ docs/trailer-preview.jpg   the assembled truck and open, empty and closed views 
 | `VillageAssets.cs`, `VillageModels.cs` | Scenery library and generated mesh data for the village dressing pass |
 | `PackedMesh.cs` | Shared reader for compact truck, Yeti and village mesh data |
 | `WorkshopProps.cs` | Shootable gift stacks and debris that slows the truck |
-| `WorkshopStage.cs`, `WorkshopStageLayout.cs` | Drive-through factory, conveyor and the Yeti's present grab |
+| `WorkshopStage.cs`, `WorkshopStageLayout.cs`, `WorkshopDressingModels.cs` | Drive-through factory, scenery, conveyor and the Yeti's present grab |
 | `WorkshopRescue.cs`, `TowRules.cs` | Player and AI wreck recovery, pack rendezvous, and driving handoff |
 | `ReindeerTeam.cs`, `DeerModel.cs` | Winter buck rig, traces, gallop and fly-off |
 | `BossModel.cs` | Generated truck meshes, Yeti skinning data and sampled throw clips |
@@ -418,3 +419,10 @@ its clearance for the existing course and interior. See the [new exterior](docs/
 eaves and continuous floor band now use common heights across the exterior. The bridge starts at the 5.65 m second-story
 floor above the loading bay. Both Half Grip 0.419 compiles and the route check passed. See the
 [front elevation](docs/workshop-front.jpg).
+
+**Workshop interior dressing (2026-12-04):** The P4 hall now has a lit Toy Works entrance, striped pilasters, a wrapping
+bench and paper rolls, a detailed conveyor, a wooden toy locomotive, and gift racks and crates in dispatch. Its four static
+scenery meshes are exported from `tools/workshop/dressing.py` as visual geometry using the route shader. Both 0.419
+compiles, the route check and the boss sim passed. The export checked clearance around the road and Yeti, and the Blender
+rig's present grab and run were sampled for floor clearance. See the [interior renders](tools/workshop/README.md).
+Road-speed visibility and in-game lighting still need the [full-fight check](docs/TESTING.md#full-fight-development-checks).

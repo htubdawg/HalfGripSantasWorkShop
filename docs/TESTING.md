@@ -94,6 +94,9 @@ Collect these with the full fight playthrough. The current six-zone prototype lo
       as separate ends. Load a regular circuit and verify its map still draws all the way around.
 - [ ] Clear P1 early and confirm the health stops at its marker and the door shuts. Follow the truck into the North Pole and
       confirm it resumes combat when most of the pack arrives. Check a late clear too.
+- [ ] Enter the Workshop at race speed and at pixelization 4. Check that the overhead sign, lane edges and window openings
+      stay readable. Look for the wrapping station and toy racks behind the conveyor. Keep left and right on separate runs
+      and confirm the scenery leaves both outer lanes and the truck clear.
 - [ ] After clearing the Village phase, drive through the Workshop and look through the openings on the right. Check that
       wrapped gifts move on the conveyor and that the Yeti picks one up and runs into the loading passage. Follow the truck
       through the hall, check that steering stays available and the phase has no attacks, and check that the Yeti returns

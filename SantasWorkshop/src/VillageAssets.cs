@@ -42,7 +42,19 @@ namespace HalfGripSantasWorkshop
 				model = PackedMesh.ReadMesh(asset.ToString(), VillageModels.Data(asset), palette, UnitsPerMetre, resources);
 				models.Add(asset, model);
 			}
-			GameObject prop = new GameObject(asset.ToString());
+			return Attach(asset.ToString(), model, localPosition, localRotation);
+		}
+
+		internal void AddPacked(string name, string data)
+		{
+			var model = PackedMesh.ReadMesh(name, data, palette, UnitsPerMetre, resources);
+			Attach(name, model, Vector3.zero, Quaternion.identity);
+		}
+
+		private Transform Attach(string name, (Mesh mesh, Material[] materials) model,
+			Vector3 localPosition, Quaternion localRotation)
+		{
+			GameObject prop = new GameObject(name);
 			prop.transform.SetParent(transform, false);
 			prop.transform.SetLocalPositionAndRotation(localPosition, localRotation);
 			prop.AddComponent<MeshFilter>().sharedMesh = model.mesh;

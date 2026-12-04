@@ -216,6 +216,17 @@ on `gpt-branch-one`. For each new playtest, update the mod and README version an
   and all 21 Blender renders reviewed. Night visibility and road clearance still need the checks in
   [TESTING.md](TESTING.md#village-dressing-checks-after-placement).
 
+## Workshop interior dressing (2026-12-04)
+
+- The existing Workshop stage now loads four static scenery meshes for the drive-through aisle, wrapping bench, toy
+  assembly and dispatch floor. The new task lamps light the workstations and the shelves sit behind the Yeti's pickup
+  and loading path. The conveyor gifts and the Yeti's actions run through their existing stage code.
+- [Editable GLB and build instructions](../tools/workshop), [cockpit entry](workshop-entry.jpg),
+  [present grab](workshop-grab.jpg), [assembly](workshop-assembly.jpg) and [dispatch view](workshop-escape.jpg).
+- Both Half Grip 0.419 compiles, the boss sim and route check passed. The export checked road and actor clearance.
+  The Blender previews sampled the actor's floor clearance. Check the live lighting and sightlines at driving speed
+  during the [full-fight playthrough](TESTING.md#full-fight-development-checks).
+
 ## Next agent priorities
 
 Collect the full-fight in-game results, then continue with host synchronization for the co-op chase. The test layout has turns

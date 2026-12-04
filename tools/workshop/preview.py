@@ -6,7 +6,13 @@ import sys
 import bpy
 from mathutils import Vector
 
-model, output = map(Path, sys.argv[sys.argv.index("--") + 1:])
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from dressing import make_sections
+
+args = sys.argv[sys.argv.index("--") + 1:]
+model, output = map(Path, args[:2])
+selected = set(args[2:])
+output.mkdir(parents=True, exist_ok=True)
 bpy.ops.wm.read_factory_settings(use_empty=True)
 scene = bpy.context.scene
 scene.render.fps = 24
@@ -70,7 +76,7 @@ def paint(name, rgb, glow=0):
 
 steel = paint("Steel", "24626D", 0.24)
 beam = paint("Red truss", "8C3036", 0.26)
-plaster = paint("Plaster", "84756A", 0.32)
+plaster = paint("Plaster", "947659", 0.32)
 rubber = paint("Conveyor rubber", "283138", 0.25)
 ribbon = paint("Ribbon", "F1C064", 0.48)
 red = paint("Gift wrap", "BA3845", 0.32)
@@ -124,7 +130,15 @@ for z in (-46, 50, 114, 175, 235, 295, 348):
     block("Drive-through lamp", (-0.3, z, 14.44), (11, 2, 0.28), lamp)
     block("Factory lamp", (39, z, 12.2), (6, 2, 0.36), lamp)
     light((-0.3, z, 13.75), 3100)
-    light((39, z, 11.75), 5800)
+    light((39, z, 11.9), 5800)
+for z in (90, 163, 244):
+    block("Task fixture casing", (45, z, 12.76), (7.1, 2.12, 0.42), steel)
+    block("Task fixture", (45, z, 12.49), (6.7, 1.76, 0.18), lamp)
+    light((45, z, 11.99), 4300)
+for i in range(9):
+    block("Entrance stripe", (-21.5 + i * 5.25, -45.8, .045),
+          (2.6, 3.4, .045), beam if i % 2 else ribbon)
+make_sections()
 
 block("Conveyor bed", (49, 143, 1.23), (7.2, 136, 2.2), steel)
 block("Conveyor belt", (49, 143, 2.45), (6.3, 137, 0.36), rubber)
@@ -139,19 +153,24 @@ block("Loading arch", (49, 250, 10.3), (20, 4, 2.4), beam)
 for x in (40.3, 57):
     block("Loading upright", (x, 250, 4.4), (2, 4, 8.8), beam)
 block("Loading screen", (41, 262, 5.2), (0.9, 22, 10.4), rubber)
+for y in (89, 157, 194, 228):
+    gift((54.2, y, 1.18), green, 1.8)
+    gift((54.4, y + .25, 2.7), blue, 1.25)
 pickup = pose(16 / 24)
 height = max(0.2, pickup.z - 1.65 / 2 - 0.24)
 block("Dispatch counter", (pickup.x, pickup.y, 0.24 + height / 2), (2.8, 3.7, height), beam)
 stolen = gift(pickup, red, 1.65)
 
 scene.render.engine = "CYCLES"
-scene.cycles.samples = 80
+scene.cycles.samples = 40
+scene.render.threads_mode = "FIXED"
+scene.render.threads = 8
 scene.cycles.use_denoising = False
 scene.world = bpy.data.worlds.new("Arctic night")
 scene.world.use_nodes = True
 scene.world.node_tree.nodes["Background"].inputs[0].default_value = (0.23, 0.37, 0.62, 1)
 scene.world.node_tree.nodes["Background"].inputs[1].default_value = 0.24
-scene.render.resolution_x, scene.render.resolution_y = 1000, 540
+scene.render.resolution_x, scene.render.resolution_y = 1280, 720
 scene.render.resolution_percentage = 100
 scene.render.image_settings.file_format = "JPEG"
 scene.render.image_settings.quality = 92
@@ -160,11 +179,16 @@ camera = bpy.context.object
 scene.camera = camera
 camera.data.lens = 20
 for name, seconds, camera_pos, sightline in (
-    ("grab", 0.66, (11, 66, 4), (32, 111, 4)),
-    ("escape", 3.02, (12, 140, 4), (34, 173, 5)),
+    ("entry", 0.0, (-7, -47, 4.9), (1, 54, 10.3)),
+    ("grab", 0.70, (11, 65, 4.8), (32, 112, 5.2)),
+    ("assembly", 3.27, (13, 153, 5.1), (48, 180, 5.8)),
+    ("escape", 4.29, (12, 189, 4.7), (40, 225, 5.4)),
 ):
+    if selected and name not in selected:
+        continue
     grip = pose(seconds)
     stolen.location = grip if seconds >= 16 / 24 else pickup
+    body.hide_render = name == "entry"
     camera.location = camera_pos
     camera.rotation_euler = (Vector(sightline) - camera.location).to_track_quat("-Z", "Y").to_euler()
     scene.render.filepath = str(output / f"workshop-{name}.jpg")
