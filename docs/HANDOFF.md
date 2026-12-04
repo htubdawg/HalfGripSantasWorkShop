@@ -63,17 +63,29 @@ on `gpt-branch-one`. For each new playtest, update the mod and README version an
 
 ## Full fight in development (2026-12-03)
 
-- The current branch is 0.0.3-dev. It uses an undressed 6.3 km test loop and shared 80%, 55%, 30% and 0% health gates.
+- The 0.0.3-dev build introduced the six-zone chase. It uses an undressed 6.3 km test loop and shared 80%, 55%, 30% and 0% health gates.
   Overkill stops at the active gate. The truck sprints ahead and waits for at least four cars in a six-car field. A late
   P1–P3 clear advances the truck from its current position. The workshop passage is immune and leads into the finale when the
   pack reaches it. Win at zero health in P5 or escape at the village exit or five-minute limit.
 - The board shows the active zone, gate marks and chase status. The first two throws are temporarily used in all four combat
   zones. Stock AI, solo and one-human rooms carry forward from P1.
 - Both 1.0.6 compiles were clean (real loader and stand-in). `tools/bosssim` passed with 181–245 second simulated laps.
-  The sampled route plot, road edges and grid were inspected offline. No in-game verification for this build yet.
+  The sampled route plot, road edges and grid were inspected offline. The owner tested it and reported the issues below.
+
+## Ammo and truck feedback (0.0.4-dev)
+
+- The owner ran out of bullets, could not pass the truck to set up a ram, and asked to replace the overhand throw with a
+  short rollout. The owner specified random barrel types and a timed explosive that vanishes when a player claims the ammo.
+- The stock underhand animation now releases either a short blue ammo barrel or the long damage roll. Repeatable random
+  selection is seeded per run and permits up to two damage rolls before an ammo barrel. Players close behind the truck can
+  shoot or strike the barrel with the car. When the stock refill succeeds, the barrel disappears. An unclaimed one explodes
+  after 2.35 seconds. See the [barrel color preview](ammo-barrel-preview.jpg).
+- The truck eases off in combat to permit passing. Plows and spikes can damage the Yeti through an open rear frame.
+- The game and stand-in compiles passed. The sim checked overtaking, seeded barrel order, ammo reach and full phase
+  progression. In-game checks for actual ammo collection, fuse, and ram contact are in [TESTING.md](TESTING.md#full-fight-development-checks).
 
 ## Next playable build
 
-Use short P1 feedback when it arrives to tune gap, lane warnings and shot readability. Next add the P2–P3 attacks and dash
-indicators, then ammo and props, the cooperative AI and reindeer respawn, and the workshop sequence. The turn-based door option
-still needs turns in both directions and clips for both sides. See [PLAN.md](PLAN.md#playable-builds).
+Add the rest of the phase-specific attacks and dash indicators, then the props, cooperative AI, reindeer respawn and workshop
+sequence. The turn-based door option still needs turns in both directions and clips for both sides.
+See [PLAN.md](PLAN.md#playable-builds).

@@ -8,26 +8,29 @@ namespace HalfGripSantasWorkshop
 	{
 		internal enum State { Chasing, Sprinting, Regrouping, Workshop, Cleared, Escaped }
 		internal enum Zone { ArcticStart, NorthPole, Village, Workshop, Finale, ArcticExit }
-		internal enum Throw { None, Overhand, Underhand }
+		internal enum Throw { None, AmmoRoll, Underhand }
 
 		internal const float MaxHealth = 100f;
 		internal const float TimeLimit = 300f;
-		internal const float OverhandRelease = 24f / 24f;
 		internal const float UnderhandRelease = 23f / 24f;
-		internal const float OverhandDuration = 46f / 24f;
 		internal const float UnderhandDuration = 45f / 24f;
 		private const float FirstAttack = 3f;
 		private const float AttackInterval = 4.8f;
 		private const float WantedGap = 130f;
+		private const float CombatSpeedLimit = 105f;
+		private const float PassingHeadroom = 20f;
+		private const float ClosePace = 55f;
 		private const float ChaseAcceleration = 85f;
-		internal const float ChaseBraking = 180f;
+		private const float ChaseBraking = 180f;
 		private const float TransferGap = 270f;
 		private const float SprintMinimum = 220f;
+		private const int MaxAttackBarrelsWithoutAmmo = 2;
 
 		// The workshop is a breather. Its health floor matches the preceding combat zone.
 		private static readonly float[] HealthFloors = { 80f, 55f, 30f, 30f, 0f };
 		private static readonly float[] ZoneStarts = { 0f, 45f, 95f, 145f, 190f, 230f };
 		private readonly float routeLength;
+		private readonly Rng rng;
 
 		internal float Distance { get; private set; } = 62f;
 		internal float Speed { get; private set; }
@@ -44,11 +47,19 @@ namespace HalfGripSantasWorkshop
 		private float doorReadyAt = 1f;
 		private float hitSurge;
 		private float sprintGoal;
-		private bool overhand = true;
+		private int rollsWithoutAmmo;
 
-		internal BossBrain(float routeLength)
+		internal BossBrain(float routeLength, ulong seed)
 		{
 			this.routeLength = routeLength;
+			rng = new Rng(seed);
+		}
+
+		internal bool InAmmoReach(float playerDistance)
+		{
+			float gap = Distance - playerDistance;
+			// Distance is measured from the tractor. The trailer's rear is about 60 units behind it.
+			return Phase == State.Chasing && gap >= 51f && gap <= 135f;
 		}
 
 		internal float ZoneStart(Zone zone) => routeLength * (ZoneStarts[(int)zone] / 255f);
@@ -62,8 +73,6 @@ namespace HalfGripSantasWorkshop
 			int index = sortedActiveDistances.Count - required;
 			return index >= 0 ? sortedActiveDistances[index] : float.NegativeInfinity;
 		}
-
-		internal static float ReleaseTime(Throw attack) => attack == Throw.Overhand ? OverhandRelease : UnderhandRelease;
 
 		/// <summary>Return the attack released during this tick exactly once.</summary>
 		internal Throw Tick(float dt, float medianDistance, float majorityDistance, float playerDistance, float playerSpeed)
@@ -93,7 +102,11 @@ namespace HalfGripSantasWorkshop
 
 			// Bias the gap toward the human while the stock drivers fill the rest of the pack.
 			float anchor = Math.Clamp(medianDistance, playerDistance - 32f, playerDistance + 52f);
-			float targetSpeed = Math.Clamp(playerSpeed + (anchor + WantedGap - Distance) * 1.15f + hitSurge, 0f, 230f);
+			float gap = Distance - playerDistance;
+			// Ease off within approach range, leaving closing speed for a ram or a pass even after a hit.
+			float passingPace = Math.Max(ClosePace, playerSpeed - PassingHeadroom + Math.Max(0f, gap - 150f));
+			float limit = Math.Min(CombatSpeedLimit, passingPace);
+			float targetSpeed = Math.Clamp(playerSpeed + (anchor + WantedGap - Distance) * 1.15f + hitSurge, 0f, limit);
 			Speed = MoveToward(Speed, targetSpeed, (targetSpeed < Speed ? ChaseBraking : ChaseAcceleration) * dt);
 			Distance = Math.Min(exit, Distance + Speed * dt);
 			if (Distance >= exit)
@@ -108,19 +121,19 @@ namespace HalfGripSantasWorkshop
 			{
 				float previous = AttackTime;
 				AttackTime += dt;
-				Throw released = previous < ReleaseTime(Attack) && AttackTime >= ReleaseTime(Attack) ? Attack : Throw.None;
-				if (AttackTime >= (Attack == Throw.Overhand ? OverhandDuration : UnderhandDuration))
+				Throw released = previous < UnderhandRelease && AttackTime >= UnderhandRelease ? Attack : Throw.None;
+				if (AttackTime >= UnderhandDuration)
 				{
 					Attack = Throw.None;
 				}
 				return released;
 			}
 
-			float gap = Distance - playerDistance;
-			if (Elapsed >= nextAttack && gap >= 58f && gap <= 240f)
+			if (Elapsed >= nextAttack && gap >= 72f && gap <= 240f)
 			{
-				Attack = overhand ? Throw.Overhand : Throw.Underhand;
-				overhand = !overhand;
+				bool ammoRoll = (rng.Next() & 1UL) == 0UL || rollsWithoutAmmo >= MaxAttackBarrelsWithoutAmmo;
+				Attack = ammoRoll ? Throw.AmmoRoll : Throw.Underhand;
+				rollsWithoutAmmo = ammoRoll ? 0 : rollsWithoutAmmo + 1;
 				AttackTime = 0f;
 				nextAttack = Elapsed + AttackInterval;
 			}
@@ -152,7 +165,6 @@ namespace HalfGripSantasWorkshop
 			doorReadyAt = Elapsed;
 			nextAttack = Elapsed + FirstAttack;
 			hitSurge = 0f;
-			overhand = true;
 		}
 
 		internal bool Hit(float damage)

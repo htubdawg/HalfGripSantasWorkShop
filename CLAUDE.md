@@ -87,11 +87,12 @@ docs/trailer-preview.jpg   the assembled truck and open, empty and closed views 
 | `Track.cs` | Builds the replacement course before race start and sets one lap |
 | `TestRoute.cs` | Six-zone test loop, grid layout and mesh geometry |
 | `BossBrain.cs` | Chase speed, attack schedule, shared health and zone gates without Unity dependencies |
-| `BossChase.cs` | Scene lifetime, pack sampling, rear gun hits and the stock HUD hooks |
+| `BossChase.cs` | Scene lifetime, pack sampling, gun and ram damage, and stock HUD hooks |
 | `BossTruck.cs` | Truck path pose, trailer articulation, rear door, hit volumes and skinned Yeti |
 | `BossModel.cs` | Generated truck meshes, Yeti skinning data and sampled throw clips |
 | `ChasePath.cs` | Arc-distance projection and sampling on the Stadium loop |
-| `ChaseBarrel.cs` | Lane warnings, barrel mesh, launch animation and local impacts |
+| `ChaseBarrel.cs` | Barrel rolls, timed ammo pickups and blast warnings |
+| `Rng.cs` | Seeded barrel selection |
 
 The planned parts and their roles are in `docs/PLAN.md` ("How it will be built"). Code with no Unity types goes in its own files, so
 an offline sim in `tools/` can compile and run it (as Open World's `deersim`, `railsim`, `trafficsim` do).
@@ -138,6 +139,8 @@ an offline sim in `tools/` can compile and run it (as Open World's `deersim`, `r
   indicators go in a column **under that pair, left of the shifter** (owner: room for 5 or 6). Build them the same way (socket sprite
   plus a lit sprite) so they match.
 - The board at the top right (standings, lap) is the game's. In this track it shows the Yeti's health and the zone (owner).
+- `AmmoPickedUp` is the same signal `AmmoDrop` sends. The equipped gun's `MagazineManager` grants magazines or shells and reports
+  what fit in `taken`. `AreaBlast.Apply` resolves a blast once against each car in range.
 - Guns are prebuilt in `CarInterior` and switched by `GunLoadoutActivator` from `PlayerStats.gun`. Open World tests gun shots against
   deer in code from a patch on the gun's ray (`Deer.cs`, `Shoot`): use the same approach for the Yeti.
 - `RearViewCamera` (the mirror) sits by the head looking back.
@@ -237,7 +240,7 @@ exercised gap control, attack timings, the phase gate, timeout and the exit. The
 The [checked 0.0.2 P1 mod](https://github.com/htubdawg/HalfGripSantasWorkShop/tree/0a97d31609e961ed570f39653cff3a504114089a/SantasWorkshop)
 awaits in-game testing. See `docs/HANDOFF.md`.
 
-**Now (0.0.3-dev):** The undressed Stadium loop is about 20,725 game units (6.3 km). Boss health gates are at 80%, 55%, 30% and
+**Zone gates (0.0.3-dev):** The undressed Stadium loop is about 20,725 game units (6.3 km). Boss health gates are at 80%, 55%, 30% and
 0%. Early clears close the door and send the truck ahead. Combat resumes when a strict majority of the registered cars reaches
 the next zone. P4 is a quiet drive into the finale. Clearing P5 opens the quiet Arctic exit. The Yeti escapes if he reaches the
 village exit with health remaining or the five-minute clock runs out. The combat zones currently share the two P1 attacks.
@@ -245,5 +248,18 @@ village exit with health remaining or the five-minute clock runs out. The combat
 **Checked:** Compiled against Half Grip 0.419 with HalfGripTools 1.0.6 and the stand-in, both with zero errors and warnings.
 `tools/bosssim` checked early and late gates, a split and wrecked pack, the P4 breather, victory and escape. Simulated laps took
 181–245 seconds at 85–115 game units/s. The course centerline, road edges and six grid slots were sampled and inspected in an
-offline route plot. The 0.0.3-dev build awaits in-game verification. The next playable build still needs phase-specific
-attacks and dash lights, ammo and props, cooperative AI and reindeer respawn, and the workshop set piece.
+offline route plot. The owner tried this build and reported the issues below.
+
+**Owner playtest:** Ammo ran out before the next health gate, the truck could not be overtaken for a ram, and the overhand throw
+duplicated the long underhand roll. Use a short ammo rollout that pays out on a hit. The current course had no refill,
+the combat truck could match the player's speed, and damage only had a gun-ray path.
+
+**Now (0.0.4-dev):** The short blue rollout replaces the overhand attack. The Yeti chooses between ammo and underhand rolls
+from a new seed each run, with a maximum of two damage rolls in a row. A hit or car contact near the trailer triggers the
+stock two-magazine pickup. A successful grant removes the barrel and cancels the 2.35-second fuse. An unclaimed barrel
+flashes amber and explodes using the stock area blast. The combat truck eases off within passing range. An equipped plow
+or spike damages the boss at the open rear frame. Sprints between phases retain their pace.
+
+**Checked:** Both HalfGripTools 1.0.6 compiles were clean. The sim checked repeatable seeded rolls, ammo reach, overtaking at
+85, 100 and 130 units/s, and full laps in 199–257 seconds at the tested driver profiles. The barrel palettes were rendered and
+inspected. Refill, fuse and ram behavior still need the in-game checks in `docs/TESTING.md`.

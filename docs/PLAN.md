@@ -23,7 +23,8 @@ stand: don't reopen them.
   make sense the first time he attacks.
 - **Lane-based attacks**: thrown objects land in marked lanes, which also keeps the AI teammates simple.
 - **Damage comes from the weapons already in the game**: the guns, the explosives of the RPG mod, and ramming weapons (the plow, the
-  spike). Ammo comes from the game's **ammo reload crates**, placed along the track.
+  spike). The Yeti rolls out a **timed ammo barrel** at random. Hit it from the front of the pack to refill. A successful claim
+  removes the barrel and cancels the blast. The cars farther back dodge unclaimed barrels.
 - **No turrets or catapults.** The only extra hazards are a few things you can shoot to break open, which dump debris.
 - **Threat targeting**: the Yeti aims mostly at whoever hurts him most, but spreads attacks around.
 - **Respawn**: a wrecked car is reset and **a few reindeer drag it back to the pack**, then unhook and fly away.
@@ -62,8 +63,8 @@ into the dark), then the results.
 
 ## The Yeti and his truck
 
-- **Path and gap**: the truck drives a spline along the track. Its speed keeps it a set gap ahead of the pack's median car: it speeds
-  up while it is being hit and eases off when everyone falls behind. Between phases it sprints far ahead and waits, out of range, at
+- **Path and gap**: the truck drives a spline along the track. Its speed keeps it a set gap ahead of the pack's median car: it eases
+  off when everyone falls behind and leaves enough closing speed to approach or pass during combat. Between phases it sprints far ahead and waits, out of range, at
   the next zone's start.
 - **Doors**: one leaf opens while he throws (he can be hit). Both shut while he hunkers down or sets up a ram (damage does nothing).
   Shots see the Yeti and platform through the open half. Rams still use the rear frame. When the truck has a route, consider choosing
@@ -80,7 +81,7 @@ Each one has a wind-up on the Yeti and truck and its own dash light (colour and 
 
 | Attack | Phases | Telegraph | Effect |
 |---|---|---|---|
-| Barrel | P1–P5 | Overhand lift. A landing marker appears in the lane | Physical hit and knockback |
+| Ammo rollout | P1–P5 | Low release with blue bands and a ground marker that flashes amber near detonation | Front-of-pack hit grants ammo and removes the barrel. Unclaimed barrels explode after a short fuse. |
 | Rolling barrels | P1–P5 | Underhand crouch | Rolls down a lane. Jump it or change lanes |
 | Explosive barrel | P2–P5 | Lit fuse, red glow | Blast radius in the lane where it lands |
 | Debuff barrel | P2–P5 | Green glow | Splash in the lane (sap or tinsel: less grip or steering for a few seconds) |
@@ -102,7 +103,7 @@ replaced by the time to beat (the lose condition).
 - **RPG mod explosives** (optional mod, found by name at run time): their blast tested against the Yeti and the open door frame.
   Without the RPG mod, guns and rams only.
 - **Rams** (plow, spike): contact with the rear door frame while the doors are open.
-- **Ammo crates**: the game's reload crates, placed along each zone and refilled during the sprints between zones.
+- **Ammo barrels**: the short roll appears at random among the attack rolls and refills through the game's stock ammo pickup rule.
 - **Shootable props**: a few per zone (stacked presents, fuel drums, an ice shelf, cargo straps on the trailer). One shot breaks
   them and they dump debris in the truck's path or onto the trailer. That counts as damage or a short stun.
 
@@ -121,7 +122,7 @@ replaced by the time to beat (the lose condition).
 All zones are on one continuous road, so where to go is never in question.
 
 1. **Arctic start**: the grid on the ice under the northern lights, an ice wall the truck bursts through, wide open snowfields.
-2. **North Pole**: the striped pole, ice formations, the first ammo crates and props.
+2. **North Pole**: the striped pole, ice formations, the first shootable props.
 3. **Santa's Village**: tighter streets, lamps and house lights (Open World's Christmas street lamps and eaves lights as reference),
    a market square with a big tree.
 4. **Santa's Workshop**: an interior: the factory floor, conveyors, toy stacks, openings where you glimpse the Yeti on a separate route
@@ -141,9 +142,9 @@ Highway mod in HalfGripMods.
 
 | Asset | Source | Work |
 |---|---|---|
-| Yeti | New, sculpted with the SDF method from Claudeinoid's human (`HANDOFF.md` there; access from the owner when this starts) and Open World's `tools/deer/` | Biped from the human's skeleton: longer arms, hunched spine, wide shoulders, fur as large sculpted clumps (fine fur won't read at speed). His legs are mostly hidden on the platform. About 8 animations: idle sway, overhand throw, underhand roll, two-handed lift, ground-pound, chest-beat/roar (phase change), stagger, defeat. A short run cycle for the workshop. |
+| Yeti | New, sculpted with the SDF method from Claudeinoid's human (`HANDOFF.md` there; access from the owner when this starts) and Open World's `tools/deer/` | Biped from the human's skeleton: longer arms, hunched spine, wide shoulders, fur as large sculpted clumps (fine fur won't read at speed). His legs are mostly hidden on the platform. About 8 animations: idle sway, short rollout, underhand roll, two-handed lift, ground-pound, chest-beat/roar (phase change), stagger, defeat. A short run cycle for the workshop. |
 | Tractor and trailer | Open World's `tools/truck/` (`truck.py`, `kit.py`, `export_cs.py`) | Its own livery. Built up: plow blade, spotlights, roof cage, stacked crates. Rear doors with modelled insides and a hinge, the blacked-out box and the platform. |
-| Barrels, presents, props, ammo crates | New, `kit.py` box modelling | Low poly, pixel-art skins on one atlas. Explosive and debuff variants by skin and glow. |
+| Barrels, presents, props | New, `kit.py` box modelling | Low poly, pixel-art skins on one atlas. Explosive and debuff variants by skin and glow. |
 | Locomotive and train | New, modelled on the Pere Marquette 1225 (2-8-4 Berkshire, tender) with `kit.py` | Plus 2 to 4 coaches. Steam, a headlamp, a bell and whistle. |
 | Sleigh and reindeer | Open World `gpt-christmas-branch`: `tools/santa/` (sleigh, harness, nose halo, runner sparks, bells) and the winter buck from `DeerMesh` | Reused for the ending's flyover and the respawn tow. |
 | Village dressing | Open World's Christmas work (`StreetLampMesh`, `HouseDecorationMesh`, the fir) as reference | Village houses, lamps, the big tree. |
@@ -188,7 +189,7 @@ These are implementation milestones. The playable builds below group them for in
    `tools/check.sh`. In-game checks are listed in `docs/TESTING.md`.
 2. **First playable test**: the truck on its path with gap control, P1 throws with lane markers, gun hits, the shared health on the
    board, the phase gate and the sprint. This answers whether it's fun before any art goes in.
-3. **Dash lights and P2–P3**: explosive and debuff barrels, snow cloud, ice slick, brake-check and PIT, shootable props, ammo crates.
+3. **Dash lights and P2–P3**: explosive and debuff barrels, snow cloud, ice slick, brake-check and PIT, shootable props, timed ammo barrels.
 4. **Allies and respawn**: AI teammates on the lane grid, the reindeer tow.
 5. **Workshop (P4)** and **finale (P5)**, the lose ending.
 6. **Multiplayer**: `BossRoom`, tested in a room of two.
@@ -203,7 +204,7 @@ Push finished work to `gpt-branch-one` and run offline checks along the way. Whe
 
 | Build | What the owner can play |
 |---|---|
-| **Short P1 chase** | Start on the short loop from the usual Multiplayer map picker as the only human. Follow the moving truck, read and dodge both throws, damage the Yeti through the open rear door, and see the health display, phase gate and sprint to a clear end of the test. Include the door and coat checks in this drive. |
+| **Short P1 chase** | Start on the short loop from the usual Multiplayer map picker as the only human. Follow the moving truck, read and dodge the barrels, damage the Yeti through the open rear door, and see the health display, phase gate and sprint to a clear end of the test. Include the door and coat checks in this drive. |
 | **Full fight** | Drive the complete route with the AI pack and play all five phases from the start through victory or the escape ending. This includes the dash and additional attacks, ammo and props, the reindeer respawn and the workshop sequence. |
 | **Co-op chase** | Play the full fight in a two-player room. Compare truck, attacks, damage and phase transitions across both clients, then verify the state received by a late joiner. |
 | **Christmas finish** | Play the dressed 3–5 minute route through the train and sleigh ending and results. Check art and readability as part of the drive. |

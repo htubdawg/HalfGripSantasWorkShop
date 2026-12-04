@@ -13,6 +13,7 @@ namespace HalfGripSantasWorkshop
 	internal sealed class BossChase : MonoBehaviour
 	{
 		private const float ShotDamageScale = 0.34f;
+		private const float RamDamageScale = 0.5f;
 		private static BossChase current;
 
 		private BossBrain brain;
@@ -24,6 +25,11 @@ namespace HalfGripSantasWorkshop
 		private BossTruck truck;
 		private ChaseBarrel barrel;
 		private float playerDistance;
+		private Ram plow;
+		private Collider plowBlade;
+		private Spike spike;
+		private bool equipmentFound;
+		private float nextRam;
 		private bool active;
 		private string boardText;
 		private int shownHealth = -1;
@@ -48,7 +54,8 @@ namespace HalfGripSantasWorkshop
 			{
 				chase.manager = manager;
 				chase.path = new ChasePath(line);
-				chase.brain = new BossBrain(chase.path.Length);
+				ulong seed = BitConverter.ToUInt64(Guid.NewGuid().ToByteArray(), 0);
+				chase.brain = new BossBrain(chase.path.Length, seed);
 				chase.playerDistance = chase.path.Project(manager.playerCarController.transform.position, 0f);
 				chase.truck = BossTruck.Create(encounter.transform, shader, folder);
 				chase.barrel = encounter.AddComponent<ChaseBarrel>();
@@ -56,7 +63,7 @@ namespace HalfGripSantasWorkshop
 				chase.truck.Pose(chase.path, chase.brain);
 				chase.active = true;
 				current = chase;
-				Mod.Info("Built the Santa's Workshop Yeti chase.");
+				Mod.Info($"Built the Santa's Workshop Yeti chase (barrel seed {seed}).");
 			}
 			catch (Exception e)
 			{
@@ -126,7 +133,8 @@ namespace HalfGripSantasWorkshop
 				{
 					barrel.Launch(truck.ReleasePoint(), brain.Distance);
 				}
-				barrel.Tick(dt, player, manager.playerCarlink);
+				barrel.Tick(dt, player, manager.playerCarlink, brain.InAmmoReach(playerDistance));
+				CheckRam(player);
 			}
 			else if (state != brain.Phase)
 			{
@@ -140,6 +148,48 @@ namespace HalfGripSantasWorkshop
 			{
 				Mod.Info("The Workshop chase entered " + brain.CurrentZone + ".");
 			}
+		}
+
+		private void CheckRam(CarControllerNew player)
+		{
+			if (!equipmentFound)
+			{
+				plow = player.GetComponentInChildren<Ram>();
+				plowBlade = plow != null ? plow.GetComponent<Collider>() : null;
+				spike = player.GetComponentInChildren<Spike>();
+				equipmentFound = true;
+			}
+			if (!brain.CanDamage || brain.Elapsed < nextRam || player.rb == null ||
+				manager.playerCarlink == null || manager.playerCarlink.hp <= 0f)
+			{
+				return;
+			}
+
+			float damage = truck.RamDamage(player, plow, plowBlade, spike, brain.Speed);
+			if (ApplyHit(damage * RamDamageScale))
+			{
+				nextRam = brain.Elapsed + 0.75f;
+				player.rb.AddForce(-player.transform.forward * 10f, ForceMode.VelocityChange);
+				if (brain.Phase == BossBrain.State.Chasing)
+				{
+					TextController.EnqueueRandomText(0.5f, "RAM HIT");
+				}
+			}
+		}
+
+		private bool ApplyHit(float damage)
+		{
+			if (!brain.Hit(damage))
+			{
+				return false;
+			}
+			if (brain.Phase != BossBrain.State.Chasing)
+			{
+				barrel.Clear();
+				string message = brain.Phase == BossBrain.State.Cleared ? "CHASE CLEARED" : "PHASE CLEARED";
+				TextController.EnqueueRandomText(1.5f, message);
+			}
+			return true;
 		}
 
 		private (float Median, float Majority) SamplePack()
@@ -227,10 +277,39 @@ namespace HalfGripSantasWorkshop
 		[HarmonyPatch(typeof(Gun), "FireRay")]
 		private static class RearShots
 		{
+			private static bool Prefix(Gun __instance, Vector3 origin, Vector3 direction, ref Vector3 __result)
+			{
+				BossChase chase = current;
+				if (chase == null || !chase.manager.raceStarted || RaceTracker.Ended || GameManager.raceOver)
+				{
+					return true;
+				}
+
+				Ray ray = new Ray(origin, direction.normalized);
+				if (!chase.barrel.AimAtAmmo(ray, out float reach) ||
+					Physics.Raycast(ray, reach, __instance.hitLayers) ||
+					CarTireDamage.Seen(ray, reach, __instance.hitLayers, out _, out _, out _) != null ||
+					chase.truck.Shot(ray, reach, chase.brain.Door, out _, out _))
+				{
+					return true;
+				}
+
+				__result = ray.GetPoint(reach);
+				if (chase.brain.InAmmoReach(chase.playerDistance))
+				{
+					chase.barrel.ClaimAmmo();
+				}
+				if (__instance.bulletHitEffect != null)
+				{
+					Object.Instantiate(__instance.bulletHitEffect, __result, Quaternion.LookRotation(-ray.direction));
+				}
+				return false;
+			}
+
 			private static void Postfix(Gun __instance, Vector3 origin, Vector3 direction, ref Vector3 __result)
 			{
 				BossChase chase = current;
-				if (chase == null || !chase.manager.raceStarted || RaceTracker.Ended || !chase.truck.gameObject.activeSelf)
+				if (chase == null || !chase.manager.raceStarted || RaceTracker.Ended || GameManager.raceOver || !chase.truck.gameObject.activeSelf)
 				{
 					return;
 				}
@@ -242,12 +321,9 @@ namespace HalfGripSantasWorkshop
 				}
 
 				__result = point;
-				bool hit = exposed && chase.brain.Hit(__instance.Damage * ShotDamageScale);
-				if (hit && chase.brain.Phase != BossBrain.State.Chasing)
+				if (exposed)
 				{
-					chase.barrel.Clear();
-					string message = chase.brain.Phase == BossBrain.State.Cleared ? "CHASE CLEARED" : "PHASE CLEARED";
-					TextController.EnqueueRandomText(1.5f, message);
+					chase.ApplyHit(__instance.Damage * ShotDamageScale);
 				}
 				if (__instance.bulletHitEffect != null)
 				{

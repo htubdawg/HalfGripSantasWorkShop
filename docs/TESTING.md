@@ -21,7 +21,14 @@ The playtest logs `Loaded Santa's Workshop 0.0.2`.
 
 ## Full fight development checks
 
-Collect these with the full fight playthrough. The six-zone prototype logs `Loaded Santa's Workshop 0.0.3-dev`.
+Collect these with the full fight playthrough. The six-zone prototype logs `Loaded Santa's Workshop 0.0.4-dev`.
+
+- [ ] Close in behind the trailer and shoot a blue-banded barrel with room for ammo. Check that it replenishes the reserve and
+      vanishes before detonation. Run another barrel over with an empty gun to check recovery.
+- [ ] Try hitting a blue barrel from farther back, then watch an unclaimed barrel flash amber and explode as its fuse expires.
+      Drive around the marked area. Restart to see a different mix of short ammo rolls and long underhand rolls.
+- [ ] Catch and pass the truck during combat. With a plow or spike, strike its open rear frame at speed and verify the boss
+      health drops. Repeat against a shut door or from the side and check the hit does no damage.
 
 - [ ] Check the six-car grid, AI tracking through both turns and one-lap finish on the longer loop.
 - [ ] Clear P1 early and confirm the health stops at its marker and the door shuts. Follow the truck into the North Pole and

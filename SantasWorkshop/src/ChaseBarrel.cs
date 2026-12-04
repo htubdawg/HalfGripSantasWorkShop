@@ -8,7 +8,12 @@ namespace HalfGripSantasWorkshop
 	/// <summary>Shows the selected lane from wind-up through impact, and resolves one barrel at a time.</summary>
 	internal sealed class ChaseBarrel : MonoBehaviour
 	{
-		internal const float FlightTime = 0.95f;
+		private const float AmmoRollTime = 0.9f;
+		private const float AmmoRollSpeed = 16f;
+		private const float AmmoFuse = 2.35f;
+		private const float BlastFlash = 0.22f;
+		private const float BlastRadius = 8f;
+		private const float AmmoHitRadius = 1.7f;
 		private const float RollEntryTime = 0.36f;
 		private const float RollSpeed = 44f;
 		private const float RollDuration = 2.8f;
@@ -16,13 +21,20 @@ namespace HalfGripSantasWorkshop
 		private const float LaneWidth = 11f;
 
 		private ChasePath path;
-		private Material wood, hoops, paint;
+		private Material wood, hoops, paint, ammoPaint;
+		private MeshRenderer barrelRenderer, markerRenderer;
+		private Material[] attackMaterials, ammoMaterials, fuseMaterials;
 		private Mesh model, strip;
 		private Transform barrel, marker;
 		private BossBrain.Throw attack;
-		private float lane, target, rollStart, elapsed;
+		private float lane, rollStart, elapsed;
 		private Vector3 origin, previous;
-		private bool airborne;
+		private bool live;
+		private bool ammoFullShown;
+		private bool touchingAmmo;
+		private bool fuseLit;
+		private float flashLeft;
+		private bool IsAmmo => attack == BossBrain.Throw.AmmoRoll;
 
 		internal void Build(ChasePath route, Shader shader)
 		{
@@ -33,120 +45,216 @@ namespace HalfGripSantasWorkshop
 			paint.EnableKeyword("_EMISSION");
 			paint.SetColor("_EmissionColor", new Color(0.8f, 0.29f, 0.01f));
 
+			ammoPaint = Material(shader, new Color(0.32f, 0.87f, 1f));
+			ammoPaint.EnableKeyword("_EMISSION");
+			ammoPaint.SetColor("_EmissionColor", new Color(0.14f, 0.6f, 0.85f));
+
 			model = BarrelMesh();
-			barrel = Display("Barrel", model, new[] { wood, hoops });
+			attackMaterials = new[] { wood, hoops };
+			ammoMaterials = new[] { wood, ammoPaint };
+			fuseMaterials = new[] { wood, paint };
+			barrel = Display("Barrel", model, attackMaterials);
+			barrelRenderer = barrel.GetComponent<MeshRenderer>();
 			strip = new Mesh { name = "Lane warning" };
 			marker = Display("Lane warning", strip, new[] { paint });
+			markerRenderer = marker.GetComponent<MeshRenderer>();
 		}
 
 		internal void Warn(BossBrain.Throw kind, float playerDistance, float playerSpeed, float lateral, float truckDistance, float truckSpeed)
 		{
 			attack = kind;
+			ammoFullShown = false;
+			touchingAmmo = false;
 			lane = Mathf.Clamp(Mathf.Round(lateral / LaneWidth), -1f, 1f) * LaneWidth;
-			float windup = BossBrain.ReleaseTime(kind);
-			if (kind == BossBrain.Throw.Overhand)
+			float windup = BossBrain.UnderhandRelease;
+			float rearAtRelease = truckDistance + truckSpeed * windup - 65f;
+			markerRenderer.sharedMaterial = IsAmmo ? ammoPaint : paint;
+			if (IsAmmo)
 			{
-				float predicted = playerDistance + Mathf.Max(0f, playerSpeed) * (windup + FlightTime);
-				// Bound the truck's wind-up travel using its maximum braking so the marker stays put.
-				float brakeTime = Mathf.Min(windup, truckSpeed / BossBrain.ChaseBraking);
-				float minimumTravel = truckSpeed * brakeTime - 0.5f * BossBrain.ChaseBraking * brakeTime * brakeTime;
-				target = Mathf.Min(predicted, truckDistance + minimumTravel - 69f);
-				Mark(target - 10f, target + 10f);
+				Mark(rearAtRelease - 18f, rearAtRelease + 5f);
+				return;
 			}
-			else
-			{
-				float rearAtRelease = truckDistance + truckSpeed * windup - 60f;
-				float playerAtRelease = playerDistance + playerSpeed * windup;
-				float untilCrossing = Mathf.Clamp((rearAtRelease - playerAtRelease) / (RollSpeed + Mathf.Max(playerSpeed, 0f)), 0.4f, 1.8f);
-				target = rearAtRelease - RollSpeed * untilCrossing;
-				Mark(target - 20f, target + 20f);
-			}
+
+			float playerAtRelease = playerDistance + playerSpeed * windup;
+			float untilCrossing = Mathf.Clamp((rearAtRelease - playerAtRelease) / (RollSpeed + Mathf.Max(playerSpeed, 0f)), 0.4f, 1.8f);
+			float target = rearAtRelease - RollSpeed * untilCrossing;
+			Mark(target - 20f, target + 20f);
 		}
 
 		internal void Launch(Vector3 release, float truckDistance)
 		{
-			rollStart = truckDistance - 65f;
+			rollStart = path.Project(release, truckDistance - 65f) - 5f;
 			origin = previous = release;
+			fuseLit = false;
 			barrel.position = release;
+			barrelRenderer.sharedMaterials = IsAmmo ? ammoMaterials : attackMaterials;
 			barrel.gameObject.SetActive(true);
-			airborne = true;
+			if (IsAmmo)
+			{
+				MarkBlast(false);
+			}
+			live = true;
 			elapsed = 0f;
 		}
 
-		internal void Tick(float dt, CarControllerNew player, CarLink link)
+		internal void Tick(float dt, CarControllerNew player, CarLink link, bool inAmmoReach)
 		{
-			if (!airborne)
+			if (!live)
 			{
+				if (flashLeft > 0f)
+				{
+					flashLeft -= dt;
+					if (flashLeft <= 0f)
+					{
+						marker.gameObject.SetActive(false);
+					}
+				}
 				return;
 			}
 
 			elapsed += dt;
-			Vector3 position;
-			if (attack == BossBrain.Throw.Overhand)
+			float rollTime = Mathf.Max(0f, elapsed - RollEntryTime);
+			float travel = RollSpeed * rollTime;
+			if (IsAmmo)
 			{
-				var spot = path.Sample(target, lane);
-				Vector3 landing = spot.Point + Vector3.up * Height;
-				float t = Mathf.Clamp01(elapsed / FlightTime);
-				position = Vector3.Lerp(origin, landing, t) + Vector3.up * (56f * t * (1f - t));
-				barrel.SetPositionAndRotation(position, Quaternion.Euler(680f * elapsed, 135f * elapsed, 30f));
-				if (elapsed >= FlightTime)
+				float t = Mathf.Clamp01(rollTime / AmmoRollTime);
+				travel = 0.5f * AmmoRollSpeed * AmmoRollTime * t * (2f - t);
+			}
+
+			var track = path.Sample(rollStart - travel, lane);
+			float entry = Mathf.Clamp01(elapsed / RollEntryTime);
+			Vector3 position = Vector3.Lerp(origin, track.Point + Vector3.up * Height, entry);
+			if (!IsAmmo)
+			{
+				position += Vector3.up * (4f * entry * (1f - entry));
+			}
+			barrel.SetPositionAndRotation(position, Quaternion.LookRotation(track.Forward) *
+				Quaternion.Euler(-travel / Height * Mathf.Rad2Deg, 0f, 90f));
+
+			bool touching = link != null && link.hp > 0f && player.rb != null;
+			if (IsAmmo)
+			{
+				if (elapsed >= AmmoFuse)
 				{
-					Vector3 right = Vector3.Cross(Vector3.up, spot.Forward);
-					Vector3 delta = player.transform.position - landing;
-					if (Mathf.Abs(Vector3.Dot(delta, right)) < 6f)
+					// Unclaimed ammo barrels become a hazard for cars following the front of the pack.
+					live = false;
+					barrel.gameObject.SetActive(false);
+					flashLeft = BlastFlash;
+					MarkBlast(true);
+					AreaBlast.Apply(position, BlastRadius, 18f, 4f, BlastSource.World);
+				}
+				else
+				{
+					bool atAmmo = touching && inAmmoReach && TouchCar(player, previous, position, AmmoHitRadius, out _);
+					if (atAmmo && !touchingAmmo)
 					{
-						Impact(player, link, position, position, 10f, 24f);
+						ClaimAmmo();
+						if (!live)
+						{
+							return;
+						}
 					}
-					Clear();
+					touchingAmmo = atAmmo;
+					bool lit = elapsed >= AmmoFuse - 0.85f && (int)(elapsed * 12f) % 2 == 0;
+					if (lit != fuseLit)
+					{
+						fuseLit = lit;
+						barrelRenderer.sharedMaterials = lit ? fuseMaterials : ammoMaterials;
+						markerRenderer.sharedMaterial = lit ? paint : ammoPaint;
+					}
 				}
 			}
-			else
+			else if (touching && TouchCar(player, previous, position, 1.7f, out Vector3 push))
 			{
-				var track = path.Sample(rollStart - Mathf.Max(0f, elapsed - RollEntryTime) * RollSpeed, lane);
-				Vector3 rolling = track.Point + Vector3.up * Height;
-				float t = Mathf.Clamp01(elapsed / RollEntryTime);
-				position = Vector3.Lerp(origin, rolling, t) + Vector3.up * (4f * t * (1f - t));
-				// The barrel lies with its axis across the lane. Rotate around that axis as it rolls.
-				barrel.SetPositionAndRotation(position, Quaternion.LookRotation(track.Forward) *
-					Quaternion.Euler(-elapsed * RollSpeed / Height * Mathf.Rad2Deg, 0f, 90f));
-				if (Impact(player, link, previous, position, 1.7f, 16f) || elapsed >= RollDuration)
-				{
-					Clear();
-				}
+				push.y = 0f;
+				player.rb.AddForce(10f * push.normalized + Vector3.up * 5f, ForceMode.VelocityChange);
+				link.TakeCrashDamage(16f);
+				Clear();
+			}
+			else if (elapsed >= RollDuration)
+			{
+				Clear();
 			}
 			previous = position;
 		}
 
-		private static bool Impact(CarControllerNew player, CarLink link, Vector3 a, Vector3 b, float radius, float damage)
+		internal bool AimAtAmmo(Ray ray, out float reach)
 		{
-			Rigidbody body = player.rb;
-			if (body == null || link == null || link.hp <= 0f)
+			reach = 0f;
+			if (!live || !IsAmmo)
 			{
 				return false;
 			}
-			Vector3 center = body.worldCenterOfMass;
+			Vector3 offset = barrel.position - ray.origin;
+			float projection = Vector3.Dot(offset, ray.direction);
+			float discriminant = AmmoHitRadius * AmmoHitRadius - (offset - projection * ray.direction).sqrMagnitude;
+			if (projection <= 0f || discriminant < 0f)
+			{
+				return false;
+			}
+			reach = Mathf.Max(0f, projection - Mathf.Sqrt(discriminant));
+			return reach < 1000f;
+		}
+
+		internal void ClaimAmmo()
+		{
+			if (!live || !IsAmmo)
+			{
+				return;
+			}
+			AmmoPickedUp pickup = new AmmoPickedUp { magazines = 2 };
+			Signals.Emit(pickup);
+			if (pickup.taken > 0)
+			{
+				Clear();
+				TextController.EnqueueRandomText(0.75f, Loc.T("Ammo!"));
+			}
+			else if (pickup.heard && !ammoFullShown)
+			{
+				ammoFullShown = true;
+				TextController.EnqueueRandomText(0.75f, Loc.T("Ammo already full"));
+			}
+		}
+
+		private static bool TouchCar(CarControllerNew player, Vector3 a, Vector3 b, float radius, out Vector3 delta)
+		{
+			Vector3 center = player.rb.worldCenterOfMass;
 			Vector3 axle = player.transform.forward * 4.5f;
 			// Compare to the car's longitudinal segment so the same lane is hittable at the nose and tail.
 			Vector3 contact = center + axle * Mathf.Clamp(Vector3.Dot((a + b) * 0.5f - center, axle) / axle.sqrMagnitude, -1f, 1f);
 			Vector3 span = b - a;
 			float t = span.sqrMagnitude > 0.001f ? Mathf.Clamp01(Vector3.Dot(contact - a, span) / span.sqrMagnitude) : 0f;
-			Vector3 delta = contact - (a + t * span);
-			if (Mathf.Abs(delta.y) > 3.2f || new Vector2(delta.x, delta.z).sqrMagnitude > (radius + 2f) * (radius + 2f))
-			{
-				return false;
-			}
-			Vector3 push = delta;
-			push.y = 0f;
-			body.AddForce(10f * push.normalized + Vector3.up * 5f, ForceMode.VelocityChange);
-			link.TakeCrashDamage(damage);
-			return true;
+			delta = contact - (a + t * span);
+			return Mathf.Abs(delta.y) <= 3.2f && new Vector2(delta.x, delta.z).sqrMagnitude <= (radius + 2f) * (radius + 2f);
 		}
 
 		internal void Clear()
 		{
-			airborne = false;
+			live = false;
+			flashLeft = 0f;
 			barrel.gameObject.SetActive(false);
 			marker.gameObject.SetActive(false);
+		}
+
+		private void MarkBlast(bool fill)
+		{
+			var rest = path.Sample(rollStart - 0.5f * AmmoRollSpeed * AmmoRollTime, lane);
+			Vector3 center = rest.Point + Vector3.up * 0.09f;
+			Vector3 right = Vector3.Cross(Vector3.up, rest.Forward);
+			TestRoute.Surface circle = new TestRoute.Surface();
+			const int sides = 20;
+			for (int i = 0; i < sides; i++)
+			{
+				float a = i * 2f * Mathf.PI / sides;
+				float b = (i + 1) * 2f * Mathf.PI / sides;
+				Vector3 first = rest.Forward * Mathf.Sin(a) + right * Mathf.Cos(a);
+				Vector3 second = rest.Forward * Mathf.Sin(b) + right * Mathf.Cos(b);
+				float inside = fill ? 0f : BlastRadius - 0.8f;
+				circle.Quad(center + first * inside, center + first * BlastRadius,
+					center + second * inside, center + second * BlastRadius);
+			}
+			markerRenderer.sharedMaterial = fill ? paint : ammoPaint;
+			SetMarker(circle);
 		}
 
 		private void Mark(float start, float end)
@@ -161,9 +269,14 @@ namespace HalfGripSantasWorkshop
 			}
 			Stripe(outline, start, start + 0.9f, lane - 4.8f, lane + 4.8f);
 			Stripe(outline, end - 0.9f, end, lane - 4.8f, lane + 4.8f);
+			SetMarker(outline);
+		}
+
+		private void SetMarker(TestRoute.Surface surface)
+		{
 			strip.Clear();
-			strip.SetVertices(outline.Vertices);
-			strip.SetTriangles(outline.Triangles, 0);
+			strip.SetVertices(surface.Vertices);
+			strip.SetTriangles(surface.Triangles, 0);
 			strip.RecalculateNormals();
 			marker.gameObject.SetActive(true);
 		}
@@ -247,6 +360,7 @@ namespace HalfGripSantasWorkshop
 			Object.Destroy(wood);
 			Object.Destroy(hoops);
 			Object.Destroy(paint);
+			Object.Destroy(ammoPaint);
 		}
 	}
 }

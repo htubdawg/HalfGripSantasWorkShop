@@ -13,13 +13,14 @@ namespace HalfGripSantasWorkshop
 		internal const float Scale = 3.3f;
 		private const float TrailerWheelbase = 42f;
 		private static readonly float Rear = BossModel.LeftHinge.z * Scale;
+		private static readonly Bounds RearBumper = new Bounds(new Vector3(0f, 2.5f, Rear - 0.25f), new Vector3(8.56f, 4.4f, 2f));
 
 		private readonly List<Object> assets = new List<Object>();
 		private readonly List<Transform> wheels = new List<Transform>();
 		private Transform leftDoor;
 		private Transform trailer;
+		private BoxCollider ramTarget;
 		private Transform[] bones;
-		private Quaternion[] overhand;
 		private Quaternion[] underhand;
 
 		internal static BossTruck Create(Transform course, Shader shader, string folder)
@@ -54,7 +55,12 @@ namespace HalfGripSantasWorkshop
 
 			Transform tractor = Part(transform, "Tractor", BossModel.Tractor, materials);
 			trailer = Part(transform, "Trailer shell", BossModel.Trailer, materials, BossModel.Kingpin);
-			Part(trailer, "Rear frame", BossModel.RearFrame, materials);
+			Transform frame = Part(trailer, "Rear frame", BossModel.RearFrame, materials);
+			frame.gameObject.layer = LayerMask.NameToLayer("Ignore Raycast");
+			ramTarget = frame.gameObject.AddComponent<BoxCollider>();
+			ramTarget.isTrigger = true;
+			ramTarget.center = RearBumper.center;
+			ramTarget.size = RearBumper.size;
 			Part(trailer, "Blackout liner", BossModel.Blackout, materials);
 			Part(trailer, "Standing platform", BossModel.Platform, materials);
 			leftDoor = Part(trailer, "Left door", BossModel.LeftDoor, materials, BossModel.LeftHinge);
@@ -100,7 +106,6 @@ namespace HalfGripSantasWorkshop
 			skin.quality = SkinQuality.Bone4;
 			// Bounds are in the renderer's local space, including the arm at full stretch.
 			skin.localBounds = new Bounds(new Vector3(0f, 4.1f, 0f), new Vector3(11f, 9.5f, 8f));
-			overhand = ReadClip(BossModel.Overhand, BossBrain.OverhandDuration);
 			underhand = ReadClip(BossModel.Underhand, BossBrain.UnderhandDuration);
 			PoseYeti(BossBrain.Throw.None, 0f);
 		}
@@ -139,7 +144,7 @@ namespace HalfGripSantasWorkshop
 
 		private void PoseYeti(BossBrain.Throw attack, float time)
 		{
-			Quaternion[] keys = attack == BossBrain.Throw.Underhand ? underhand : overhand;
+			Quaternion[] keys = underhand;
 			float frame = attack == BossBrain.Throw.None ? 0f : Mathf.Min(24f * time, keys.Length / bones.Length - 1);
 			int first = (int)frame;
 			int next = Mathf.Min(first + 1, keys.Length / bones.Length - 1);
@@ -154,6 +159,37 @@ namespace HalfGripSantasWorkshop
 			// Start the barrel just outside the rear plane. Move with the articulated trailer's opening.
 			Vector3 hand = trailer.InverseTransformPoint(bones[BossModel.Hand].TransformPoint(new Vector3(0f, 0.54f, 0f)));
 			return trailer.TransformPoint(Mathf.Clamp(hand.x, -2.5f, -1.5f), Mathf.Clamp(hand.y, 6.6f, 11.7f), Rear - 2.65f);
+		}
+
+		internal float RamDamage(CarControllerNew player, Ram plow, Collider blade, Spike spike, float truckSpeed)
+		{
+			Vector3 forward = player.transform.forward;
+			if (trailer.InverseTransformPoint(player.transform.position).z >= Rear || Vector3.Dot(forward, trailer.forward) < 0.6f)
+			{
+				return 0f;
+			}
+
+			float closing = Vector3.Dot(player.rb.linearVelocity - trailer.forward * truckSpeed, trailer.forward);
+			if (plow != null && plow.isActiveAndEnabled && blade != null && blade.enabled && closing >= plow.minImpactSpeed &&
+				Physics.ComputePenetration(blade, blade.transform.position, blade.transform.rotation,
+					ramTarget, ramTarget.transform.position, ramTarget.transform.rotation, out _, out _))
+			{
+				return Stats.Get(Stat.RamDamage, plow.damage);
+			}
+
+			if (spike != null && spike.isActiveAndEnabled && !spike.Impaling && closing >= spike.minImpaleSpeed)
+			{
+				// The stock spike ray requires an EnemyController. Intersect the same reach against the scripted rear frame.
+				Vector3 origin = spike.transform.position - forward;
+				Ray reach = new Ray(trailer.InverseTransformPoint(origin), trailer.InverseTransformDirection(forward));
+				if (RearBumper.IntersectRay(reach, out float distance) && distance <= spike.length + 1f &&
+					!Physics.Raycast(origin, forward, distance, LayerMask.GetMask("Enemy"), QueryTriggerInteraction.Ignore))
+				{
+					return Stats.Get(Stat.RamDamage, spike.pierceDamage) * Mathf.Max(0.25f, Mathf.Clamp01(closing / spike.fullSpeed));
+				}
+			}
+
+			return 0f;
 		}
 
 		internal bool Shot(Ray ray, float reach, float door, out Vector3 point, out bool exposed)

@@ -1,13 +1,16 @@
 using System;
+using System.Collections.Generic;
+using System.Linq;
 using HalfGripSantasWorkshop;
 
 const float Tick = 0.02f;
 const float Route = 20725f;
 
-Check(BossBrain.Throw.Overhand, BossBrain.OverhandRelease, BossBrain.OverhandDuration);
-Check(BossBrain.Throw.Underhand, BossBrain.UnderhandRelease, BossBrain.UnderhandDuration);
+Check(BossBrain.Throw.AmmoRoll);
+Check(BossBrain.Throw.Underhand);
+CheckRollSequence();
 
-BossBrain chase = new BossBrain(Route);
+BossBrain chase = new BossBrain(Route, 42);
 Require(!chase.Hit(1000f), "The shut door accepted a shot at the grid.");
 float player = -84f;
 for (int i = 0; i < 375; i++)
@@ -16,7 +19,9 @@ for (int i = 0; i < 375; i++)
 	player += speed * Tick;
 	chase.Tick(Tick, player + 160f, player, player, speed);
 }
-Require(chase.Distance - player is > 80f and < 205f, "Pack median put the boss beyond the human's reach.");
+Require(chase.Distance - player is > 65f and < 205f, "Pack median put the boss beyond the human's reach.");
+Require(chase.InAmmoReach(chase.Distance - 100f) && !chase.InAmmoReach(chase.Distance - 160f) &&
+	!chase.InAmmoReach(chase.Distance + 5f), "The ammo window did not distinguish the front of the pack from trailing or passed cars.");
 Require(!chase.Hit(float.NaN) && !chase.Hit(-1f), "Invalid damage was accepted.");
 Require(chase.Hit(10f) && chase.Health == 90f, "An exposed hit did not decrease health.");
 Require(chase.Hit(500f) && chase.Phase == BossBrain.State.Sprinting && chase.Health == 80f,
@@ -39,13 +44,26 @@ chase.Tick(Tick, pole, fourArrived, pole, 0f);
 Require(chase.CurrentZone == BossBrain.Zone.NorthPole && chase.Phase == BossBrain.State.Chasing && !chase.CanDamage,
 	"The chase did not reopen in P2 after four cars arrived.");
 
-BossBrain late = new BossBrain(Route);
+foreach (float overtakingSpeed in new[] { 85f, 100f, 130f })
+{
+	BossBrain pass = new BossBrain(Route, 42);
+	player = -84f;
+	for (int i = 0; i < 1000 && player <= pass.Distance + 14f; i++)
+	{
+		player += overtakingSpeed * Tick;
+		pass.Tick(Tick, player + 160f, player, player, overtakingSpeed);
+	}
+	Require(player > pass.Distance + 14f, "The combat truck could not be overtaken.");
+}
+
+BossBrain late = new BossBrain(Route, 42);
 player = -84f;
 float lateTarget = late.ZoneStart(BossBrain.Zone.NorthPole) + 100f;
 while (late.Distance < lateTarget)
 {
-	player += 105f * Tick;
-	late.Tick(Tick, player, player, player, 105f);
+	float speed = late.Distance - player > 120f ? 105f : 65f;
+	player += speed * Tick;
+	late.Tick(Tick, player, player, player, speed);
 }
 Require(late.CurrentZone == BossBrain.Zone.ArcticStart && late.Hit(100f),
 	"Driving past the next gate skipped the old combat phase.");
@@ -63,7 +81,7 @@ foreach (float speed in new[] { 85f, 100f, 115f })
 	CheckCompleteRun(speed);
 }
 
-BossBrain braking = new BossBrain(Route);
+BossBrain braking = new BossBrain(Route, 42);
 player = -84f;
 for (int i = 0; i < 700; i++)
 {
@@ -75,7 +93,7 @@ Console.WriteLine($"Stopped-pack gap {braking.Distance - player:0.0}, truck spee
 Require(braking.Speed < 3f && braking.Distance - player < 175f,
 	"The truck continued to pull away from a stopped pack.");
 
-BossBrain timeout = new BossBrain(Route);
+BossBrain timeout = new BossBrain(Route, 42);
 for (int i = 0; i < 15200; i++)
 {
 	timeout.Tick(Tick, -80f, -80f, -80f, 0f);
@@ -83,7 +101,7 @@ for (int i = 0; i < 15200; i++)
 Require(timeout.Phase == BossBrain.State.Escaped && timeout.Health == BossBrain.MaxHealth && !timeout.CanDamage,
 	"The timer did not close the encounter with health remaining.");
 
-BossBrain end = new BossBrain(Route);
+BossBrain end = new BossBrain(Route, 42);
 player = -84f;
 for (int i = 0; i < 15000 && end.Phase == BossBrain.State.Chasing; i++)
 {
@@ -96,17 +114,18 @@ Console.WriteLine("Throw timing, pack gap, health gates, majority, workshop, vic
 
 static void CheckCompleteRun(float speed)
 {
-	BossBrain boss = new BossBrain(Route);
+	BossBrain boss = new BossBrain(Route, 42);
 	float player = -84f;
 	float nextHit = 15f;
 	int zonesSeen = 1;
 	var previous = BossBrain.Zone.ArcticStart;
 	for (int i = 0; player < Route; i++)
 	{
-		player += speed * Tick;
+		float drivingSpeed = boss.Phase == BossBrain.State.Chasing && boss.Distance - player < 105f ? 52f : speed;
+		player += drivingSpeed * Tick;
 		float majority = player - 20f;
 		float lastDistance = boss.Distance;
-		BossBrain.Throw release = boss.Tick(Tick, player + 20f, majority, player, speed);
+		BossBrain.Throw release = boss.Tick(Tick, player + 20f, majority, player, drivingSpeed);
 		Require(boss.Distance >= lastDistance, "The truck reversed at a late gate.");
 		if (boss.CurrentZone != previous)
 		{
@@ -141,13 +160,42 @@ static void CheckCompleteRun(float speed)
 	Console.WriteLine($"Pack at {speed:0} units/s: finished all six zones in {boss.Elapsed:0.0}s.");
 }
 
-static void Check(BossBrain.Throw expected, float at, float duration)
+static void CheckRollSequence()
 {
-	BossBrain boss = new BossBrain(Route);
+	var first = Rolls(42);
+	Require(first.SequenceEqual(Rolls(42)), "The chase seed did not reproduce the roll order.");
+	Require(!first.SequenceEqual(Rolls(81)), "Different seeds produced the same roll order.");
+	int damageStreak = 0;
+	foreach (var roll in first)
+	{
+		damageStreak = roll == BossBrain.Throw.AmmoRoll ? 0 : damageStreak + 1;
+		Require(damageStreak <= 2, "Too many hazards appeared without a chance for ammo.");
+	}
+}
+
+static List<BossBrain.Throw> Rolls(ulong seed)
+{
+	BossBrain boss = new BossBrain(Route, seed);
+	List<BossBrain.Throw> rolls = new List<BossBrain.Throw>();
+	for (int i = 0; rolls.Count < 20 && i < 6000; i++)
+	{
+		BossBrain.Throw roll = boss.Tick(Tick, -84f, -84f, -84f, 0f);
+		if (roll != BossBrain.Throw.None)
+		{
+			rolls.Add(roll);
+		}
+	}
+	Require(rolls.Count == 20, "The sim did not see enough rolls to check the order.");
+	return rolls;
+}
+
+static void Check(BossBrain.Throw expected)
+{
+	BossBrain boss = new BossBrain(Route, 42);
 	BossBrain.Throw previous = BossBrain.Throw.None;
 	float started = -1f;
 	int releases = 0;
-	for (int i = 0; i < 600; i++)
+	for (int i = 0; i < 2400; i++)
 	{
 		BossBrain.Throw released = boss.Tick(Tick, -84f, -84f, -84f, 0f);
 		if (boss.Attack == expected && previous == BossBrain.Throw.None)
@@ -157,12 +205,12 @@ static void Check(BossBrain.Throw expected, float at, float duration)
 		if (released == expected)
 		{
 			releases++;
-			Require(boss.Elapsed - started >= at - 0.001f && boss.Elapsed - started <= at + Tick + 0.001f,
+			Require(boss.Elapsed - started >= BossBrain.UnderhandRelease - 0.001f && boss.Elapsed - started <= BossBrain.UnderhandRelease + Tick + 0.001f,
 				"The projectile did not release at the animation marker.");
 		}
 		if (previous == expected && boss.Attack == BossBrain.Throw.None)
 		{
-			Require(Math.Abs(boss.Elapsed - started - duration) <= Tick + 0.001f, "The animation did not return to guard.");
+			Require(Math.Abs(boss.Elapsed - started - BossBrain.UnderhandDuration) <= Tick + 0.001f, "The animation did not return to guard.");
 			Require(releases == 1, "The attack released the wrong number of barrels.");
 			return;
 		}
