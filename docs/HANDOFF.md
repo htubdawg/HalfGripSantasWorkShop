@@ -235,6 +235,11 @@ arrival. Fuse about 1.5 s. The Workshop building is to be left alone until set d
 placeholder). The truck waits hidden off the track and rejoins when the first car arrives; no waiting on the road.
 Nothing is built: the owner asked for notes only. Build only when the owner says so.
 
+## Layout decision pending (2026-12-04)
+
+Loops per zone joined by connector roads, or the one long chase with the truck's hidden route. See CLAUDE.md Status
+("Layout option under discussion") for what was settled in the discussion. Don't build either until the owner picks.
+
 ## Next agent priorities (plan of action, 2026-12-04; playtest items above come first)
 
 Work now goes to `claude-branch-one`, branched from `gpt-branch-one` at 0.0.17-dev (owner, 2026-12-04). Both 0.419 compiles

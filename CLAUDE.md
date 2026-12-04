@@ -434,3 +434,10 @@ Owner's answers (2026-12-04): the car scale counts every car, AI included (six c
 **first** car arrives. Fuse about 1.5 s is fine. The Workshop building looks horrible: leave it until the set-dressing stage.
 The truck hides off the track between phases and comes onto the track when the first car shows up (this replaces "waits at
 the next zone's start" in PLAN). Not built yet: notes only, until the owner says to build.
+
+**Layout option under discussion (2026-12-04, not decided):** the owner raised a series of loops (one per zone, joined by
+connector roads; the truck leads the pack out when a phase clears) instead of one long chase with the truck's hidden route.
+Same work either way: the existing open-road code carries over (distance wraps around each loop; AI follow the connector at a
+turn-off; our own finish ends the run). Lap counts don't matter (phases end on health) and the MiniMap shows the whole track
+either way. Run time is set by health and damage in both layouts. Only difference: a loop can't run out of road during a long
+phase but repeats its stretch; the long chase keeps the planned layout and needs the hidden route. Waiting on the owner's pick.
