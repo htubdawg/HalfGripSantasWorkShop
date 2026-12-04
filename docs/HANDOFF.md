@@ -93,8 +93,19 @@ on `gpt-branch-one`. For each new playtest, update the mod and README version an
 - Both compiles and the ammo range/capacity regression checks passed. The in-game checklist covers partial refills and
   physical barrel impacts in [TESTING.md](TESTING.md#full-fight-development-checks).
 
+## Truck visibility and phase attacks (0.0.6-dev)
+
+- The attached 0.0.5-dev log confirms a one-human room with five AI. It contains no phase telemetry. The prototype hid the
+  truck in the workshop, then showed it at the finale. This build keeps it visible on the continuous route and brakes into
+  phase rendezvous points. Verbose logging records transition distances.
+- Explosive and sap barrels start in the North Pole. The Village and finale also use snow clouds, ice slicks, brake-checks
+  and side swipes. The finale changes the order and cadence. The timed ammo and explosive barrels both use a 16.5-unit
+  blast diameter and a matching warning ring. The blast shows fire, sparks and smoke. See the
+  [offline effects preview](attack-effects-preview.jpg).
+- The 0.419 compiles and expanded boss sim passed. In-game validation is in [TESTING.md](TESTING.md#full-fight-development-checks).
+
 ## Next playable build
 
-Add the rest of the phase-specific attacks and dash indicators, then the props, cooperative AI, reindeer respawn and workshop
-sequence. The turn-based door option still needs turns in both directions and clips for both sides.
+Add the dedicated dash indicators, authored attack wind-ups, shootable props, cooperative AI, reindeer respawn and the
+workshop present-grab sequence. Turn-based door selection still needs turns in both directions and clips for both sides.
 See [PLAN.md](PLAN.md#playable-builds).

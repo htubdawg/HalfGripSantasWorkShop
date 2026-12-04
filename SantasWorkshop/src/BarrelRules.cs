@@ -5,6 +5,9 @@ namespace HalfGripSantasWorkshop
 	/// <summary>Pickup limits shared by the chase and its offline simulation.</summary>
 	internal static class BarrelRules
 	{
+		internal const float LaneWidth = 11f;
+		internal const float BlastRadius = LaneWidth * 1.5f * 0.5f;
+
 		internal static bool CanClaimAmmo(float carDistance, float rolloutDistance)
 		{
 			float offset = carDistance - rolloutDistance;

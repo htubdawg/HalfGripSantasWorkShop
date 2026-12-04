@@ -20,6 +20,7 @@ namespace HalfGripSantasWorkshop
 		private Transform leftDoor;
 		private Transform trailer;
 		private BoxCollider ramTarget;
+		private Light brakeLamp;
 		private Transform[] bones;
 		private Quaternion[] underhand;
 
@@ -61,6 +62,15 @@ namespace HalfGripSantasWorkshop
 			ramTarget.isTrigger = true;
 			ramTarget.center = RearBumper.center;
 			ramTarget.size = RearBumper.size;
+			GameObject brake = new GameObject("Truck brake flash");
+			brake.transform.SetParent(trailer, false);
+			brake.transform.localPosition = new Vector3(0f, 3f, Rear - 1.1f);
+			brakeLamp = brake.AddComponent<Light>();
+			brakeLamp.type = LightType.Point;
+			brakeLamp.color = new Color(1f, 0.12f, 0.035f);
+			brakeLamp.range = 13f;
+			brakeLamp.intensity = 4f;
+			brakeLamp.enabled = false;
 			Part(trailer, "Blackout liner", BossModel.Blackout, materials);
 			Part(trailer, "Standing platform", BossModel.Platform, materials);
 			leftDoor = Part(trailer, "Left door", BossModel.LeftDoor, materials, BossModel.LeftHinge);
@@ -126,12 +136,14 @@ namespace HalfGripSantasWorkshop
 			return keys;
 		}
 
-		internal void Pose(ChasePath path, BossBrain brain)
+		internal void Pose(ChasePath path, BossBrain brain, float pitSide = 0f)
 		{
-			var front = path.Sample(brain.Distance);
+			float maneuver = brain.Attack == BossBrain.Throw.Pit
+				? Mathf.Sin(Mathf.PI * Mathf.Clamp01(brain.AttackTime / BossBrain.UnderhandDuration)) * 3.25f * pitSide : 0f;
+			var front = path.Sample(brain.Distance, maneuver);
 			transform.SetPositionAndRotation(front.Point, Quaternion.LookRotation(front.Forward));
 			Vector3 frontPin = trailer.position;
-			Vector3 axle = path.Sample(brain.Distance - TrailerWheelbase).Point;
+			Vector3 axle = path.Sample(brain.Distance - TrailerWheelbase, maneuver * 0.9f).Point;
 			trailer.rotation = Quaternion.LookRotation(frontPin - axle);
 			leftDoor.localRotation = Quaternion.Euler(0f, BossModel.LeftAngle * brain.Door, 0f);
 			float wheelAngle = brain.Distance / (0.515f * Scale) * Mathf.Rad2Deg;
@@ -139,7 +151,8 @@ namespace HalfGripSantasWorkshop
 			{
 				wheel.localRotation = Quaternion.Euler(wheelAngle, 0f, 0f);
 			}
-			PoseYeti(brain.Attack, brain.AttackTime);
+			brakeLamp.enabled = BossBrain.IsTruckAttack(brain.Attack) && (int)(brain.AttackTime * 9f) % 2 == 0;
+			PoseYeti(BossBrain.IsBarrel(brain.Attack) ? brain.Attack : BossBrain.Throw.None, brain.AttackTime);
 		}
 
 		private void PoseYeti(BossBrain.Throw attack, float time)
@@ -159,6 +172,39 @@ namespace HalfGripSantasWorkshop
 			// Start the barrel just outside the rear plane. Move with the articulated trailer's opening.
 			Vector3 hand = trailer.InverseTransformPoint(bones[BossModel.Hand].TransformPoint(new Vector3(0f, 0.54f, 0f)));
 			return trailer.TransformPoint(Mathf.Clamp(hand.x, -2.5f, -1.5f), Mathf.Clamp(hand.y, 6.6f, 11.7f), Rear - 2.65f);
+		}
+
+		internal bool Strike(CarControllerNew player, CarLink link, BossBrain.Throw kind, float side, float closing)
+		{
+			if (player.rb == null || link == null || link.hp <= 0f)
+			{
+				return false;
+			}
+			Vector3 relative = trailer.InverseTransformPoint(player.transform.position);
+			if (relative.y > 4.5f)
+			{
+				return false;
+			}
+			float back = relative.z - Rear;
+			if (kind == BossBrain.Throw.BrakeCheck)
+			{
+				if (back < -28f || back > 4f || Mathf.Abs(relative.x) > 7.5f || closing < 6f)
+				{
+					return false;
+				}
+				player.rb.AddForce(-trailer.forward * 24f + Vector3.up * 3f, ForceMode.VelocityChange);
+			}
+			else
+			{
+				if (back < -8f || back > 42f || relative.x * side < 2f || relative.x * side > 13f)
+				{
+					return false;
+				}
+				Vector3 at = player.rb.worldCenterOfMass - player.transform.forward * 3.5f;
+				player.rb.AddForceAtPosition(trailer.right * side * 18f, at, ForceMode.VelocityChange);
+			}
+			link.TakeCrashDamage(12f);
+			return true;
 		}
 
 		internal float RamDamage(CarControllerNew player, Ram plow, Collider blade, Spike spike, float truckSpeed)

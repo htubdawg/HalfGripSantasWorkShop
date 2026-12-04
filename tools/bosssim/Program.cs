@@ -10,6 +10,7 @@ Check(BossBrain.Throw.AmmoRoll);
 Check(BossBrain.Throw.Underhand);
 CheckRollSequence();
 CheckAmmoPickup();
+CheckZoneAttacks();
 
 BossBrain chase = new BossBrain(Route, 42);
 Require(!chase.Hit(1000f), "The shut door accepted a shot at the grid.");
@@ -125,7 +126,9 @@ static void CheckCompleteRun(float speed)
 		float majority = player - 20f;
 		float lastDistance = boss.Distance;
 		BossBrain.Throw release = boss.Tick(Tick, player + 20f, majority, player, drivingSpeed);
-		Require(boss.Distance >= lastDistance, "The truck reversed at a late gate.");
+		Require(boss.Distance >= lastDistance && boss.Distance - lastDistance <= BossBrain.TransferSpeed * Tick + 0.06f,
+			"The truck reversed or jumped at a phase boundary.");
+		Require(!boss.TruckGone || boss.Phase == BossBrain.State.Cleared, "The truck disappeared before the chase ended.");
 		if (boss.CurrentZone != previous)
 		{
 			Require((int)boss.CurrentZone == (int)previous + 1, "A transition skipped a zone.");
@@ -157,6 +160,65 @@ static void CheckCompleteRun(float speed)
 	boss.Escape();
 	Require(boss.Phase == BossBrain.State.Cleared, "Finishing the lap overwrote a win.");
 	Console.WriteLine($"Pack at {speed:0} units/s: finished all six zones in {boss.Elapsed:0.0}s.");
+}
+
+static void CheckZoneAttacks()
+{
+	BossBrain boss = new BossBrain(Route, 77);
+	for (int i = 0; i < 150; i++)
+	{
+		float player = boss.Distance - 130f;
+		boss.Tick(Tick, player, player, player, 0f);
+	}
+	Require(boss.Hit(30f), "Could not open the phase test.");
+	MoveTo(BossBrain.Zone.NorthPole);
+	CheckAttacks(BossBrain.Throw.Explosive, BossBrain.Throw.Sap);
+	Require(boss.Hit(50f), "Could not advance the phase test to the village.");
+	MoveTo(BossBrain.Zone.Village);
+	CheckAttacks(BossBrain.Throw.Snow, BossBrain.Throw.Ice, BossBrain.Throw.BrakeCheck, BossBrain.Throw.Pit);
+	Require(boss.Hit(50f), "Could not advance the phase test to the workshop.");
+	MoveTo(BossBrain.Zone.Workshop);
+	MoveTo(BossBrain.Zone.Finale);
+	CheckAttacks(BossBrain.Throw.Pit, BossBrain.Throw.Explosive, BossBrain.Throw.Sap);
+	Require(BarrelRules.BlastRadius * 2f == 1.5f * BarrelRules.LaneWidth,
+		"The damage circle is not one and a half lanes across.");
+	Console.WriteLine("Phase attack sets, ram immunity, continuous transfers and blast width passed.");
+
+	void MoveTo(BossBrain.Zone next)
+	{
+		float regroup = boss.ZoneStart(next) + 30f;
+		float deadline = boss.Elapsed + 65f;
+		while (boss.CurrentZone != next && boss.Elapsed < deadline)
+		{
+			float previous = boss.Distance;
+			float player = boss.Distance - 130f;
+			Require(boss.Tick(Tick, player, regroup, player, 0f) == BossBrain.Throw.None,
+				"An attack released during a phase transfer.");
+			Require(!boss.TruckGone && boss.Distance - previous is >= 0f and <= BossBrain.TransferSpeed * Tick + 0.06f,
+				"The truck vanished or skipped forward during a phase transfer.");
+		}
+		Require(boss.CurrentZone == next, "The truck did not arrive at the next phase.");
+	}
+
+	void CheckAttacks(params BossBrain.Throw[] expected)
+	{
+		HashSet<BossBrain.Throw> seen = new HashSet<BossBrain.Throw>();
+		float deadline = boss.Elapsed + 72f;
+		while ((!expected.All(seen.Contains) || !boss.CanDamage) && boss.Elapsed < deadline)
+		{
+			float player = boss.Distance - 130f;
+			BossBrain.Throw attack = boss.Tick(Tick, player, player, player, 0f);
+			if (attack != BossBrain.Throw.None)
+			{
+				seen.Add(attack);
+			}
+			if (BossBrain.IsTruckAttack(boss.Attack))
+			{
+				Require(!boss.CanDamage, "The truck accepted damage while setting up a ram.");
+			}
+		}
+		Require(expected.All(seen.Contains) && boss.CanDamage, "The phase did not release its planned attacks.");
+	}
 }
 
 static void CheckAmmoPickup()

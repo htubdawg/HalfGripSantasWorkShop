@@ -12,19 +12,20 @@ namespace HalfGripSantasWorkshop
 		private const float AmmoRollSpeed = 16f;
 		private const float AmmoFuse = 2.35f;
 		private const float BlastFlash = 0.22f;
-		private const float BlastRadius = 8f;
+		private const float BlastRadius = BarrelRules.BlastRadius;
 		private const float AmmoHitRadius = 1.7f;
 		private const float RollEntryTime = 0.36f;
 		private const float RollSpeed = 44f;
 		private const float RollDuration = 2.8f;
 		private const float AttackBarrelMass = 420f;
 		private const float Height = 1.24f;
-		private const float LaneWidth = 11f;
+		private const float LaneWidth = BarrelRules.LaneWidth;
 
 		private ChasePath path;
-		private Material wood, hoops, paint, ammoPaint;
+		private ChaseEffects effects;
+		private Material wood, hoops, paint, ammoPaint, explosivePaint, sapPaint;
 		private MeshRenderer barrelRenderer, markerRenderer;
-		private Material[] attackMaterials, ammoMaterials, fuseMaterials;
+		private Material[] attackMaterials, ammoMaterials, fuseMaterials, explosiveMaterials, sapMaterials;
 		private Mesh model, strip;
 		private Rigidbody barrelBody;
 		private CapsuleCollider barrelCollider;
@@ -39,10 +40,31 @@ namespace HalfGripSantasWorkshop
 		private bool fuseLit;
 		private float flashLeft;
 		private bool IsAmmo => attack == BossBrain.Throw.AmmoRoll;
+		private bool HasFuse => IsAmmo || attack == BossBrain.Throw.Explosive;
+		private bool IsHeavy => attack == BossBrain.Throw.Underhand;
+		private float RolloutSpeed => IsAmmo ? AmmoRollSpeed : 32f;
+		private float StopDistance => rollStart - 0.5f * RolloutSpeed * AmmoRollTime;
 
-		internal void Build(ChasePath route, Shader shader, int floorLayer)
+		private Material Warning => attack switch
+		{
+			BossBrain.Throw.AmmoRoll => ammoPaint,
+			BossBrain.Throw.Explosive => explosivePaint,
+			BossBrain.Throw.Sap => sapPaint,
+			_ => paint
+		};
+
+		private Material[] Skin => attack switch
+		{
+			BossBrain.Throw.AmmoRoll => ammoMaterials,
+			BossBrain.Throw.Explosive => explosiveMaterials,
+			BossBrain.Throw.Sap => sapMaterials,
+			_ => attackMaterials
+		};
+
+		internal void Build(ChasePath route, Shader shader, int floorLayer, ChaseEffects chaseEffects)
 		{
 			path = route;
+			effects = chaseEffects;
 			wood = Material(shader, new Color(0.63f, 0.24f, 0.08f));
 			hoops = Material(shader, new Color(0.18f, 0.23f, 0.29f));
 			paint = Material(shader, new Color(1f, 0.59f, 0.04f));
@@ -57,6 +79,10 @@ namespace HalfGripSantasWorkshop
 			attackMaterials = new[] { wood, hoops };
 			ammoMaterials = new[] { wood, ammoPaint };
 			fuseMaterials = new[] { wood, paint };
+			explosivePaint = Glow(shader, new Color(1f, 0.19f, 0.12f));
+			sapPaint = Glow(shader, new Color(0.43f, 0.93f, 0.20f));
+			explosiveMaterials = new[] { wood, explosivePaint };
+			sapMaterials = new[] { wood, sapPaint };
 			barrel = Display("Barrel", model, attackMaterials);
 			barrelRenderer = barrel.GetComponent<MeshRenderer>();
 			int hazardLayer = LayerMask.NameToLayer("DestructibleObject");
@@ -89,8 +115,8 @@ namespace HalfGripSantasWorkshop
 			lane = Mathf.Clamp(Mathf.Round(lateral / LaneWidth), -1f, 1f) * LaneWidth;
 			float windup = BossBrain.UnderhandRelease;
 			float rearAtRelease = truckDistance + truckSpeed * windup - 65f;
-			markerRenderer.sharedMaterial = IsAmmo ? ammoPaint : paint;
-			if (IsAmmo)
+			markerRenderer.sharedMaterial = Warning;
+			if (!IsHeavy)
 			{
 				Mark(rearAtRelease - 18f, rearAtRelease + 5f);
 				return;
@@ -108,9 +134,9 @@ namespace HalfGripSantasWorkshop
 			origin = previous = release;
 			fuseLit = false;
 			barrel.position = release;
-			barrelRenderer.sharedMaterials = IsAmmo ? ammoMaterials : attackMaterials;
+			barrelRenderer.sharedMaterials = Skin;
 			barrel.gameObject.SetActive(true);
-			if (IsAmmo)
+			if (HasFuse)
 			{
 				MarkBlast(false);
 			}
@@ -135,7 +161,7 @@ namespace HalfGripSantasWorkshop
 
 			elapsed += dt;
 			float rollTime = Mathf.Max(0f, elapsed - RollEntryTime);
-			if (!IsAmmo && elapsed >= RollEntryTime)
+			if (IsHeavy && elapsed >= RollEntryTime)
 			{
 				if (barrelBody.isKinematic)
 				{
@@ -149,20 +175,26 @@ namespace HalfGripSantasWorkshop
 			}
 
 			float t = Mathf.Clamp01(rollTime / AmmoRollTime);
-			float travel = 0.5f * AmmoRollSpeed * AmmoRollTime * t * (2f - t);
+			float travel = 0.5f * RolloutSpeed * AmmoRollTime * t * (2f - t);
 			var track = path.Sample(rollStart - travel, lane);
 			float entry = Mathf.Clamp01(elapsed / RollEntryTime);
 			Vector3 position = Vector3.Lerp(origin, track.Point + Vector3.up * Height, entry);
-			if (!IsAmmo)
+			if (IsHeavy)
 			{
 				position += Vector3.up * (4f * entry * (1f - entry));
 			}
 			barrel.SetPositionAndRotation(position, Quaternion.LookRotation(track.Forward) *
 				Quaternion.Euler(-travel / Height * Mathf.Rad2Deg, 0f, 90f));
 
-			if (IsAmmo)
+			if (HasFuse)
 			{
-				TickAmmo(player, link, playerDistance, position);
+				TickFuse(player, link, playerDistance, position);
+			}
+			else if (attack == BossBrain.Throw.Sap && t >= 1f)
+			{
+				var rest = path.Sample(StopDistance, lane);
+				Clear();
+				effects.Slick(rest.Point, rest.Forward, false);
 			}
 			previous = position;
 		}
@@ -180,7 +212,7 @@ namespace HalfGripSantasWorkshop
 			barrelBody.angularVelocity = -Vector3.Cross(Vector3.up, track.Forward) * (RollSpeed / Height);
 		}
 
-		private void TickAmmo(CarControllerNew player, CarLink link, float playerDistance, Vector3 position)
+		private void TickFuse(CarControllerNew player, CarLink link, float playerDistance, Vector3 position)
 		{
 			if (elapsed >= AmmoFuse)
 			{
@@ -188,11 +220,12 @@ namespace HalfGripSantasWorkshop
 				barrel.gameObject.SetActive(false);
 				flashLeft = BlastFlash;
 				MarkBlast(true);
-				AreaBlast.Apply(position, BlastRadius, 18f, 4f, BlastSource.World);
+				effects.Explosion(position);
+				AreaBlast.Apply(position, BlastRadius, IsAmmo ? 18f : 26f, 4f, BlastSource.World);
 				return;
 			}
 
-			bool atAmmo = link != null && link.hp > 0f && player.rb != null && TouchCar(player, previous, position, AmmoHitRadius);
+			bool atAmmo = IsAmmo && link != null && link.hp > 0f && player.rb != null && TouchCar(player, previous, position, AmmoHitRadius);
 			if (atAmmo && !touchingAmmo)
 			{
 				ClaimAmmo(link, playerDistance);
@@ -206,8 +239,8 @@ namespace HalfGripSantasWorkshop
 			if (lit != fuseLit)
 			{
 				fuseLit = lit;
-				barrelRenderer.sharedMaterials = lit ? fuseMaterials : ammoMaterials;
-				markerRenderer.sharedMaterial = lit ? paint : ammoPaint;
+				barrelRenderer.sharedMaterials = lit ? fuseMaterials : Skin;
+				markerRenderer.sharedMaterial = lit ? paint : Warning;
 			}
 		}
 
@@ -287,7 +320,7 @@ namespace HalfGripSantasWorkshop
 
 		private void MarkBlast(bool fill)
 		{
-			var rest = path.Sample(rollStart - 0.5f * AmmoRollSpeed * AmmoRollTime, lane);
+			var rest = path.Sample(StopDistance, lane);
 			Vector3 center = rest.Point + Vector3.up * 0.09f;
 			Vector3 right = Vector3.Cross(Vector3.up, rest.Forward);
 			TestRoute.Surface circle = new TestRoute.Surface();
@@ -302,9 +335,18 @@ namespace HalfGripSantasWorkshop
 				circle.Quad(center + first * inside, center + first * BlastRadius,
 					center + second * inside, center + second * BlastRadius);
 			}
-			markerRenderer.sharedMaterial = fill ? paint : ammoPaint;
+			markerRenderer.sharedMaterial = fill ? paint : Warning;
 			SetMarker(circle);
 		}
+
+		internal void WarnSlick(float target, float targetLane)
+		{
+			lane = targetLane;
+			markerRenderer.sharedMaterial = ammoPaint;
+			Mark(target - 13f, target + 13f);
+		}
+
+		internal void EndWarning() => marker.gameObject.SetActive(false);
 
 		private void Mark(float start, float end)
 		{
@@ -348,6 +390,14 @@ namespace HalfGripSantasWorkshop
 			renderer.shadowCastingMode = ShadowCastingMode.Off;
 			display.SetActive(false);
 			return display.transform;
+		}
+
+		private static Material Glow(Shader shader, Color color)
+		{
+			Material material = Material(shader, color);
+			material.EnableKeyword("_EMISSION");
+			material.SetColor("_EmissionColor", color * 0.7f);
+			return material;
 		}
 
 		private static Material Material(Shader shader, Color color)
@@ -410,6 +460,8 @@ namespace HalfGripSantasWorkshop
 			Object.Destroy(hoops);
 			Object.Destroy(paint);
 			Object.Destroy(ammoPaint);
+			Object.Destroy(explosivePaint);
+			Object.Destroy(sapPaint);
 		}
 	}
 }

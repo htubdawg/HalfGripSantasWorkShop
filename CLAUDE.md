@@ -93,7 +93,8 @@ docs/trailer-preview.jpg   the assembled truck and open, empty and closed views 
 | `ChasePath.cs` | Arc-distance projection and sampling on the Stadium loop |
 | `ChaseBarrel.cs` | Physical attack barrels, timed ammo rollouts and blast warnings |
 | `BarrelAmmo.cs` | Partial refills in the equipped gun's stock rack |
-| `BarrelRules.cs` | Pickup reach and refill limits |
+| `BarrelRules.cs` | Lane and blast dimensions, pickup reach and refill limits |
+| `ChaseEffects.cs` | Blast particles, snow visibility and temporary slicks |
 | `Rng.cs` | Seeded barrel selection |
 
 The planned parts and their roles are in `docs/PLAN.md` ("How it will be built"). Code with no Unity types goes in its own files, so
@@ -271,10 +272,24 @@ inspected. Refill, fuse and ram behavior still need the in-game checks in `docs/
 fixed velocity kick. The blue pickup compared the player's position to the moving truck, and the stock rack rejected the
 entire two-magazine offer if fewer slots were free.
 
-**Now (0.0.5-dev):** Red barrels switch from the scripted release to a 420 kg rolling rigidbody with a solid collider. The
+**Barrel physics and refill (0.0.5-dev):** Red barrels switch from the scripted release to a 420 kg rolling rigidbody with a solid collider. The
 stock physics and crash code handle deflection and impacts. A blue barrel's pickup window stays at the rollout. A valid
 hit or car contact fills the room available in the active gun's native rack, including one clip or loose shell. Successful
 refill clears the barrel and fuse.
 
 **Checked:** Half Grip 0.419 compiled cleanly with HalfGripTools 1.0.6 and the stand-in. The sim checked the rollout window
 and partial clip and shell refills. In-game rack, detonation and impact checks are in `docs/TESTING.md`.
+
+**Owner playtest:** The truck vanished and appeared at the start of the next phase. The attached 0.0.5-dev log shows a
+one-human room with five AI and has no phase telemetry. The prototype explicitly hid the truck through the workshop and
+restored it at the finale. Its inter-phase sprint also stopped abruptly.
+
+**Now (0.0.6-dev):** The truck stays visible on the continuous road until the terminal departure. It eases into the phase
+rendezvous using a 165-unit/s sprint limit and a braking approach. P2 adds explosive and sap barrels. P3 and P5 also use
+snow clouds, ice, brake-checks and side swipes. The finale starts its special-attack sequence at a different point and has
+shorter intervals. Both timed blasts are 16.5 units in diameter, 1.5 lanes across, with fire, sparks and smoke. Physical
+car reaction and fog still need validation in Half Grip. See [the effects preview](docs/attack-effects-preview.jpg).
+
+**Checked:** Compiled against Half Grip 0.419 with HalfGripTools 1.0.6 and the stand-in. The sim checked continuous
+transfers, zone attack sets, closed-door ram immunity and the blast diameter. The effects were rendered offline and
+inspected. Dedicated dash indicators, authored Yeti wind-ups, and the P4 present-grab set piece are pending.

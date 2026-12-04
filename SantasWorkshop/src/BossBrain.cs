@@ -8,7 +8,7 @@ namespace HalfGripSantasWorkshop
 	{
 		internal enum State { Chasing, Sprinting, Regrouping, Workshop, Cleared, Escaped }
 		internal enum Zone { ArcticStart, NorthPole, Village, Workshop, Finale, ArcticExit }
-		internal enum Throw { None, AmmoRoll, Underhand }
+		internal enum Throw { None, AmmoRoll, Underhand, Explosive, Sap, Snow, Ice, BrakeCheck, Pit }
 
 		internal const float MaxHealth = 100f;
 		internal const float TimeLimit = 300f;
@@ -16,19 +16,26 @@ namespace HalfGripSantasWorkshop
 		internal const float UnderhandDuration = 45f / 24f;
 		private const float FirstAttack = 3f;
 		private const float AttackInterval = 4.8f;
+		private const float FinaleAttackInterval = 4.15f;
 		private const float WantedGap = 130f;
 		private const float CombatSpeedLimit = 105f;
 		private const float PassingHeadroom = 20f;
 		private const float ClosePace = 55f;
 		private const float ChaseAcceleration = 85f;
 		private const float ChaseBraking = 180f;
-		private const float TransferGap = 270f;
+		internal const float TransferSpeed = 165f;
+		private const float TransferAcceleration = 72f;
+		private const float TransferBraking = 96f;
+		private const float TransferGap = 220f;
 		private const float SprintMinimum = 220f;
 		private const int MaxAttackBarrelsWithoutAmmo = 2;
 
 		// The workshop is a breather. Its health floor matches the preceding combat zone.
 		private static readonly float[] HealthFloors = { 80f, 55f, 30f, 30f, 0f };
 		private static readonly float[] ZoneStarts = { 0f, 45f, 95f, 145f, 190f, 230f };
+		private static readonly Throw[] NorthPoleAttacks = { Throw.Explosive, Throw.Sap, Throw.Underhand };
+		private static readonly Throw[] WinterAttacks = { Throw.Snow, Throw.Ice, Throw.BrakeCheck, Throw.Pit,
+			Throw.Explosive, Throw.Sap, Throw.Underhand };
 		private readonly float routeLength;
 		private readonly Rng rng;
 
@@ -42,12 +49,15 @@ namespace HalfGripSantasWorkshop
 		internal float AttackTime { get; private set; }
 		internal float Door { get; private set; }
 		internal bool TruckGone { get; private set; }
-		internal bool CanDamage => Phase == State.Chasing && Door >= 1f;
+		internal bool CanDamage => Phase == State.Chasing && Door >= 1f && !IsTruckAttack(Attack);
+		internal static bool IsTruckAttack(Throw kind) => kind is Throw.BrakeCheck or Throw.Pit;
+		internal static bool IsBarrel(Throw kind) => kind is Throw.AmmoRoll or Throw.Underhand or Throw.Explosive or Throw.Sap;
 		private float nextAttack = FirstAttack;
 		private float doorReadyAt = 1f;
 		private float hitSurge;
 		private float sprintGoal;
 		private int rollsWithoutAmmo;
+		private int specialIndex;
 
 		internal BossBrain(float routeLength, ulong seed)
 		{
@@ -100,6 +110,10 @@ namespace HalfGripSantasWorkshop
 			float passingPace = Math.Max(ClosePace, playerSpeed - PassingHeadroom + Math.Max(0f, gap - 150f));
 			float limit = Math.Min(CombatSpeedLimit, passingPace);
 			float targetSpeed = Math.Clamp(playerSpeed + (anchor + WantedGap - Distance) * 1.15f + hitSurge, 0f, limit);
+			if (Attack == Throw.BrakeCheck && AttackTime >= UnderhandRelease - dt)
+			{
+				targetSpeed = Math.Min(targetSpeed, 26f);
+			}
 			Speed = MoveToward(Speed, targetSpeed, (targetSpeed < Speed ? ChaseBraking : ChaseAcceleration) * dt);
 			Distance = Math.Min(exit, Distance + Speed * dt);
 			if (Distance >= exit)
@@ -108,7 +122,8 @@ namespace HalfGripSantasWorkshop
 				return Throw.None;
 			}
 			hitSurge = Math.Max(0f, hitSurge - 16f * dt);
-			Door = Math.Clamp(Elapsed - doorReadyAt, 0f, 1f);
+			float goalDoor = IsTruckAttack(Attack) ? 0f : Math.Clamp(Elapsed - doorReadyAt, 0f, 1f);
+			Door = MoveToward(Door, goalDoor, 3f * dt);
 
 			if (Attack != Throw.None)
 			{
@@ -125,12 +140,23 @@ namespace HalfGripSantasWorkshop
 			if (Elapsed >= nextAttack && gap >= 72f && gap <= 240f)
 			{
 				bool ammoRoll = (rng.Next() & 1UL) == 0UL || rollsWithoutAmmo >= MaxAttackBarrelsWithoutAmmo;
-				Attack = ammoRoll ? Throw.AmmoRoll : Throw.Underhand;
+				Attack = ammoRoll ? Throw.AmmoRoll : NextSpecial();
 				rollsWithoutAmmo = ammoRoll ? 0 : rollsWithoutAmmo + 1;
 				AttackTime = 0f;
-				nextAttack = Elapsed + AttackInterval;
+				nextAttack = Elapsed + (CurrentZone == Zone.Finale ? FinaleAttackInterval : AttackInterval);
 			}
 			return Throw.None;
+		}
+
+		private Throw NextSpecial()
+		{
+			if (CurrentZone == Zone.ArcticStart)
+			{
+				return Throw.Underhand;
+			}
+
+			Throw[] attacks = CurrentZone == Zone.NorthPole ? NorthPoleAttacks : WinterAttacks;
+			return attacks[specialIndex++ % attacks.Length];
 		}
 
 		private void AdvanceZone(float dt, float majorityDistance)
@@ -147,6 +173,7 @@ namespace HalfGripSantasWorkshop
 			}
 
 			CurrentZone = nextZone;
+			specialIndex = nextZone == Zone.Finale ? 3 : 0;
 			if (CurrentZone == Zone.Workshop)
 			{
 				Phase = State.Workshop;
@@ -209,8 +236,12 @@ namespace HalfGripSantasWorkshop
 		private bool DriveTransfer(float dt)
 		{
 			Door = Math.Max(0f, Door - 3f * dt);
-			Speed = MoveToward(Speed, 275f, 110f * dt);
-			Distance = Math.Min(sprintGoal, Distance + Speed * dt);
+			float remaining = Math.Max(0f, sprintGoal - Distance);
+			float targetSpeed = Math.Min(TransferSpeed, (float)Math.Sqrt(2f * TransferBraking * remaining));
+			float change = (Speed > targetSpeed ? TransferBraking : TransferAcceleration) * dt;
+			Speed = MoveToward(Speed, targetSpeed, change);
+			// Snap only the final fraction of a physics step so a slow approach cannot stall short of the mark.
+			Distance = remaining <= Math.Max(Speed * dt, 0.05f) ? sprintGoal : Distance + Speed * dt;
 			if (Distance < sprintGoal)
 			{
 				return false;

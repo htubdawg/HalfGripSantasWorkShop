@@ -24,6 +24,9 @@ namespace HalfGripSantasWorkshop
 		private ChasePath path;
 		private BossTruck truck;
 		private ChaseBarrel barrel;
+		private ChaseEffects effects;
+		private float specialTarget, specialLane, pitSide;
+		private bool truckImpact;
 		private float playerDistance;
 		private Ram plow;
 		private Collider plowBlade;
@@ -58,8 +61,10 @@ namespace HalfGripSantasWorkshop
 				chase.brain = new BossBrain(chase.path.Length, seed);
 				chase.playerDistance = chase.path.Project(manager.playerCarController.transform.position, 0f);
 				chase.truck = BossTruck.Create(encounter.transform, shader, folder);
+				chase.effects = encounter.AddComponent<ChaseEffects>();
+				chase.effects.Build(shader);
 				chase.barrel = encounter.AddComponent<ChaseBarrel>();
-				chase.barrel.Build(chase.path, shader, floorLayer);
+				chase.barrel.Build(chase.path, shader, floorLayer, chase.effects);
 				chase.truck.Pose(chase.path, chase.brain);
 				chase.active = true;
 				current = chase;
@@ -114,24 +119,29 @@ namespace HalfGripSantasWorkshop
 			BossBrain.Zone zone = brain.CurrentZone;
 			var (median, majority) = SamplePack();
 			BossBrain.Throw release = brain.Tick(dt, median, majority, playerDistance, playerSpeed);
-			bool visible = !brain.TruckGone && brain.Phase != BossBrain.State.Workshop;
+			bool visible = !brain.TruckGone;
 			if (visible)
 			{
-				truck.Pose(path, brain);
+				truck.Pose(path, brain, pitSide);
 			}
 			if (visible != truck.gameObject.activeSelf)
 			{
 				truck.gameObject.SetActive(visible);
 			}
+			effects.Tick(dt, position);
 			if (brain.Phase == BossBrain.State.Chasing)
 			{
 				if (previous == BossBrain.Throw.None && brain.Attack != BossBrain.Throw.None)
 				{
-					barrel.Warn(brain.Attack, playerDistance, playerSpeed, lateral, brain.Distance, brain.Speed);
+					WarnAttack(brain.Attack, playerSpeed, lateral);
 				}
 				if (release != BossBrain.Throw.None)
 				{
-					barrel.Launch(truck.ReleasePoint(), brain.Distance);
+					ReleaseAttack(release, lateral);
+				}
+				if (BossBrain.IsTruckAttack(brain.Attack) && brain.AttackTime >= BossBrain.UnderhandRelease && !truckImpact)
+				{
+					truckImpact = truck.Strike(player, manager.playerCarlink, brain.Attack, pitSide, playerSpeed - brain.Speed);
 				}
 				barrel.Tick(dt, player, manager.playerCarlink, playerDistance);
 				CheckRam(player);
@@ -139,14 +149,60 @@ namespace HalfGripSantasWorkshop
 			else if (state != brain.Phase)
 			{
 				barrel.Clear();
-				if (brain.Phase == BossBrain.State.Escaped)
-				{
-					Mod.Info("The Yeti escaped the chase.");
-				}
+				effects.Clear();
 			}
-			if (zone != brain.CurrentZone)
+			if (state != brain.Phase || zone != brain.CurrentZone)
 			{
-				Mod.Info("The Workshop chase entered " + brain.CurrentZone + ".");
+				Mod.Info($"Workshop chase: {zone}/{state} to {brain.CurrentZone}/{brain.Phase} at {brain.Distance:0} units.");
+			}
+		}
+
+		private void WarnAttack(BossBrain.Throw attack, float speed, float lateral)
+		{
+			if (BossBrain.IsBarrel(attack))
+			{
+				barrel.Warn(attack, playerDistance, speed, lateral, brain.Distance, brain.Speed);
+				return;
+			}
+
+			truckImpact = false;
+			pitSide = lateral < 0f ? -1f : 1f;
+			if (attack == BossBrain.Throw.Ice || attack == BossBrain.Throw.Snow)
+			{
+				specialLane = Mathf.Clamp(Mathf.Round(lateral / BarrelRules.LaneWidth), -1f, 1f) * BarrelRules.LaneWidth;
+				specialTarget = playerDistance + Mathf.Max(12f, speed * (BossBrain.UnderhandRelease + 0.2f));
+				barrel.WarnSlick(specialTarget, specialLane);
+			}
+
+			string warning = attack switch
+			{
+				BossBrain.Throw.Snow => "SNOW CLOUD",
+				BossBrain.Throw.Ice => "ICE SLICK",
+				BossBrain.Throw.BrakeCheck => "BRAKE CHECK",
+				_ => "SIDE SWIPE"
+			};
+			TextController.EnqueueRandomText(0.8f, warning);
+		}
+
+		private void ReleaseAttack(BossBrain.Throw attack, float lateral)
+		{
+			if (BossBrain.IsBarrel(attack))
+			{
+				barrel.Launch(truck.ReleasePoint(), brain.Distance);
+			}
+			else if (attack == BossBrain.Throw.Ice || attack == BossBrain.Throw.Snow)
+			{
+				barrel.EndWarning();
+				var target = path.Sample(specialTarget, specialLane);
+				if (attack == BossBrain.Throw.Ice)
+				{
+					effects.Slick(target.Point, target.Forward, true);
+				}
+				else
+				{
+					bool caught = Mathf.Abs(lateral - specialLane) < 7f && Mathf.Abs(playerDistance - specialTarget) < 30f;
+					effects.Snow(target.Point + Vector3.up * 2.5f, caught);
+				}
 			}
 		}
 
@@ -186,6 +242,7 @@ namespace HalfGripSantasWorkshop
 			if (brain.Phase != BossBrain.State.Chasing)
 			{
 				barrel.Clear();
+				effects.Clear();
 				string message = brain.Phase == BossBrain.State.Cleared ? "CHASE CLEARED" : "PHASE CLEARED";
 				TextController.EnqueueRandomText(1.5f, message);
 			}
@@ -331,6 +388,25 @@ namespace HalfGripSantasWorkshop
 			}
 		}
 
+		[HarmonyPatch]
+		private static class ChaseGrip
+		{
+			private static IEnumerable<System.Reflection.MethodBase> TargetMethods()
+			{
+				yield return AccessTools.PropertyGetter(typeof(CarControllerNew), nameof(CarControllerNew.frontTireGrip));
+				yield return AccessTools.PropertyGetter(typeof(CarControllerNew), nameof(CarControllerNew.rearTireGrip));
+			}
+
+			private static void Postfix(CarControllerNew __instance, ref float __result)
+			{
+				BossChase chase = current;
+				if (chase != null && __instance == chase.manager.playerCarController)
+				{
+					__result *= chase.effects.Grip(__instance.transform.position);
+				}
+			}
+		}
+
 		// The stock drivers fill the field until cooperative AI is ready. Their usual attacks on the player are
 		// suppressed during this chase so the barrel checks isolate the Yeti's attacks.
 		[HarmonyPatch(typeof(EnemyGun), "FireAtTarget")]
@@ -391,6 +467,7 @@ namespace HalfGripSantasWorkshop
 				}
 				chase.brain.Escape();
 				chase.barrel.Clear();
+				chase.effects.Clear();
 				TextController.EnqueueRandomText(2f, chase.brain.Phase == BossBrain.State.Cleared ? "CHASE CLEARED" : "YETI ESCAPED");
 				return false;
 			}
