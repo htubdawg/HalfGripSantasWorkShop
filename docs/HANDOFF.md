@@ -113,6 +113,13 @@ on `gpt-branch-one`. For each new playtest, update the mod and README version an
 - The route preview was inspected. Both 0.419 compiles, `dotnet run --project tools/routecheck -c Release` and the boss sim passed.
   The [in-game checks](TESTING.md#full-fight-development-checks) cover forward finish, results, AI braking and trailer handling.
 
+## Open route on the GPS (0.0.9-dev)
+
+- The owner reported that the GPS looked like a loop. MiniMap 1.2.6 draws a closing segment between the final and first samples.
+- The Workshop applies an optional runtime patch scoped to its own path samples. An offline check of the actual MiniMap renderer
+  removed the line from the Workshop map and preserved a closed circuit pixel for pixel. Both Half Grip 0.419 compiles passed.
+  The [in-game checklist](TESTING.md#full-fight-development-checks) covers the GPS and the screen map.
+
 ## Next playable build
 
 Add authored attack wind-ups, shootable props, cooperative AI, reindeer respawn and the

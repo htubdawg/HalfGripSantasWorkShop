@@ -89,6 +89,7 @@ docs/trailer-preview.jpg   the assembled truck and open, empty and closed views 
 | `Track.cs` | Builds the replacement course and connects it to Stadium's race systems |
 | `TestRoute.cs` | Open six-zone test route, grid, road mesh and finish stripe |
 | `PointToPoint.cs` | Workshop-only open path sampling, race progress and AI braking after the finish |
+| `MiniMapCompatibility.cs` | Keeps the Workshop route open in the optional MiniMap GPS and screen map |
 | `BossBrain.cs` | Chase speed, attack schedule, shared health and zone gates without Unity dependencies |
 | `BossChase.cs` | Scene lifetime, pack sampling, gun and ram damage, and stock HUD hooks |
 | `BossTruck.cs` | Truck path pose, trailer articulation, rear door, hit volumes and skinned Yeti |
@@ -311,3 +312,9 @@ road, boss, barrels and AI lanes share the open centerline. AI brakes after cros
 passed. `tools/routecheck` passed the road mesh, grid, open endpoint, lane and finish-crossing checks.
 `tools/bosssim` cleared all six zones in 221–281 seconds. The actual results transition, AI braking and trailer handling
 still need verification in Half Grip.
+
+**MiniMap (0.0.9-dev):** The owner saw a straight line across the GPS map joining the start and finish. HalfGripMiniMap
+1.2.6 draws every route as a circuit independently of the game's path sampler. Workshop now adapts the loaded renderer
+for its own sampled road. The check rendered the actual MiniMap code against the Workshop route and compared the pixels
+of a closed test circuit before and after. The false line was gone and the test circuit matched pixel for pixel.
+The in-game GPS and screen map remain to be checked.

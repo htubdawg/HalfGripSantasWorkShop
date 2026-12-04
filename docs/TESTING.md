@@ -23,7 +23,7 @@ The playtest logs `Loaded Santa's Workshop 0.0.2`.
 
 ## Full fight development checks
 
-Collect these with the full fight playthrough. The six-zone prototype logs `Loaded Santa's Workshop 0.0.8-dev`.
+Collect these with the full fight playthrough. The six-zone prototype logs `Loaded Santa's Workshop 0.0.9-dev`.
 
 - [ ] At pixelization 4, check the six sockets under the stock money and targeting lights. Watch for the coloured icon
       as each attack winds up and for it to go dark at release or if a phase clears. Check visibility with the shifter
@@ -49,6 +49,8 @@ Collect these with the full fight playthrough. The six-zone prototype logs `Load
       through the bends and look for amber shoulder stripes at each zone entrance on the [point-to-point route](chase-layout.png).
 - [ ] Drive forward through the separate finish stripe at the Arctic exit once. Check that results open and that the AI cars
       brake in the runoff. In another run, cross the finish from the side in the snow or backwards and verify the chase continues.
+- [ ] With HalfGripMiniMap 1.2.6 installed, look at the GPS and the screen minimap. The Workshop start and finish should appear
+      as separate ends. Load a regular circuit and verify its map still draws all the way around.
 - [ ] Clear P1 early and confirm the health stops at its marker and the door shuts. Follow the truck into the North Pole and
       confirm it resumes combat when most of the pack arrives. Check a late clear too.
 - [ ] Progress through the village and check the workshop has no attacks. Clear the finale and finish the quiet Arctic section

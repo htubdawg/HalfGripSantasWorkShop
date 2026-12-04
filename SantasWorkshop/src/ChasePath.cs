@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using UnityEngine;
 
 namespace HalfGripSantasWorkshop
@@ -20,6 +21,8 @@ namespace HalfGripSantasWorkshop
 			}
 			Length = arc[arc.Length - 1] - TestRoute.Runoff;
 		}
+
+		internal bool UsesSamples(List<Vector3> points) => ReferenceEquals(line.sampledPoints, points);
 
 		internal (Vector3 Point, Vector3 Forward) Sample(float distance, float lane = 0f)
 		{

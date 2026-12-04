@@ -6,7 +6,7 @@ using UnityEngine.SceneManagement;
 namespace HalfGripSantasWorkshop
 {
 	/// <summary>
-	/// Santa's Workshop: a one-lap Christmas track raced cooperatively against a Yeti on a tractor trailer (see <c>docs/PLAN.md</c>).
+	/// Santa's Workshop: a point-to-point Christmas chase against a Yeti on a tractor trailer (see <c>docs/PLAN.md</c>).
 	///
 	/// Like Open World, settings here are only what is local to one player: everything that decides the fight (the Yeti's health,
 	/// phases, attacks) must be the same for everybody in a room, so it is never a config value.
@@ -36,7 +36,7 @@ namespace HalfGripSantasWorkshop
 			ctx.OnSceneLoaded(scene =>
 			{
 				MapEntry.Ensure();
-				Track.OnSceneLoaded(scene, ctx.Folder);
+				Track.OnSceneLoaded(scene, ctx.Folder, ctx.Harmony);
 			});
 			SceneManager.sceneUnloaded += Track.OnSceneUnloaded;
 			ctx.OnUnload(MapEntry.Remove);

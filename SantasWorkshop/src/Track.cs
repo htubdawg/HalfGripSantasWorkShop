@@ -26,13 +26,16 @@ namespace HalfGripSantasWorkshop
 		internal static PointToPoint RouteFor(LapManager laps) =>
 			current != null && current.manager.lapManager == laps ? current.route : null;
 
+		internal static bool IsOpenLine(List<Vector3> points) =>
+			current != null && current.route.Path.UsesSamples(points);
+
 		private Track(Scene scene)
 		{
 			this.scene = scene;
 			root = new GameObject("SantasWorkshopCourse");
 		}
 
-		internal static void OnSceneLoaded(Scene scene, string modFolder)
+		internal static void OnSceneLoaded(Scene scene, string modFolder, Harmony harmony)
 		{
 			if (scene.name != "SCENE_TRACK_1_RaceTrack" || !MapEntry.IsActive)
 			{
@@ -45,6 +48,7 @@ namespace HalfGripSantasWorkshop
 				SceneManager.MoveGameObjectToScene(course.root, scene);
 				course.Build(modFolder);
 				current = course;
+				MiniMapCompatibility.Install(harmony);
 			}
 			catch (Exception e)
 			{
