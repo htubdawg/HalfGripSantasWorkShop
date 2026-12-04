@@ -232,4 +232,4 @@ escape if the truck reaches the exit approach. The normal lap finish still takes
 **Checked:** `tools/check.sh` passed against Half Grip 0.419 with HalfGripTools 1.0.6 and the stand-in. `tools/bosssim`
 exercised gap control, attack timings, the phase gate, timeout and the exit. The exported throws cleared the bay at
 96 samples/s and sampled barrel paths cleared the panels. The barrel and throw poses were rendered and reviewed.
-The integrated build awaits in-game testing. See `docs/HANDOFF.md`.
+The installable P1 snapshot is in `playtests/SantasWorkshop-P1.zip` and awaits in-game testing. See `docs/HANDOFF.md`.
