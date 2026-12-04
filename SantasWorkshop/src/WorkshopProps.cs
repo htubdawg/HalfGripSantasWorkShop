@@ -145,7 +145,7 @@ namespace HalfGripSantasWorkshop
 			}
 		}
 
-		private static Transform Cube(Transform parent, Mesh mesh, Material material, Vector3 center, Vector3 size)
+		internal static Transform Cube(Transform parent, Mesh mesh, Material material, Vector3 center, Vector3 size)
 		{
 			GameObject box = new GameObject("Gift");
 			box.transform.SetParent(parent, false);
@@ -156,7 +156,7 @@ namespace HalfGripSantasWorkshop
 			return box.transform;
 		}
 
-		private static Mesh UnitCube()
+		internal static Mesh UnitCube()
 		{
 			var surface = new TestRoute.Surface();
 			foreach (Vector3 normal in new[] { Vector3.up, Vector3.down, Vector3.left, Vector3.right, Vector3.forward, Vector3.back })

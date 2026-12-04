@@ -9,6 +9,9 @@
   <ItemGroup>
     <Compile Include="../../SantasWorkshop/src/TestRoute.cs" Link="TestRoute.cs" />
     <Compile Include="../../SantasWorkshop/src/ChasePath.cs" Link="ChasePath.cs" />
+    <Compile Include="../../SantasWorkshop/src/WorkshopStageLayout.cs" Link="WorkshopStageLayout.cs" />
+    <Compile Include="../../SantasWorkshop/src/BossBrain.cs" Link="BossBrain.cs" />
+    <Compile Include="../../SantasWorkshop/src/Rng.cs" Link="Rng.cs" />
     <Reference Include="Assembly-CSharp" HintPath="$(GameManaged)/Assembly-CSharp.dll" />
     <Reference Include="UnityEngine.CoreModule" HintPath="$(GameManaged)/UnityEngine.CoreModule.dll" />
   </ItemGroup>

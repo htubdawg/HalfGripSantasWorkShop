@@ -155,7 +155,7 @@ on `gpt-branch-one`. For each new playtest, update the mod and README version an
 
 - After a wreck, the same player or AI car returns to the road behind a pair of winter bucks. The tow catches the pack,
   hands control back in an open lane and stops short of the finish stripe. If the whole pack wrecks, the team tows forward
-  from the wreck instead of waiting for a driver. The chase clock keeps running.
+  from the wreck. The chase clock keeps running.
 - The stock 0.419 player fire reacts to restored HP. The Workshop keeps the stock AI wreck effects and defers destruction
   during rescue, then restores health and rejoins stock AI driving with the same teammate. The scope is solo and one-human hosts.
 - Both 0.419 compiles, the boss sim and the route check passed. [Formation](reindeer-tow-preview.jpg) and
@@ -171,8 +171,16 @@ on `gpt-branch-one`. For each new playtest, update the mod and README version an
   at 96 samples per second and 15 mm clearance. The [preview](yeti-attack-windups.jpg) shows the five new poses at wind-up and
   release. See [TESTING.md](TESTING.md#full-fight-development-checks) for cockpit timing and game readability.
 
+## Workshop present grab (0.0.15-dev)
+
+- The Workshop straight has a factory hall with moving presents, lighting and several openings onto a separate loading floor.
+  The Yeti grabs a gift and takes it through a screened loading passage. The driver retains control, the truck stays on its
+  road and the phase stays immune. A late clear still advances even if the driver has passed the hall before the scene can play.
+- Both 0.419 compiles, the boss sim and the route check passed. The exported grab and carry-run clips were sampled at 96
+  frames per second for floor clearance. The [grab](workshop-grab.jpg) and [escape](workshop-escape.jpg) renders were inspected.
+  The complete [full-fight check](TESTING.md#full-fight-development-checks) still needs a live game run.
+
 ## Next agent priorities
 
-Continue the full-fight build with the workshop present-grab sequence.
-The test layout has turns in both directions for checking any later door-side selection.
-See [PLAN.md](PLAN.md#playable-builds).
+Collect the full-fight in-game results, then continue with host synchronization for the co-op chase. The test layout has turns
+in both directions for checking any later door-side selection. See [PLAN.md](PLAN.md#playable-builds).

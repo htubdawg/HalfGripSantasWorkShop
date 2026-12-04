@@ -41,7 +41,7 @@ figures in Blender as a proxy for the game's pixel grid.
 sap toss, chest beat and ice pound. These clips start and end in the same guarded pose. The Yeti moves through the trailer’s
 open left leaf while both feet stay planted.
 
-[YetiRig.glb](YetiRig.glb) contains the skin, packed coat and all seven clips. Blender starts actions at frame 1 at 24 fps.
+[YetiRig.glb](YetiRig.glb) contains the skin, packed coat, seven attack clips, and the Workshop present grab and carry run. Blender starts actions at frame 1 at 24 fps.
 The GLB starts at time zero. The original overhand throw releases at frame 25 (1.000 s). The other clips release at frame 24
 (0.958 s). The Blender actions mark these frames with a `Release` marker.
 
@@ -58,3 +58,6 @@ It checks 15 mm of clearance from the rigid bay panels and allows the soles to c
 to skip renders or `--new` to inspect the five new attacks. Rebuild the runtime data with [the trailer exporter](../trailer/README.md#rebuild-the-in-game-meshes).
 
 [Original throws](../../docs/yeti-throws-preview.jpg) · [New wind-ups and releases](../../docs/yeti-attack-windups.jpg)
+
+The factory clips play on a separate floor beside the road. The grab uses frame 17 to align the gift with the right hand,
+then the carry run cycles until the Yeti reaches the loading passage. See the [Workshop preview instructions](../workshop/README.md).

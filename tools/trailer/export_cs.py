@@ -177,7 +177,8 @@ def emit_rig(yeti):
         print(f'		internal const int {name.replace(".R", "")} = {joint};')
     for name, field in (('Overhand throw', 'Overhand'), ('Underhand roll', 'Underhand'),
                         ('Ammo rollout', 'AmmoRoll'), ('Explosive lift', 'Explosive'),
-                        ('Sap toss', 'Sap'), ('Chest beat', 'Snow'), ('Ice pound', 'Ice')):
+                        ('Sap toss', 'Sap'), ('Chest beat', 'Snow'), ('Ice pound', 'Ice'),
+                        ('Present grab', 'PresentGrab'), ('Carry run', 'CarryRun')):
         clip, = (clip for clip in yeti.doc['animations'] if clip['name'] == name)
         rotations = {}
         frames = None
@@ -186,7 +187,7 @@ def emit_rig(yeti):
             sample = clip['samplers'][channel['sampler']]
             values = yeti.accessor(sample['output'])
             if target['path'] != 'rotation':
-                assert all(value == values[0] for value in values)
+                assert all(abs(a - b) < 1e-6 for value in values for a, b in zip(value, values[0]))
                 continue
             times = yeti.accessor(sample['input'])
             if len(values) > 2:
@@ -195,7 +196,7 @@ def emit_rig(yeti):
                 assert frames is None or frames == len(times)
                 frames = len(times)
             else:
-                assert values[0] == values[-1]
+                assert all(abs(a - b) < 1e-6 for a, b in zip(values[0], values[-1]))
             rotations[target['node']] = values
         data = bytearray(struct.pack('<H', frames))
         for i in range(frames):

@@ -26,8 +26,9 @@ namespace HalfGripSantasWorkshop
 		private Quaternion previousRearRotation;
 		private BoxCollider ramTarget;
 		private Light brakeLamp, barrelLamp;
+		private Transform yeti;
 		private Transform[] bones;
-		private Quaternion[] underhand;
+		private Quaternion[] underhand, presentGrab, carryRun;
 		private readonly Dictionary<BossBrain.Throw, Quaternion[]> attackClips = new Dictionary<BossBrain.Throw, Quaternion[]>();
 
 		internal static BossTruck Create(Transform course, Shader shader, string folder)
@@ -164,7 +165,7 @@ namespace HalfGripSantasWorkshop
 
 		private void BuildYeti(Material[] materials)
 		{
-			Transform yeti = new GameObject("Yeti").transform;
+			yeti = new GameObject("Yeti").transform;
 			yeti.SetParent(trailer, false);
 			yeti.localPosition = BossModel.YetiStand * Scale;
 			yeti.localRotation = Quaternion.Euler(0f, 180f, 0f);
@@ -196,6 +197,8 @@ namespace HalfGripSantasWorkshop
 			attackClips.Add(BossBrain.Throw.Sap, ReadClip(BossModel.Sap, BossBrain.UnderhandDuration));
 			attackClips.Add(BossBrain.Throw.Snow, ReadClip(BossModel.Snow, BossBrain.UnderhandDuration));
 			attackClips.Add(BossBrain.Throw.Ice, ReadClip(BossModel.Ice, BossBrain.UnderhandDuration));
+			presentGrab = ReadClip(BossModel.PresentGrab, WorkshopStageLayout.GrabDuration);
+			carryRun = ReadClip(BossModel.CarryRun, WorkshopStageLayout.RunCycle);
 			barrelLamp = new GameObject("Yeti barrel glow").AddComponent<Light>();
 			barrelLamp.transform.SetParent(bones[BossModel.Hand], false);
 			barrelLamp.transform.localPosition = new Vector3(0f, 0.54f, 0f);
@@ -258,8 +261,38 @@ namespace HalfGripSantasWorkshop
 		{
 			bool animated = attackClips.TryGetValue(attack, out Quaternion[] keys);
 			keys ??= underhand;
-			float frame = animated || attack == BossBrain.Throw.Underhand
-				? Mathf.Min(24f * time, keys.Length / bones.Length - 1) : 0f;
+			ApplyClip(keys, animated || attack == BossBrain.Throw.Underhand ? time : 0f);
+		}
+
+		internal void PoseWorkshopYeti(Transform floor, Vector3 position, Quaternion rotation, float grabTime, float runTime)
+		{
+			if (yeti.parent != floor)
+			{
+				yeti.SetParent(floor, false);
+			}
+			yeti.SetLocalPositionAndRotation(position, rotation);
+			if (runTime > 0f)
+			{
+				ApplyClip(carryRun, Mathf.Repeat(runTime * 1.42f, WorkshopStageLayout.RunCycle));
+			}
+			else
+			{
+				ApplyClip(presentGrab, grabTime);
+			}
+		}
+
+		internal Vector3 RightGrip => bones[BossModel.Hand].TransformPoint(new Vector3(0f, 0.54f, 0f));
+
+		internal void ReturnYeti()
+		{
+			yeti.SetParent(trailer, false);
+			yeti.SetLocalPositionAndRotation(BossModel.YetiStand * Scale, Quaternion.Euler(0f, 180f, 0f));
+			PoseYeti(BossBrain.Throw.None, 0f);
+		}
+
+		private void ApplyClip(Quaternion[] keys, float time)
+		{
+			float frame = Mathf.Min(24f * time, keys.Length / bones.Length - 1);
 			int first = (int)frame;
 			int next = Mathf.Min(first + 1, keys.Length / bones.Length - 1);
 			for (int i = 0; i < bones.Length; i++)
@@ -271,7 +304,7 @@ namespace HalfGripSantasWorkshop
 		internal Vector3 ReleasePoint()
 		{
 			// Start the barrel just outside the rear plane. Move with the articulated trailer's opening.
-			Vector3 hand = trailer.InverseTransformPoint(bones[BossModel.Hand].TransformPoint(new Vector3(0f, 0.54f, 0f)));
+			Vector3 hand = trailer.InverseTransformPoint(RightGrip);
 			return trailer.TransformPoint(Mathf.Clamp(hand.x, -2.5f, -1.5f), Mathf.Clamp(hand.y, 6.6f, 11.7f), Rear - 2.65f);
 		}
 

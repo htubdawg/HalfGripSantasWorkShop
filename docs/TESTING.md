@@ -21,9 +21,20 @@ The playtest logs `Loaded Santa's Workshop 0.0.2`.
       the door shuts and the truck sprints away. Finish the lap and check that the game reports `CHASE CLEARED`. If you
       reach the exit or run down the clock with health left, finish the lap and check for `YETI ESCAPED`.
 
+## Full fight playthrough
+
+Install the 0.0.15-dev build and start Santa's Workshop solo or as the only human in a Multiplayer room. Equip a gun.
+
+- Follow the five AI through the first three phases. Read the dash and Yeti wind-ups, claim a blue ammo barrel and fire
+  through the open rear. Let a car wreck and watch the reindeer return it to driving behind the pack.
+- Look through the right-side openings in the Workshop for the conveyor and present grab. Keep driving and meet the truck
+  for the finale.
+- Clear the last health gate and drive through the Arctic finish for `CHASE CLEARED`. Try another run with health left
+  for `YETI ESCAPED`.
+
 ## Full fight development checks
 
-Collect these with the full fight playthrough. The current six-zone prototype logs `Loaded Santa's Workshop 0.0.14-dev`.
+Collect these with the full fight playthrough. The current six-zone prototype logs `Loaded Santa's Workshop 0.0.15-dev`.
 
 - [ ] At pixelization 4, check the six sockets under the stock money and targeting lights. Watch for the coloured icon
       as each attack winds up and for it to go dark at release or if a phase clears. Check visibility with the shifter
@@ -74,8 +85,13 @@ Collect these with the full fight playthrough. The current six-zone prototype lo
       as separate ends. Load a regular circuit and verify its map still draws all the way around.
 - [ ] Clear P1 early and confirm the health stops at its marker and the door shuts. Follow the truck into the North Pole and
       confirm it resumes combat when most of the pack arrives. Check a late clear too.
-- [ ] Progress through the village and check the workshop has no attacks. Clear the finale and finish the quiet Arctic section
-      for `CHASE CLEARED`. In an escape run, leave health on the Yeti through the village exit and check for `YETI ESCAPED`.
+- [ ] After clearing the Village phase, drive through the Workshop and look through the openings on the right. Check that
+      wrapped gifts move on the conveyor and that the Yeti picks one up and runs into the loading passage. Follow the truck
+      through the hall, check that steering stays available and the phase has no attacks, and check that the Yeti returns
+      to the trailer for the finale. In a late clear, verify that driving through before the phase changes still lets the run
+      advance after the pack regroups.
+- [ ] Clear the finale and finish the quiet Arctic section for `CHASE CLEARED`. In an escape run, leave health on the Yeti
+      through the village exit and check for `YETI ESCAPED`.
 
 ## 0.0.1 regression notes
 

@@ -27,6 +27,7 @@ namespace HalfGripSantasWorkshop
 		private WorkshopAllies allies;
 		private WorkshopProps props;
 		private WorkshopRescue rescue;
+		private WorkshopStage stage;
 		private float specialTarget, specialLane, pitSide;
 		private bool truckImpact;
 		private float playerDistance;
@@ -73,6 +74,7 @@ namespace HalfGripSantasWorkshop
 				chase.rescue.Setup(manager, path, shader);
 				chase.allies = new WorkshopAllies(chase.path, chase.brain, chase.truck, chase.barrel, chase.effects);
 				chase.truck.Pose(chase.path, chase.brain, initial: true);
+				chase.stage = PlaceStage(encounter.transform, path, chase.truck, shader);
 				encounter.AddComponent<DashLights>().Setup(manager, chase.brain, folder);
 				chase.active = true;
 				current = chase;
@@ -83,6 +85,25 @@ namespace HalfGripSantasWorkshop
 				encounter.SetActive(false);
 				Object.Destroy(encounter);
 				Mod.Log.LogWarning("Could not build the Santa's Workshop chase: " + e);
+			}
+		}
+
+		private static WorkshopStage PlaceStage(Transform encounter, ChasePath path, BossTruck truck, Shader shader)
+		{
+			GameObject hall = new GameObject("Santa's Workshop interior");
+			hall.transform.SetParent(encounter, false);
+			try
+			{
+				WorkshopStage stage = hall.AddComponent<WorkshopStage>();
+				stage.Build(path, truck, shader);
+				return stage;
+			}
+			catch (Exception e)
+			{
+				hall.SetActive(false);
+				Object.Destroy(hall);
+				Mod.Log.LogWarning("Could not build the Workshop interior: " + e);
+				return null;
 			}
 		}
 
@@ -140,6 +161,7 @@ namespace HalfGripSantasWorkshop
 			{
 				truck.gameObject.SetActive(visible);
 			}
+			stage?.Tick(dt, playerDistance, lateral, brain);
 			effects.Tick(dt, position);
 			if (brain.Phase == BossBrain.State.Chasing)
 			{

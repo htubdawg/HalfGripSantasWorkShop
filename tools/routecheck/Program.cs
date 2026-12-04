@@ -63,7 +63,22 @@ for (float d = -100; d < path.Length + 700; d += 13f)
 			Math.Abs(path.Project(side.Point) - d) < .5f, "Side lane left its intended line.");
 	}
 }
-Console.WriteLine($"{path.Length:F1} units start to finish; {samples.Count} samples; open endpoints, road mesh, lanes and finish checks passed.");
+float hallAnchor = WorkshopStageLayout.Anchor(path.Length);
+var hall = path.Sample(hallAnchor);
+Require(hallAnchor + WorkshopStageLayout.Entrance > BossBrain.ZoneStart(BossBrain.Zone.Workshop, path.Length)
+	&& hallAnchor + WorkshopStageLayout.Exit < BossBrain.ZoneStart(BossBrain.Zone.Finale, path.Length),
+	"Factory interior overlapped another phase.");
+for (float offset = WorkshopStageLayout.Entrance; offset <= WorkshopStageLayout.Exit; offset += 3f)
+{
+	var lane = path.Sample(hallAnchor + offset);
+	Require((lane.Point - hall.Point - hall.Forward * offset).magnitude < .2f &&
+		Vector3.Dot(hall.Forward, lane.Forward) > .999f,
+		"The factory hall left the straight or encroached on the road.");
+}
+Require(WorkshopStageLayout.Partition - .625f > TestRoute.HalfWidth &&
+	WorkshopStageLayout.Roof - 1.8f > 4.11f * 3.3f,
+	"The partition or an overhead fixture can clip the truck or the driving lanes.");
+Console.WriteLine($"{path.Length:F1} units start to finish; {samples.Count} samples; open endpoints, road mesh, lanes, factory clearance and finish checks passed.");
 
 static void Require(bool condition, string message)
 {

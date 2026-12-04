@@ -95,6 +95,7 @@ docs/trailer-preview.jpg   the assembled truck and open, empty and closed views 
 | `BossTruck.cs` | Truck path pose, articulated collision bodies, rear door, hit volumes and skinned Yeti |
 | `WorkshopAllies.cs` | AI formation, traffic spacing, barrel avoidance, ammo collection and rear-bay shots |
 | `WorkshopProps.cs` | Shootable gift stacks and debris that slows the truck |
+| `WorkshopStage.cs`, `WorkshopStageLayout.cs` | Drive-through factory, conveyor and the Yeti's present grab |
 | `WorkshopRescue.cs`, `TowRules.cs` | Player and AI wreck recovery, pack rendezvous, and driving handoff |
 | `ReindeerTeam.cs`, `DeerModel.cs` | Winter buck rig, traces, gallop and fly-off |
 | `BossModel.cs` | Generated truck meshes, Yeti skinning data and sampled throw clips |
@@ -351,12 +352,14 @@ supply the stock prefab, the Workshop renders its own fire, sparks and smoke.
 and triggers disabled. The [offline fallback preview](docs/barrel-blast-preview.jpg) shows the added flash and ring.
 The stock effect, exposure and sound mix still need the full-fight in-game pass.
 
-**Reindeer rescue (0.0.13-dev):** When a local Workshop driver wrecks, two winter bucks put the car on the route and tow
+**Reindeer rescue (0.0.13-dev)**
+
+When a local Workshop driver wrecks, two winter bucks put the car on the route and tow
 it back behind the moving pack. The car leaves the pack count during rescue, rejoins in a clear lane and regains driving as the
 reindeer unhook and climb away. Wrecks preserve the existing car and its equipment. Solo and one-human hosts use the same flow.
 The tow stops short of the finish stripe so the player crosses under their own control.
 
-**Checked:** Both Half Grip 0.419 compiles passed. The boss sim checked staging, moving and stopped packs, a full pack wreck and
+Both Half Grip 0.419 compiles passed. The boss sim checked staging, moving and stopped packs, a full pack wreck and
 finish clearance. The route check passed. The wreck and reset hooks match the 0.419 decompile. The [tow](docs/reindeer-tow-preview.jpg)
 and [cockpit framing](docs/reindeer-tow-cockpit.jpg) were rendered in Blender and inspected. Live recovery, vehicle behavior and
 pixelized readability are in the full-fight in-game checklist.
@@ -371,5 +374,15 @@ Both Half Grip 0.419 compiles and the boss sim passed. The Blender rig and reimp
 at 96 samples per second with the right door closed. The [wind-up and release frames](docs/yeti-attack-windups.jpg) were rendered and
 inspected. Timing and readability with game lighting and pixelization still need the full-fight playthrough.
 
-The workshop present-grab sequence is the next full-fight step.
+**Workshop present grab (0.0.15-dev)**
+
+The Workshop phase passes through a lit factory aisle on the existing road. Wrapped gifts move along the conveyor behind the
+right-side openings. The Yeti takes a present from the counter and runs through his own loading passage while the truck
+continues down the road. The chase clock, player controls and pack regrouping keep running. The present sequence plays once
+when the driver approaches the hall during the Workshop phase. A late clear can advance after the pack regroups without
+replaying the sequence behind the player.
+
+Both Half Grip 0.419 compiles, the boss sim and route check passed. The route check verified the hall's position and clearance.
+The exported clips were checked against the factory floor. The [grab](docs/workshop-grab.jpg) and [escape](docs/workshop-escape.jpg)
+were rendered from the driving aisle and inspected. The full-fight in-game checklist still needs a run before multiplayer work.
 See [the handoff](docs/HANDOFF.md#next-agent-priorities).

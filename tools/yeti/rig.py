@@ -101,6 +101,37 @@ CLIPS.update({
 })
 RELEASE_FRAMES = {name: 25 if name == "Overhand throw" else 24 for name in CLIPS}
 
+CARRY = {
+    **GUARD, "Spine": (-7, 0, 0), "Chest": (0, 0, 0), "Head": (2, 0, 0),
+    "Upper arm.R": (-43, -30, 0), "Forearm.R": (-25, -12, 0),
+    "Upper arm.L": (-9, 8, 0), "Forearm.L": (-21, 0, 0),
+}
+
+
+def stride(right, left, swing):
+    return {
+        **CARRY, "Chest": (0, 0, -swing / 3), "Upper arm.L": (-9 + swing, 8, 0),
+        "Thigh.R": (right, 0, 0), "Thigh.L": (left, 0, 0),
+        "Shin.R": (max(0, -right) * 1.35, 0, 0), "Shin.L": (max(0, -left) * 1.35, 0, 0),
+    }
+
+
+WORKSHOP_CLIPS = {
+    "Present grab": [
+        (1, GUARD),
+        (11, {**GUARD, "Spine": (-20, 0, 0), "Chest": (-12, -4, 0),
+              "Head": (-14, 0, 0), "Upper arm.R": (8, -27, 0), "Forearm.R": (6, -13, 0)}),
+        (17, {**GUARD, "Spine": (-27, 0, 0), "Chest": (-15, -5, 0),
+              "Head": (-8, 0, 0), "Upper arm.R": (1, -38, 0), "Forearm.R": (-1, -10, 0)}),
+        (28, CARRY),
+    ],
+    "Carry run": [
+        (1, CARRY), (6, stride(31, -30, -27)), (11, CARRY),
+        (16, stride(-30, 30, 27)), (21, CARRY),
+    ],
+}
+
+
 
 def skeleton():
     """Return joint centres from the sculpt and the hierarchy used to keep the soles fixed."""
@@ -195,11 +226,14 @@ def pose(rig, angles, frame):
 
 def animate(rig):
     rig.animation_data_create()
-    for name, keys in CLIPS.items():
+    for name, keys in (CLIPS | WORKSHOP_CLIPS).items():
         action = bpy.data.actions.new(name)
         rig.animation_data.action = action
         action.use_fake_user = True
-        action.pose_markers.new("Release").frame = RELEASE_FRAMES[name]
+        if name in RELEASE_FRAMES:
+            action.pose_markers.new("Release").frame = RELEASE_FRAMES[name]
+        if name == "Present grab":
+            action.pose_markers.new("Pickup").frame = 17
         for frame, angles in keys:
             pose(rig, angles, frame)
         for curve in action.fcurves:
