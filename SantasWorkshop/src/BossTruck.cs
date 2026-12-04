@@ -98,6 +98,51 @@ namespace HalfGripSantasWorkshop
 			{
 				wheels.Add(Attach(trailer, "Wheel", wheel.mesh, wheel.materials, point));
 			}
+			BuildAccessories(shader);
+		}
+
+		/// <summary>Adds the generated hot-rod accessories (stacks, horns, plow, trailer bulbs) as flat-coloured meshes.</summary>
+		private void BuildAccessories(Shader shader)
+		{
+			Material[] palette = new Material[TruckAccessories.Palette.Length];
+			for (int i = 0; i < palette.Length; i++)
+			{
+				palette[i] = MakeMaterial(shader, TruckAccessories.Palette[i]);
+			}
+			Accessory(tractor, "Tractor accessories", TruckAccessories.TractorVertices, TruckAccessories.TractorTriangles, palette);
+			Accessory(trailer, "Trailer bulbs", TruckAccessories.TrailerVertices, TruckAccessories.TrailerTriangles, palette);
+		}
+
+		private void Accessory(Transform parent, string name, float[] data, int[][] triangles, Material[] palette)
+		{
+			int count = data.Length / 6;
+			Vector3[] vertices = new Vector3[count];
+			Vector3[] normals = new Vector3[count];
+			for (int i = 0; i < count; i++)
+			{
+				vertices[i] = new Vector3(data[i * 6], data[i * 6 + 1], data[i * 6 + 2]) * Scale;
+				normals[i] = new Vector3(data[i * 6 + 3], data[i * 6 + 4], data[i * 6 + 5]);
+			}
+			Mesh mesh = new Mesh { name = name, hideFlags = HideFlags.HideAndDontSave };
+			assets.Add(mesh);
+			mesh.vertices = vertices;
+			mesh.normals = normals;
+			List<Material> used = new List<Material>();
+			int sub = 0;
+			mesh.subMeshCount = triangles.Length;
+			for (int i = 0; i < triangles.Length; i++)
+			{
+				if (triangles[i].Length == 0)
+				{
+					continue;
+				}
+				mesh.SetTriangles(triangles[i], sub++, false);
+				used.Add(palette[i]);
+			}
+			mesh.subMeshCount = sub;
+			mesh.RecalculateBounds();
+			mesh.UploadMeshData(true);
+			Attach(parent, name, mesh, used.ToArray(), Vector3.zero);
 		}
 
 		private void BuildCollisions()
@@ -109,6 +154,8 @@ namespace HalfGripSantasWorkshop
 			Box(tractorBody, new Vector3(-1.23f, 1.14f, 1.15f) * Scale, new Vector3(1.23f, 2.95f, 3.7f) * Scale);
 			Box(tractorBody, new Vector3(-1.10f, 2.95f, 1.28f) * Scale, new Vector3(1.10f, 3.92f, 2.65f) * Scale);
 			Box(tractorBody, new Vector3(-1.23f, 1.14f, 3.85f) * Scale, new Vector3(1.23f, 1.93f, 5.56f) * Scale);
+			// The plow blade from TruckAccessories, so a car meets steel rather than passing through it.
+			Box(tractorBody, new Vector3(-1.45f, 0.28f, 5.56f) * Scale, new Vector3(1.45f, 1.26f, 6.45f) * Scale);
 			float front = 0.91f * Scale;
 			float halfWidth = 1.295f * Scale;
 			Box(trailerBody, new Vector3(-halfWidth, 1.10f * Scale, Rear), new Vector3(halfWidth, 1.36f * Scale, front));

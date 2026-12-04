@@ -1,8 +1,8 @@
 """Paint the Yeti's stolen Santa's Workshop livery over Open World's truck atlas.
 
 The owner chose a hijacked Santa's Workshop delivery rig with hot-rod touches (2026-12-04): red cab and chassis, white
-trailer sides with big gold lettering torn by claw marks, a blue Yeti scrawl, candy-cane skirts, icy-blue flames on the cab
-and a string of Christmas bulbs along the trailer roof line. Shapes are large so they survive Half Grip's pixelization.
+trailer sides with big gold lettering torn by claw marks, candy-cane skirts, icy-blue flames on the cab.
+The owner turned down the Yeti graffiti. The Christmas bulbs are geometry (tools/livery/accessories.py). Shapes are large so they survive Half Grip's pixelization.
 
 Reads tools/livery/truck-warp.png (Open World's atlas, copied from htubdawg/HalfGripOpenWorld OpenWorld/textures/truck.png at
 008ce305da0c8991e85a5bee0bd0cc6b51bfc48e) and writes SantasWorkshop/textures/truck.png. The UV rectangles below come from
@@ -23,12 +23,8 @@ GOLD = (240, 190, 52)
 GOLD_DARK = (150, 92, 18)
 CLAW = (34, 30, 34)
 CLAW_EDGE = (120, 16, 22)
-SCRAWL = (52, 118, 196)
-SCRAWL_DARK = (26, 62, 120)
 ICE = (150, 220, 250)
 ICE_DEEP = (60, 150, 220)
-WIRE = (30, 44, 30)
-BULBS = [(236, 48, 40), (60, 200, 80), (250, 200, 60), (70, 140, 250)]
 
 # Trailer sides: (x0, y0, x1, y1, front_on_left). Left (+X) side has the front at small u, right side at large u.
 SIDES = [(249, 3, 732, 87, True), (3, 169, 486, 253, False)]
@@ -108,17 +104,6 @@ def candy_band(px, x0, y0, x1, y1):
 			px[x, y] = RED if ((x + y) // 5) % 2 == 0 else WHITE
 
 
-def bulbs(px, x0, y, x1):
-	"""A sagging wire with alternating bulbs; each bulb gets a bright core so it reads at night."""
-	for x in range(x0, x1 + 1):
-		sag = (abs(((x - x0) % 24) - 12) * -1 + 12) // 4
-		px[x, y + sag] = WIRE
-		if (x - x0) % 24 == 12:
-			color = BULBS[((x - x0) // 24) % len(BULBS)]
-			rect(px, x - 2, y + sag + 1, x + 2, y + sag + 5, color)
-			rect(px, x - 1, y + sag + 2, x, y + sag + 3, tuple(min(255, c + 80) for c in color))
-
-
 def claw(px, x, y, length):
 	"""Three parallel slashes falling to the rear-left, dark centre with a torn red edge."""
 	for k in range(3):
@@ -135,18 +120,17 @@ def side(px, x0, y0, x1, y1, front_left):
 		rect(px, x, y0, x, y1, RIB)
 	rect(px, x0, y0, x1, y0 + 3, RED)
 	candy_band(px, x0, y1 - 10, x1, y1)
-	bulbs(px, x0, y0 + 5, x1)
 	width = x1 - x0
 	title_x = x0 + 26 if front_left else x1 - 26 - text_width("SANTA'S", 4)
 	text(px, title_x, y0 + 16, "SANTA'S", 4, GOLD, GOLD_DARK)
 	line2 = x0 + 18 if front_left else x1 - 18 - text_width("WORKSHOP", 4)
 	text(px, line2, y0 + 48, "WORKSHOP", 4, GOLD, GOLD_DARK)
 	claw(px, (title_x + 40) if front_left else (title_x + 70), y0 + 12, 58)
-	scrawl_w = text_width("YETI!", 5)
-	sx = x1 - 40 - scrawl_w if front_left else x0 + 40
-	text(px, sx, y0 + 22, "YETI!", 5, SCRAWL, SCRAWL_DARK, slant=1)
-	for i, dx in enumerate((4, 17, 33, 48)):
-		rect(px, sx + dx + 2, y0 + 57, sx + dx + 2, y0 + 60 + (i % 3) * 3, SCRAWL)
+	# Two more rakes on the plain rear half: one big tear and a shorter swipe down into the skirt.
+	rear_big = x1 - 150 if front_left else x0 + 120
+	rear_small = x1 - 70 if front_left else x0 + 50
+	claw(px, rear_big, y0 + 10, 62)
+	claw(px, rear_small, y0 + 40, 40)
 	del width
 
 
@@ -177,7 +161,6 @@ def main():
 	x0, y0, x1, y1 = TRAILER_FRONT
 	rect(px, x0, y0, x1, y1, WHITE)
 	candy_band(px, x0, y1 - 10, x1, y1)
-	bulbs(px, x0, y0 + 4, x1)
 	for c in CAB_SIDES:
 		flames(px, *c)
 	x0, y0, x1, y1 = HOOD

@@ -35,6 +35,12 @@ Install the 0.0.17-dev build and start Santa's Workshop solo or as the only huma
 - Clear the last health gate and drive through the Arctic finish for `CHASE CLEARED`. Try another run with health left
   for `YETI ESCAPED`.
 
+### Truck livery and accessories
+
+- The truck shows the red Santa's Workshop paint with claw marks, cab flames, stacks, roof horns, plow and trailer bulbs.
+- The bulbs and lettering read at night under pixelization.
+- At green the plowed truck passes between the grid columns without touching a car; the plow pushes cars in the front-pass ram.
+
 ## Full fight development checks
 
 Collect these with the full fight playthrough. The current six-zone prototype logs `Loaded Santa's Workshop 0.0.17-dev`.

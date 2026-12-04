@@ -1,8 +1,8 @@
 """Render the truck shell with the painted atlas, without Blender, to check the livery before it ships.
 
 A small numpy rasterizer: perspective camera, depth buffer, nearest-neighbour texture lookup and one directional light, plus
-a 4x pixelated copy of each view to see what survives Half Grip's pixelization. The rear assembly (doors and bay) has its own
-materials and is left out. Run from the repo root: python3 tools/livery/preview.py <out.png>
+a 4x pixelated copy of each view to see what survives Half Grip's pixelization. The accessories from accessories.py are drawn in their flat
+colours. The rear assembly (doors and bay) has its own materials and is left out. Run from the repo root: python3 tools/livery/preview.py <out.png>
 """
 
 import json
@@ -10,6 +10,9 @@ import sys
 from pathlib import Path
 
 import numpy as np
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import accessories
 from PIL import Image
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -31,6 +34,15 @@ def load():
 	for x, z, _ in truck['tractor_wheels'] + [[x, z + kz, f] for x, z, f in truck['trailer_wheels']]:
 		parts.append((wpos + [x, truck['tyre_r'], z], np.array(wheel['nrm'], float).reshape(-1, 3),
 			np.array(wheel['uv'], float).reshape(-1, 2), np.array(wheel['idx'], int).reshape(-1, 3)))
+	extras = accessories.build()
+	swatch = np.array([accessories.PALETTE[c] for c in accessories.COLOURS], float)
+	for group, dz in (('tractor', 0.0), ('trailer', kz)):
+		tris = extras.tris[group]
+		pos = np.array([v for _, tri, _ in tris for v in tri], float)
+		pos[:, 2] += dz
+		nrm = np.repeat(np.array([n for _, _, n in tris], float), 3, axis=0)
+		colour = np.repeat([accessories.COLOURS.index(c) for c, _, _ in tris], 3)
+		parts.append((pos, nrm, swatch[colour], np.arange(len(pos)).reshape(-1, 3)))
 	return parts
 
 
@@ -76,6 +88,12 @@ def render(parts, tex, eye, target):
 			m = inside & (z < sub)
 			if not m.any():
 				continue
+			if uv.shape[1] == 3:
+				n = nrm[a] + nrm[b] + nrm[c]
+				n /= np.linalg.norm(n) + 1e-9
+				sub[m] = z[m]
+				img[y0:y1, x0:x1][m] = uv[a] * (0.45 + 0.55 * max(0.0, float(n @ light)))
+				continue
 			pu = (w0 * uv[a, 0] / cz[a] + w1 * uv[b, 0] / cz[b] + w2 * uv[c, 0] / cz[c]) * z
 			pv = (w0 * uv[a, 1] / cz[a] + w1 * uv[b, 1] / cz[b] + w2 * uv[c, 1] / cz[c]) * z
 			tx = np.clip((pu * tw).astype(int), 0, tw - 1)
@@ -92,7 +110,8 @@ def main():
 	out = Path(sys.argv[1])
 	tex = np.array(Image.open(ROOT / 'SantasWorkshop/textures/truck.png').convert('RGB'), float)
 	parts = load()
-	views = [render(parts, tex, (14, 4.5, 12), (0, 2, -5)), render(parts, tex, (-24, 5, 2), (0, 2, -6))]
+	views = [render(parts, tex, (14, 4.5, 12), (0, 2, -5)), render(parts, tex, (-24, 5, 2), (0, 2, -6)),
+		render(parts, tex, (-6, 5.5, 13), (0, 2, 3))]
 	rows = []
 	for v in views:
 		pix = v.resize((W // 4, H // 4), Image.NEAREST).resize((W, H), Image.NEAREST)

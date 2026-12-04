@@ -205,11 +205,12 @@ on `gpt-branch-one`. For each new playtest, update the mod and README version an
   troubleshooting and developer pointers (owner: no authors section). The release workflow's version lines are kept.
   `mod.json` author is `Claude - Codex - Oretsej` (owner's exact text). No code change.
 
-## Truck livery (2026-12-04)
+## Truck livery and accessories (2026-12-04)
 
-- Stolen Santa's Workshop rig with hot-rod touches, painted by `tools/livery/paint.py` over the copied WARP atlas. See the
-  [preview](truck-livery.png) (full and 4x pixelated). Owner to see it in game with the next playtest build. Stacks, a plow and
-  lit bulbs would be geometry work, not started.
+- Stolen Santa's Workshop rig painted by `tools/livery/paint.py`: gold lettering with three claw-mark sets, red cab with icy flames.
+  No Yeti graffiti (owner). Accessories from `tools/livery/accessories.py` (generated `TruckAccessories.cs`): chrome stacks, roof
+  horns, a front plow with a collision box, and coloured bulbs along the trailer top. [Preview](truck-livery.png), full and 4x
+  pixelated. Compiles clean. Needs an in-game look: bulb visibility at night, plow at the grid and in the front-pass ram.
 
 ## Next agent priorities (plan of action, 2026-12-04)
 
