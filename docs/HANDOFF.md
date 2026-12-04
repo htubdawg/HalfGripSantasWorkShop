@@ -199,6 +199,34 @@ on `gpt-branch-one`. For each new playtest, update the mod and README version an
 - Both 0.419 compiles, the boss sim and the route check passed. The [live checks](TESTING.md#full-fight-playthrough) cover
   the grid departure, fog, braking and the shove.
 
+## Village asset kit (2026-12-04)
+
+- 21 independent, ground-pivoted meshes are ready for placement. See the [GLBs and placement notes](../tools/village),
+  [building sheet](village-buildings.jpg) and [prop sheet](village-props.jpg).
+- The North Pole is the candy-striped plaza centerpiece. Use the full-depth cottages where the camera sees their sides
+  and the bakery, post office and toy shop as shallow trackside fronts. The rebuilt Santa's Workshop exterior is an
+  asymmetrical red toy factory with illuminated display windows, an awning and a wreath. See the
+  [exterior render](workshop-exterior.jpg) and [front elevation](workshop-front.jpg). The bridge and wings share the
+  same second-story floor, window heights and eaves. Its 16.4 m × 5.65 m opening
+  spans the 44-unit road, and the placement pivot is at the centre of the opening.
+- The asset library caches meshes and materials for each instantiated type. Place pieces later through
+  `VillageAssets.Create(parent, shader)` and `Add(asset, localPosition, localRotation)`. Use the existing course shader.
+  The gift pallet is static scenery. The shootable gifts and the animated Workshop interior use their existing systems.
+- Both Half Grip 0.419 compiles, the boss sim and route check passed. The GLBs and packed mesh data were validated
+  and all 21 Blender renders reviewed. Night visibility and road clearance still need the checks in
+  [TESTING.md](TESTING.md#village-dressing-checks-after-placement).
+
+## Workshop interior dressing (2026-12-04)
+
+- The existing Workshop stage now loads four static scenery meshes for the drive-through aisle, wrapping bench, toy
+  assembly and dispatch floor. The new task lamps light the workstations and the shelves sit behind the Yeti's pickup
+  and loading path. The conveyor gifts and the Yeti's actions run through their existing stage code.
+- [Editable GLB and build instructions](../tools/workshop), [cockpit entry](workshop-entry.jpg),
+  [present grab](workshop-grab.jpg), [assembly](workshop-assembly.jpg) and [dispatch view](workshop-escape.jpg).
+- Both Half Grip 0.419 compiles, the boss sim and route check passed. The export checked road and actor clearance.
+  The Blender previews sampled the actor's floor clearance. Check the live lighting and sightlines at driving speed
+  during the [full-fight playthrough](TESTING.md#full-fight-development-checks).
+
 ## README (2026-12-04)
 
 - The README was rewritten in a standard layout: summary, development-build note, features, install, play, settings,

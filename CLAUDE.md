@@ -66,6 +66,8 @@ SantasWorkshop/            what ships (the mod folder)
 tools/yeti/                Yeti sculpt, coat atlas and authored attack clips
 tools/trailer/             Trailer rear bay, hinged doors, Blender source and GLB export
 tools/livery/              truck livery painter (paint.py), accessories generator (accessories.py), preview (preview.py)
+tools/village/             Unplaced village scenery, Blender generator and individual GLBs
+tools/workshop/            Drive-through factory dressing, editable GLB and cockpit renders
 tools/check.sh             compile the mod against the game without the game
 tools/bosssim/             offline chase timing, pack gap and phase gate checks
 tools/routecheck/          offline road, open endpoints, lanes and finish checks
@@ -96,8 +98,10 @@ docs/trailer-preview.jpg   the assembled truck and open, empty and closed views 
 | `BossChase.cs` | Scene lifetime, pack sampling, gun and ram damage, and stock HUD hooks |
 | `BossTruck.cs` | Truck path pose, articulated collision bodies, rear door, hit volumes and skinned Yeti |
 | `WorkshopAllies.cs` | AI formation, traffic spacing, barrel avoidance, ammo collection and rear-bay shots |
+| `VillageAssets.cs`, `VillageModels.cs` | Scenery library and generated mesh data for the village dressing pass |
+| `PackedMesh.cs` | Shared reader for compact truck, Yeti and village mesh data |
 | `WorkshopProps.cs` | Shootable gift stacks and debris that slows the truck |
-| `WorkshopStage.cs`, `WorkshopStageLayout.cs` | Drive-through factory, conveyor and the Yeti's present grab |
+| `WorkshopStage.cs`, `WorkshopStageLayout.cs`, `WorkshopDressingModels.cs` | Drive-through factory, scenery, conveyor and the Yeti's present grab |
 | `WorkshopRescue.cs`, `TowRules.cs` | Player and AI wreck recovery, pack rendezvous, and driving handoff |
 | `ReindeerTeam.cs`, `DeerModel.cs` | Winter buck rig, traces, gallop and fly-off |
 | `BossModel.cs` | Generated truck meshes, Yeti skinning data and sampled throw clips |
@@ -441,3 +445,30 @@ Same work either way: the existing open-road code carries over (distance wraps a
 turn-off; our own finish ends the run). Lap counts don't matter (phases end on health) and the MiniMap shows the whole track
 either way. Run time is set by health and damage in both layouts. Only difference: a loop can't run out of road during a long
 phase but repeats its stretch; the long chase keeps the planned layout and needs the hidden route. Waiting on the owner's pick.
+**Village scenery (2026-12-04):** 21 standalone pieces are ready in `tools/village/models/` and `VillageAssets`. The set
+includes three trackside shops, three elf cottages, the Santa's Workshop toy factory exterior, the North Pole centerpiece,
+two glossy striped candy canes, three trees, four presents, a gift pallet, a lantern, a market stall and a fence section.
+The route dressing pass can attach them through `VillageAssets.Add`. Both 0.419 compiles, the boss sim and route check
+passed. Every model was rendered and reviewed in Blender. See the [buildings](docs/village-buildings.jpg),
+[props](docs/village-props.jpg) and [placement notes](tools/village/README.md). In-game checks follow scene placement.
+
+**Workshop exterior revision:** The owner asked for a full redesign. The new model is an asymmetrical red clapboard toy
+factory with a showroom awning, warm display windows, a wreath and a smaller loading wing. The delivery opening retains
+its clearance for the existing course and interior. See the [new exterior](docs/workshop-exterior.jpg).
+
+**Workshop floor alignment:** The owner flagged that the bridge appeared half a floor above the wings. The upper windows,
+eaves and continuous floor band now use common heights across the exterior. The bridge starts at the 5.65 m second-story
+floor above the loading bay. Both Half Grip 0.419 compiles and the route check passed. See the
+[front elevation](docs/workshop-front.jpg).
+
+**Workshop interior dressing (2026-12-04):** The P4 hall now has a lit Toy Works entrance, striped pilasters, a wrapping
+bench and paper rolls, a detailed conveyor, a wooden toy locomotive, and gift racks and crates in dispatch. Its four static
+scenery meshes are exported from `tools/workshop/dressing.py` as visual geometry using the route shader. Both 0.419
+compiles, the route check and the boss sim passed. The export checked clearance around the road and Yeti, and the Blender
+rig's present grab and run were sampled for floor clearance. See the [interior renders](tools/workshop/README.md).
+Road-speed visibility and in-game lighting still need the [full-fight check](docs/TESTING.md#full-fight-development-checks).
+
+**GPT assets merged (2026-12-04):** `gpt-branch-one` (village scenery kit, rebuilt Workshop exterior, floor alignment, interior
+dressing; commits up to `5fbcb2d`) was merged into `claude-branch-one`. Only notes conflicted, both sides kept. The truck
+accessories and the GPT `BossTruck.cs` changes merged cleanly. Compiled with the stand-in: zero errors and warnings. The village
+pieces are still unplaced; the owner's set-dressing focus is trackside facades.

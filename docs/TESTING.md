@@ -100,6 +100,9 @@ Collect these with the full fight playthrough. The current six-zone prototype lo
       as separate ends. Load a regular circuit and verify its map still draws all the way around.
 - [ ] Clear P1 early and confirm the health stops at its marker and the door shuts. Follow the truck into the North Pole and
       confirm it resumes combat when most of the pack arrives. Check a late clear too.
+- [ ] Enter the Workshop at race speed and at pixelization 4. Check that the overhead sign, lane edges and window openings
+      stay readable. Look for the wrapping station and toy racks behind the conveyor. Keep left and right on separate runs
+      and confirm the scenery leaves both outer lanes and the truck clear.
 - [ ] After clearing the Village phase, drive through the Workshop and look through the openings on the right. Check that
       wrapped gifts move on the conveyor and that the Yeti picks one up and runs into the loading passage. Follow the truck
       through the hall, check that steering stays available and the phase has no attacks, and check that the Yeti returns
@@ -129,3 +132,12 @@ The owner tested the 0.95 km loop in-game and reported that it looked good.
 - [ ] Once the Yeti is in the trailer, check the coat with pixelization at the authored setting (4). From approach distance,
       check that the lighter chest, darker arms and face stay distinct against the snowy track and that fur stays continuous at
       the UV seams in close views.
+
+## Village dressing checks after placement
+
+- [ ] Drive past the storefronts and homes at game pixelization 4. Check that snowy silhouettes, warm windows,
+      signs and candy stripes remain distinct in the village lighting.
+- [ ] Approach the North Pole and square tree from the route and check that each is readable as a separate landmark.
+- [ ] Pass through the Santa's Workshop portal in both outer lanes and follow the truck through the hall. Check that the
+      portal clears the truck, the drivable shoulders and the existing interior geometry.
+- [ ] Restart and leave the course. Check that scenery rebuilds once and clears with the course.

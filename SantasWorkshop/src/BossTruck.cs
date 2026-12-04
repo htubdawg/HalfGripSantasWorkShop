@@ -1,7 +1,6 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
-using System.IO.Compression;
 using UnityEngine;
 using Object = UnityEngine.Object;
 
@@ -89,7 +88,7 @@ namespace HalfGripSantasWorkshop
 			DoorCollision(rightDoor);
 			BuildYeti(materials);
 
-			var wheel = ReadMesh("Truck wheel", BossModel.Wheel, materials);
+			var wheel = PackedMesh.ReadMesh("Truck wheel", BossModel.Wheel, materials, Scale, assets);
 			foreach (Vector3 point in BossModel.TractorWheels)
 			{
 				wheels.Add(Attach(tractor, "Wheel", wheel.mesh, wheel.materials, point));
@@ -232,7 +231,7 @@ namespace HalfGripSantasWorkshop
 				bindposes[i] = bone.worldToLocalMatrix * yeti.localToWorldMatrix;
 			}
 
-			var body = ReadMesh("Yeti skin", BossModel.Yeti, materials, bindposes);
+			var body = PackedMesh.ReadMesh("Yeti skin", BossModel.Yeti, materials, Scale, assets, bindposes);
 			SkinnedMeshRenderer skin = yeti.gameObject.AddComponent<SkinnedMeshRenderer>();
 			skin.sharedMesh = body.mesh;
 			skin.sharedMaterials = body.materials;
@@ -259,7 +258,7 @@ namespace HalfGripSantasWorkshop
 
 		private Quaternion[] ReadClip(string data, float duration)
 		{
-			using BinaryReader reader = Open(data);
+			using BinaryReader reader = PackedMesh.Open(data);
 			int frames = reader.ReadUInt16();
 			if (frames != Mathf.RoundToInt(duration * 24f) + 1)
 			{
@@ -514,7 +513,7 @@ namespace HalfGripSantasWorkshop
 
 		private Transform Part(Transform parent, string name, string model, Material[] materials, Vector3 position = default)
 		{
-			var part = ReadMesh(name, model, materials);
+			var part = PackedMesh.ReadMesh(name, model, materials, Scale, assets);
 			return Attach(parent, name, part.mesh, part.materials, position);
 		}
 
@@ -527,63 +526,6 @@ namespace HalfGripSantasWorkshop
 			part.AddComponent<MeshRenderer>().sharedMaterials = materials;
 			return part.transform;
 		}
-
-		private (Mesh mesh, Material[] materials) ReadMesh(string name, string model, Material[] palette, Matrix4x4[] bindposes = null)
-		{
-			using BinaryReader reader = Open(model);
-			int count = reader.ReadUInt16();
-			Vector3[] vertices = new Vector3[count];
-			Vector3[] normals = new Vector3[count];
-			Vector2[] uv = new Vector2[count];
-			for (int i = 0; i < count; i++)
-			{
-				vertices[i] = ReadVector(reader) * Scale;
-				normals[i] = ReadVector(reader);
-				uv[i] = new Vector2(reader.ReadSingle(), reader.ReadSingle());
-			}
-
-			Mesh mesh = new Mesh { name = name, hideFlags = HideFlags.HideAndDontSave };
-			assets.Add(mesh);
-			mesh.vertices = vertices;
-			mesh.normals = normals;
-			mesh.uv = uv;
-			if (bindposes != null)
-			{
-				BoneWeight[] weights = new BoneWeight[count];
-				for (int i = 0; i < count; i++)
-				{
-					weights[i] = new BoneWeight
-					{
-						boneIndex0 = reader.ReadByte(), boneIndex1 = reader.ReadByte(),
-						boneIndex2 = reader.ReadByte(), boneIndex3 = reader.ReadByte(),
-						weight0 = reader.ReadSingle(), weight1 = reader.ReadSingle(),
-						weight2 = reader.ReadSingle(), weight3 = reader.ReadSingle(),
-					};
-				}
-				mesh.boneWeights = weights;
-				mesh.bindposes = bindposes;
-			}
-			mesh.subMeshCount = reader.ReadByte();
-			Material[] materials = new Material[mesh.subMeshCount];
-			for (int sub = 0; sub < materials.Length; sub++)
-			{
-				materials[sub] = palette[reader.ReadByte()];
-				int[] triangles = new int[reader.ReadUInt16()];
-				for (int i = 0; i < triangles.Length; i++)
-				{
-					triangles[i] = reader.ReadUInt16();
-				}
-				mesh.SetTriangles(triangles, sub, false);
-			}
-			mesh.RecalculateBounds();
-			mesh.UploadMeshData(true);
-			return (mesh, materials);
-		}
-
-		private static BinaryReader Open(string model) => new BinaryReader(
-			new DeflateStream(new MemoryStream(Convert.FromBase64String(model)), CompressionMode.Decompress));
-
-		private static Vector3 ReadVector(BinaryReader reader) => new Vector3(reader.ReadSingle(), reader.ReadSingle(), reader.ReadSingle());
 
 		private Material MakeMaterial(Shader shader, Color color, Texture2D texture = null)
 		{
