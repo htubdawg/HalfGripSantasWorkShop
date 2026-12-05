@@ -13,9 +13,10 @@ stand: don't reopen them.
 - **One point-to-point run, 3 to 5 minutes**, at night, very Christmassy. The start and finish are in separate places.
 - **Co-op, not a race**: everybody fights the Yeti. The race standings don't matter.
 - **The Yeti is sculpted** the way the Open World deer and Claudeinoid's human are.
-- **The trailer is attacked only from behind.** Only one rear door opens at a time, and the Yeti peeks around the closed leaf.
-  Behind the doors is a blacked-out box with a platform he stands on.
-- **The truck follows a scripted path**; it is not a physics AI. Physics is used only for its brake-checks and PIT moves.
+- **Direct attacks on the bay Yeti come from behind.** Only one rear door opens at a time, and the Yeti peeks around the closed leaf.
+  Behind the doors is a blacked-out box with a platform he stands on. Wheel rams can hit from the side.
+- **The truck follows a scripted path.** Explore a physics-driven trailer with limits to prevent flipping and jackknifing. Decide
+  whether it runs during transfers first or throughout the chase.
 - **Phases are tied to zones.** When a phase's health is gone, the Yeti goes immune and the truck **drives off fast** to the next zone,
   staying out of range until the pack catches up there.
 - **A loop per zone** (owner, 2026-12-04). Each combat zone is its own mini track with a personality, not a basic circle, joined to
@@ -48,21 +49,22 @@ stand: don't reopen them.
 Owner priorities from 2026-12-05. Gameplay changes are pending.
 
 - **Two Yetis at the Workshop exit.** Start the phase immediately after the pack starts emerging from the Workshop interior.
-  Both Yetis attack. Keep the roof Yeti's frost bolts and ice walls and make him the damage target. The Yeti in the bay stays
+  Both Yetis attack. Keep the roof Yeti's frost bolts and ice walls and make him the direct Yeti damage target. The Yeti in the bay stays
   invulnerable, cracks the door to drop barrels and shuts it immediately after each drop. Consider a small lean and recovery on
   bends, with a bracing pose in sharper turns. Keep the aim and the tell readable through turns.
-- **Larger areas of effect.** Increase the affected areas and match the road markings and impact effects to the real coverage.
-  Start by testing a red blast around two lanes across (currently 1.5) and a wider, clearly green sap splash. Leave an escape lane
-  for combined attacks. Exact widths are open.
-- **Ram during transfers.** Tell drivers to ram the truck between combat phases. Those hits bank a limited amount of shared damage
-  and deduct it from the next phase's starting HP. Proposed feedback: a visible rear target, a board prompt while damage can be
-  banked, immediate confirmation for a qualifying hit, and a clear cap indicator. Start with a small fraction of the next phase's
-  own HP and space out repeat hits so a sustained scrape doesn't fill it. The host settles the bank and applies it once on phase entry.
-  The cap, qualifying equipment and exact prompt are open.
-- **Readable gift hazards.** The existing three-box stacks tumble into the road when shot and briefly slow the truck if it crosses
-  the debris in time. Proposed replacement: a visibly leaning stack of oversized gifts on a roadside loading ramp, with a bright
-  brace holding it up. Shooting the brace lets the pile topple visibly into the truck's lane. Keep the spill to part of the road and
-  give the truck a visible reaction so the cause and payoff read on the first encounter.
+- **Larger areas of effect and an ice barrel.** Replace the green sap barrel's slick with a very slippery ice patch. Use an irregular
+  puddle or paint-spill silhouette for the patch and match the grip loss to that visible shape. The rectangular barrel warning can
+  stay. Start by testing a red blast around two lanes across (currently 1.5). Leave an escape lane for combined attacks.
+- **Ram the wheels.** Wheels closer to the cab take a little more damage. During transfers, prompt drivers to ram the wheels and bank
+  capped shared damage against the next phase's starting HP. Wheels remain vulnerable during combat. Confirm qualifying hits immediately
+  and show when the transfer cap is reached. The host settles the bank and applies it once on phase entry. The cap and qualifying
+  equipment are open.
+- **Reactive truck and constrained trailer.** Explore a trailer that responds to impacts while staying upright and within a limited
+  hitch angle. In combat, the truck reacts strongly to overtaking attempts with cutoffs or sideswipes. Consider a close-range bay Yeti
+  swipe that launches cars back, with a readable wind-up. Agree on trailer physics scope before implementation.
+- **Readable gift hazards.** A visibly leaning stack of oversized gifts sits on a roadside loading ramp with a bright brace. Shooting
+  the brace topples the pile into the truck's lane. The spilled gifts are temporary physics obstacles for the pack, for at most 15 seconds.
+  Gifts break when the truck hits them, clearing those pieces for the drivers behind it. Keep the spill to part of the road.
 
 ## The run
 
@@ -93,8 +95,8 @@ into the dark), then the results.
   the brake-check, the front-pass ram and gift debris slow it. Between phases it shuts the doors and drives out of the loop and along
   the connector; if it reaches the next loop first it laps it. Combat resumes when the first car reaches the next loop (owner,
   2026-12-04). Beaten, it flees to the Arctic exit at sprint speed.
-- **Doors**: one leaf opens while he throws (he can be hit). Both shut while he hunkers down or sets up a ram (damage does nothing).
-  Shots see the Yeti and platform through the open half. Rams still use the rear frame. When the truck has a route, consider choosing
+- **Doors**: one leaf opens while he throws (he can be hit). Both shut while he hunkers down or sets up a ram.
+  Shots see the Yeti and platform through the open half. Wheel rams work with the doors shut. Consider choosing
   the open side from the upcoming bend. If used, the host should pick the side and switch with both leaves closed.
 - **Side swipe**: a car alongside the trailer gets swiped by him or slammed by the trailer, so attacking from the side doesn't work.
 - **Brake-check and PIT** (P3, P5): the truck's speed drops on its path while the car behind is close. The ram is a physics push from
@@ -112,13 +114,13 @@ Each one has a wind-up on the Yeti and truck and its own dash light (colour and 
 | Ammo rollout | P1–P5 | Low release with blue bands and a ground marker that flashes amber near detonation | Front-of-pack hit grants ammo and removes the barrel. Unclaimed barrels explode after a 1 s fuse (owner, 2026-12-05). |
 | Rolling barrels | P1–P5 | Underhand crouch | A heavy barrel rolls down the lane and can shove a car or be deflected on impact. Jump it or change lanes. |
 | Explosive barrel | P2–P5 | Lit fuse, red glow | Blast 1.5 lanes across at the landing point |
-| Sap barrel | P2–P5 | Green glow | Leaves a green slick on contact or when the roll ends. The patch lasts four seconds and applies a 0.55 grip multiplier, which can linger for 2.5 seconds after crossing it. No direct damage. |
+| Ice barrel | P2–P5 | Rectangular barrel warning | Leaves an irregular, very slippery ice spill on contact or when the roll ends. Exact grip and duration are open. |
 | Snow cloud | P3, P5 | Chest-beat, frost breath | Visibility drops for a few seconds |
 | Ice slick | P3, P5 | Ground-pound on the platform | Ice patch laid behind the truck, less grip |
 | Brake-check / PIT | P3, P5 | Doors slam, the truck's brake lights flash | Ram on the car behind |
 | Present grab | P4 | Seen through the workshop's openings | The set piece, no damage. Owner (2026-12-05): the truck sprints a lead on the pack after the Village gate, then crawls through the hall while the Yeti grabs a present, runs out past the hall's far end and leaps into the rear bay as the first car arrives. |
 
-Owner (2026-12-05): **every barrel is a physics body on the road** (the ammo, explosive and sap rollouts as well as the heavy roll), **1.6 times the old size** (about 1.2 m across). The escape clock is **six minutes of combat**.
+Owner (2026-12-05): **every barrel is a physics body on the road**, **1.6 times the old size** (about 1.2 m across). The escape clock is **six minutes of combat**.
 
 The dash lights are the only new cockpit part: **a column of 5 or 6 indicators just left of the shifter, under the pair already there**
 (the money and enemy-targeting lights, `CarInterior/DollarSign` and `CarInterior/EnemyTargetingLED`: built the same way, a socket
@@ -132,7 +134,7 @@ replaced by the time to beat (the lose condition).
 - **Guns**: hits read from a patch on the gun's ray, as `Deer.cs` in Open World does for the deer (tested in code, no colliders).
 - **RPG mod explosives** (optional mod, found by name at run time): their blast tested against the Yeti and the open door frame.
   Without the RPG mod, guns and rams only.
-- **Rams** (plow, spike): contact with the rear door frame while the doors are open.
+- **Rams**: wheel impacts deal damage, with a small bonus closer to the cab. During a transfer they bank damage for the next phase.
 - **Ammo barrels**: the short roll appears at random among the attack rolls and refills through the game's stock ammo pickup rule.
 - **Shootable props**: a few per zone (stacked presents, fuel drums, an ice shelf, cargo straps on the trailer). One shot breaks
   them and they dump debris in the truck's path or onto the trailer. That counts as damage or a short stun.

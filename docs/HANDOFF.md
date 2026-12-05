@@ -2,9 +2,11 @@
 
 ## Now (2026-12-05, 0.0.36-dev on `gpt-branch-two`)
 
-- Owner's next priorities are the two-Yeti start at the Workshop interior exit, larger areas of effect, a prompted and capped ram bonus
-  carried into the next phase, and clearer roadside gift hazards. See [PLAN.md](PLAN.md#next-gameplay-pass) for the decisions and design
-  proposals. This pass recorded the discussion only.
+- Owner's next priorities are the two-Yeti start at the Workshop interior exit, larger areas of effect, and replacement of sap with
+  a very slippery ice spill. Ram wheels in combat and between phases, with slightly more damage toward the cab and a capped transfer
+  bonus. Explore a constrained physical trailer, stronger cutoff and sideswipe reactions, and a bay Yeti knockback swipe. Spilled gifts
+  become physics obstacles for up to 15 seconds and break when the truck hits them. See [PLAN.md](PLAN.md#next-gameplay-pass).
+  Qualifying ram equipment and when to enable trailer physics are open. This pass recorded the discussion only.
 - Current behavior: the green barrel leaves a four-second sap patch on contact or at the end of its roll. It applies a `0.55` grip
   multiplier with up to 2.5 seconds of carryover after leaving the patch. The barrel has no direct damage. The between-phase board
   says `FOLLOW THE TRUCK OUT`. The existing plow/spike ram only damages an exposed bay Yeti, with `RAM HIT` feedback during combat.
