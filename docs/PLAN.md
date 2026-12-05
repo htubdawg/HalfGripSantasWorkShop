@@ -87,14 +87,16 @@ Each one has a wind-up on the Yeti and truck and its own dash light (colour and 
 
 | Attack | Phases | Telegraph | Effect |
 |---|---|---|---|
-| Ammo rollout | P1–P5 | Low release with blue bands and a ground marker that flashes amber near detonation | Front-of-pack hit grants ammo and removes the barrel. Unclaimed barrels explode after a short fuse. |
+| Ammo rollout | P1–P5 | Low release with blue bands and a ground marker that flashes amber near detonation | Front-of-pack hit grants ammo and removes the barrel. Unclaimed barrels explode after a 1 s fuse (owner, 2026-12-05). |
 | Rolling barrels | P1–P5 | Underhand crouch | A heavy barrel rolls down the lane and can shove a car or be deflected on impact. Jump it or change lanes. |
 | Explosive barrel | P2–P5 | Lit fuse, red glow | Blast 1.5 lanes across at the landing point |
 | Debuff barrel | P2–P5 | Green glow | Splash in the lane (sap or tinsel: less grip or steering for a few seconds) |
 | Snow cloud | P3, P5 | Chest-beat, frost breath | Visibility drops for a few seconds |
 | Ice slick | P3, P5 | Ground-pound on the platform | Ice patch laid behind the truck, less grip |
 | Brake-check / PIT | P3, P5 | Doors slam, the truck's brake lights flash | Ram on the car behind |
-| Present grab | P4 | Seen through the workshop's openings | The set piece, no damage |
+| Present grab | P4 | Seen through the workshop's openings | The set piece, no damage. Owner (2026-12-05): the truck sprints a lead on the pack after the Village gate, then crawls through the hall while the Yeti grabs a present, runs out past the hall's far end and leaps into the rear bay as the first car arrives. |
+
+Owner (2026-12-05): **every barrel is a physics body on the road** (the ammo, explosive and sap rollouts as well as the heavy roll), **1.6 times the old size** (about 1.2 m across). The escape clock is **six minutes of combat**.
 
 The dash lights are the only new cockpit part: **a column of 5 or 6 indicators just left of the shifter, under the pair already there**
 (the money and enemy-targeting lights, `CarInterior/DollarSign` and `CarInterior/EnemyTargetingLED`: built the same way, a socket

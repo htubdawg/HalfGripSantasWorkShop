@@ -12,5 +12,6 @@
     <Compile Include="../../SantasWorkshop/src/CourseLayout.cs" Link="CourseLayout.cs" />
     <Compile Include="../../SantasWorkshop/src/BarrelRules.cs" Link="BarrelRules.cs" />
     <Compile Include="../../SantasWorkshop/src/TowRules.cs" Link="TowRules.cs" />
+    <Compile Include="../../SantasWorkshop/src/WorkshopStageLayout.cs" Link="WorkshopStageLayout.cs" />
   </ItemGroup>
 </Project>

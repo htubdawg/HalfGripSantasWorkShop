@@ -10,17 +10,29 @@ namespace HalfGripSantasWorkshop
 	{
 		private const float AmmoRollTime = 0.9f;
 		private const float AmmoRollSpeed = 16f;
-		// Owner (2026-12-04): the ammo barrel's 2.35 s fuse sat too long on the road. The explosive keeps its dodge time.
-		private const float AmmoFuse = 1.5f;
+		// Owner (2026-12-04): the ammo barrel's 2.35 s fuse sat too long on the road; 1.5 s, then 1 s (2026-12-05). The explosive
+		// keeps its dodge time.
+		private const float AmmoFuse = 1f;
 		private const float ExplosiveFuse = 2.35f;
 		private float Fuse => IsAmmo ? AmmoFuse : ExplosiveFuse;
 		private const float BlastRadius = BarrelRules.BlastRadius;
-		private const float AmmoHitRadius = 1.7f;
+		/// <summary>
+		/// Owner (2026-12-05): larger barrels. The mesh is built at a 0.75 m drum and shown 1.6 times that: about 1.2 m across and
+		/// 1.45 m long, a car's bonnet high when it lies on its side.
+		/// </summary>
+		private const float Size = 1.6f;
+		private const float AmmoHitRadius = 1.7f * Size;
 		private const float RollEntryTime = 0.36f;
 		private const float RollSpeed = 44f;
 		private const float RollDuration = 2.8f;
-		private const float AttackBarrelMass = 420f;
-		private const float Height = 1.24f;
+		/// <summary>Owner (2026-12-05): every barrel is a physics body on the road. The heavy roll stays the heaviest.</summary>
+		private const float AttackBarrelMass = 650f;
+		private const float RolloutMass = 260f;
+		/// <summary>The ammo, explosive and sap rollouts slow to a stop near where the old scripted roll stopped (v0 / damping).</summary>
+		private const float RolloutDamping = 2f / AmmoRollTime;
+		/// <summary>The rolling radius in game units (the mesh's 1.24 at <see cref="Size"/>).</summary>
+		private const float Height = 1.24f * Size;
+		private const float MeshRadius = 1.24f;
 		private const float LaneWidth = BarrelRules.LaneWidth;
 
 		private ChasePath path;
@@ -98,8 +110,10 @@ namespace HalfGripSantasWorkshop
 			{
 				barrel.gameObject.layer = hazardLayer;
 			}
+			barrel.localScale = Vector3.one * Size;
+			// The collider is in the barrel's own (unscaled mesh) units: the transform's scale makes it the shown size.
 			barrelCollider = barrel.gameObject.AddComponent<CapsuleCollider>();
-			barrelCollider.radius = Height;
+			barrelCollider.radius = MeshRadius;
 			barrelCollider.height = 3f;
 			barrelCollider.includeLayers = (1 << floorLayer) | LayerMask.GetMask("Player", "Enemy");
 			barrelCollider.enabled = false;
@@ -160,70 +174,83 @@ namespace HalfGripSantasWorkshop
 			}
 
 			elapsed += dt;
-			float rollTime = Mathf.Max(0f, elapsed - RollEntryTime);
-			if (IsHeavy && elapsed >= RollEntryTime)
+			if (elapsed < RollEntryTime)
 			{
-				if (barrelBody.isKinematic)
+				// Scripted from the Yeti's hand down onto the road behind the open rear, clear of the trailer.
+				var track = path.Sample(rollStart, lane);
+				float entry = Mathf.Clamp01(elapsed / RollEntryTime);
+				Vector3 position = Vector3.Lerp(origin, track.Point + Vector3.up * Height, entry);
+				if (IsHeavy)
 				{
-					ReleaseAttackBarrel(rollTime);
+					position += Vector3.up * (4f * entry * (1f - entry));
 				}
+				barrel.SetPositionAndRotation(position, Quaternion.LookRotation(track.Forward) * Quaternion.Euler(0f, 0f, 90f));
+				previous = position;
+				return;
+			}
+
+			// On the road every barrel is a rigidbody: cars shove it, it rolls where the road takes it, and the fuse, the ammo
+			// touch, the blast and the slick all follow where it really is.
+			if (barrelBody.isKinematic)
+			{
+				Release();
+			}
+			Vector3 at = barrelBody.position;
+			if (IsHeavy)
+			{
 				if (elapsed >= RollDuration)
 				{
 					Clear();
 				}
-				return;
 			}
-
-			float t = Mathf.Clamp01(rollTime / AmmoRollTime);
-			float travel = 0.5f * RolloutSpeed * AmmoRollTime * t * (2f - t);
-			var track = path.Sample(rollStart - travel, lane);
-			float entry = Mathf.Clamp01(elapsed / RollEntryTime);
-			Vector3 position = Vector3.Lerp(origin, track.Point + Vector3.up * Height, entry);
-			if (IsHeavy)
+			else if (HasFuse)
 			{
-				position += Vector3.up * (4f * entry * (1f - entry));
+				TickFuse(player, link, playerDistance, at);
 			}
-			barrel.SetPositionAndRotation(position, Quaternion.LookRotation(track.Forward) *
-				Quaternion.Euler(-travel / Height * Mathf.Rad2Deg, 0f, 90f));
-
-			if (HasFuse)
+			else if (attack == BossBrain.Throw.Sap && elapsed >= RollEntryTime + AmmoRollTime)
 			{
-				TickFuse(player, link, playerDistance, position);
-			}
-			else if (attack == BossBrain.Throw.Sap && t >= 1f)
-			{
-				var rest = path.Sample(StopDistance, lane);
+				var (point, forward) = Ground(at);
 				Clear();
-				effects.Slick(rest.Point, rest.Forward, false);
+				effects.Slick(point, forward, false);
 			}
-			previous = position;
+			previous = at;
 		}
 
-		private void ReleaseAttackBarrel(float rollTime)
+		/// <summary>The road surface under a point and the road's direction there.</summary>
+		private (Vector3 Point, Vector3 Forward) Ground(Vector3 at)
 		{
-			// The barrel is scripted until it clears the trailer. The rigidbody takes over on the road.
-			var track = path.Sample(rollStart - RollSpeed * rollTime, lane);
+			var road = path.Sample(path.Project(at), 0f);
+			return (new Vector3(at.x, road.Point.y, at.z), road.Forward);
+		}
+
+		private void Release()
+		{
+			// The barrel is scripted until it clears the trailer. The rigidbody takes over on the road, rolling back toward the
+			// pack: the heavy roll keeps its pace, the rollouts slow to a stop like the old scripted roll.
+			var track = path.Sample(rollStart, lane);
+			float speed = IsHeavy ? RollSpeed : RolloutSpeed;
 			barrelBody.position = track.Point + Vector3.up * (Height + 0.08f);
 			barrelBody.rotation = Quaternion.LookRotation(track.Forward) * Quaternion.Euler(0f, 0f, 90f);
+			barrelBody.mass = IsHeavy ? AttackBarrelMass : RolloutMass;
+			barrelBody.linearDamping = IsHeavy ? 0.12f : RolloutDamping;
+			barrelBody.angularDamping = IsHeavy ? 0.12f : RolloutDamping;
 			barrelCollider.enabled = true;
 			barrelBody.isKinematic = false;
 			barrelBody.collisionDetectionMode = CollisionDetectionMode.ContinuousDynamic;
-			barrelBody.linearVelocity = -track.Forward * RollSpeed;
-			barrelBody.angularVelocity = -Vector3.Cross(Vector3.up, track.Forward) * (RollSpeed / Height);
+			barrelBody.linearVelocity = -track.Forward * speed;
+			barrelBody.angularVelocity = -Vector3.Cross(Vector3.up, track.Forward) * (speed / Height);
 		}
 
 		private void TickFuse(CarControllerNew player, CarLink link, float playerDistance, Vector3 position)
 		{
 			if (elapsed >= Fuse)
 			{
-				live = false;
-				barrel.gameObject.SetActive(false);
-				marker.gameObject.SetActive(false);
 				if (Blasts)
 				{
 					AreaBlast.Apply(position, BlastRadius, IsAmmo ? 18f : 26f, 4f, BlastSource.World);
 				}
-				effects.Explosion(position, path.Sample(StopDistance, lane).Point);
+				effects.Explosion(position, Ground(position).Point);
+				Clear();
 				return;
 			}
 
@@ -441,7 +468,7 @@ namespace HalfGripSantasWorkshop
 		{
 			const int sides = 12;
 			float[] heights = { -1.5f, -1.38f, -1.10f, -0.96f, 0f, 0.96f, 1.10f, 1.38f, 1.5f };
-			float[] radii = { 1f, 1.06f, 1.19f, 1.19f, Height, 1.19f, 1.19f, 1.06f, 1f };
+			float[] radii = { 1f, 1.06f, 1.19f, 1.19f, MeshRadius, 1.19f, 1.19f, 1.06f, 1f };
 			var vertices = new List<Vector3>();
 			var staves = new List<int>();
 			var bands = new List<int>();

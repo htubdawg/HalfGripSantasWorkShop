@@ -174,6 +174,15 @@ The owner tested the 0.95 km loop in-game and reported that it looked good.
       portal clears the truck, the drivable shoulders and the existing interior geometry.
 - [ ] Restart and leave the course. Check that scenery rebuilds once and clears with the course.
 
+## Workshop boarding, physics barrels (0.0.28-dev)
+
+- [ ] After the Village gate the truck pulls well away from you on the Toy Works road and is crawling through the Workshop hall
+  as you reach it. Through the windows the Yeti grabs a present, runs alongside, comes out past the far end of the hall and
+  leaps into the truck's open rear. Say whether you saw the leap, and whether you caught or passed the crawling truck first.
+- [ ] Every barrel (blue, red, explosive, green) is bigger and rolls as a real object: shove one with the car, watch where it
+  stops. A blue barrel blows after 1 s; a shoved explosive blows where it ends up.
+- [ ] The board's CHASE counter starts at 360.
+
 ## Truck never waits (0.0.27-dev)
 
 - [ ] Drop back or stop on purpose in a fight: the truck keeps driving and pulls away; catch it up again flat out.

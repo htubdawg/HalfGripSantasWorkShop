@@ -166,7 +166,9 @@ while (late.CurrentZone == BossBrain.Zone.ArcticStart && late.Elapsed < BossBrai
 Require(late.CurrentZone == BossBrain.Zone.NorthPole && late.Course.LapsCommitted <= 3,
 	$"A clear after two laps failed to leave at the next fork and reopen the fight ({late.CurrentZone}, {late.Elapsed:0.0}s).");
 
-foreach (float speed in new[] { 85f, 100f, 115f })
+// The truck's pace is always under every car's (TruckPace), so the slowest pretend pack is a little faster than the fallback
+// 85 units/s cruise: a pack at exactly the truck's speed could never close the lead the truck pulls before the Workshop.
+foreach (float speed in new[] { 95f, 100f, 115f })
 {
 	CheckCompleteRun(speed);
 }
@@ -191,7 +193,7 @@ Console.WriteLine($"Stopped-pack gap {braking.Distance - player:0.0}, truck's sl
 Require(stoppedSlowest > 60f && braking.Distance - player > 1500f, "The truck waited for a stopped pack.");
 
 BossBrain timeout = new BossBrain(new LoopCourse(), 42);
-for (int i = 0; i < 15200; i++)
+for (int i = 0; i < (int)((BossBrain.TimeLimit + 4f) / Tick); i++)
 {
 	timeout.Tick(Tick, -80f, -80f, 0f);
 }
@@ -264,7 +266,19 @@ static void CheckCompleteRun(float speed)
 		player += drivingSpeed * Tick;
 		float leader = player - 20f;
 		float lastDistance = boss.Distance;
+		float sceneBefore = boss.WorkshopScene;
 		BossBrain.Throw release = boss.Tick(Tick, leader, player, drivingSpeed);
+		float scene = boss.WorkshopScene;
+		if (sceneBefore < 0f && scene >= 0f || sceneBefore < WorkshopStageLayout.SceneDuration && scene >= WorkshopStageLayout.SceneDuration)
+		{
+			// Owner (2026-12-05): the truck pulls a lead before the Workshop and crawls while the Yeti boards in front of the cars.
+			bool starts = scene < 1f;
+			Require(boss.Speed >= WorkshopStageLayout.BoardSpeed - 0.5f && boss.Speed <= WorkshopStageLayout.BoardSpeed + 5f,
+				$"The truck reached the Workshop scene at {boss.Speed:0} units/s instead of crawling.");
+			Require(!starts || boss.Distance - player > 400f, $"The truck had only {boss.Distance - player:0} units on the car as the Yeti grabbed.");
+			Require(starts || boss.Distance >= boss.BoardPoint - 0.5f && boss.Distance - player > 60f, "The Yeti landed before the bay arrived, or a car caught the truck.");
+			Console.WriteLine($"  {speed}: Workshop scene {(starts ? "starts" : "lands")} at {boss.Elapsed:0.0}s, truck {boss.Speed:0} units/s, {boss.Distance - player:0} ahead of the car.");
+		}
 		Require(boss.Distance >= lastDistance && boss.Distance - lastDistance <= BossBrain.TransferSpeed * Tick + 0.06f,
 			"The truck reversed or jumped at a phase boundary.");
 		Require(!boss.TruckGone || boss.Phase == BossBrain.State.Cleared, "The truck disappeared before the chase ended.");

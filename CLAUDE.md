@@ -708,3 +708,30 @@ ahead after 20 s; between loops the first car stops for 20 s and the truck laps 
 pretend packs now tag along behind the truck out of combat): full runs 325–346 s with 3 extra laps, six-car runs 395–446 s, room
 replay within 7.0 units, the pace check; `tools/routecheck`. Not run in game. Runs are now longer than five minutes in the sim
 (slower fallback truck, laps while waiting for arrivals): tuning waits on the owner's run.
+
+**Owner report (2026-12-05, after 0.0.27-dev):** (1) "The workshop Yeti never got onto the truck; the truck [should] create a bigger
+gap before this point." Cause: the Workshop zone starts only 160 units before the hall and the truck drove the lead-out at its
+cruise, so it reached the hall with the pack on its tail; the present grab was triggered by the player's approach while the truck
+was already past, and `WorkshopStage.Finish` snapped the Yeti back into the bay (`BossTruck.ReturnYeti`) wherever the truck was.
+(2) Barrels should all be physics bodies and larger: only the red underhand roll was a rigidbody (since 0.0.5); the ammo, explosive
+and sap rollouts were scripted along the lane, at a 0.75 m drum. (3) Ammo fuse 1 s (was 1.5). (4) One more minute: the combat
+escape clock 300 → 360 s.
+
+**Workshop boarding, physics barrels (0.0.28-dev, 2026-12-05):** built the report. `BossBrain.DriveToWorkshop`: after the Village
+gate the truck sprints (165 units/s, uncapped pull) and brakes to a 45 units/s crawl (`WorkshopStageLayout.BoardSpeed`) that starts
+when the tractor is 27 units into the hall (`BoardStart`) and lasts the scene (9.2 s, `SceneDuration`), to `BoardPoint` (hall
+anchor + 440), then cruises on. `BossBrain.WorkshopScene` is the scene's time from the truck's distance alone, so it plays alike on
+every machine and the Yeti always meets the bay. `WorkshopStage.PoseScene`: grab at the counter, run to the loading passage, run
+out behind the passage screen and past the hall's far end to the take-off (hall frame x 34, z 362), then `BossTruck.LeapYeti`, a 1 s
+arc (10 units up) into the moving rear bay; the present goes with him. All barrels (`ChaseBarrel.Release`) become rigidbodies once
+they leave the scripted drop behind the rear: heavy 650 kg at 44 units/s with light damping, the rollouts 260 kg slowing to a stop
+near the old stop point (damping 2/0.9). Fuse, ammo touch, blast and sap slick use the barrel's real position. Barrels are shown at
+1.6× (`ChaseBarrel.Size`, about 1.2 m across; collider and ammo reach scaled). Ammo fuse 1 s. `BossBrain.TimeLimit` 360.
+Checked: the 0.419 compile (stand-in) with zero errors and warnings; `tools/bosssim` (complete runs now assert the truck is crawling
+at 45 units/s when the scene starts with more than 400 units on the car, and the Yeti lands as the tractor reaches the board point
+with the car still behind: 643/598/462 units at the start and 185/104/105 at the landing for 95/100/115 units/s packs; the
+slowest pretend pack is now 95, since a pack at exactly the truck's 85 can never close the lead; timeout at 360 s; every other
+check); `tools/routecheck` (new: the road stays within 0.0 units of the hall's line to the board point, nothing within 25 units of
+the take-off). Not run in game: the leap has no authored clip (it reuses the carry-run pose in an arc), the blast warning ring stays
+where the barrel was expected to stop even if a car shoves it, a big barrel may poke through the trailer doors at release, and the
+crawl lets a fast car (115) catch the truck in the hall. The paused lamp work is in a local stash only (see HANDOFF).

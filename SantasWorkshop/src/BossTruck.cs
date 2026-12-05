@@ -332,6 +332,29 @@ namespace HalfGripSantasWorkshop
 			}
 		}
 
+		/// <summary>
+		/// The Workshop leap: from the take-off beside the hall (world) in an arc into the rear bay's standing spot, which moves
+		/// with the crawling truck, turning to face out of the open rear as he lands (<paramref name="s"/> 0 to 1).
+		/// </summary>
+		internal void LeapYeti(Vector3 takeOff, Quaternion takeOffRotation, float s, float runTime)
+		{
+			if (yeti.parent != trailer)
+			{
+				yeti.SetParent(trailer, true);
+			}
+			Vector3 bay = trailer.TransformPoint(BossModel.YetiStand * Scale);
+			Quaternion stand = trailer.rotation * Quaternion.Euler(0f, 180f, 0f);
+			float arc = 4f * s * (1f - s) * LeapHeight;
+			yeti.SetPositionAndRotation(Vector3.Lerp(takeOff, bay, s) + Vector3.up * arc,
+				Quaternion.Slerp(takeOffRotation, stand, Mathf.SmoothStep(0f, 1f, s)));
+			ApplyClip(carryRun, Mathf.Repeat(runTime * 1.42f, WorkshopStageLayout.RunCycle));
+		}
+
+		/// <summary>How high the Workshop leap rises above the straight line from take-off to the bay (units).</summary>
+		private const float LeapHeight = 10f;
+
+		internal Quaternion YetiRotation => yeti.rotation;
+
 		internal Vector3 RightGrip => bones[BossModel.Hand].TransformPoint(new Vector3(0f, 0.54f, 0f));
 
 		internal void ReturnYeti()

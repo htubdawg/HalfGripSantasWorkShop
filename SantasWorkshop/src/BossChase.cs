@@ -291,7 +291,7 @@ namespace HalfGripSantasWorkshop
 			{
 				truck.gameObject.SetActive(visible);
 			}
-			stage?.Tick(dt, playerDistance, lateral, brain);
+			stage?.Tick(dt, playerDistance, brain);
 			effects.Tick(dt, position);
 			if (brain.Phase == BossBrain.State.Chasing)
 			{

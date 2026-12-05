@@ -14,10 +14,10 @@ namespace HalfGripSantasWorkshop
 		internal const float MinHealthScale = 0.25f;
 		internal const float MaxHealthScale = 4f;
 		/// <summary>
-		/// Owner (2026-12-05): the Yeti escapes after five minutes of fighting. Only combat counts, not the leads between loops, the
-		/// Workshop road or extra laps, so the six-car 4.0x health can still be cleared.
+		/// Owner (2026-12-05): the Yeti escapes after five minutes of fighting, raised to six the same day. Only combat counts, not
+		/// the leads between loops, the Workshop road or extra laps, so the six-car 4.0x health can still be cleared.
 		/// </summary>
-		internal const float TimeLimit = 300f;
+		internal const float TimeLimit = 360f;
 		internal const float UnderhandRelease = 23f / 24f;
 		internal const float UnderhandDuration = 45f / 24f;
 		private const float FirstAttack = 3f;
@@ -448,7 +448,14 @@ namespace HalfGripSantasWorkshop
 		private void AdvanceZone(float dt, float leaderDistance)
 		{
 			Zone nextZone = CurrentZone + 1;
-			DriveOn(dt, Cruise());
+			if (HeadingForWorkshop && Distance < BoardPoint)
+			{
+				DriveToWorkshop(dt);
+			}
+			else
+			{
+				DriveOn(dt, Cruise());
+			}
 			float start = ZoneStart(nextZone);
 			if (float.IsInfinity(start) || Distance < start || leaderDistance < start)
 			{
@@ -520,6 +527,41 @@ namespace HalfGripSantasWorkshop
 		/// fixed cruise without any car figures. It never depends on where the cars are.
 		/// </summary>
 		private float Cruise() => Pace != null && Pace.Cars > 0 ? Pace.Limit(course, Distance) : CombatSpeedLimit;
+
+		// ---- the Workshop: a lead on the pack, then a crawl while the Yeti boards (WorkshopStageLayout) -------------------
+
+		/// <summary>The hall's anchor on the drive, or infinity until the Toy Works road is committed.</summary>
+		internal float HallAnchor => ZoneStart(Zone.Workshop) + (CourseLayout.HallLocal - CourseLayout.WorkshopZoneStart);
+		/// <summary>The tractor's distance as the Yeti lands in the rear bay.</summary>
+		internal float BoardPoint => HallAnchor + WorkshopStageLayout.BoardAhead;
+		/// <summary>The tractor's distance as the Yeti starts the grab: one scene's length of crawl before the board point.</summary>
+		internal float BoardStart => BoardPoint - WorkshopStageLayout.BoardSpeed * WorkshopStageLayout.SceneDuration;
+
+		/// <summary>Out of the Village fight on the way to the hall, or through the Workshop itself.</summary>
+		private bool HeadingForWorkshop =>
+			CurrentZone == Zone.Village && Phase is State.Sprinting or State.Regrouping || Phase == State.Workshop;
+
+		/// <summary>
+		/// Seconds into the Workshop scene, from the truck's distance alone (so every machine plays it alike and the Yeti always
+		/// meets the bay): negative before it, at or past <see cref="WorkshopStageLayout.SceneDuration"/> once he is aboard. NaN when
+		/// there is no scene (the road to the hall isn't committed, or the Yeti escaped).
+		/// </summary>
+		internal float WorkshopScene => Phase == State.Escaped || float.IsInfinity(HallAnchor)
+			? float.NaN : (Distance - BoardStart) / WorkshopStageLayout.BoardSpeed;
+
+		/// <summary>
+		/// Owner (2026-12-05): build a bigger gap before the Workshop. From the Village gate the truck sprints, then brakes to arrive
+		/// at the crawl just as the scene starts and crawls until the Yeti lands. It still never stops.
+		/// </summary>
+		private void DriveToWorkshop(float dt)
+		{
+			Door = Math.Max(0f, Door - 3f * dt);
+			float crawl = WorkshopStageLayout.BoardSpeed;
+			float before = BoardStart - Distance;
+			float targetSpeed = before > 0f ? Math.Min(TransferSpeed, (float)Math.Sqrt(crawl * crawl + 2f * TransferBraking * before)) : crawl;
+			Speed = MoveToward(Speed, targetSpeed, (Speed > targetSpeed ? TransferBraking : TransferAcceleration) * dt);
+			Distance += Speed * dt;
+		}
 
 		/// <summary>Out of combat: drive on at <paramref name="targetSpeed"/> with the doors shut, whatever the cars behind do.</summary>
 		private void DriveOn(float dt, float targetSpeed)

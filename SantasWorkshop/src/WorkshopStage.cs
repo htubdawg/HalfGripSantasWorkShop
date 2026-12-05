@@ -15,7 +15,6 @@ namespace HalfGripSantasWorkshop
 		private BossTruck truck;
 		private Mesh cube;
 		private ChasePath path;
-		private float elapsed;
 		private bool playing, complete;
 		private Material steel, beam, plaster, rubber, ribbon, red, green, blue;
 
@@ -157,56 +156,93 @@ namespace HalfGripSantasWorkshop
 			PoseConveyor(0f);
 		}
 
-		internal void Tick(float dt, float playerDistance, float lateral, BossBrain brain)
+		internal void Tick(float dt, float playerDistance, BossBrain brain)
 		{
 			// The hall's distance depends on how many laps came before it; it is NaN until the Toy Works road is on the drive.
 			float anchor = path.Unrolled(WorkshopStageLayout.Leg, WorkshopStageLayout.Local, playerDistance);
-			if (float.IsNaN(anchor))
+			if (!float.IsNaN(anchor))
 			{
-				return;
-			}
-			float approach = playerDistance - anchor;
-			if (approach >= WorkshopStageLayout.Entrance - 250f && approach < WorkshopStageLayout.Exit + 250f)
-			{
-				PoseConveyor(brain.Elapsed);
+				float approach = playerDistance - anchor;
+				if (approach >= WorkshopStageLayout.Entrance - 250f && approach < WorkshopStageLayout.Exit + 250f)
+				{
+					PoseConveyor(brain.Elapsed);
+				}
 			}
 			if (complete)
 			{
 				return;
 			}
-			if (!playing && brain.Phase == BossBrain.State.Workshop &&
-				approach >= WorkshopStageLayout.Trigger && approach <= WorkshopStageLayout.LastTrigger &&
-				Mathf.Abs(lateral) <= TestRoute.HalfWidth)
+			// The scene runs on the truck's distance (BossBrain.WorkshopScene): the truck crawls through the hall while it plays.
+			float scene = brain.WorkshopScene;
+			if (float.IsNaN(scene))
 			{
-				playing = true;
-				Mod.Info("Yeti present grab started on the Workshop floor.");
+				if (playing)
+				{
+					Finish();
+				}
+				return;
+			}
+			if (scene < 0f)
+			{
+				return;
+			}
+			if (scene >= WorkshopStageLayout.SceneDuration)
+			{
+				if (playing)
+				{
+					Mod.Info("Yeti landed in the truck's rear bay with the present.");
+				}
+				Finish();
+				return;
 			}
 			if (!playing)
 			{
-				return;
+				playing = true;
+				Mod.Info($"Yeti present grab started on the Workshop floor (truck at {brain.Distance:0}, {brain.Speed:0} units/s).");
 			}
-			if (brain.Phase != BossBrain.State.Workshop || approach > WorkshopStageLayout.Exit)
-			{
-				Finish();
-				return;
-			}
+			PoseScene(scene);
+		}
 
-			elapsed += dt;
-			float run = Mathf.Max(0f, elapsed - WorkshopStageLayout.GrabDuration);
-			float t = Mathf.Clamp01(run / WorkshopStageLayout.RunDuration);
-			float x = 34f + 13f * t * t;
-			float z = Mathf.Lerp(WorkshopStageLayout.ActorStart, WorkshopStageLayout.ActorExit, t);
-			float facing = Mathf.Lerp(70f, 5f, Mathf.Clamp01(run * 4f));
-			float bounce = run > 0f ? 0.42f * Mathf.Abs(Mathf.Sin(run * 1.42f * Mathf.PI * 2f / WorkshopStageLayout.RunCycle)) : 0f;
-			truck.PoseWorkshopYeti(transform, new Vector3(x, 0.31f + bounce, z),
-				Quaternion.Euler(0f, facing, 0f), elapsed, run);
-			if (elapsed >= WorkshopStageLayout.Pickup)
+		/// <summary>Grab at the counter, run to the loading passage, out past the hall's far end, then leap into the rear bay.</summary>
+		private void PoseScene(float scene)
+		{
+			const float grab = WorkshopStageLayout.GrabDuration;
+			const float leapAt = WorkshopStageLayout.SceneDuration - WorkshopStageLayout.LeapDuration;
+			float run = Mathf.Max(0f, scene - grab);
+			Vector3 at;
+			float facing;
+			if (scene < grab + WorkshopStageLayout.RunDuration)
 			{
-				stolenGift.SetPositionAndRotation(truck.RightGrip, transform.rotation * Quaternion.Euler(12f, facing, 18f));
+				float t = Mathf.Clamp01(run / WorkshopStageLayout.RunDuration);
+				at = new Vector3(34f + 13f * t * t, 0f, Mathf.Lerp(WorkshopStageLayout.ActorStart, WorkshopStageLayout.ActorExit, t));
+				facing = Mathf.Lerp(70f, 5f, Mathf.Clamp01(run * 4f));
 			}
-			if (t >= 1f)
+			else
 			{
-				Finish();
+				// Behind the passage screen (x 41, to z 273) first, then in toward the take-off past the far wall.
+				float t = Mathf.Clamp01((scene - grab - WorkshopStageLayout.RunDuration) / WorkshopStageLayout.OutRunDuration);
+				float z = Mathf.Lerp(WorkshopStageLayout.ActorExit, WorkshopStageLayout.LeapZ, t);
+				float veer = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(282f, WorkshopStageLayout.LeapZ, z));
+				at = new Vector3(Mathf.Lerp(47f, WorkshopStageLayout.LeapX, veer), 0f, z);
+				facing = Mathf.Lerp(5f, -18f, veer);
+			}
+			float bounce = run > 0f ? 0.42f * Mathf.Abs(Mathf.Sin(run * 1.42f * Mathf.PI * 2f / WorkshopStageLayout.RunCycle)) : 0f;
+			at.y = 0.31f + bounce;
+			Quaternion rotation = Quaternion.Euler(0f, facing, 0f);
+			if (scene < leapAt)
+			{
+				truck.PoseWorkshopYeti(transform, at, rotation, scene, run);
+			}
+			else
+			{
+				float s = Mathf.Clamp01((scene - leapAt) / WorkshopStageLayout.LeapDuration);
+				var takeOff = new Vector3(WorkshopStageLayout.LeapX, 0.31f, WorkshopStageLayout.LeapZ);
+				truck.LeapYeti(transform.TransformPoint(takeOff), transform.rotation * Quaternion.Euler(0f, -18f, 0f), s, run);
+			}
+			if (scene >= WorkshopStageLayout.Pickup)
+			{
+				stolenGift.gameObject.SetActive(true);
+				stolenGift.SetPositionAndRotation(truck.RightGrip, truck.YetiRotation * Quaternion.Euler(12f, 0f, 18f));
 			}
 		}
 

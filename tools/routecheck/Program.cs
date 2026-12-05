@@ -261,6 +261,25 @@ var front = dressing.Single(p => p.Piece == Scenery.SantasWorkshop);
 Require((new Vector3(front.X, 0f, front.Z) - ChasePath.OnLeg(hallLeg, hallLocal - 62f).Point).magnitude < 0.5f,
 	"The factory front isn't centred over the Toy Works road.");
 Require(dressing.Count is > 1500 and < 4000, $"Unexpected amount of dressing ({dressing.Count}).");
+// The Workshop boarding (owner, 2026-12-05): the road runs straight on past the hall to where the tractor stands as the Yeti
+// lands, so the rear bay passes beside his take-off, and no scenery stands in his run out or his leap.
+{
+	float worstOff = 0f;
+	for (float z = WorkshopStageLayout.Exit; z <= WorkshopStageLayout.BoardAhead + 10f; z += 5f)
+	{
+		var at = ChasePath.OnLeg(hallLeg, hallLocal + z);
+		Vector3 rel = at.Point - hall.Point;
+		worstOff = Math.Max(worstOff, Math.Abs(Vector3.Dot(rel, Vector3.Cross(Vector3.up, hall.Forward))));
+	}
+	Require(worstOff < 3f, $"The road bends {worstOff:0.0} units off the hall's line before the Yeti lands.");
+	Vector3 right = Vector3.Cross(Vector3.up, hall.Forward);
+	Vector3 takeOff = hall.Point + right * WorkshopStageLayout.LeapX + hall.Forward * WorkshopStageLayout.LeapZ;
+	foreach (var piece in dressing)
+	{
+		Require(BoxGap(piece, takeOff.x, takeOff.z) > 25f, $"A {piece.Piece} stands on the Yeti's take-off beside the hall.");
+	}
+	Console.WriteLine($"Workshop boarding: road within {worstOff:0.0} of the hall's line to the board point, take-off clear.");
+}
 Console.WriteLine($"Set dressing: {dressing.Count} pieces, nearest {closest:0.0} units beyond the road edge, factory front over the road.");
 
 // Arctic start: the ice wall stands between the parked truck and the grid, covers the road, keeps off the dressing, breaks
