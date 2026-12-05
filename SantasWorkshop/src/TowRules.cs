@@ -24,7 +24,7 @@ namespace HalfGripSantasWorkshop
 		private const float TractorGap = 85f, RearGap = 30f, RowSpacing = 34f;
 		private const float FinalApproach = 0.90f;
 		private const float LiftTime = 0.5f, MergeEnd = 1.55f, CarryTime = 1.4f;
-		private const float ApproachSpeed = 44f;
+		private const float ApproachSpeed = 44f, RewardApproachSpeed = 38f;
 		internal const float CruiseHeight = 2.8f;
 		private const float ReleaseHeight = 1.2f, LiftSpacing = 7f;
 
@@ -74,7 +74,7 @@ namespace HalfGripSantasWorkshop
 		internal static (float Distance, float Lane) TransferSlot(float start, int slot) =>
 			(start - RowSpacing * (slot / 2), slot % 2 == 0 ? -11f : 11f);
 
-		internal static float ApproachFront(float grid) => grid - ApproachSpeed * ReleaseLead;
+		internal static float RewardApproach(float grid) => grid - RewardApproachSpeed * ReleaseLead;
 
 		internal readonly struct Pickup
 		{
@@ -153,9 +153,9 @@ namespace HalfGripSantasWorkshop
 		}
 
 		/// <summary>The two-wide formation moves as one using the host's progress and release clock.</summary>
-		internal static float FormationFront(float packStart, float grid, float progress)
+		internal static float RewardFormationFront(float packStart, float grid, float progress)
 		{
-			float approach = ApproachFront(grid);
+			float approach = RewardApproach(grid);
 			return progress <= FinalApproach ? Mix(packStart, approach, progress / FinalApproach)
 				: Mix(approach, grid, (progress - FinalApproach) / (1f - FinalApproach));
 		}

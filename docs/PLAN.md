@@ -99,8 +99,8 @@ sleigh sparkles were hard to notice. This pass is implemented in 0.0.43–0.0.46
 - **Trailer recovery after turns.** Investigate the reported lean that persists after the tractor straightens, with some
   trailer wheels appearing buried in the road. Keep normal suspension movement through the turn and make the trailer settle
   back onto the road after the turn, with the tandem tires resting at the road surface.
-- **Slower ending tow.** After the truck crashes, fly the reindeer tow into the Arctic exit at a slightly slower pace than
-  the between-phase tows. Keep the pack's arrival and handoff synchronized.
+- **Slower ending tow (implemented in 0.0.58-dev).** After the truck crashes, the Arctic tow spends 4.0 seconds reaching the
+  landing approach and descends at 38 units/s versus 44 between phases. The host schedules the pack's common handoff.
 - **Quieter train and wall sounds (implemented in 0.0.57-dev).** The train and opening ice wall use 80% of their
   previous volumes. Check the mix from the cockpit at the wall break and the train arrival with engines and music audible.
 - **Santa's Arctic exit flyovers.** As players exit the track after the win, have Santa make several low passes directly

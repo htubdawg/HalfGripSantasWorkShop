@@ -4,10 +4,13 @@
 
 For notes-only and documentation-only changes, review the diff and skip compilation, per the owner. See [AGENTS.md](../AGENTS.md).
 
-The development build is 0.0.57-dev on `gpt-branch-two`. The train and opening ice wall use 80% of their previous gains.
-Both Half Grip 0.419 mod compiles passed with zero warnings or errors. The cockpit mix still needs its
-[live check](TESTING.md#pending-playtest-changes). Continue the [playtest plan](PLAN.md#pending-playtest-changes-2026-12-05)
-with the phase-transfer flights, trailer recovery, slower Arctic tow and Santa flyovers.
+The development build is 0.0.58-dev on `gpt-branch-two`. The Arctic tow now spends 4.0 s in flight before the 0.9 s
+landing at 38 units/s. The host schedules the common handoff (room protocol 18). Both Half Grip 0.419 mod compiles, the boss sim
+and the route check passed. The train and opening ice wall use 80% of their previous gains since 0.0.57-dev.
+The cockpit mix and tow still need their [live checks](TESTING.md#pending-playtest-changes). Continue the
+[playtest plan](PLAN.md#pending-playtest-changes-2026-12-05) with the natural phase-transfer flights, trailer recovery and
+Santa flyovers. The phase-flight progress sampled today is paced by the truck and shares a single cross-map curve. Start by
+checking the pickup-to-cruise and cruise-to-landing speed transitions for the six slots and for widely scattered starts.
 
 In 0.0.56-dev, the phase-tow reindeer now face the horizontal direction of
 their slot's flight path. The route check sweeps all six slots across the three outdoor transfers and checks spacing and facing.

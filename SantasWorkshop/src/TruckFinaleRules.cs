@@ -10,7 +10,7 @@ namespace HalfGripSantasWorkshop
 		internal const float GiftFallTime = 0.95f;
 		internal const float GiftLife = 26f;
 		internal const float IceLife = 2.8f, IceHalfWidth = 4.4f;
-		internal const float RewardTowFlight = 3.4f;
+		internal const float RewardTowFlight = 4f;
 
 		internal static float FlightDistance(float start, float age) => start - 112f + age * 138f;
 

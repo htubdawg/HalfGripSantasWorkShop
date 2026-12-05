@@ -291,6 +291,12 @@ differs. It doesn't compile (no game DLLs there): run `tools/check.sh` before th
 
 ## Status (keep current)
 
+**Slower Arctic tow (0.0.58-dev, 2026-12-05).** The post-crash tow spends 4.0 s flying toward the landing approach instead of
+3.4 s, then descends at 38 units/s versus 44 for the regular phase landing. The host schedules the common release. Both mod
+compiles passed with zero warnings or errors, and the boss sim and route check passed. The boss sim covers the landing pace
+and the follower's release clock. Use matching builds in a room (protocol 18) and see the
+[live checks](docs/TESTING.md#pending-playtest-changes).
+
 **Quieter Arctic effects (0.0.57-dev, 2026-12-05).** The train chuff, bell and whistle and the opening wall crack and fragment
 thuds use 80% of their former source volumes. The moving chuff uses the same lower gain as startup. Both Half Grip 0.419
 mod compiles passed with zero warnings or errors. The cockpit mix still needs the [live check](docs/TESTING.md#pending-playtest-changes).

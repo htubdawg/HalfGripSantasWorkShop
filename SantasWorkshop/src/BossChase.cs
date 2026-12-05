@@ -673,7 +673,7 @@ namespace HalfGripSantasWorkshop
 					Begin = Clock,
 					Release = brain.TruckGone ? Clock + TruckFinaleRules.RewardTowFlight + TowRules.ReleaseLead : 0f,
 					PackStart = Math.Min(float.IsNegativeInfinity(leader) ? playerDistance : leader,
-						Math.Min(frontLimit, brain.TruckGone ? TowRules.ApproachFront(start) : TowRules.AirApproach(start))),
+						Math.Min(frontLimit, brain.TruckGone ? TowRules.RewardApproach(start) : TowRules.AirApproach(start))),
 				};
 				phaseTow.Lifts = PlanFormationLifts(frontLimit);
 			}
@@ -775,7 +775,7 @@ namespace HalfGripSantasWorkshop
 			}
 			localTowProgress = Mathf.Max(localTowProgress, progress);
 			float grid = brain.ZoneStart(phaseTow.Destination);
-			float formationFront = reward ? TowRules.FormationFront(phaseTow.PackStart, grid, localTowProgress)
+			float formationFront = reward ? TowRules.RewardFormationFront(phaseTow.PackStart, grid, localTowProgress)
 				: TowRules.AirFormationFront(phaseTow.PackStart, grid, localTowProgress);
 			float pickupLimit = reward || localTowProgress < TowRules.AirPickupEnd ? frontLimit : float.PositiveInfinity;
 			rescue.MoveTransfer(localTowProgress, dt, pickupLimit, formationFront, phaseTow.Lifts, reward ? null : phaseTow);

@@ -331,6 +331,22 @@ static void CheckTruckFinale()
 		TowRules.RewardProgress(begin, rewardRelease, rewardRelease - Tick) < 1f &&
 		TowRules.RewardProgress(begin, rewardRelease, rewardRelease) == 1f,
 		"The reward tow did not complete on its own clock after the truck stopped.");
+	float exit = boss.ZoneStart(BossBrain.Zone.ArcticExit);
+	float rewardLandingSpeed = (exit - TowRules.RewardApproach(exit)) / TowRules.ReleaseLead;
+	float phaseLandingSpeed = (exit - TowRules.AirApproach(exit)) / TowRules.AirReleaseLead;
+	Require(rewardLandingSpeed >= 0.8f * phaseLandingSpeed && rewardLandingSpeed < phaseLandingSpeed,
+		"The Arctic landing should be slightly slower than a regular phase landing.");
+	var rewardTow = new PhaseTow
+	{
+		Destination = BossBrain.Zone.ArcticExit, Begin = begin, Release = rewardRelease, PackStart = boss.Distance,
+		TruckStart = boss.Distance, TruckReady = Math.Max(boss.Distance + 1f, exit + TowRules.TruckReadyGap),
+		Drivers = new ulong[] { 10, 20 },
+	};
+	snapshot = boss.Capture(boss.Elapsed);
+	snapshot.Tow = rewardTow;
+	Require(BossRoom.Read(BossRoom.Write(snapshot), out received) && received.Tow.Release == rewardRelease &&
+		TowRules.RewardProgress(received.Tow.Begin, received.Tow.Release, rewardRelease) == 1f,
+		"The follower did not receive the shared Arctic handoff.");
 	Console.WriteLine("Truck finale passed: separate HP, held bay, ram-only attacks, Santa gifts, crash and Arctic release.");
 }
 
@@ -1354,7 +1370,7 @@ static void CheckTowsBehindTruck()
 			// The follower can see the trailer farther back around a bend or at the release clock.
 			float rear = tractor - (i % 2 == 0 ? 60f : 48f);
 			float limit = TowRules.TrailingLimit(tractor, rear);
-			float front = TowRules.FormationFront(pickupLimit, grid, progress);
+			float front = TowRules.RewardFormationFront(pickupLimit, grid, progress);
 			var pose = TowRules.TransferPose(pickup, front, slot, 0, progress, progress / 0.025f, limit);
 			Require(pose.Distance <= limit && pose.Distance < rear, $"Tow slot {slot} passed the trailer at progress {progress:0.00}.");
 			if (i == 100)
@@ -1490,7 +1506,7 @@ static void CheckReindeerTow()
 		{
 			float age = sample * Tick;
 			float progress = age / 20f;
-			float front = TowRules.FormationFront(starts[^1].Value.Distance, start, progress);
+			float front = TowRules.RewardFormationFront(starts[^1].Value.Distance, start, progress);
 			var poses = Enumerable.Range(0, TowRules.TransferSlots).Select(slot =>
 			{
 				var from = starts[slot].Value;

@@ -14,8 +14,8 @@ Run each check when its change has landed in the [playtest plan](PLAN.md#pending
   Check for smooth turns and speed changes, clearance between carried cars, and control returning to both players together.
 - [ ] Follow the truck through the Glacier sweep and the Pole hairpin and onto the following straights. Watch the trailer
   settle and both sides of the tandem return to the road surface. Repeat after side contact.
-- [ ] Compare a regular phase tow with the post-crash tow into the Arctic exit. The last tow should feel slightly slower,
-  and the pack should still land together.
+- [ ] Compare a regular phase tow with the post-crash tow into the Arctic exit (0.0.58-dev). The last tow should feel
+  slightly slower. In a two-human room on matching builds, check that both drivers land and regain control together.
 - [ ] Listen to the opening ice wall and the arriving train from the cockpit with engines and music playing (0.0.57-dev).
   Check that the crack, fragment thuds, train chuff, bell and whistle are a little quieter and still audible.
 - [ ] On a win, watch several low sleigh passes directly overhead as the pack exits. After the last pass, watch Santa join
