@@ -16,6 +16,7 @@ CheckHealthScale();
 CheckReindeerTow();
 CheckBarrelPlayback();
 CheckLaunch();
+CheckWheelRam();
 CheckFrontRam();
 CheckRoomReplay();
 CheckTruckPace();
@@ -37,6 +38,25 @@ void CheckLaunch()
 	}
 	Require(!truck.Launching && truck.Distance > 60f, "The launch failed to clear the grid before entering combat.");
 	Console.WriteLine("Rolling launch cleared the stationary grid without waiting for the player.");
+}
+
+void CheckWheelRam()
+{
+	BossBrain boss = new BossBrain(new LoopCourse(), 42);
+	Require(!boss.Hit(10f, wheelRam: true), "A wheel ram scored during the grid launch.");
+	FinishLaunch(boss);
+	Require(boss.TryFrontPass(40f, true) && !boss.CanDamage, "The wheel test needs a protected bay.");
+	Require(!boss.Hit(10f) && !boss.Hit(BossBrain.MaxWheelRamDamage + 1f, wheelRam: true),
+		"A gun hit or oversized wheel ram bypassed the damage rules.");
+	Require(boss.Hit(10f, wheelRam: true) && boss.Health == 90f, "A wheel ram did not score with the Yeti protected.");
+	Require(boss.Hit(22f, wheelRam: true) && boss.Health == 80f && boss.Phase == BossBrain.State.Sprinting &&
+		!boss.Hit(10f, wheelRam: true), "A wheel ram skipped the gate or scored during the tow.");
+	Require(BossRoom.ReadWheelRam(BossRoom.WheelRam(BossBrain.Zone.NorthPole, 22f), out var zone, out float damage) &&
+		zone == BossBrain.Zone.NorthPole && damage == 22f, "The wheel ram claim did not read back.");
+	Require(!BossRoom.ReadWheelRam(BossRoom.WheelRam(BossBrain.Zone.Workshop, 22f), out _, out _) &&
+		!BossRoom.ReadWheelRam(BossRoom.WheelRam(zone, float.NaN), out _, out _) &&
+		!BossRoom.ReadWheelRam(BossRoom.Hit(22f), out _, out _), "An invalid wheel ram claim was accepted.");
+	Console.WriteLine("Wheel rams scored with the bay protected, stopped at a gate, and used their own room claim.");
 }
 
 void CheckFrontRam()

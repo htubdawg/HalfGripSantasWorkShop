@@ -286,6 +286,12 @@ differs. It doesn't compile (no game DLLs there): run `tools/check.sh` before th
 
 ## Status (keep current)
 
+**Combat wheel rams (0.0.39-dev, 2026-12-05):** Front bumper hits on the truck's outer tyres deal damage even with the bay shut.
+Plow contacts and spike strikes do more damage, with a bonus of up to 15% nearer the cab. `WHEEL RAM` appears immediately.
+The host checks wheel claims against the combat zone and rate-limits them per driver. Room messages are now version 7.
+Both HalfGripTools 1.0.6 compiles, the boss sim and route check passed. The route checker has its existing unused-variable warning.
+Tyre contact, damage feel and a two-human room still need the [in-game checks](docs/TESTING.md#combat-wheel-rams-0039-dev).
+
 **Ice barrels and wider red blasts (0.0.38-dev, 2026-12-05):** Green barrels spill irregular ice on contact or when the rollout
 ends. The mesh and grip check use the same outline. The patch lasts four seconds and reduces tyre grip to 24% while inside it.
 The barrel's room holder publishes the spill position. Red blasts are two lanes across, with an offset from the middle lane to

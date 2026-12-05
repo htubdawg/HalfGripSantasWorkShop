@@ -55,9 +55,9 @@ Owner priorities from 2026-12-05. The Workshop exit and barrel changes are imple
 - **Larger areas of effect and an ice barrel (0.0.38-dev).** The green barrel leaves four seconds of very slippery ice with an
   irregular outline. Grip is 24% inside it and returns at the edge. The red blast is two lanes across. Its warning shifts off the
   middle lane just enough to leave drivers a clear lane, and the attack schedule lets the green spill melt before a wall.
-- **Ram the wheels.** Ordinary clean bumper hits count. A plow or spike does more damage, and wheels closer to the cab take a little
-  more. Confirm qualifying hits immediately. The earlier plan to bank capped damage during transfers needs a driving window that
-  fits the synchronized reindeer tow. The host would settle the bank and apply it once on phase entry.
+- **Ram the wheels (combat built in 0.0.39-dev).** Ordinary clean bumper hits count. A plow or spike does more damage, and wheels
+  closer to the cab take a little more. Qualifying hits show `WHEEL RAM`. The transfer damage bank still needs a driving window
+  that fits the synchronized reindeer tow. The host would settle the bank and apply it once on phase entry.
 - **Reactive truck and constrained trailer.** Run trailer physics throughout the race. Keep roll tightly bounded and give the hitch
   generous yaw up to an anti-jackknife stop. In combat, the truck reacts strongly to overtaking attempts with cutoffs or sideswipes.
   Consider a close-range bay Yeti swipe that launches cars back, with a readable wind-up.

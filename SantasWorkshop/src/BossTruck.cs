@@ -17,6 +17,8 @@ namespace HalfGripSantasWorkshop
 
 		private readonly List<Object> assets = new List<Object>();
 		private readonly List<Transform> wheels = new List<Transform>();
+		private readonly Dictionary<Collider, float> wheelColliders = new Dictionary<Collider, float>();
+		internal Action<Collision> WheelContact;
 		private Transform tractor;
 		private Transform leftDoor;
 		private Transform leftDoorCollision;
@@ -105,7 +107,10 @@ namespace HalfGripSantasWorkshop
 			{
 				bodyColliders.Add(collider);
 			}
-			tractorBody.gameObject.AddComponent<Contacts>().Truck = this;
+			Contacts tractorContacts = tractorBody.gameObject.AddComponent<Contacts>();
+			tractorContacts.Truck = this;
+			tractorContacts.TrackNose = true;
+			trailerBody.gameObject.AddComponent<Contacts>().Truck = this;
 			BuildYeti(materials);
 
 			var wheel = PackedMesh.ReadMesh("Truck wheel", BossModel.Wheel, materials, Scale, assets);
@@ -182,11 +187,29 @@ namespace HalfGripSantasWorkshop
 			Box(trailerBody, new Vector3(3.9f, 1.36f * Scale, Rear), new Vector3(halfWidth, 4.11f * Scale, front));
 			Box(trailerBody, new Vector3(-3.9f, 3.98f * Scale, Rear), new Vector3(3.9f, 4.11f * Scale, front));
 			Box(trailerBody, new Vector3(-3.9f, 1.36f * Scale, front - 0.4f), new Vector3(3.9f, 3.98f * Scale, front));
-			Box(trailerBody, new Vector3(-halfWidth, 0.16f * Scale, -14.25f * Scale),
-				new Vector3(halfWidth, 1.10f * Scale, -11.8f * Scale));
+			Box(trailerBody, new Vector3(-0.9f, 0.16f, -14.25f) * Scale, new Vector3(0.9f, 1.10f, -11.8f) * Scale);
 			// The plow's overlap reaches behind this solid bumper so it can register before the solver pushes the car back.
 			Box(trailerBody, new Vector3(-halfWidth, 0.45f * Scale, Rear - 0.55f),
 				new Vector3(halfWidth, 1.10f * Scale, Rear + 0.35f));
+			AddWheelColliders(tractorBody, BossModel.TractorWheels, true);
+			AddWheelColliders(trailerBody, BossModel.TrailerWheels, false);
+		}
+
+		/// <summary>Give the outer tyres their own contact surfaces so a shell scrape cannot score as a wheel ram.</summary>
+		private void AddWheelColliders(Rigidbody body, Vector3[] points, bool cab)
+		{
+			foreach (Vector3 point in points)
+			{
+				if (Mathf.Abs(point.x) < 1f)
+				{
+					continue;
+				}
+				BoxCollider wheel = body.gameObject.AddComponent<BoxCollider>();
+				wheel.center = (point + Vector3.up * 0.025f) * Scale;
+				wheel.size = new Vector3(0.42f, 0.86f, 0.96f) * Scale;
+				float alongRig = cab ? point.z : point.z + BossModel.Kingpin.z;
+				wheelColliders.Add(wheel, Mathf.Lerp(1f, 1.15f, Mathf.InverseLerp(-13.6f, 4.6f, alongRig)));
+			}
 		}
 
 		private Rigidbody CollisionBody(string name)
@@ -630,6 +653,52 @@ namespace HalfGripSantasWorkshop
 			return 0f;
 		}
 
+		internal float WheelRamDamage(CarControllerNew player, Collision collision, Vector3 approach, Ram plow, Collider blade)
+		{
+			float damage = 0f;
+			Transform car = player.transform;
+			for (int i = 0; i < collision.contactCount; i++)
+			{
+				ContactPoint contact = collision.GetContact(i);
+				if (!wheelColliders.TryGetValue(contact.thisCollider, out float bonus) || car.InverseTransformPoint(contact.point).z < 2.5f)
+				{
+					continue;
+				}
+				float closing = Mathf.Abs(Vector3.Dot(collision.relativeVelocity, contact.normal));
+				Vector3 inward = Vector3.Dot(contact.point - player.rb.worldCenterOfMass, contact.normal) < 0f
+					? -contact.normal : contact.normal;
+				if (closing < 7f || Vector3.Dot(car.forward, inward) < 0.35f || Vector3.Dot(approach, inward) < 2f)
+				{
+					continue;
+				}
+				float hit = Mathf.Lerp(10f, 22f, Mathf.InverseLerp(7f, 35f, closing));
+				if (plow != null && plow.isActiveAndEnabled && contact.otherCollider == blade && closing >= plow.minImpactSpeed)
+				{
+					hit += Mathf.Clamp(Stats.Get(Stat.RamDamage, plow.damage) * 0.5f, 8f, 35f);
+				}
+				damage = Mathf.Max(damage, hit * bonus);
+			}
+			return damage;
+		}
+
+		internal float SpikeWheelDamage(CarControllerNew player, Spike spike, float truckSpeed)
+		{
+			if (spike == null || !spike.isActiveAndEnabled || spike.Impaling)
+			{
+				return 0f;
+			}
+			Vector3 forward = player.transform.forward;
+			float closing = Vector3.Dot(player.rb.linearVelocity - tractor.forward * truckSpeed, forward);
+			if (closing < spike.minImpaleSpeed || !Physics.Raycast(spike.transform.position, forward, out RaycastHit hit,
+				spike.length, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore) ||
+				!wheelColliders.TryGetValue(hit.collider, out float bonus))
+			{
+				return 0f;
+			}
+			return (22f + Mathf.Clamp(Stats.Get(Stat.RamDamage, spike.pierceDamage) * 0.5f *
+				Mathf.Clamp01(closing / spike.fullSpeed), 8f, 35f)) * bonus;
+		}
+
 		private bool BladeReachesRear(Collider blade, Vector3 velocity)
 		{
 			// Test the last solved pose and the upcoming pose before the solid bumper can take away the closing speed.
@@ -808,8 +877,19 @@ namespace HalfGripSantasWorkshop
 		private sealed class Contacts : MonoBehaviour
 		{
 			internal BossTruck Truck;
-			private void OnCollisionStay(Collision collision) => Truck.Touch(collision.rigidbody);
-			private void OnCollisionEnter(Collision collision) => Truck.Touch(collision.rigidbody);
+			internal bool TrackNose;
+			private void OnCollisionStay(Collision collision)
+			{
+				if (TrackNose)
+				{
+					Truck.Touch(collision.rigidbody);
+				}
+			}
+			private void OnCollisionEnter(Collision collision)
+			{
+				OnCollisionStay(collision);
+				Truck.WheelContact?.Invoke(collision);
+			}
 		}
 
 		private void Touch(Rigidbody body)

@@ -109,7 +109,7 @@ namespace HalfGripSantasWorkshop
 		internal const byte Tag = 0xB5;
 
 		/// <summary>The messages' layout and meaning. Raise it with any change to what they carry.</summary>
-		internal const byte Version = 6;
+		internal const byte Version = 7;
 
 		/// <summary>How often the host sends its state, in seconds.</summary>
 		internal const float StateInterval = 0.1f;
@@ -145,6 +145,8 @@ namespace HalfGripSantasWorkshop
 			Burst = 12,
 			/// <summary>Any machine to all, reliably: a results row (its own driver's; the host's also the AI's).</summary>
 			Result = 13,
+			/// <summary>Follower to host: a wheel impact in the indicated combat zone.</summary>
+			WheelRam = 14,
 		}
 
 		/// <summary>How a barrel went off when a car touched it.</summary>
@@ -337,6 +339,29 @@ namespace HalfGripSantasWorkshop
 			damage = BitConverter.ToSingle(data, 3);
 			// One claim is one shot or ram: nothing in the fight does more than this.
 			return Finite(damage) && damage > 0f && damage <= 200f;
+		}
+
+		internal static byte[] WheelRam(BossBrain.Zone zone, float damage)
+		{
+			using MemoryStream m = new MemoryStream(8);
+			using BinaryWriter w = Start(m, Msg.WheelRam);
+			w.Write((byte)zone);
+			w.Write(damage);
+			return m.ToArray();
+		}
+
+		internal static bool ReadWheelRam(byte[] data, out BossBrain.Zone zone, out float damage)
+		{
+			zone = default;
+			damage = 0f;
+			if (Kind(data) != Msg.WheelRam || data.Length != 8)
+			{
+				return false;
+			}
+			zone = (BossBrain.Zone)data[3];
+			damage = BitConverter.ToSingle(data, 4);
+			return zone is BossBrain.Zone.ArcticStart or BossBrain.Zone.NorthPole or BossBrain.Zone.Village or BossBrain.Zone.Finale &&
+				Finite(damage) && damage > 0f && damage <= BossBrain.MaxWheelRamDamage;
 		}
 
 		internal static byte[] Result(RunStats.Row row)

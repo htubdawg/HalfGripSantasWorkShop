@@ -101,6 +101,8 @@ namespace HalfGripSantasWorkshop
 		internal bool FrontRamLunging => FrontRamActive && frontRamLunging;
 		internal bool FrontImpactSliding => Elapsed < frontImpactUntil;
 		internal bool CanDamage => BayExposed || RoofExposed;
+		internal const float MaxWheelRamDamage = 66f;
+		internal bool CanRamWheels => Phase == State.Chasing && !Launching;
 		/// <summary>The Yeti in the trailer can be hit through the open door (never in the two-Yeti phase: he hides).</summary>
 		internal bool BayExposed => Phase == State.Chasing && !TwoYeti && Door >= 1f && !FrontIceActive && !IsTruckAttack(Attack);
 		/// <summary>The roof Yeti stays exposed throughout the two-Yeti fight.</summary>
@@ -586,9 +588,10 @@ namespace HalfGripSantasWorkshop
 			nextAttack = Elapsed + (TwoYeti ? 0f : FirstAttack);
 		}
 
-		internal bool Hit(float damage)
+		internal bool Hit(float damage, bool wheelRam = false)
 		{
-			if (!CanDamage || !(damage > 0f) || float.IsInfinity(damage))
+			if (!(wheelRam ? CanRamWheels : CanDamage) || !(damage > 0f) || float.IsInfinity(damage) ||
+				(wheelRam && damage > MaxWheelRamDamage))
 			{
 				return false;
 			}

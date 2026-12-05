@@ -1,6 +1,11 @@
 # Handoff
 
-## Now (2026-12-05, 0.0.38-dev on `gpt-branch-two`)
+## Now (2026-12-05, 0.0.39-dev on `gpt-branch-two`)
+
+- Combat wheel rams are built. The truck's outer wheels have dedicated contact surfaces. A clean bumper hit works with the doors
+  shut, and plows and spikes add damage. The axle bonus grows to 15% toward the cab. Followers show `WHEEL RAM` immediately and
+  send a zone-tagged claim for the host to settle. Both clients need this build (room version 7). Both compiles, boss sim and route
+  check passed. Unity contact, damage feel and online play still need the [in-game checks](TESTING.md#combat-wheel-rams-0039-dev).
 
 - Green ice barrels and two-lane red blasts are built. The spill mesh and grip use the same irregular outline. Grip inside is 24%,
   with four seconds of life. The holder sends the spill position to the room. Red barrels aimed down the middle land between
@@ -15,8 +20,8 @@
 - The two-Yeti fight now starts at the Workshop interior exit (once the roof Yeti is aboard). The roof remains exposed during truck
   rams and the bay door starts closing on each barrel drop. Both compiles, the boss sim and route check passed. In-game checks are
   in TESTING.md.
-- Next, implement wheel rams in combat with slightly more damage toward the cab. The earlier transfer ram bonus needs timing
-  that works with the new tow. Use a constrained physical trailer, stronger cutoff and sideswipe reactions, and consider a bay Yeti knockback swipe. Spilled gifts
+- Next, give the trailer a constrained physical hitch. Transfer ram banking still needs a driving window that works with the
+  synchronized tow. Add stronger cutoff and sideswipe reactions, and consider a bay Yeti knockback swipe. Spilled gifts
   become physics obstacles for up to 15 seconds and break when the truck hits them. See [PLAN.md](PLAN.md#next-gameplay-pass).
   The owner confirmed ordinary bumper hits count, with stronger plow/spike hits, and trailer physics runs throughout the race.
 - Trailer reference: Open World's [`TruckBody.cs` at `008ce305`](https://github.com/htubdawg/HalfGripOpenWorld/blob/008ce305da0c8991e85a5bee0bd0cc6b51bfc48e/OpenWorld/src/TruckBody.cs)
@@ -26,7 +31,7 @@
   to the scripted tractor and use the solved trailer pose for the collision body, visuals, bay and roof attack origins. In a room,
   keep the host authoritative and carry the trailer pose through the existing `BossRoom` snapshots so followers see the same swing.
   Check both turn directions, hard side hits, grid launch, transfers, the Workshop exit and two-human synchronization in game.
-- The existing plow/spike ram only damages an exposed bay Yeti, with `RAM HIT` feedback during combat.
+- The earlier rear-frame plow/spike hit still damages the exposed bay Yeti, with `RAM HIT` feedback during combat.
 - Results audit at `eaa81df`, queued behind the gameplay priorities: a follower credits its hit claim before the host accepts it;
   the dodge check uses proximity to the target distance rather than the target's identity, so a nearby driver can be credited.
   The mod compiled against Half Grip 0.419 and HalfGripTools 1.0.6 with zero warnings and errors. Boss sim and route checks passed

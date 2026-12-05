@@ -6,6 +6,14 @@ the owner's results in `CLAUDE.md`'s Status. See the build sequence in [PLAN.md]
 Setup: HalfGripTools 1.0.6, `SantasWorkshop/` in `<game>\BepInEx\HalfGripMods\`, `Debug.VerboseLog=true` in the mod's cfg. The log is
 `BepInEx\LogOutput.log`.
 
+## Combat wheel rams (0.0.39-dev)
+
+- With a plain bumper, strike an outer tyre with the trailer doors shut. Look for `WHEEL RAM` and a drop in the shared bar.
+  Try a shallow scrape along the shell and a slow bump. Compare clean hits of similar speed at the rear axle and near the cab.
+- Repeat with a plow and with a spike. Check that a clean hit does more damage than a plain bumper. Clear a phase with a wheel ram
+  and check that the bar stops at the gate and the usual tow starts.
+- Use 0.0.39-dev on both machines. Have the follower ram the wheels and confirm both boards show the resulting health.
+
 ## Ice barrels and larger red blasts (0.0.38-dev)
 
 - In the North Pole and Village, let a green barrel finish rolling, then hit another on contact. Check that each leaves irregular

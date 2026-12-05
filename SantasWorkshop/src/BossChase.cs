@@ -19,6 +19,7 @@ namespace HalfGripSantasWorkshop
 
 		private const float ShotDamageScale = 0.34f;
 		private const float RamDamageScale = 0.5f;
+		private const float RamCooldown = 0.75f;
 		private const float IceBraking = 125f;
 		private static BossChase current;
 
@@ -49,6 +50,8 @@ namespace HalfGripSantasWorkshop
 		private Spike spike;
 		private bool equipmentFound;
 		private float nextRam;
+		private Vector3 ramApproach;
+		private readonly Dictionary<ulong, float> peerWheelRams = new Dictionary<ulong, float>();
 		private bool active;
 		private string boardText;
 		private int shownHealth = -1;
@@ -178,6 +181,7 @@ namespace HalfGripSantasWorkshop
 				chase.brain.Pace = new TruckPace(Physics.gravity.magnitude, TestRoute.HalfWidth);
 				chase.playerDistance = path.Project(manager.playerCarController.transform.position, 0f);
 				chase.truck = BossTruck.Create(encounter.transform, shader, folder);
+				chase.truck.WheelContact = chase.OnWheelContact;
 				chase.effects = encounter.AddComponent<ChaseEffects>();
 				chase.effects.Build(shader, manager);
 				chase.magic = encounter.AddComponent<RoofMagic>();
@@ -1106,23 +1110,19 @@ namespace HalfGripSantasWorkshop
 
 		private void CheckRam(CarControllerNew player)
 		{
-			if (!equipmentFound)
-			{
-				plow = player.GetComponentInChildren<Ram>();
-				plowBlade = plow != null ? plow.GetComponent<Collider>() : null;
-				spike = player.GetComponentInChildren<Spike>();
-				equipmentFound = true;
-			}
-			if (!brain.BayExposed || brain.Elapsed < nextRam || player.rb == null ||
-				manager.playerCarlink == null || manager.playerCarlink.hp <= 0f)
+			ramApproach = player.rb != null ? player.rb.linearVelocity : Vector3.zero;
+			if (!CanRam(player))
 			{
 				return;
 			}
-
-			float damage = truck.RamDamage(player, plow, plowBlade, spike, brain.Speed);
-			if (ApplyHit(damage * RamDamageScale, LocalHuman))
+			FindRamEquipment(player);
+			if (brain.CanRamWheels && ScoreWheelRam(truck.SpikeWheelDamage(player, spike, brain.Speed)))
 			{
-				nextRam = brain.Elapsed + 0.75f;
+				return;
+			}
+			if (brain.BayExposed && ApplyHit(truck.RamDamage(player, plow, plowBlade, spike, brain.Speed) * RamDamageScale, LocalHuman))
+			{
+				nextRam = brain.Elapsed + RamCooldown;
 				player.rb.AddForce(-player.transform.forward * 10f, ForceMode.VelocityChange);
 				if (brain.Phase == BossBrain.State.Chasing)
 				{
@@ -1131,24 +1131,62 @@ namespace HalfGripSantasWorkshop
 			}
 		}
 
+		private bool CanRam(CarControllerNew player) => active && isActiveAndEnabled && manager.raceStarted &&
+			!RaceTracker.Ended && !GameManager.raceOver && vulnerablePlayerNow &&
+			brain.Elapsed >= nextRam && player != null && player.rb != null && !player.rb.isKinematic &&
+			manager.playerCarlink != null && manager.playerCarlink.hp > 0f;
+
+		private void FindRamEquipment(CarControllerNew player)
+		{
+			if (!equipmentFound)
+			{
+				plow = player.GetComponentInChildren<Ram>();
+				plowBlade = plow != null ? plow.GetComponent<Collider>() : null;
+				spike = player.GetComponentInChildren<Spike>();
+				equipmentFound = true;
+			}
+		}
+
+		private void OnWheelContact(Collision collision)
+		{
+			CarControllerNew player = manager.playerCarController;
+			if (!brain.CanRamWheels || !CanRam(player) || collision.rigidbody != player.rb)
+			{
+				return;
+			}
+			FindRamEquipment(player);
+			ScoreWheelRam(truck.WheelRamDamage(player, collision, ramApproach, plow, plowBlade));
+		}
+
+		private bool ScoreWheelRam(float damage)
+		{
+			if (!ApplyHit(damage, LocalHuman, wheelRam: true))
+			{
+				return false;
+			}
+			nextRam = brain.Elapsed + RamCooldown;
+			TextController.EnqueueRandomText(0.5f, "WHEEL RAM");
+			return true;
+		}
+
 		/// <summary>A hit on the Yeti from <paramref name="who"/> (a human's room id, or <see cref="NoHuman"/> for the AI).</summary>
-		private bool ApplyHit(float damage, ulong who)
+		private bool ApplyHit(float damage, ulong who, bool wheelRam = false)
 		{
 			if (role == Role.Follower)
 			{
 				// The host decides: its next state carries the health and any gate this hit reached.
-				if (!brain.CanDamage || !(damage > 0f))
+				if (!(wheelRam ? brain.CanRamWheels : brain.CanDamage) || !(damage > 0f))
 				{
 					return false;
 				}
-				Mod.Wire.SendToHost(BossRoom.Hit(Mathf.Min(damage, 200f)));
+				Mod.Wire.SendToHost(wheelRam ? BossRoom.WheelRam(brain.CurrentZone, damage) : BossRoom.Hit(Mathf.Min(damage, 200f)));
 				if (who == LocalHuman)
 				{
 					stats.Get(LocalHuman, true).Damage += Mathf.Min(damage, 200f);
 				}
 				return true;
 			}
-			if (!brain.Hit(damage))
+			if (!brain.Hit(damage, wheelRam))
 			{
 				return false;
 			}
@@ -1590,6 +1628,14 @@ namespace HalfGripSantasWorkshop
 						break;
 					case BossRoom.Msg.Hit when role == Role.Host && BossRoom.ReadHit(data, out float damage):
 						ApplyHit(damage, from);
+						break;
+					case BossRoom.Msg.WheelRam when role == Role.Host && BossRoom.ReadWheelRam(data, out var ramZone, out float wheelDamage):
+						if (ramZone == brain.CurrentZone &&
+							(!peerWheelRams.TryGetValue(from, out float ready) || brain.Elapsed >= ready) &&
+							ApplyHit(wheelDamage, from, wheelRam: true))
+						{
+							peerWheelRams[from] = brain.Elapsed + 0.6f;
+						}
 						break;
 					case BossRoom.Msg.Prop when BossRoom.ReadProp(data, out int prop):
 						if (props.Break(prop) && role == Role.Host)
