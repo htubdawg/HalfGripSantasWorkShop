@@ -1,13 +1,47 @@
 # Handoff
 
-## Now (2026-12-05, 0.0.42-dev on `gpt-branch-two`)
+## Next session (2026-12-05, `gpt-branch-two`)
+
+The owner requested a notes handoff. The playable baseline is 0.0.42-dev at `e99acc3`. The new requirements are in
+[PLAN.md](PLAN.md#playtest-follow-up-2026-12-05). All gameplay changes below are pending.
+
+1. **Compare trailer physics first.** The Workshop adaptation in `TruckHitch.cs` sets trailer mass to 12 and uses a scripted,
+   kinematic tractor. Open World's [TruckBody.Setup at 008ce305](https://github.com/htubdawg/HalfGripOpenWorld/blob/008ce305da0c8991e85a5bee0bd0cc6b51bfc48e/OpenWorld/src/TruckBody.cs)
+   scales the 8,000 kg tractor and 27,000 kg loaded van to game mass, sets explicit inertia tensors, and derives spring and damping
+   forces from load at the kingpin and axles. Compare mass against actual player/AI Rigidbody masses and check grip, inertia and
+   hitch correction under hard contacts before choosing changes. Check bends, cutoffs and Toy Works clearance in host and follower
+   views. Unity still needs to confirm the cause of the flopping.
+2. **Bring the pack through the tow at speed.** `WorkshopRescue.MoveTransfer` currently interpolates each car from its own start to
+   its assigned slot independently, which can make paths cross. It calls `Unhook` with a configured 36 units/s forward roll-out
+   (`TowRules.TransferRolloutSpeed`), although the owner experienced a standstill. Check the velocity and stock driving handoff in
+   game. Give the truck a short blue-flame nitro boost for a slightly larger gap, speed up the reindeer a little and hand drivers a
+   small forward launch. Use shared formation slots with clearance and an over/around path for crossing cars. Check six cars
+   starting bunched or spread out, with one- and two-human setups on the host's release clock.
+3. **Restore the visible effects and finish the roof Yeti's exit.** The Workshop ships `runner-spark.png` and `nose-halo.png`,
+   while `SleighRig` currently builds a red nose core without a runner emitter. Use
+   [SantaFlyover.cs at e3abf22](https://github.com/htubdawg/HalfGripOpenWorld/blob/e3abf22fee80d1deac9aeefc391f863dfa99f1fa/OpenWorld/src/SantaFlyover.cs)
+   for the world-space runner trail and check it from the cockpit. Reuse the `DeerShotPatch.Bloody` red hit puff in
+   [Open World's Patches.cs](https://github.com/htubdawg/HalfGripOpenWorld/blob/e3abf22fee80d1deac9aeefc391f863dfa99f1fa/OpenWorld/src/Patches.cs)
+   for accepted Yeti hits. Have the roof Yeti visibly fall when P5 HP is depleted, end his attacks and clear his hit target.
+4. **Add the final truck fight before the Arctic reward.** `BossBrain.Hit` currently advances straight from `Zone.Finale` to
+   `Zone.ArcticExit` and `State.Cleared`. Extend the phase flow so the roof Yeti falls and the bay locks shut before the truck
+   becomes the shared damage target. Santa flies in early and drops ammo presents for the drivers. Reuse the existing ammo-grant
+   rules for collection. The truck primarily rams cars to wreck them and lays a short-lived ice strip at wheel width for the
+   whole phase. Truck HP depletion triggers a single crash and explosion, then the Arctic train payoff and results. Work out the
+   phase boundary, HP allocation, drop cadence and ice lifetime during implementation. Check that room clients agree on the
+   target, ammo drops, one crash and the finish, and that the escape path still works.
+
+This is a suggested implementation order. The previous results audit remains queued. Keep the gift ramp checks in the full
+playthrough. Use Half Grip 0.419 and HalfGripTools 1.0.6, and push each checked step to `gpt-branch-two`.
+
+## Playable baseline (2026-12-05, 0.0.42-dev)
 
 - Roadside gift ramps are built. The bright brace releases three solid gifts onto one side of the road. Truck contact clears
   individual pieces and slows the rig briefly in combat. The rest expire within 15 seconds of the shot. Room version 10 shares
   the host's trigger time and cleared pieces. The rigidbodies run locally on each client, so their poses can diverge after contact.
   Both compiles, the boss sim and route check passed. The [offline preview](gift-ramps.jpg) was reviewed.
-- Next, run the [gift ramp checks](TESTING.md#gift-ramps-0042-dev) in the full fight, then try them in a two-human room with the same
-  build on both machines. The bay Yeti swipe and turn-responsive roof poses remain optional. The results scoring audit below is queued.
+- Keep the [gift ramp checks](TESTING.md#gift-ramps-0042-dev) in the full fight and two-human room. The bay Yeti swipe and
+  turn-responsive roof poses remain optional.
 
 - In combat, gaining alongside the rig can trigger a warned cutoff toward the passing lane. The host picks the side and sends the
   timing. The crossing cab and articulated trailer can shove cars out of that lane, with a five-second cooldown between cutoffs.

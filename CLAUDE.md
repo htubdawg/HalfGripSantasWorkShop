@@ -287,6 +287,14 @@ differs. It doesn't compile (no game DLLs there): run `tools/check.sh` before th
 
 ## Status (keep current)
 
+**Owner playtest follow-up (2026-12-05, queued):** The reindeer felt a little slow and cars passed through each other while towed.
+Give the truck blue-flame nitro for a slightly bigger lead, speed the reindeer up, release the drivers with a small forward launch,
+and move them in a pack that routes cars over or around one another. The trailer felt too light and flopped around. Compare it with
+Open World's loaded rig. The owner did not notice the sleigh sparkles and wants the Open World deer red hit effect on Yetis.
+The roof Yeti should fall off when his phase HP is depleted. Add a final truck fight before the Arctic reward. Santa arrives early
+with ammo presents, the bay Yeti stays sealed in, and the truck rams cars and leaves brief ice between its wheel lines. At zero
+truck HP it crashes and explodes. See the [updated plan](docs/PLAN.md#playtest-follow-up-2026-12-05) and [handoff](docs/HANDOFF.md).
+
 **Roadside gift ramps (0.0.42-dev, 2026-12-05):** The bright brace is the shot target. Each stack topples onto its side of
 the road and becomes three solid, movable gifts. The truck breaks individual pieces on contact and slows briefly on the first
 combat impact per spill. Remaining debris lasts up to 15 seconds from the shot. Room version 10 shares the host's trigger time

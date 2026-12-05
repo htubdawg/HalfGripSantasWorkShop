@@ -2,8 +2,8 @@
 
 A point-to-point Christmas track mod for Half Grip at night through the Arctic, the North Pole, Santa's Village and Santa's Workshop,
 raced **cooperatively**. Six cars (at least one player, the rest players or AI, through the Multiplayer mod) chase a Yeti who fights
-them from the back of a souped-up tractor trailer. He goes through five phases before he is beaten; then the cars leave the village into
-the Arctic and see a steam train pulling into the North Pole, with Santa's sleigh close behind.
+them from the back of a souped-up tractor trailer. In the planned final fight, Santa flies in to resupply the pack while the drivers
+take on the truck itself. After the crash, the cars head into the Arctic for the train arrival.
 
 Worked out with the owner on 2026-12-03. The repo is set up (see `CLAUDE.md`). The scaffold is in place. The owner's decisions below
 stand: don't reopen them.
@@ -66,10 +66,29 @@ Owner priorities from 2026-12-05. The Workshop exit, barrel changes and gift haz
   the brace topples the pile into the truck's lane. The spilled gifts are temporary physics obstacles for the pack, for at most 15 seconds.
   Gifts break when the truck hits them, clearing those pieces for the drivers behind it. Keep the spill to part of the road.
 
+## Playtest follow-up (2026-12-05)
+
+The owner reported that the tow felt a little slow, carried cars passed through each other, the trailer flopped around and the
+sleigh sparkles were hard to notice. The following changes are queued.
+
+- **Transfer speed and gap.** Give the truck a short nitro boost with blue exhaust flames so it builds a slightly larger lead.
+  Make the reindeer a touch faster and give players a small forward launch when the reindeer release them, with enough carried
+  speed for an immediate return to driving.
+- **Pack formation in flight.** Give the cars coordinated slots and separation throughout the tow. If routes cross, take one car
+  above or around the other. Keep separation at the merge into formation and at release, including when the pack starts scattered.
+- **Trailer stability.** Compare the Workshop trailer to Open World's working physics rig. Give the trailer the weight and stability
+  of a loaded rig while retaining normal cornering, the scripted tractor and the full-race physical hitch.
+- **Sleigh and Yeti feedback.** Restore the visible runner sparkle trail from Open World. Use Open World's red deer-hit spark on
+  successful Yeti hits. At the end of P5, the second Yeti falls off the roof when that phase's HP is depleted.
+- **Final truck fight (P6).** Santa arrives early and drops ammo presents to the drivers. The bay Yeti stays behind closed doors
+  and the pack targets the truck. The truck mainly attacks by ramming and wrecking cars. It leaves a short-lived strip of ice
+  behind it throughout the phase, spanning the truck's wheel width. Depleting the truck's HP triggers its crash and explosion,
+  then the Arctic reward. Set the HP allocation, exact phase boundary and timing during implementation.
+
 ## The run
 
 About 4 minutes. The track length is set by test drives at the speeds the cars actually reach. As a starting point, 6 to 8 km. Phases
-are listed as the owner gave them. Times are targets.
+include the planned final truck fight. The existing times are targets and will need retuning for the extra phase.
 
 | Phase | Zone | Time | Yeti | What it plays like |
 |---|---|---|---|---|
@@ -77,13 +96,15 @@ are listed as the owner gave them. Times are targets.
 | P2 | North Pole | 0:45–1:35 | Thrower, harder | Faster throws, several lanes at once. Explosive barrels and barrels that apply a debuff (see Attacks). Shootable props start appearing. |
 | P3 | Santa's Village | 1:35–2:25 | Blizzard | Snow cuts visibility, ice patches cut grip, brake-checks and PIT moves. The doors shut while he sets up a ram. |
 | P4 | Santa's Workshop | 2:25–3:10 | Thief | Inside. The Yeti vanishes from view. The cars drive the workshop floor (the indoor breather) and catch the tail end of him stealing presents and driving off. |
-| P5 | Workshop exit into the finale | 3:10–3:50 | Two Yetis | The roof Yeti throws frost bolts and raises ice walls and is the one to hit. The invulnerable bay Yeti cracks the door for each barrel drop and shuts it immediately. Truck attacks continue. Beaten before the Arctic exit. |
-| P6 | Arctic exit | 3:50–4:15 | Beaten | No fighting. The pack leaves the village and sees the train arriving at the North Pole with Santa's sleigh close behind. |
+| P5 | Workshop exit into the finale | 3:10–3:50 | Two Yetis | The roof Yeti throws frost bolts and raises ice walls and is the one to hit. The invulnerable bay Yeti cracks the door for each barrel drop and shuts it immediately. Truck attacks continue. The roof Yeti falls off when his phase HP runs out. |
+| P6 | Before the Arctic exit | TBD | Bay sealed | Santa drops ammo presents. The pack attacks the truck as it rams cars and lays a short-lived ice trail. At zero HP the truck crashes and explodes. |
+| P7 | Arctic exit | TBD | Beaten | The pack leaves the village and sees the train arriving at the North Pole. |
 
-**Phase gates**: each combat phase has its share of the Yeti's health. When it runs out, the truck shuts its doors and heads to
-the next zone. Reindeer tow the whole pack from wherever they are to a two-wide grid at that zone's start. Each team adjusts its
-speed so every car arrives for the same release, after the truck clears the start. The route through the Workshop interior stays
-under driver control. The finale begins at the Workshop exit once the roof Yeti is aboard.
+**Phase gates**: the earlier combat phases use shares of the Yeti's health. The new last fight targets the truck and ends at
+zero truck HP. Between zones, the truck shuts its doors and heads onward. Reindeer gather the drivers into a pack and tow them
+to the next zone. Each team adjusts its speed so every car arrives for the same moving release after the truck clears the start.
+The route through the Workshop interior stays under driver control. The two-Yeti fight begins at the Workshop exit once the
+roof Yeti is aboard.
 
 **Fail**: if the Yeti reaches the village exit with health left, he gets away. That ending is a short scene (the truck disappearing
 into the dark), then the results.
@@ -94,7 +115,7 @@ into the dark), then the results.
   between loops it drives its own pace, a little under the slowest car's on this road (`TruckPace`), whatever the cars behind do.
   Every car can catch it; a car that drops back (a wreck, a tow) catches up on the loop, and attacks come once it is in range. Only
   the brake-check, the front-pass ram and gift debris slow it. Between phases it shuts the doors and drives out of the loop and along
-  the connector. Combat resumes when the reindeer release the pack. Beaten, it flees to the Arctic exit at sprint speed.
+  the connector. Combat resumes when the reindeer release the pack. During the new final phase, destroying the truck ends combat.
 - **Doors**: one leaf opens while he throws (he can be hit). Both shut while he hunkers down or sets up a ram.
   Shots see the Yeti and platform through the open half. Wheel rams work with the doors shut. Consider choosing
   the open side from the upcoming bend. If used, the host should pick the side and switch with both leaves closed.
@@ -194,7 +215,7 @@ Set dressing (0.0.20-dev, `DressingPlan.cs`): ice and firs in the Arctic, shopfr
 the Village, the factory front and lamps on the Toy Works road, a shore of cottages round the Frozen Lake and the railway station
 at the exit. [Renders](route-dressing.jpg).
 
-Finale (0.0.21-dev, `ArcticFinale.cs`, `FinaleTimeline.cs`): on the exit road after a win, the train runs in from the east on the
+Existing finale (built in 0.0.21-dev, `ArcticFinale.cs`, `FinaleTimeline.cs`): on the exit road after a win, the train runs in from the east on the
 rail to the right of the straight and stands with its locomotive beside the finish and its middle coach at the platform as the
 driver arrives; the sleigh comes in low over the coaches, down the road over the cars and up into the sky. Each machine plays it
 for its own driver. [Renders](arctic-finale.jpg).
@@ -255,7 +276,7 @@ These are implementation milestones. The playable builds below group them for in
 5. **Workshop (P4)** and **finale (P5)**, the lose ending.
 6. **Multiplayer**: `BossRoom`, tested in a room of two.
 7. **Art**: the Yeti sculpt and animations, the truck's build-up and doors, the locomotive, the zones' dressing.
-8. **Ending (P6)** and tuning: the train, the sleigh, the results, the run time against 3 to 5 minutes.
+8. **Ending and tuning**: the final truck fight and Santa resupply (P6), then the train reward (P7), the results and the 3–5 minute run target.
 
 ## Playable builds
 
@@ -266,9 +287,9 @@ Push finished work to `gpt-branch-two` and run offline checks along the way. Whe
 | Build | What the owner can play |
 |---|---|
 | **Short P1 chase** | Start on the short loop from the usual Multiplayer map picker as the only human. Follow the moving truck, read and dodge the barrels, damage the Yeti through the open rear door, and see the health display, phase gate and sprint to a clear end of the test. Include the door and coat checks in this drive. |
-| **Full fight** | Drive the complete route with the AI pack and play all five phases from the start through victory or the escape ending. This includes the dash and additional attacks, ammo and props, the reindeer respawn and the workshop sequence. |
+| **Full fight** | Drive the complete route with the AI pack through victory or the escape ending. This includes the dash and additional attacks, ammo and props, the reindeer respawn and the workshop sequence. |
 | **Co-op chase** | Play the full fight in a two-player room. Compare truck, attacks, damage and phase transitions across both clients, then verify the state received by a late joiner. |
-| **Christmas finish** | Play the dressed 3–5 minute route through the train and sleigh ending and results. Check art and readability as part of the drive. |
+| **Christmas finish** | Play the dressed 3–5 minute route through Santa’s resupply, the truck crash, the Arctic train arrival and results. Check art and readability as part of the drive. |
 
 ## Checks
 
