@@ -30,7 +30,7 @@ namespace HalfGripSantasWorkshop
 		private const float CombatSpeedLimit = 85f;
 		internal const float LaunchSpeed = 96f;
 		private const float LaunchEnd = 103f;
-		private const float TrailerClearance = 60f; // Distance behind the tractor for the trailer and car to clear.
+		internal const float TrailerClearance = 60f; // Distance behind the tractor for the trailer and car to clear.
 		private const float FrontRamWindup = 0.25f;
 		private const float FrontRamSpeed = 65f;
 		private const float FrontPassSpeed = 55f;
@@ -168,6 +168,36 @@ namespace HalfGripSantasWorkshop
 			frontIceAt = Elapsed;
 			frontRamSpent = frontRamLunging = false;
 			return true;
+		}
+
+		/// <summary>The lead (car ahead of the tractor) where a passing car is iced and rammed.</summary>
+		internal static bool FrontPassWindow(float lead) => lead >= 34f && lead <= 70f;
+
+		/// <summary>
+		/// A front pass on a car the caller tracks itself (a room's host keeps one "used" flag per driver; <see cref="TryFrontPass"/>
+		/// is the single-driver form). False while another ram is on.
+		/// </summary>
+		internal bool BeginFrontPass()
+		{
+			if (Phase != State.Chasing || Launching || FrontIceActive)
+			{
+				return false;
+			}
+			frontIceAt = Elapsed;
+			frontRamSpent = frontRamLunging = false;
+			return true;
+		}
+
+		/// <summary>
+		/// A follower whose own driver is the host's ram target: the truck's speed comes from the host, the lunge (when the strike
+		/// counts on this machine) is worked out here from the driver's own speed, as the host's <see cref="Tick"/> does.
+		/// </summary>
+		internal void FollowFrontRam(float playerSpeed)
+		{
+			if (FrontRamActive && !frontRamLunging && Elapsed >= frontIceAt + FrontRamWindup && Math.Abs(playerSpeed) <= 1f)
+			{
+				frontRamLunging = true;
+			}
 		}
 
 		internal void EndFrontRam(bool hit = false)
@@ -454,9 +484,8 @@ namespace HalfGripSantasWorkshop
 				return Throw.None;
 			}
 			CombatTime += dt;
-			// A follower's driver who passes gets the frost and brakes, but no ram (the host's truck rams the host's driver):
-			// the frost lifts as the rig goes by (TryFrontPass).
-			frontRamSpent = true;
+			// The front-pass ram is the host's call (its state names the target); the target's machine starts it with
+			// BeginFrontPass and runs the lunge with FollowFrontRam.
 			if (Attack == Throw.None)
 			{
 				return Throw.None;

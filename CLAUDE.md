@@ -915,3 +915,24 @@ extrapolates, unchanged without either. `ToStep` puts the exact step pose back a
 are unchanged; reads between steps (gun rays, rockets) see what the player sees. A jump over 40 units (a follower's snap, the truck
 reappearing) isn't drawn as a slide. Checked: the 0.419 compile. Not run in game.
 
+**Owner question (2026-12-05, during the 0.0.36-dev list):** "why can't the AI claim the ammo barrels?" Causes found in
+`WorkshopAllies.CollectAmmo` and `ChaseBarrel` (nothing changed yet):
+1. Almost no time: the 1 s ammo fuse (owner, 0.0.28) counts from the throw, and the first 0.36 s is the scripted drop
+   (`RollEntryTime`), so a barrel is on the road for about 0.64 s. A teammate is only sent if it can arrive before
+   `timeLeft − 0.35` s, re-checked every step: at release it must already be within about 0.3 s (some 30 units) of the barrel's stop
+   point and near its lane, and the window shuts entirely after about 0.3 s. Teammates hold 36–67 units behind the trailer (+25 per row).
+2. Humans first: while any human can reach it within 0.7 s (a solo player close behind almost always can) no teammate is sent.
+3. Only nearly empty teammates go (`LowAmmo` 2 of 7); they only spend ammo on the shared shot cooldown, so few ever get there.
+4. Teammates aim at the old scripted stop point (`StopDistance`), not the physics barrel's real place (barrels are bodies since 0.0.28),
+   and the claim needs a real touch.
+Proposed (keeps the 1 s fuse): pick the collector at the wind-up (about 1 s before the throw) and keep it committed, drop the 0.35 s
+margin, let a teammate below full go when no human is closer, steer it to the barrel's real position. Or count the fuse from landing
+(changes the owner's fuse: needs the owner's answer).
+
+**Room ram cue (0.0.36-dev, in progress):** message layer and brain hooks done, `BossChase` wiring not yet: `BossSnapshot` carries
+`RamSeq`/`RamTarget`/`RamActive`/`RamLane` (layout `Version` 4), `Msg.RamDone` (target → host), `BossBrain.BeginFrontPass`,
+`FrontPassWindow`, `FollowFrontRam`, `TrailerClearance` internal, and `FollowTick` no longer forces the ram spent. Plan: the host keeps a
+"used" flag per driver (local and each stand-in), starts a ram on whoever passes, `Focus` returns the ram target while it's on,
+the truck swerves to the target's lane on every machine (`RamLane`), the target's own machine runs the frost, brakes (`IceBrakes` only
+when the local driver is the target) and the strike, and sends `RamDone`. Compiles; `tools/bosssim` room replay passes with the new layout.
+

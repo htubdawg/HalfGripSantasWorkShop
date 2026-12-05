@@ -16,6 +16,15 @@ namespace HalfGripSantasWorkshop
 		public bool TruckGone;
 		/// <summary>The host's fork decisions so far, in order (true: the exit), so every machine unrolls the same road.</summary>
 		public bool[] Decisions;
+		/// <summary>
+		/// The front-pass ram (owner: one ram attempt on whoever passes the truck): its number, whom it is aimed at (a room peer id),
+		/// whether it is on, and the lane the truck swerves into, so every machine draws the same swerve and the target's own machine
+		/// runs the frost, the brakes and the strike on its car.
+		/// </summary>
+		public int RamSeq;
+		public ulong RamTarget;
+		public bool RamActive;
+		public float RamLane;
 	}
 
 	/// <summary>An attack as the host started it: what, when (race clock) and at whom (that car's place on the road then).</summary>
@@ -89,7 +98,7 @@ namespace HalfGripSantasWorkshop
 		internal const byte Tag = 0xB5;
 
 		/// <summary>The messages' layout. Raise it with any change to what they carry.</summary>
-		internal const byte Version = 3;
+		internal const byte Version = 4;
 
 		/// <summary>How often the host sends its state, in seconds.</summary>
 		internal const float StateInterval = 0.1f;
@@ -119,6 +128,8 @@ namespace HalfGripSantasWorkshop
 			Take = 9,
 			/// <summary>Host to all, reliably: who holds the barrel of attack N from take number M (the host settles takes, first come).</summary>
 			Holder = 10,
+			/// <summary>The ram's target to host, reliably: ram N is over on its machine (it struck, or the car slipped out).</summary>
+			RamDone = 11,
 		}
 
 		/// <summary>How often the host sends its barrel's state, in seconds (Open World's 15 a second for bodies).</summary>
@@ -158,6 +169,10 @@ namespace HalfGripSantasWorkshop
 				}
 				w.Write(bits);
 			}
+			w.Write((byte)(s.RamSeq & 0xFF));
+			w.Write(s.RamTarget);
+			w.Write(s.RamActive);
+			w.Write(s.RamLane);
 			return m.ToArray();
 		}
 
@@ -191,11 +206,15 @@ namespace HalfGripSantasWorkshop
 						s.Decisions[i + b] = (bits & (1 << b)) != 0;
 					}
 				}
+				s.RamSeq = r.ReadByte();
+				s.RamTarget = r.ReadUInt64();
+				s.RamActive = r.ReadBoolean();
+				s.RamLane = r.ReadSingle();
 				s.Phase = (BossBrain.State)phase;
 				s.Zone = (BossBrain.Zone)zone;
 				return phase <= (byte)BossBrain.State.Escaped && zone <= (byte)BossBrain.Zone.ArcticExit &&
 					Finite(s.Clock) && Finite(s.Distance) && Finite(s.Speed) && Finite(s.Health) && Finite(s.CombatTime) &&
-					Finite(s.Door) && Finite(s.ConfigScale);
+					Finite(s.Door) && Finite(s.ConfigScale) && Finite(s.RamLane);
 			}
 			catch (EndOfStreamException)
 			{
@@ -260,6 +279,21 @@ namespace HalfGripSantasWorkshop
 			damage = BitConverter.ToSingle(data, 3);
 			// One claim is one shot or ram: nothing in the fight does more than this.
 			return Finite(damage) && damage > 0f && damage <= 200f;
+		}
+
+		internal static byte[] RamDone(int seq, bool hit) => new byte[] { Tag, Version, (byte)Msg.RamDone, (byte)(seq & 0xFF), (byte)(hit ? 1 : 0) };
+
+		internal static bool ReadRamDone(byte[] data, out int seq, out bool hit)
+		{
+			seq = 0;
+			hit = false;
+			if (Kind(data) != Msg.RamDone || data.Length < 5)
+			{
+				return false;
+			}
+			seq = data[3];
+			hit = data[4] != 0;
+			return true;
 		}
 
 		internal static byte[] Prop(int index) => new byte[] { Tag, Version, (byte)Msg.Prop, (byte)index };

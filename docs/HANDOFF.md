@@ -1,6 +1,14 @@
 # Handoff
 
-## Now (2026-12-05, 0.0.35-dev on `claude-branch-one`)
+## Now (2026-12-05, 0.0.36-dev in progress on `claude-branch-one`)
+
+- Owner's list, "do all of these immediately", in order: RPG rockets (done), tailgating attacks (done), smooth truck (done), room ram
+  cue (**in progress**: message layer and brain hooks committed, `BossChase` wiring next; plan in CLAUDE.md Status "Room ram cue"),
+  then the two-Yeti pickup with the roof Yeti's ice magic, the Workshop building rework, and per-car results **last**.
+- Owner asked why the AI can't claim ammo barrels: causes and a proposed fix in CLAUDE.md Status ("Owner question"), waiting on the
+  owner's answer (the fix keeps the 1 s fuse unless the owner wants it counted from landing).
+
+## Earlier (0.0.35-dev)
 
 - **0.0.35-dev, threat targeting** (owner: continue the plan): the PLAN's threat rule for whom each attack aims at, built in `Threat.cs`
   (pure) and `BossChase.StartAttack` (candidates: local driver, then stand-ins in reach; `Human.Peer` from `RemoteCar.PeerId` via
