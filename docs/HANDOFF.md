@@ -31,9 +31,10 @@
 - The two-Yeti fight now starts at the Workshop interior exit (once the roof Yeti is aboard). The roof remains exposed during truck
   rams and the bay door starts closing on each barrel drop. Both compiles, the boss sim and route check passed. In-game checks are
   in TESTING.md.
-- Next, transfer ram banking needs a driving window that works with the synchronized tow. Spilled gifts are planned as physics
-  obstacles for up to 15 seconds and break when the truck hits them. The bay Yeti swipe stays a design option.
-  See [PLAN.md](PLAN.md#next-gameplay-pass).
+- The owner confirmed that tire rams score during active combat and reindeer handle transfers. The current build already follows
+  this rule. The boss sim checks that a ram stops at the health gate and further ram hits cannot score during the tow.
+- Next, make spilled gifts temporary physics obstacles for up to 15 seconds, with pieces breaking when the truck hits them.
+  The bay Yeti swipe stays a design option. See [PLAN.md](PLAN.md#next-gameplay-pass).
   The owner confirmed ordinary bumper hits count, with stronger plow/spike hits, and trailer physics runs throughout the race.
 - `TruckHitch.cs` adapts Open World's [`TruckBody.cs` at `008ce305`](https://github.com/htubdawg/HalfGripOpenWorld/blob/008ce305da0c8991e85a5bee0bd0cc6b51bfc48e/OpenWorld/src/TruckBody.cs)
   to the flat course and kinematic tractor. Watch the tight Toy Works clearance and hard side contacts when the owner drives it.

@@ -32,6 +32,7 @@ stand: don't reopen them.
 - **No turrets or catapults.** The only extra hazards are a few things you can shoot to break open, which dump debris.
 - **Threat targeting**: the Yeti aims mostly at whoever hurts him most, but spreads attacks around.
 - **Respawn**: a wrecked car is reset and **a few reindeer drag it back to the pack**, then unhook and fly away.
+- **Tire rams score during active combat.** Reindeer tow the pack between phases, and each fight starts at its normal health gate.
 - **Lose condition**: the Yeti gets away with health left.
 - **The Yeti is beaten before the village exit.** The Arctic ending is a short reward: no fighting.
 - **The train is an original steam locomotive based on the real Pere Marquette 1225** (a 2-8-4 Berkshire), not the film's.
@@ -55,9 +56,8 @@ Owner priorities from 2026-12-05. The Workshop exit and barrel changes are imple
 - **Larger areas of effect and an ice barrel (0.0.38-dev).** The green barrel leaves four seconds of very slippery ice with an
   irregular outline. Grip is 24% inside it and returns at the edge. The red blast is two lanes across. Its warning shifts off the
   middle lane just enough to leave drivers a clear lane, and the attack schedule lets the green spill melt before a wall.
-- **Ram the wheels (combat built in 0.0.39-dev).** Ordinary clean bumper hits count. A plow or spike does more damage, and wheels
-  closer to the cab take a little more. Qualifying hits show `WHEEL RAM`. The transfer damage bank still needs a driving window
-  that fits the synchronized reindeer tow. The host would settle the bank and apply it once on phase entry.
+- **Ram the wheels (0.0.39-dev).** During combat, ordinary clean bumper hits count. A plow or spike does more damage, and wheels
+  closer to the cab take a little more. Qualifying hits show `WHEEL RAM`.
 - **Constrained trailer (0.0.40-dev).** The trailer is physics-driven throughout the race, with an anti-jackknife stop at 75° in each
   direction and a tight roll limit. The host sends the articulation to each driver in a room.
 - **Reactive truck (cutoff built in 0.0.41-dev).** In combat, the truck warns and swerves toward drivers gaining alongside it.
@@ -134,7 +134,7 @@ replaced by the time to beat (the lose condition).
 - **Guns**: hits read from a patch on the gun's ray, as `Deer.cs` in Open World does for the deer (tested in code, no colliders).
 - **RPG mod explosives** (optional mod, found by name at run time): their blast tested against the Yeti and the open door frame.
   Without the RPG mod, guns and rams only.
-- **Rams**: wheel impacts deal damage, with a small bonus closer to the cab. During a transfer they bank damage for the next phase.
+- **Rams**: wheel impacts deal damage during active combat, with a small bonus closer to the cab.
 - **Ammo barrels**: the short roll appears at random among the attack rolls and refills through the game's stock ammo pickup rule.
 - **Shootable props**: a few per zone (stacked presents, fuel drums, an ice shelf, cargo straps on the trailer). One shot breaks
   them and they dump debris in the truck's path or onto the trailer. That counts as damage or a short stun.

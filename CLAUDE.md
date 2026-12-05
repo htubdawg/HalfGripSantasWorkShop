@@ -287,6 +287,10 @@ differs. It doesn't compile (no game DLLs there): run `tools/check.sh` before th
 
 ## Status (keep current)
 
+**Combat-only tire rams (owner, 2026-12-05):** Tire rams score during active combat. Reindeer tow the pack between phases, and
+each fight starts at its normal health gate. This matches the current build. The boss sim checks that wheel impacts stop scoring
+when a gate clears and the tow starts.
+
 **Truck cutoff (0.0.41-dev, 2026-12-05):** A human gaining alongside the truck in combat can trigger a cutoff toward their lane.
 The dash and truck lamps warn before the shove. The cab shifts 6.5 units and returns to center. Drivers can brake out of reach or
 move farther out. The host sends the side and timing to the room (version 9). Both HalfGripTools 1.0.6 compiles passed with zero
@@ -325,8 +329,8 @@ check passed. The route check reports its existing unused-variable warning. In-g
 **Owner follow-up and results audit (2026-12-05, `gpt-branch-two`):** Start the two-Yeti fight at the Workshop interior exit.
 Keep the roof Yeti's ice attacks and discuss turn-responsive movement. The bay Yeti stays immune and shuts the door immediately
 after each barrel. Increase attack areas and replace the green barrel's sap slick with an irregular, very slippery ice spill. Make
-the wheels vulnerable to ordinary bumper hits, with stronger plow/spike hits and a small damage bonus closer to the cab. Prompt rams
-during transfers and bank capped damage against next-phase HP. Use trailer physics throughout the race, with tight roll and generous
+the wheels vulnerable to ordinary bumper hits, with stronger plow/spike hits and a small damage bonus closer to the cab. Use trailer
+physics throughout the race, with tight roll and generous
 hitch yaw limited before it wraps around the tractor. Add stronger reactions to passing drivers and consider a bay Yeti knockback swipe.
 Make the leaning roadside gift piles spill physics obstacles for up to 15 seconds. The truck breaks the gifts it hits. See `docs/PLAN.md`
 for the pending design and `docs/HANDOFF.md` for current behavior. No gameplay implementation in this notes pass.
