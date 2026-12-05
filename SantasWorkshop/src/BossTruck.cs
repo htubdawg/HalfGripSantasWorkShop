@@ -11,7 +11,7 @@ namespace HalfGripSantasWorkshop
 	{
 		internal const float Scale = 3.3f;
 		private const float TrailerWheelbase = 42f;
-		private const float TractorBumper = 5.66f * Scale;
+		private const float TractorBumper = BossBrain.TractorBumper;
 		private static readonly float Rear = BossModel.LeftHinge.z * Scale;
 		private static readonly Bounds RearBumper = new Bounds(new Vector3(0f, 2.5f, Rear - 0.25f), new Vector3(8.56f, 4.4f, 2f));
 

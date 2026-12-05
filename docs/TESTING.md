@@ -173,8 +173,14 @@ The owner tested the 0.95 km loop in-game and reported that it looked good.
 
 ## Arctic and finale checks after placement
 
-- [ ] Approach the intact ice wall from the grid. Check that the truck clears the opened path and the separated pieces read as ice at pixelization 4.
-- [ ] Enter the North Pole. Check that the placed striped pole reads through the ambient snow and that the aurora leaves the road and attack silhouettes readable.
+- [ ] (0.0.22-dev) On the grid before green, look in the mirror: an ice wall stands across the road behind the back row and
+  hides the truck. At green the truck bursts through it within a fifth of a second: the middle pieces fly up and aside over the
+  cab, the outer ones tumble into the snow, all land behind the back row and sink out of sight about eight seconds later. Check
+  the pieces read as ice at pixelization 4 and that no piece hangs in front of the truck. (There is no ice sound yet.)
+- [ ] (0.0.22-dev) Look ahead and to the left from the grid: the green aurora curtain hangs above the horizon. It stays over the
+  Arctic Glacier and fades out on the Glacier road; it comes back over the Frozen Lake and the exit. Check it isn't hidden by fog,
+  doesn't flicker or show seams, and doesn't wash out the road or the truck. Say whether it is too bright or too high.
+- [ ] Enter the North Pole. Check that the placed striped pole reads through the ambient snow.
 - [ ] On a cleared run (0.0.21-dev), drive the exit road. Once past the Frozen Lake turn-off, the train's headlamp should come
   toward you from the east on the rail to the right of the straight, and the train stand at the station (locomotive by the
   finish stripe, middle coach at the platform) a moment before you cross. Check wheels on the rails, rods following their pins,

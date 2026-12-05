@@ -263,6 +263,69 @@ Require((new Vector3(front.X, 0f, front.Z) - ChasePath.OnLeg(hallLeg, hallLocal 
 Require(dressing.Count is > 1500 and < 4000, $"Unexpected amount of dressing ({dressing.Count}).");
 Console.WriteLine($"Set dressing: {dressing.Count} pieces, nearest {closest:0.0} units beyond the road edge, factory front over the road.");
 
+// Arctic start: the ice wall stands between the parked truck and the grid, covers the road, keeps off the dressing, breaks
+// just after green, and its fragments come to rest well behind the back row and sink out of sight before it is removed.
+{
+	var wallAt = course.Sample(IceWallPlan.WallDistance);
+	Require(Math.Abs(wallAt.Z - TestRoute.StartZ) < 0.5f && Math.Abs(wallAt.Fz) < 1e-3f && wallAt.Fx > 0.999f,
+		"The ice wall isn't across the staging straight.");
+	float bumper = BossBrain.StartDistance + BossBrain.TractorBumper;
+	Require(bumper <= IceWallPlan.WallDistance - IceWallPlan.HalfDepth - 4f, "The parked truck's bumper is in or ahead of the ice wall.");
+	Require(BossBrain.StartDistance - 70f >= -TestRoute.Staging, "The parked truck's trailer hangs off the staging road.");
+	Require(IceWallPlan.HalfWidth >= TestRoute.HalfWidth + 3f, "The ice wall doesn't cover the road.");
+	Require(IceWallPlan.Height >= 4.6f * IceWallPlan.UnitsPerMetre, "The ice wall is too low to hide the truck's stacks.");
+	float delay = IceWallPlan.BreakDelay;
+	Require(delay > 0.03f && delay < 0.4f, $"The ice wall breaks {delay:0.00} s after green.");
+	float backRow = float.PositiveInfinity;
+	for (int slot = 0; slot < TestRoute.GridSize; slot++)
+	{
+		backRow = Math.Min(backRow, TestRoute.GridSlot(slot).x - 7f);
+	}
+	float reach = float.NegativeInfinity, showing = float.PositiveInfinity, wide = 0f;
+	for (int i = 0; i < IceWallPlan.Count; i++)
+	{
+		var (side, up) = IceWallPlan.Rest(i);
+		float settled = 0f;
+		for (float t = 0f; t <= IceWallPlan.Lifetime + 0.001f; t += 1f / 96f)
+		{
+			var pose = IceWallPlan.Pose(i, t);
+			reach = Math.Max(reach, IceWallPlan.WallDistance + pose.Forward + IceWallPlan.PieceReach);
+			wide = Math.Max(wide, Math.Abs(side + pose.Side));
+			Require(up + pose.Up >= IceWallPlan.RestHeight - IceWallPlan.SinkDepth - 0.01f, "An ice fragment falls through the snow.");
+			if (t > 3f)
+			{
+				// Nothing moves along the road once the fragments have landed and slid.
+				Require(Math.Abs(pose.Forward - settled) < 1e-3f || t < 3f + 1f / 96f, "An ice fragment is still sliding after 3 s.");
+			}
+			settled = pose.Forward;
+		}
+		var end = IceWallPlan.Pose(i, IceWallPlan.Lifetime);
+		showing = Math.Min(showing, up + end.Up + IceWallPlan.PieceReach);
+		var mid = IceWallPlan.Pose(i, 0.5f);
+		bool middle = Math.Abs(side) < 3f * IceWallPlan.Scale * IceWallPlan.UnitsPerMetre;
+		// The truck reaches the wall's old place within a fifth of a second; by half a second the middle pieces are up or aside.
+		Require(!middle || up + mid.Up > 4.2f * IceWallPlan.UnitsPerMetre + IceWallPlan.PieceReach || Math.Abs(side + mid.Side) > 4.5f + IceWallPlan.PieceReach,
+			$"Ice fragment {i + 1} hangs in the truck's path half a second after the break.");
+	}
+	Require(reach <= backRow - 5f, $"Ice fragments slide to {reach:0} units, into the back row of the grid at {backRow:0}.");
+	Require(showing <= 0.5f, $"An ice fragment still shows {showing:0.0} units above the snow when the wall is removed.");
+	// The intact wall's footprint against the dressing.
+	float wallGap = float.PositiveInfinity;
+	foreach (Placement piece in dressing)
+	{
+		for (float across = -IceWallPlan.HalfWidth; across <= IceWallPlan.HalfWidth; across += 2f)
+		{
+			for (float along = -IceWallPlan.HalfDepth; along <= IceWallPlan.HalfDepth; along += 2f)
+			{
+				wallGap = Math.Min(wallGap, BoxGap(piece, IceWallPlan.WallDistance + along, TestRoute.StartZ + across));
+			}
+		}
+	}
+	Require(wallGap >= 1f, $"A dressing piece stands {wallGap:0.0} units from the ice wall.");
+	Console.WriteLine($"Arctic start: wall {IceWallPlan.WallDistance - bumper:0} units ahead of the parked truck, breaks {IceWallPlan.BreakDelay:0.00} s after green, " +
+		$"fragments rest by {reach:0} (back row {backRow:0}), {wide:0} units wide at most, dressing {wallGap:0.0} units clear.");
+}
+
 // Arctic finale: the train stands with the locomotive by the finish and the middle coach at the platform, it starts on laid
 // rail, nothing stands in its corridor, the rail keeps off the roads, the timing halts on time, and the sleigh flies clear.
 float BoxGap(Placement piece, float px, float pz)
@@ -375,6 +438,33 @@ if (args.Length > 1)
 		json.WriteLine(i + 1 < dressing.Count ? "," : "");
 	}
 	json.WriteLine("]");
+}
+
+if (args.Length > 3)
+{
+	// The Arctic start as the preview draws it: grid slots, the parked truck's bumper, the wall and each fragment's pose over time.
+	using var json = new StreamWriter(args[3]);
+	var inv = CultureInfo.InvariantCulture;
+	json.Write(string.Create(inv, $"{{\"wall\":[{IceWallPlan.WallDistance:0.##},{TestRoute.StartZ:0.##}],\"scale\":{IceWallPlan.Scale},\"truck\":{BossBrain.StartDistance:0.##},\"grid\":["));
+	for (int slot = 0; slot < TestRoute.GridSize; slot++)
+	{
+		var g = TestRoute.GridSlot(slot);
+		json.Write(string.Create(inv, $"{(slot > 0 ? "," : "")}[{g.x:0.##},{g.z:0.##}]"));
+	}
+	json.Write("],\"pieces\":[");
+	for (int i = 0; i < IceWallPlan.Count; i++)
+	{
+		var (side, up) = IceWallPlan.Rest(i);
+		var v = IceWallPlan.Launch(i);
+		json.Write(string.Create(inv, $"{(i > 0 ? "," : "")}{{\"rest\":[{side:0.###},{up:0.###}],\"axis\":[{v.AxisX:0.###},{v.AxisY:0.###},{v.AxisZ:0.###}],\"poses\":["));
+		for (int k = 0; k <= 400; k++)
+		{
+			var pose = IceWallPlan.Pose(i, k * 0.025f);
+			json.Write(string.Create(inv, $"{(k > 0 ? "," : "")}[{pose.Side:0.###},{pose.Up:0.###},{pose.Forward:0.###},{pose.Angle:0.#}]"));
+		}
+		json.Write("]}");
+	}
+	json.WriteLine(string.Create(inv, $"],\"step\":0.025,\"breakDelay\":{IceWallPlan.BreakDelay:0.###},\"launchSpeed\":{BossBrain.LaunchSpeed}}}"));
 }
 
 if (args.Length > 2)

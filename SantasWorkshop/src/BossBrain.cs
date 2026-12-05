@@ -23,7 +23,7 @@ namespace HalfGripSantasWorkshop
 		private const float CombatSpeedLimit = 105f;
 		private const float PassingHeadroom = 20f;
 		private const float ClosePace = 55f;
-		private const float LaunchSpeed = 96f;
+		internal const float LaunchSpeed = 96f;
 		private const float LaunchEnd = 103f;
 		private const float TrailerClearance = 60f; // Distance behind the tractor for the trailer and car to clear.
 		private const float FrontRamWindup = 0.25f;
@@ -57,7 +57,11 @@ namespace HalfGripSantasWorkshop
 		internal const float HealthPerExtraCar = 0.6f;
 		internal static float FieldScale(int cars) => 1f + HealthPerExtraCar * Math.Max(0, cars - 1);
 
-		internal float Distance { get; private set; } = -168f;
+		/// <summary>Where the tractor waits at the start, behind the Arctic ice wall it bursts through at green.</summary>
+		internal const float StartDistance = -168f;
+		/// <summary>The tractor's front bumper ahead of its pivot (5.66 m), shared with the scene's collision box.</summary>
+		internal const float TractorBumper = 5.66f * 3.3f;
+		internal float Distance { get; private set; } = StartDistance;
 		internal float Speed { get; private set; } = LaunchSpeed;
 		// Store health as a percentage so gate positions are identical at every scale.
 		internal float Health { get; private set; } = MaxHealth;

@@ -73,7 +73,7 @@ tools/santa/               Reviewed Open World sleigh source and export tool
 tools/check.sh             compile the mod against the game without the game
 tools/bosssim/             offline chase timing, pack gap and phase gate checks
 tools/routecheck/          offline loop, junction, lap, lane, finish and dressing checks; plot.py draws docs/chase-layout.png
-tools/dressing/            three.js preview of the route dressing and finale in Chromium (render.mjs, views.json, views-finale.json)
+tools/dressing/            three.js preview of the route dressing, start and finale in Chromium (render.mjs, views*.json)
 tools/halfgriptools-stub/  a stand-in HalfGripTools.dll for check.sh in cloud sessions (never shipped)
 .github/workflows/release.yml   makes a release, only when started on purpose
 docs/PLAN.md               design, owner's decisions, milestones
@@ -83,6 +83,7 @@ docs/test-course.png       rendered scaffold loop and starting grid
 docs/chase-layout.png      the loop-per-zone layout, forks and zone starts
 docs/route-dressing.jpg    driver's-eye and overview renders of the set dressing
 docs/arctic-finale.jpg     the standing train at the station and the sleigh's line, from the road
+docs/arctic-start.jpg      the ice wall from the back row, its burst at 0.2, 0.6 and 3 s, and the aurora from the grid
 docs/yeti-preview.jpg      front, back, profile and face views of the Yeti
 docs/yeti-throws-preview.jpg   throw wind-ups and releases through the open left leaf
 docs/truck-livery.png      the livery and accessories, full and 4x pixelated
@@ -113,6 +114,8 @@ docs/trailer-preview.jpg   the assembled truck and open, empty and closed views 
 | `PackedMesh.cs` | Shared reader for compact truck, Yeti and village mesh data |
 | `FinaleTimeline.cs` | Where the train stops, its approach and braking, and the sleigh's sampled flight line (no Unity types) |
 | `ArcticFinale.cs` | The Arctic exit's reward: the train runs in and stands at the station, the sleigh sweeps in behind it |
+| `IceWallPlan.cs` | The Arctic start's ice wall: where it stands, when it breaks and each fragment's flight (no Unity types) |
+| `ArcticStart.cs` | Builds the ice wall and bursts it as the truck reaches it; the aurora ribbon round the camera over the Arctic roads |
 | `WorkshopProps.cs` | Shootable gift stacks and debris that slows the truck |
 | `WorkshopStage.cs`, `WorkshopStageLayout.cs`, `WorkshopDressingModels.cs` | Drive-through factory, scenery, conveyor and the Yeti's present grab |
 | `WorkshopRescue.cs`, `TowRules.cs` | Player and AI wreck recovery, pack rendezvous, and driving handoff |
@@ -551,3 +554,17 @@ on laid rail, nothing within 9 units of the rail, rail 78 units from every road,
 five driver speeds, the sleigh at least 29 units up and 19 above any scenery within 20 units of its line); `tools/bosssim`.
 Rendered in the three.js preview and looked at ([sheet](docs/arctic-finale.jpg)). Not run in game: the results screen may cut
 the scene short after the finish, sound levels (plain AudioSources, no mixer group) and the sleigh's bank are unseen.
+
+**Arctic start (0.0.22-dev, 2026-12-05):** The owner said to continue the plan; no report on 0.0.21-dev yet. `ArcticStart` builds the
+breakaway ice wall (GPT's eight fragments, 1.15× so it covers the 44-unit road and stands 18 units tall) across the staging road at
+−134, between the parked truck (bumper at −149) and the back row of the grid (rear at −91). It breaks when the local truck's bumper
+reaches it, 0.11 s after green (`BossChase.TruckDistance`; without a local chase, after the same delay from green). `IceWallPlan`
+gives each fragment a fixed-seed ballistic flight, a slide, a rest and a sink: the middle pieces go high and wide over the cab, all
+land behind the back row and are gone after 10.5 s. No colliders, cosmetic per machine, no ice sound yet. The aurora (`aurora.png`)
+is a 220° ribbon 700 units round the camera, 140–420 units up, centred 35° left of the grid's heading, so the camera's far plane
+doesn't clip it. It is full over the Arctic start (x ≤ 2,200) and over the Frozen Lake and exit (x ≥ 10,100), faded between, with a
+slow brightness swell. Checked: both 0.419 compiles (stand-in) with zero errors and warnings; `tools/routecheck` (wall on the
+staging straight and across the road, truck behind it, break delay, fragments rest by −99 against the back row's −91, nothing in
+the truck's path at 0.5 s, nothing showing at removal, dressing 94 units clear); `tools/bosssim`. Rendered in the three.js preview
+and looked at ([sheet](docs/arctic-start.jpg)). Not run in game: whether fog hides the aurora on the sprite shader, its
+brightness, and the burst at pixelization 4.

@@ -21,7 +21,17 @@ The Arctic finale has its own views: pass a third file to routecheck and to the 
 the sleigh's flight line (red) and the sleigh at the line sample each view names. The preview's sleigh facing is approximate;
 in the game the team faces along the line. [docs/arctic-finale.jpg](../../docs/arctic-finale.jpg) is the current sheet.
 
+The Arctic start has its own views too: a fourth file from routecheck holds the grid, the parked truck, the ice wall and each
+fragment's pose over time (`IceWallPlan`). Each view in [views-start.json](views-start.json) names a time after the break
+(`"wall"`, negative for the intact wall). Cars and the truck are boxes; the aurora ribbon follows the camera as in the game.
+[docs/arctic-start.jpg](../../docs/arctic-start.jpg) is the current sheet.
+
 ```bash
 dotnet run --project tools/routecheck -c Release -- /tmp/legs.csv /tmp/placements.json /tmp/finale.json
 node tools/dressing/render.mjs /tmp/three/node_modules/three /tmp/legs.csv /tmp/placements.json tools/dressing/views-finale.json /tmp/finale-renders /tmp/finale.json
+```
+
+```bash
+dotnet run --project tools/routecheck -c Release -- /tmp/legs.csv /tmp/placements.json /tmp/finale.json /tmp/start.json
+node tools/dressing/render.mjs /tmp/three/node_modules/three /tmp/legs.csv /tmp/placements.json tools/dressing/views-start.json /tmp/start-renders - /tmp/start.json
 ```

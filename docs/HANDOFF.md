@@ -1,25 +1,25 @@
 # Handoff
 
-## Now (2026-12-04, 0.0.21-dev on `claude-branch-one`)
+## Now (2026-12-05, 0.0.22-dev on `claude-branch-one`)
 
-- 0.0.21-dev adds the Arctic finale: the North Pole train runs in on the rail beside the exit straight and stands at the station
-  as the driver crosses the finish, and Santa's sleigh sweeps in low behind it, down the road and away (CLAUDE.md Status "Arctic
-  finale", [sheet](arctic-finale.jpg)). `ArcticFinale` (scene) and `FinaleTimeline` (pure timing and flight line). Cosmetic, per
-  machine. No train after an escape. A failure logs once and leaves the station empty.
-- 0.0.20-dev: set dressing (about 2,600 kit pieces, [renders](route-dressing.jpg)). 0.0.19-dev: loop per zone. 0.0.18-dev: 1.5 s
-  ammo fuse, combat resumes on the first car, health × `1 + 0.6 × (cars − 1)`.
-- Checked: both 0.419 compiles (stand-in), `tools/routecheck` (now with finale checks) and `tools/bosssim`. The finale preview:
-  `dotnet run --project tools/routecheck -c Release -- legs.csv placements.json finale.json`, then
-  `node tools/dressing/render.mjs <three> legs.csv placements.json tools/dressing/views-finale.json <out> finale.json`.
+- 0.0.22-dev adds the Arctic start: the ice wall across the staging road behind the grid hides the parked truck and bursts when
+  its bumper reaches it at green (0.11 s), and the aurora ribbon hangs over the Arctic start and again over the Frozen Lake and
+  exit (CLAUDE.md Status "Arctic start", [sheet](arctic-start.jpg)). `ArcticStart` (scene) and `IceWallPlan` (pure placement and
+  fragment flight). Cosmetic, per machine. Wall and aurora fail independently, log once and leave the scene without them.
+- 0.0.21-dev: Arctic finale (train and sleigh). 0.0.20-dev: set dressing. 0.0.19-dev: loop per zone. 0.0.18-dev: fuse, first-car
+  resume, field health scale.
+- Checked: both 0.419 compiles (stand-in), `tools/routecheck` (now with ice-wall checks: placement, break delay, debris rest
+  behind the back row, clear path at 0.5 s, nothing showing at removal, dressing clearance) and `tools/bosssim`. The start preview:
+  `dotnet run --project tools/routecheck -c Release -- legs.csv placements.json finale.json start.json`, then
+  `node tools/dressing/render.mjs <three> legs.csv placements.json tools/dressing/views-start.json <out> - start.json`.
   Nothing run in game.
-- Waiting on the owner: a solo run of 0.0.21-dev against the [full-fight checklist](TESTING.md#full-fight-playthrough), the
-  [dressing checks](TESTING.md#village-dressing-checks-after-placement) and the [finale checks](TESTING.md#arctic-and-finale-checks-after-placement).
+- Waiting on the owner: a solo run of 0.0.22-dev against the [full-fight checklist](TESTING.md#full-fight-playthrough), the
+  [dressing checks](TESTING.md#village-dressing-checks-after-placement) and the [Arctic and finale checks](TESTING.md#arctic-and-finale-checks-after-placement).
   Likely findings: the six-car fight at 4.0× hitting the five-minute clock, AI corner speed in the Village and Lake hairpin, frame
-  rate with the dressing, the results screen cutting the finale short, train sound levels.
-- Not done: the Arctic start's breakaway ice wall (the truck bursting through at green, PLAN P1) and the aurora over the grid
-  and exit (assets ready in `SantasWorkshop/arctic/` and `ArcticModels.WallPieces`); the hall interior and Workshop building beyond
-  GPT's exterior (ask the owner whether the new exterior fixes "horrible" before reworking); Open World's Christmas lamps.
-- Next step: fixes from the owner's run; else the ice wall and aurora (small, cosmetic), then `BossRoom` (priority 2 below).
+  rate with the dressing, the results screen cutting the finale short, train sound levels, fog over the aurora.
+- Not done: an ice-crack sound for the wall (no asset); the hall interior and Workshop building beyond GPT's exterior (ask the owner
+  whether the new exterior fixes "horrible" before reworking); Open World's Christmas lamps.
+- Next step: fixes from the owner's run; else `BossRoom` (priority 2 below). Every cosmetic item of the plan's Arctic is now placed.
 
 ## Where things stand (2026-12-03)
 

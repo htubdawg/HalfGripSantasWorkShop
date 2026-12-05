@@ -48,6 +48,9 @@ namespace HalfGripSantasWorkshop
 		/// <summary>The Arctic finale plays unless this machine's chase is still on or the Yeti got away. Rooms without a local fight get it.</summary>
 		internal static bool FinaleAllowed => current == null || current.brain.Phase == BossBrain.State.Cleared;
 
+		/// <summary>The local truck's tractor distance, or NaN where this machine runs no chase (the Arctic ice wall reads it).</summary>
+		internal static float TruckDistance => current != null && current.active ? current.brain.Distance : float.NaN;
+
 		internal static bool SupportsLocalFight => !Net.InRoom || (Net.IsHost && Net.Players.Count <= 1);
 
 		internal static void Place(Transform course, TrackManager manager, ChasePath path, Shader shader, int floorLayer, string folder)

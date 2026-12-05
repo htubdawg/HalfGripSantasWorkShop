@@ -1,0 +1,8 @@
+[
+ { "name": "s1-back-row-mirror", "eye": [-80, 6, -364], "target": [-140, 9, -370], "fov": 65, "wall": -1 },
+ { "name": "s2-grid-before-green", "eye": [-20, 30, -300], "target": [-120, 6, -370], "fov": 60, "wall": -1 },
+ { "name": "s3-burst-0.2s", "eye": [-20, 30, -300], "target": [-120, 6, -370], "fov": 60, "wall": 0.2 },
+ { "name": "s4-burst-0.6s", "eye": [-20, 30, -300], "target": [-120, 6, -370], "fov": 60, "wall": 0.6 },
+ { "name": "s5-settled-3s", "eye": [-20, 30, -300], "target": [-120, 6, -370], "fov": 60, "wall": 3 },
+ { "name": "s6-driver-aurora", "eye": [-30, 5, -359], "target": [200, 60, -330], "fov": 65, "wall": -1 }
+]

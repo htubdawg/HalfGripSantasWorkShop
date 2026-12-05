@@ -17,6 +17,7 @@
     <Compile Include="../../SantasWorkshop/src/DressingPlan.cs" Link="DressingPlan.cs" />
     <Compile Include="../../SantasWorkshop/src/FinaleTimeline.cs" Link="FinaleTimeline.cs" />
     <Compile Include="../../SantasWorkshop/src/ArcticModels.cs" Link="ArcticModels.cs" />
+    <Compile Include="../../SantasWorkshop/src/IceWallPlan.cs" Link="IceWallPlan.cs" />
     <Reference Include="Assembly-CSharp" HintPath="$(GameManaged)/Assembly-CSharp.dll" />
     <Reference Include="UnityEngine.CoreModule" HintPath="$(GameManaged)/UnityEngine.CoreModule.dll" />
   </ItemGroup>
