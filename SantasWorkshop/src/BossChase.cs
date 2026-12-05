@@ -610,7 +610,7 @@ namespace HalfGripSantasWorkshop
 					return true;
 				}
 				string text = chase.brain.Phase is not (BossBrain.State.Cleared or BossBrain.State.Escaped)
-					? "CHASE " + Mathf.CeilToInt(Mathf.Max(0f, BossBrain.TimeLimit - chase.brain.Elapsed)) + "s"
+					? "CHASE " + Mathf.CeilToInt(chase.brain.TimeLeft) + "s"
 					: "REACH THE EXIT";
 				if (__instance.lapCounter.text != text)
 				{

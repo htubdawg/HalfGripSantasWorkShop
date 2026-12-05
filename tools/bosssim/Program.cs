@@ -164,6 +164,7 @@ foreach (float speed in new[] { 85f, 100f, 115f })
 {
 	CheckCompleteRun(speed);
 }
+CheckSixCarRun();
 
 BossBrain braking = new BossBrain(new LoopCourse(), 42);
 player = -84f;
@@ -286,6 +287,37 @@ static void CheckCompleteRun(float speed)
 	boss.Escape();
 	Require(boss.Phase == BossBrain.State.Cleared, "Crossing the finish overwrote a win.");
 	Console.WriteLine($"Pack at {speed:0} units/s: finished all six zones in {boss.Elapsed:0.0}s, {boss.Course.LapsCommitted} extra laps, finish at {boss.Course.Finish:0} units.");
+}
+
+// Owner (2026-12-05): with six cars (4.0x health) the escape clock ran out at the Frozen Lake. Only combat counts now, so a
+// six-car pack doing modest damage clears every zone, and the drives between loops leave the clock alone.
+static void CheckSixCarRun()
+{
+	foreach (float dps in new[] { 4f, 6f })
+	{
+		var boss = new BossBrain(new LoopCourse(), 42);
+		boss.SetFieldCars(6);
+		float player = -84f;
+		for (int i = 0; player < boss.Course.Finish; i++)
+		{
+			float drivingSpeed = boss.Phase == BossBrain.State.Chasing && boss.Distance - player < 105f ? 52f : 100f;
+			player += drivingSpeed * Tick;
+			float combat = boss.CombatTime;
+			bool fighting = boss.Phase == BossBrain.State.Chasing;
+			boss.Tick(Tick, player + 20f, player - 20f, player, drivingSpeed);
+			Require(fighting || boss.CombatTime == combat, "The escape clock ran outside combat.");
+			float gap = boss.Distance - player;
+			if (boss.CanDamage && gap is >= 65f and <= 220f)
+			{
+				boss.Hit(dps * Tick);
+			}
+			Require(boss.Phase != BossBrain.State.Escaped, $"A six-car pack at {dps} damage/s ran out of time in {boss.CurrentZone}.");
+			Require(i < 80000, "The six-car run did not finish.");
+		}
+		Require(boss.Phase == BossBrain.State.Cleared && boss.CombatTime < boss.Elapsed - 30f,
+			"The six-car run didn't clear, or the drives between loops counted as combat.");
+		Console.WriteLine($"Six cars at {dps} damage/s: cleared with {boss.CombatTime:0}s of combat in a {boss.Elapsed:0}s run.");
+	}
 }
 
 static void CheckZoneAttacks()

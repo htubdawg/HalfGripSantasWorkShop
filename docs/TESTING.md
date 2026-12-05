@@ -35,6 +35,9 @@ Install the 0.0.19-dev build and start Santa's Workshop solo or as the only huma
 - After the last gate, the truck leads out onto the exit road and drives off; cross the finish for results. The AI follow.
 - Watch the minimap, the AI in the loops (corner speed in the Village and the Lake hairpin), and whether the six-car fight ends
   before the five-minute escape.
+- (0.0.23-dev) The escape clock only counts while fighting: the `CHASE Ns` counter at the top right should stop while you follow
+  the truck between loops and along the Toy Works road, and run again when the fight reopens. The Yeti should now still be there
+  to fight at the Frozen Lake. Say how long the whole run takes and whether the fight drags.
 
 0.0.18-dev changes to look for (owner's playtest answers, 2026-12-04):
 

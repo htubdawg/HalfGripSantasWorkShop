@@ -13,6 +13,10 @@ namespace HalfGripSantasWorkshop
 		internal const float MaxHealth = 100f;
 		internal const float MinHealthScale = 0.25f;
 		internal const float MaxHealthScale = 4f;
+		/// <summary>
+		/// Owner (2026-12-05): the Yeti escapes after five minutes of fighting. Only combat counts, not the leads between loops, the
+		/// Workshop road or extra laps, so the six-car 4.0x health can still be cleared.
+		/// </summary>
 		internal const float TimeLimit = 300f;
 		internal const float UnderhandRelease = 23f / 24f;
 		internal const float UnderhandDuration = 45f / 24f;
@@ -66,6 +70,9 @@ namespace HalfGripSantasWorkshop
 		// Store health as a percentage so gate positions are identical at every scale.
 		internal float Health { get; private set; } = MaxHealth;
 		internal float Elapsed { get; private set; }
+		/// <summary>Seconds spent fighting (<see cref="State.Chasing"/>), the only time the escape clock counts.</summary>
+		internal float CombatTime { get; private set; }
+		internal float TimeLeft => Math.Max(0f, TimeLimit - CombatTime);
 		internal State Phase { get; private set; }
 		internal Zone CurrentZone { get; private set; }
 		internal Throw Attack { get; private set; }
@@ -185,7 +192,11 @@ namespace HalfGripSantasWorkshop
 				return Throw.None;
 			}
 
-			if (Elapsed >= TimeLimit)
+			if (Phase == State.Chasing)
+			{
+				CombatTime += dt;
+			}
+			if (CombatTime >= TimeLimit)
 			{
 				Escape();
 				return Throw.None;

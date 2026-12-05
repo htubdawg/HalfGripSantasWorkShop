@@ -576,5 +576,13 @@ six-car field shows the clock running out around the Frozen Lake: at 5 raw damag
 300 s with 18% left, and the truck then drives off to the exit (`Escape` → `DriveTransfer`, board "YETI ESCAPED"); at 2.5/s it escapes
 in the Workshop; it only clears at about 8/s. One car clears in 162–270 s. The clock also runs through the leads between loops, the
 Workshop drive and extra laps. Nothing in 0.0.22-dev changed phase logic (only constants were exposed for the ice wall). The 4.0×
-scale and the 3–5 minute escape conflict: asked the owner which to change before fixing.
+scale and the 3–5 minute escape conflict: asked the owner which to change before fixing. Owner's answer: the clock counts only in combat.
+
+**Combat-only escape clock (0.0.23-dev, 2026-12-05):** Owner's pick: the five-minute escape clock counts only while fighting
+(`BossBrain.CombatTime`, `State.Chasing`), not during the leads between loops, the Toy Works road, the Workshop or after a clear. The
+board's `CHASE Ns` counter shows the combat time left (`BossBrain.TimeLeft`), so it pauses between zones. Health stays 4.0× for six
+cars. Checked: both 0.419 compiles (stand-in) with zero errors and warnings; `tools/bosssim` with a new six-car run (4 and 6 raw
+damage/s clear every zone with 115 s and 81 s of combat in 387 s and 327 s runs; the clock never moves outside combat) and the old
+timeout, late-clear and full-run checks; `tools/routecheck`. Whole six-car runs may now pass five minutes of driving (the owner's
+3–5 minute target): tuning waits on the owner's run. Not run in game.
 
