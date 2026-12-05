@@ -174,6 +174,13 @@ The owner tested the 0.95 km loop in-game and reported that it looked good.
       portal clears the truck, the drivable shoulders and the existing interior geometry.
 - [ ] Restart and leave the course. Check that scenery rebuilds once and clears with the course.
 
+## Truck pace (0.0.25-dev)
+
+- [ ] In combat, drive flat out: you catch and pass the truck on straights and through bends, but only near full speed. At part
+  throttle (third gear) it pulls away. Say whether it feels about 10% slower than your car, too slow or too fast in the bends.
+- [ ] With `[Debug] VerboseLog`, the log's `Workshop pace:` lines give your car's top speed and grip and the truck's limits; send them
+  with the report.
+
 ## Two-human room (0.0.24-dev, `BossRoom`)
 
 Needs a host and one other player in a room (one machine loading slower is enough). Turn on `[Debug] VerboseLog` on both and keep

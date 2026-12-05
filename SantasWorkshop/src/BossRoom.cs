@@ -64,6 +64,8 @@ namespace HalfGripSantasWorkshop
 			Prop = 5,
 			/// <summary>Either way: the ammo barrel of attack N was taken (the host passes a follower's on).</summary>
 			Ammo = 6,
+			/// <summary>Follower to host: what this machine's car can do, for the truck's pace (loadouts aren't sent by the Multiplayer mod).</summary>
+			Car = 7,
 		}
 
 		internal static byte[] Hello() => new byte[] { Tag, Version, (byte)Msg.Hello };
@@ -218,6 +220,54 @@ namespace HalfGripSantasWorkshop
 		{
 			seq = Kind(data) == Msg.Ammo && data.Length >= 5 ? data[3] | data[4] << 8 : -1;
 			return seq >= 0;
+		}
+
+		internal static byte[] Write(CarPace car)
+		{
+			using MemoryStream m = new MemoryStream(64);
+			using BinaryWriter w = Start(m, Msg.Car);
+			w.Write(car.TopSpeed);
+			w.Write(car.Grip);
+			w.Write(car.DownForce);
+			int count = Math.Min(car.Accel?.Length ?? 0, 32);
+			w.Write((byte)count);
+			for (int i = 0; i < count; i++)
+			{
+				w.Write(car.Accel[i]);
+			}
+			return m.ToArray();
+		}
+
+		internal static bool Read(byte[] data, out CarPace car)
+		{
+			car = default;
+			if (Kind(data) != Msg.Car)
+			{
+				return false;
+			}
+			try
+			{
+				using BinaryReader r = Body(data);
+				car.TopSpeed = r.ReadSingle();
+				car.Grip = r.ReadSingle();
+				car.DownForce = r.ReadSingle();
+				car.Accel = new float[r.ReadByte()];
+				for (int i = 0; i < car.Accel.Length; i++)
+				{
+					car.Accel[i] = r.ReadSingle();
+					if (!Finite(car.Accel[i]))
+					{
+						return false;
+					}
+				}
+				// A car's figures in a sane range: nothing in the game goes 2000 units/s or holds 1000 units/s² of grip.
+				return Finite(car.TopSpeed) && Finite(car.Grip) && Finite(car.DownForce) && car.TopSpeed > 1f && car.TopSpeed < 2000f &&
+					car.Grip > 0f && car.Grip < 1000f && car.Accel.Length >= 2;
+			}
+			catch (EndOfStreamException)
+			{
+				return false;
+			}
 		}
 
 		private static BinaryWriter Start(MemoryStream m, Msg kind)

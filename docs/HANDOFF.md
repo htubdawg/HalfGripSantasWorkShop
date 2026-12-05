@@ -1,6 +1,14 @@
 # Handoff
 
-## Now (2026-12-05, 0.0.24-dev on `claude-branch-one`)
+## Now (2026-12-05, 0.0.25-dev on `claude-branch-one`)
+
+- **0.0.25-dev, truck pace (owner: "fix the truck speed immediately"):** built (CLAUDE.md Status "Truck pace"). `TruckPace.cs`
+  (pure) + `BossChase` "the truck's pace" section (reads each car's stats; followers send theirs as `BossRoom.Msg.Car`).
+  Checked with both compiles, `tools/bosssim` (new `CheckTruckPace`) and `tools/routecheck`. Not run in game. Ask the owner whether
+  the truck now feels right; if it's still slow or too fast in bends, scale `TruckPace` (Margin 0.9, CornerBraking 40, the 22-unit
+  line room) from their report and the verbose log's `Workshop pace:` lines.
+- Still unbuilt from the 2026-12-05 answers: tailgating attacks, smooth truck motion (per-frame pose), the two-Yeti pickup (needs
+  Blender: ask how).
 
 - **0.0.24-dev, `BossRoom` (priority 2 below), built:** a room's other machines now follow the host's fight instead of having none
   (CLAUDE.md Status "BossRoom"). `BossRoom.cs` is the pure message layer (state, attack cue, hit, prop, ammo, Hello; inbox held

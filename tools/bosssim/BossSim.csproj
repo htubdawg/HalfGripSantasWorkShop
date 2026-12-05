@@ -7,6 +7,7 @@
     <Compile Include="../../SantasWorkshop/src/BossBrain.cs" Link="BossBrain.cs" />
     <Compile Include="../../SantasWorkshop/src/Rng.cs" Link="Rng.cs" />
     <Compile Include="../../SantasWorkshop/src/BossRoom.cs" Link="BossRoom.cs" />
+    <Compile Include="../../SantasWorkshop/src/TruckPace.cs" Link="TruckPace.cs" />
     <Compile Include="../../SantasWorkshop/src/LoopCourse.cs" Link="LoopCourse.cs" />
     <Compile Include="../../SantasWorkshop/src/CourseLayout.cs" Link="CourseLayout.cs" />
     <Compile Include="../../SantasWorkshop/src/BarrelRules.cs" Link="BarrelRules.cs" />

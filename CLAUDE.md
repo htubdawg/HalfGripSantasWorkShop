@@ -105,6 +105,7 @@ docs/trailer-preview.jpg   the assembled truck and open, empty and closed views 
 | `BossBrain.cs` | Chase speed, attack schedule, shared health and zone gates without Unity dependencies |
 | `BossChase.cs` | Scene lifetime, pack sampling, gun and ram damage, stock HUD hooks; solo, room host or follower role |
 | `BossRoom.cs` | Room messages for the fight: host state ticks, attack cues, hit, gift and ammo claims, Hello (no Unity types) |
+| `TruckPace.cs` | The truck's combat speed and pull from the field's car figures: 90% of the slowest car through the road ahead (no Unity types) |
 | `BossTruck.cs` | Truck path pose, articulated collision bodies, rear door, hit volumes and skinned Yeti |
 | `WorkshopAllies.cs` | AI formation, traffic spacing, barrel avoidance, ammo collection and rear-bay shots |
 | `DressingPlan.cs` | Every scenery piece along the roads, by zone theme, fitted clear of the roads, grid, gifts and hall (no Unity types) |
@@ -199,6 +200,15 @@ an offline sim in `tools/` can compile and run it (as Open World's `deersim`, `r
   `manager.Enemies`** with a `RemoteCar` component (internal: `GetComponent("RemoteCar")`, its `IsAi` field). The Multiplayer mod
   routes damage done to a stand-in (`EnemyController.TakeDamage`, `AreaBlast`) to its owner, so a blast run on two machines hurts
   twice. HalfGripTools' `ModNet.OnReceive` calls back on the main thread; `SendToHost` sends nothing on the host.
+
+- **Car speed and grip** (0.419 decompile, `CarControllerNew.FixedUpdate`, `CarLink.Engine`, `EnemyController.AccelInGear`):
+  top speed is the redline in top gear, `speedMultiplier / topRatio` (default 100 units/s with ratios 3.2–1.0); drag
+  `airDrag × v² / 10000` and rolling about `1 + rollingFriction / 100` units/s² barely bite below it. Forward pull is
+  `torqueCurve(v × ratio / speedMultiplier) × ratio × engineAccel` units/s² in the best gear. Sideways grip is `2 × tireGrip`
+  units/s² (40 by default), raised by downforce (`downForce × v² / 10000` of extra weight) and scaled by
+  `weatherHandling.Apply(surface)`. Players' figures go through `Stats.Get(Stat.TopSpeed/EnginePower/FrontTireGrip/RearTireGrip/
+  DownForce, …)` on `PlayerStats.carStats`; AI use their `carController.carStats` (× `EnemyController.accelMultiplier`).
+  The car's `frontTireGrip`/`rearTireGrip` properties include this mod's ice patch: read `Stats.Get` for the real figure.
 
 - Stadium's `TrackManager.Awake` caches five AI grid transforms. Its `Start` prepares the race, spawns one AI per cached
   transform and starts the countdown. Move the existing transforms and replace the lap and AI paths in the scene-load callback.
@@ -639,3 +649,19 @@ truck within 9 units and no step more than 0.76 units off its speed, 8/8 attacks
 `tools/routecheck`. **Not run in game; never tried with two humans.** Known gaps: if the host finishes or leaves first, the
 follower's truck coasts on its last state; the host's front-ram swerve isn't sent; a follower's front pass brings frost and brakes
 but no ram. Two-human checklist in `docs/TESTING.md` ("Two-human room").
+
+**Truck pace (0.0.25-dev, 2026-12-05):** The owner said to fix the truck speed now ("fix the truck speed immediately"), building their
+2026-12-05 answer: the truck performs a little worse than the slowest equipped car **on this track**. `TruckPace` takes every car's
+figures (`CarPace.From`: top speed, grip, downforce and a pull table from the equipped stats, see *Game facts*): this machine's
+driver, the host's AI, and each other player's car (sent to the host as a `BossRoom` `Car` message, since loadouts aren't sent by
+the Multiplayer mod). In combat the truck's limit is 90% of the slowest car's speed for the road ahead: its top speed on straights,
+its bend speed (radius plus the road's 22-unit half width) through corners, with a 40 units/s² approach to each bend over the next
+300 units. Its pull is 85% of the weakest car's at the same point (never under 1.5 units/s²). The old caps (player speed − 20,
+105 units/s) only apply without any car figures (the offline sims' old runs). The launch through the ice wall is capped the same
+way. Gap control is unchanged: the truck still eases off to keep 130 units ahead of a slower player, but a player can only close
+on it by driving faster than 90% of the slowest car. Checked: both 0.419 compiles (stand-in and the real HalfGripTools 1.0.6)
+with zero errors and warnings; `tools/bosssim` new pace check (a stock car tops out at 98 units/s; with a slower car in the
+field the truck runs 61–75, never above 90% of that car's bend speed, never out-pulls it, and that car flat out passes it) and
+every earlier check; `tools/routecheck`. The verbose log names each car's figures and the truck's limits. Not run in game:
+whether the grip model's bend speeds match how fast cars really take the loops (the pace may need a calibration factor), and AI
+with weak kits slowing the truck. Tailgating attacks and smooth motion are still unbuilt.

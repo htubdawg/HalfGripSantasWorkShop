@@ -17,6 +17,7 @@ CheckReindeerTow();
 CheckLaunch();
 CheckFrontRam();
 CheckRoomReplay();
+CheckTruckPace();
 
 void CheckLaunch()
 {
@@ -403,6 +404,68 @@ static void CheckRoomReplay()
 	Require(followerReleases >= hostReleases - 2 && claims > 100, $"The follower played {followerReleases} of the host's {hostReleases} attacks, or its hits ({claims}) were not counted.");
 	Console.WriteLine($"Room replay: follower kept the host's road ({host.Course.Decisions.Count} forks), phase within {worstMismatch:0.00} s, " +
 		$"truck within {worstGap:0.0} units (steps within {worstStep:0.00} of its speed), {followerReleases}/{hostReleases} attacks, {claims} hit claims settled.");
+}
+
+// Owner (2026-12-05): the truck is a little worse than the slowest car on this track. A stock car (the game's CarStats defaults)
+// and a slower one in the field: the truck never goes faster than 90% of what the slow car holds through the road ahead, it pulls
+// less than that car, and a driver at that car's limit catches and passes it.
+static void CheckTruckPace()
+{
+	float[] torque = new float[21];
+	for (int i = 0; i <= 20; i++)
+	{
+		// The game's default torque curve: 0.7 at rest, 1.0 at 90% of the redline, 0.7 at the redline (straight lines between).
+		float x = i / 20f;
+		torque[i] = x <= 0.9f ? 0.7f + 0.3f * x / 0.9f : 1f - 3f * (x - 0.9f);
+	}
+	float[] gears = { 3.2f, 2.3f, 1.75f, 1.35f, 1f };
+	CarPace stock = CarPace.From(100f, 5f, gears, torque, 20f, 0f, 1f, 1f);
+	CarPace slow = CarPace.From(85f, 4f, gears, torque, 16f, 0f, 1f, 1f);
+	Require(Math.Abs(stock.TopSpeed - 100f) < 2f && Math.Abs(stock.Grip - 40f) < 0.01f, $"The stock car's figures came out wrong (top {stock.TopSpeed}).");
+	var pace = new TruckPace(9.81f, 22f);
+	pace.Set(new[] { stock, slow });
+	var boss = new BossBrain(new LoopCourse(), 42) { Pace = pace };
+	FinishLaunch(boss);
+	// The player drives the slow car flat out, at its limit for the road ahead (with the same braking for bends).
+	float player = boss.Distance - 130f, speed = 60f, worstOver = 0f, slowest = float.PositiveInfinity, fastest = 0f;
+	bool passed = false;
+	for (int i = 0; i < 6000 && boss.Phase == BossBrain.State.Chasing; i++)
+	{
+		float carLimit = pace.Limit(boss.Course, player) / TruckPace.Margin;
+		speed = Math.Min(speed + slow.AccelAt(speed) * Tick, carLimit);
+		player += speed * Tick;
+		float before = boss.Speed;
+		boss.Tick(Tick, player, player, player, speed);
+		if (!boss.FrontIceActive)
+		{
+			float bend = TruckPace.Radius(boss.Course, boss.Distance);
+			float own = Math.Min(slow.TopSpeed, slow.CornerSpeed(bend + 22f, 9.81f));
+			if (boss.Speed - TruckPace.Margin * own > worstOver)
+			{
+				worstOver = boss.Speed - TruckPace.Margin * own;
+				if (Environment.GetEnvironmentVariable("PACE_DEBUG") != null)
+				{
+					Console.WriteLine($"  over {worstOver:0.0} at {boss.Distance:0} t={boss.Elapsed:0.00} r={bend:0} speed {boss.Speed:0.0} limit {pace.Limit(boss.Course, boss.Distance):0.0}");
+				}
+			}
+			if (boss.Speed > before)
+			{
+				Require((boss.Speed - before) / Tick <= Math.Max(1.5f, TruckPace.AccelMargin * slow.AccelAt(before / TruckPace.Margin)) + 0.01f,
+					"The truck pulled harder than the slowest car.");
+			}
+			slowest = Math.Min(slowest, boss.Speed);
+			fastest = Math.Max(fastest, boss.Speed);
+		}
+		if (player > boss.Distance + 20f)
+		{
+			passed = true;
+			break;
+		}
+	}
+	Require(worstOver <= 0.5f, $"The truck went {worstOver:0.0} units/s over 90% of the slow car's corner speed.");
+	Require(passed, "A driver at the slowest car's limit never caught and passed the truck.");
+	Console.WriteLine($"Truck pace: stock car tops out at {stock.TopSpeed:0} units/s, slow car {slow.TopSpeed:0}; the truck ran {slowest:0}–{fastest:0} " +
+		$"(never above 90% of the slow car's bend speed) and a flat-out slow car passed it.");
 }
 
 static void CheckSixCarRun()

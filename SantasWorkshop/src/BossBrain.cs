@@ -110,6 +110,12 @@ namespace HalfGripSantasWorkshop
 
 		internal LoopCourse Course => course;
 
+		/// <summary>
+		/// The field's cars, for the truck's combat pace (owner, 2026-12-05: a little worse than the slowest car on this track).
+		/// Without any (the offline checks' old runs) the truck keeps the earlier pace: the player's speed less a passing margin.
+		/// </summary>
+		internal TruckPace Pace { get; set; }
+
 		/// <summary>The distance where a zone's loop is entered, or infinity until the road to it is committed.</summary>
 		internal float ZoneStart(Zone zone) => course.ZoneStart(zone);
 
@@ -209,6 +215,11 @@ namespace HalfGripSantasWorkshop
 			}
 			if (Launching)
 			{
+				if (Pace != null && Pace.Cars > 0)
+				{
+					// Through the ice wall and past the grid no faster than the field allows either.
+					Speed = MoveToward(Speed, Math.Min(LaunchSpeed, Pace.Limit(course, Distance)), ChaseBraking * dt);
+				}
 				Distance += Speed * dt;
 				return Throw.None;
 			}
@@ -217,8 +228,9 @@ namespace HalfGripSantasWorkshop
 			float anchor = Math.Clamp(medianDistance, playerDistance - 32f, playerDistance + 52f);
 			float gap = Distance - playerDistance;
 			// Leave closing speed after the rolling start as well as when the player is already close.
-			float passingPace = Math.Max(ClosePace, playerSpeed - PassingHeadroom);
-			float limit = Math.Min(CombatSpeedLimit, passingPace);
+			bool paced = Pace != null && Pace.Cars > 0;
+			float limit = paced ? Pace.Limit(course, Distance)
+				: Math.Min(CombatSpeedLimit, Math.Max(ClosePace, playerSpeed - PassingHeadroom));
 			float targetSpeed = Math.Clamp(playerSpeed + (anchor + WantedGap - Distance) * 1.15f + hitSurge, 0f, limit);
 			if (FrontIceActive)
 			{
@@ -242,7 +254,8 @@ namespace HalfGripSantasWorkshop
 			{
 				targetSpeed = Math.Min(targetSpeed, 35f);
 			}
-			Speed = MoveToward(Speed, targetSpeed, (targetSpeed < Speed ? ChaseBraking : ChaseAcceleration) * dt);
+			float accel = paced && !FrontIceActive ? Math.Min(ChaseAcceleration, Pace.Accel(Speed)) : ChaseAcceleration;
+			Speed = MoveToward(Speed, targetSpeed, (targetSpeed < Speed ? ChaseBraking : accel) * dt);
 			Distance += Speed * dt;
 			hitSurge = Math.Max(0f, hitSurge - 16f * dt);
 			float goalDoor = FrontIceActive || IsTruckAttack(Attack) ? 0f : Math.Clamp(Elapsed - doorReadyAt, 0f, 1f);
