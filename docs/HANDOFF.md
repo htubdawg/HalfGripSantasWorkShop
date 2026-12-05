@@ -4,11 +4,17 @@
 
 For notes-only and documentation-only changes, review the diff and skip compilation, per the owner. See [AGENTS.md](../AGENTS.md).
 
-Work began on the [nine latest playtest findings](PLAN.md#latest-playtest-follow-up-2026-12-05) in 0.0.75-dev. Existing
+The [latest playtest pass](PLAN.md#latest-playtest-follow-up-2026-12-05) in 0.0.76-dev changes barrel sizes and ammo blast
+radius, builds taller eight-box gift piles, and enlarges both roof attacks. Both Half Grip 0.419 compiles, the boss sim and
+route check passed. The gift spill snapshot now uses all eight bits of the existing clear mask (room protocol 26). Reviewed
+the [offline renders](larger-hazards.jpg) and checked the gifts' heights and landing footprints. The
+[live checks](TESTING.md#larger-hazards-0076-dev) remain open. Continue with tow visibility, trailer shot occlusion and the
+stock results screen.
+
+Work began on the nine findings in 0.0.75-dev. Existing
 damaging attacks are 10% stronger, the verbose combat pace line records the field estimate, selected target and actual speed,
 and AI steer on the live route through the Arctic finish. Both Half Grip 0.419 compiles, the boss sim and route check passed.
-The [live checks](TESTING.md#combat-tuning-and-arctic-exit-0075-dev) are pending. Continue with tow visibility, barrel and
-present sizes, roof attacks, trailer shot occlusion and the stock results screen.
+The [live checks](TESTING.md#combat-tuning-and-arctic-exit-0075-dev) are pending.
 
 For tow visibility, the North Pole proxy showed shared clearance lifts of up to 12.5 game units without playback delay and
 17.6 units with 140 ms delay. The visual team applies this lift above its car-relative position. Check how to keep the pair

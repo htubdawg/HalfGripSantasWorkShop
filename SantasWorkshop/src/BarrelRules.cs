@@ -6,7 +6,7 @@ namespace HalfGripSantasWorkshop
 	internal static class BarrelRules
 	{
 		internal const float LaneWidth = 11f;
-		internal const float AmmoBlastRadius = LaneWidth * 0.75f;
+		internal const float AmmoBlastRadius = LaneWidth * 0.85f;
 		internal const float RedBlastRadius = LaneWidth;
 		internal const int AllyRefillAt = 3;
 		private const float HumanClaimBuffer = 0.25f;

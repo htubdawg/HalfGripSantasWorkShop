@@ -6,6 +6,15 @@ the owner's results in `CLAUDE.md`'s Status. See the build sequence in [PLAN.md]
 Setup: HalfGripTools 1.0.6, `SantasWorkshop/` in `<game>\BepInEx\HalfGripMods\`, `Debug.VerboseLog=true` in the mod's cfg. The log is
 `BepInEx\LogOutput.log`.
 
+## Larger hazards (0.0.76-dev)
+
+- Compare the heavy, explosive and ice barrels to the smaller blue ammo barrel. Check that the larger barrels clear the bay
+  and the ammo barrel still responds to contact and gunfire. Let one ammo fuse expire and compare the blast to its ring.
+- Shoot the orange brace on both sides of the road. Check the eight boxes fall onto that side, the truck clears pieces on
+  contact, and the opposite half stays driveable.
+- At Frozen Lake, dodge the larger frost bolt and drive around an ice wall. Check that the warning matches the hazard's
+  footprint and that two adjacent wall blocks leave a route around them. Use matching 0.0.76-dev builds in rooms (protocol 26).
+
 ## Combat tuning and Arctic exit (0.0.75-dev)
 
 - In solo or on the host, find `Workshop combat pace` lines in the log. Compare `road` (field estimate), `target` (after

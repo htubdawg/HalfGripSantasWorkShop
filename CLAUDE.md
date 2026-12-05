@@ -289,6 +289,13 @@ differs. It doesn't compile (no game DLLs there): run `tools/check.sh` before th
 
 ## Status (keep current)
 
+**Larger track hazards (0.0.76-dev, 2026-12-05).** Offensive barrels are 25% larger and the ammo barrel about 9% smaller
+with a 13% wider blast radius. The barrel collider and swept contact follow the mesh scale. Eight presents form a pile 3.3
+times as tall and land at spaced positions on one side of the road. The larger frost bolt and ice walls share their revised
+footprints with the road warnings. Both Half Grip 0.419 compiles, the boss sim and the route check passed. Reviewed the
+[offline renders](docs/larger-hazards.jpg). The [in-game checks](docs/TESTING.md#larger-hazards-0076-dev) are pending. Use matching
+room builds (protocol 26).
+
 **Combat damage, pace and AI exit (0.0.75-dev, 2026-12-05).** The first playtest pass adds 10% to existing barrel, ice-wall
 and scripted truck attack damage. The solo or host verbose log samples field-based road speed, the selected target and actual
 speed every two seconds during combat. AI keep steering on the live course through the Arctic finish. Previously they handed

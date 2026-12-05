@@ -174,7 +174,7 @@ namespace HalfGripSantasWorkshop
 		internal const byte Tag = 0xB5;
 
 		/// <summary>The messages' layout and meaning. Raise it with any change to what they carry.</summary>
-		internal const byte Version = 25;
+		internal const byte Version = 26;
 
 		/// <summary>How often the host sends its state, in seconds.</summary>
 		internal const float StateInterval = 0.1f;
@@ -491,7 +491,7 @@ namespace HalfGripSantasWorkshop
 					float start = r.ReadSingle();
 					byte cleared = r.ReadByte();
 					if (index <= previous || index >= CourseLayout.GiftStacks.Length || !Finite(start) || start < 0f ||
-						start > s.Clock || cleared > 0b111)
+						start > s.Clock)
 					{
 						return false;
 					}

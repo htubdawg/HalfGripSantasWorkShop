@@ -14,9 +14,14 @@ namespace HalfGripSantasWorkshop
 		private static readonly Vector3 BraceSize = new Vector3(6.65f, 0.42f, 0.40f);
 		private static readonly (Vector3 Center, Vector3 Size, float Lean, float Lane, float Ahead)[] Gifts =
 		{
-			(new Vector3(0.72f, 3.02f, 0f), new Vector3(6.5f, 3.45f, 5.45f), 12f, 6f, 8f),
-			(new Vector3(-0.65f, 6.25f, 0.22f), new Vector3(4.45f, 4.25f, 3.8f), 26f, 11f, 13f),
-			(new Vector3(-2.65f, 9.22f, -0.24f), new Vector3(3.65f, 2.45f, 3.2f), 41f, 16f, 5f),
+			(new Vector3(0.72f, 3.02f, 0f), new Vector3(6.5f, 3.45f, 5.45f), 12f, 15f, 8f),
+			(new Vector3(0.45f, 7.05f, 0.22f), new Vector3(5.9f, 5f, 4.9f), 6f, 11f, 16f),
+			(new Vector3(0.02f, 11.7f, -0.24f), new Vector3(5.8f, 4.55f, 4.6f), 10f, 16f, 24f),
+			(new Vector3(-0.45f, 16.5f, 0.23f), new Vector3(5.25f, 5.35f, 4.65f), 8f, 11f, 32f),
+			(new Vector3(-0.8f, 21.25f, -0.16f), new Vector3(4.9f, 4.45f, 4.2f), 10f, 16f, 40f),
+			(new Vector3(-1.35f, 25.7f, 0.18f), new Vector3(4.7f, 4.75f, 4.1f), 12f, 11f, 48f),
+			(new Vector3(-1.75f, 30.32f, -0.18f), new Vector3(4.35f, 4.8f, 3.95f), 15f, 16f, 56f),
+			(new Vector3(-2.25f, 34.9f, 0.05f), new Vector3(3.85f, 4.75f, 3.55f), 19f, 11f, 64f),
 		};
 
 		private sealed class Stack
@@ -82,11 +87,12 @@ namespace HalfGripSantasWorkshop
 				for (int i = 0; i < Gifts.Length; i++)
 				{
 					var (center, size, lean, lane, ahead) = Gifts[i];
-					Transform gift = Cube(stand, cube, wraps[i], Mirror(center, side), size);
+					Transform gift = Cube(stand, cube, wraps[i % wraps.Length], Mirror(center, side), size);
 					gift.localRotation = Quaternion.Euler(0f, 0f, lean * side);
 					// The bands follow the physical box.
-					Cube(gift, cube, ribbons[i], Vector3.zero, new Vector3(0.16f, 1.025f, 1.025f));
-					Cube(gift, cube, ribbons[i], Vector3.zero, new Vector3(1.025f, 1.025f, 0.16f));
+					Material ribbon = ribbons[i % ribbons.Length];
+					Cube(gift, cube, ribbon, Vector3.zero, new Vector3(0.16f, 1.025f, 1.025f));
+					Cube(gift, cube, ribbon, Vector3.zero, new Vector3(1.025f, 1.025f, 0.16f));
 					if (hazardLayer >= 0)
 					{
 						gift.gameObject.layer = hazardLayer;

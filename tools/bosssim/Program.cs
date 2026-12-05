@@ -36,12 +36,12 @@ void CheckGiftSpillState()
 	var state = new BossSnapshot
 	{
 		Clock = 23f,
-		Gifts = new[] { new GiftSpill(1, 20.5f, 0b010), new GiftSpill(4, 4f, 0b111) },
+		Gifts = new[] { new GiftSpill(1, 20.5f, 0b1000_0010), new GiftSpill(4, 4f, byte.MaxValue) },
 	};
 	byte[] packet = BossRoom.Write(state);
 	Require(BossRoom.Read(packet, out BossSnapshot follower) && follower.Gifts.Length == 2 &&
-		follower.Gifts[0].Index == 1 && follower.Gifts[0].Start == 20.5f && follower.Gifts[0].Cleared == 0b010 &&
-		follower.Gifts[1].Index == 4 && follower.Gifts[1].Cleared == 0b111,
+		follower.Gifts[0].Index == 1 && follower.Gifts[0].Start == 20.5f && follower.Gifts[0].Cleared == 0b1000_0010 &&
+		follower.Gifts[1].Index == 4 && follower.Gifts[1].Cleared == byte.MaxValue,
 		"A room snapshot lost the gift spill time or which pieces to remove.");
 	Require(!BossRoom.Read(packet[..^1], out BossSnapshot _), "A truncated gift spill snapshot was accepted.");
 	state.Gifts = new[] { new GiftSpill(1, 20f, 0), new GiftSpill(1, 21f, 0) };
@@ -1064,7 +1064,7 @@ static void CheckZoneAttacks()
 		BossBrain.Throw.AmmoRoll, BossBrain.Throw.Explosive);
 	CheckTwoYeti();
 	Require(BarrelRules.RedBlastRadius * 2f == 2f * BarrelRules.LaneWidth &&
-		BarrelRules.AmmoBlastRadius * 2f == 1.5f * BarrelRules.LaneWidth,
+		BarrelRules.AmmoBlastRadius > 0.75f * BarrelRules.LaneWidth && BarrelRules.AmmoBlastRadius < BarrelRules.RedBlastRadius,
 		"The red or ammo barrel damage circle has the wrong width.");
 	foreach (float target in new[] { -11f, -1f, 0f, 1f, 11f })
 	{

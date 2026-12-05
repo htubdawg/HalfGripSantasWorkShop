@@ -12,11 +12,12 @@ namespace HalfGripSantasWorkshop
 	internal sealed class RoofMagic : MonoBehaviour
 	{
 		internal const float BoltFlight = 0.65f;
-		internal const float BoltWidth = 9f, BoltDepth = 30f;
+		internal const float BoltWidth = 12f, BoltDepth = 38f;
+		private const float BoltSize = 2.2f;
 		private const float FrostSeconds = 3f;
 		/// <summary>A wall block: most of a lane wide, a car's roof high and a car's width deep (game units).</summary>
-		internal const float BlockWidth = 9f, BlockDepth = 3f;
-		private const float BlockHeight = 7f;
+		internal const float BlockWidth = 10.5f, BlockDepth = 4.5f;
+		private const float BlockHeight = 9f;
 		private const float WallRise = 0.25f, WallLife = 6f, WallSink = 0.5f;
 		private const float WallDamage = 10f * BossBrain.AttackDamageScale;
 
@@ -47,7 +48,7 @@ namespace HalfGripSantasWorkshop
 			Material glow = effects.Paint(shader, new Color(0.55f, 0.92f, 1f), 2.2f);
 			slab = Box();
 			bolt = Shape("Frost bolt", slab, glow);
-			bolt.localScale = Vector3.one * 1.6f;
+			bolt.localScale = Vector3.one * BoltSize;
 			bolt.gameObject.SetActive(false);
 		}
 
@@ -84,7 +85,8 @@ namespace HalfGripSantasWorkshop
 		{
 			foreach (Block block in blocks)
 			{
-				if (!block.Broken && block.Distance >= start - BlockDepth && block.Distance <= end + BlockDepth && Mathf.Abs(block.Lane - lane) < 8f)
+				if (!block.Broken && block.Distance >= start - BlockDepth && block.Distance <= end + BlockDepth &&
+					Mathf.Abs(block.Lane - lane) <= BlockWidth * 0.5f + 3.9f)
 				{
 					return true;
 				}

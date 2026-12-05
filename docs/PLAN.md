@@ -159,14 +159,16 @@ sleigh sparkles were hard to notice. This pass is implemented in 0.0.43–0.0.46
 
 ## Latest playtest follow-up (2026-12-05)
 
-The owner's latest playtest raised these nine items. The first pass is in 0.0.75-dev.
+The owner's latest playtest raised these nine items. The first two passes are in 0.0.75–0.0.76-dev.
 
 1. **Reindeer placement.** During a tow, the reindeer still appear roughly ten feet above the car. The driver can only see
    their feet. Keep the pair in front of the car and visible from the cockpit.
-2. **Barrel sizes and ammo blast.** Make offensive barrels larger. Make the ammo barrel slightly smaller and give its explosion
-   a slightly larger radius.
-3. **Roadside present hazards.** Make the piles three to four times as tall.
-4. **Roof Yeti difficulty.** Make the second Yeti's roof attacks bigger. A burst of ice bolts is one option the owner suggested.
+2. **Barrel sizes and ammo blast (implemented in 0.0.76-dev).** Offensive barrels are 25% larger. Ammo barrels are about 9%
+   smaller and have a 13% wider blast radius.
+3. **Roadside present hazards (implemented in 0.0.76-dev).** Eight presents form a pile 3.3 times as tall. The brace releases
+   them along the near half of the road.
+4. **Roof Yeti difficulty (first pass in 0.0.76-dev).** The frost bolt is larger with a wider and deeper warning and impact
+   area. Ice walls are taller, wider and deeper. Check the timing and difficulty before tuning the attack sequence.
 5. **Boss damage (implemented in 0.0.75-dev).** Increased existing barrel, ice wall and scripted truck-hit damage by 10%.
 6. **Yeti and trailer-door hitboxes.** Shots frequently stop where there appears to be empty space. Find what intercepts the
    shots and make the hittable Yeti and the trailer opening match what the player sees.

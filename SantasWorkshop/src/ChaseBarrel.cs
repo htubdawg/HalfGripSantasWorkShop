@@ -20,12 +20,9 @@ namespace HalfGripSantasWorkshop
 		/// <summary>What the heavy roll does to a car it hits (crash damage, and the jolt in units/s).</summary>
 		private const float HeavyDamage = 14f * BossBrain.AttackDamageScale, HeavyJolt = 7f;
 		private float Fuse => IsAmmo ? AmmoFuse : ExplosiveFuse;
-		/// <summary>
-		/// Owner (2026-12-05): larger barrels. The mesh is built at a 0.75 m drum and shown 1.6 times that: about 1.2 m across and
-		/// 1.45 m long, a car's bonnet high when it lies on its side.
-		/// </summary>
-		private const float Size = 1.6f;
-		private const float AmmoHitRadius = 1.7f * Size;
+		private const float AttackScale = 2f;
+		private const float AmmoScale = 1.45f;
+		private const float AmmoHitRadius = 1.7f * AmmoScale;
 		private const float RollEntryTime = 0.36f;
 		private const float RollSpeed = 44f;
 		private const float RollDuration = 2.8f;
@@ -34,8 +31,6 @@ namespace HalfGripSantasWorkshop
 		private const float RolloutMass = 260f;
 		/// <summary>The ammo, explosive and ice rollouts slow to a stop near where the old scripted roll stopped (v0 / damping).</summary>
 		private const float RolloutDamping = 2f / AmmoRollTime;
-		/// <summary>The rolling radius in game units (the mesh's 1.24 at <see cref="Size"/>).</summary>
-		private const float Height = 1.24f * Size;
 		private const float MeshRadius = 1.24f;
 		private const float LaneWidth = BarrelRules.LaneWidth;
 
@@ -94,6 +89,7 @@ namespace HalfGripSantasWorkshop
 		private bool takePending, burstSent;
 		private Vector3? burstAt;
 		private bool IsAmmo => attack == BossBrain.Throw.AmmoRoll;
+		private float Height => MeshRadius * barrel.localScale.x;
 		private bool HasFuse => IsAmmo || attack == BossBrain.Throw.Explosive;
 		private bool IsTimedOffense => attack is BossBrain.Throw.Explosive or BossBrain.Throw.IceBarrel;
 		private BossRoom.BurstKind OffensiveBurst => attack == BossBrain.Throw.IceBarrel ? BossRoom.BurstKind.Slick : BossRoom.BurstKind.Blast;
@@ -149,7 +145,6 @@ namespace HalfGripSantasWorkshop
 			{
 				barrel.gameObject.layer = hazardLayer;
 			}
-			barrel.localScale = Vector3.one * Size;
 			// The collider is in the barrel's own (unscaled mesh) units: the transform's scale makes it the shown size.
 			barrelCollider = barrel.gameObject.AddComponent<CapsuleCollider>();
 			barrelCollider.radius = MeshRadius;
@@ -211,6 +206,7 @@ namespace HalfGripSantasWorkshop
 			expectedStop = float.NaN;
 			origin = previous = release;
 			fuseLit = false;
+			barrel.localScale = Vector3.one * (IsAmmo ? AmmoScale : AttackScale);
 			barrel.position = release;
 			barrelRenderer.sharedMaterials = Skin;
 			barrel.gameObject.SetActive(true);
@@ -393,7 +389,7 @@ namespace HalfGripSantasWorkshop
 				return false;
 			}
 			double hx = al > 1e-3f ? axis.x / al : 1.0, hz = al > 1e-3f ? axis.z / al : 0.0;
-			double radius = MeshRadius * Size, half = Mathf.Max(1.5f * Size * al, MeshRadius * Size);
+			double radius = Height, half = Mathf.Max(1.5f * barrel.localScale.x * al, Height);
 			return BarrelRules.Sweeps(p.x, p.z, f.x / fl, f.z / fl, BarrelRules.CarHalfLength, BarrelRules.CarHalfWidth, v.x, v.z,
 				BarrelRules.TouchAhead, BarrelRules.TouchExtra, at.x, at.z, hx, hz, half, radius, BarrelRules.TouchMargin);
 		}
@@ -623,7 +619,7 @@ namespace HalfGripSantasWorkshop
 		private bool Touches(CarControllerNew car, bool ai, Vector3 at)
 		{
 			// The AI's cars are drawn half as big again as the player's (scale 1.5): a longer body to meet.
-			return TouchCar(car, previous, at, MeshRadius * Size, ai ? 7f : 4.5f);
+			return TouchCar(car, previous, at, Height, ai ? 7f : 4.5f);
 		}
 
 		private void Struck(CarControllerNew car, CarLink link, EnemyController ai, Vector3 at)
