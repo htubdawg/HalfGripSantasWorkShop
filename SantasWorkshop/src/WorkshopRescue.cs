@@ -8,17 +8,14 @@ using UnityEngine;
 namespace HalfGripSantasWorkshop
 {
 	/// <summary>
-	/// Returns wrecked drivers to the tail of the pack without ending the stage or replacing the cars, and fetches a driver left far
-	/// behind when a phase ends. In a room it handles this machine's own driver only: the Multiplayer mod's stand-ins belong to their
-	/// owners' machines, and the host's AI to the room's own wreck rule.
+	/// Returns wrecked drivers to the pack and pulls the whole field to the next start between phases. Each machine moves the
+	/// cars it owns. Stand-ins keep their Multiplayer poses and get cosmetic reindeer.
 	/// </summary>
 	internal sealed class WorkshopRescue : MonoBehaviour
 	{
 		private const float WreckPause = 1.2f;
 		private const float MaximumTowDistance = 310f;
 		private const float DepartureTime = 2.2f;
-		/// <summary>No second fetch for this long after a tow lets go (s), so a driver who drops back again isn't scooped at once.</summary>
-		private const float CatchUpRest = 12f;
 		private static readonly float[] TowLanes = { -BarrelRules.LaneWidth, BarrelRules.LaneWidth, 0f };
 		private static WorkshopRescue current;
 
@@ -29,7 +26,7 @@ namespace HalfGripSantasWorkshop
 		private ReindeerTeam reindeer;
 		private readonly List<float> tail = new List<float>(TestRoute.GridSize);
 		private readonly List<float> tailSpeeds = new List<float>(TestRoute.GridSize);
-		private float nextCatchUp;
+		private readonly Dictionary<EnemyController, ReindeerTeam.Flight> remoteTeams = new Dictionary<EnemyController, ReindeerTeam.Flight>();
 
 		private sealed class Rescue
 		{
@@ -37,7 +34,9 @@ namespace HalfGripSantasWorkshop
 			internal EnemyController Ally;
 			internal ReindeerTeam.Flight Team;
 			internal float Wait, WreckDistance, Distance, Lane, Stride;
-			/// <summary>A wreck (healed and its damage cleared) rather than a fetch of a driver left behind (owner, 2026-12-05).</summary>
+			internal bool Transfer;
+			internal float StartLane, Goal, GoalLane, StartHeight;
+			/// <summary>Wreck recovery repairs damage. A healthy car keeps its condition during a phase tow.</summary>
 			internal bool Wrecked = true;
 			internal bool HadCollisions;
 			internal CollisionDetectionMode CollisionMode;
@@ -55,6 +54,7 @@ namespace HalfGripSantasWorkshop
 			!RaceTracker.Ended && !GameManager.raceOver && BossChase.Running;
 
 		internal bool PlayerInTow => IsTowed(manager.playerCarController);
+		internal bool InTow(CarControllerNew car) => car != null && IsTowed(car);
 
 		/// <summary>
 		/// The reindeer take this machine's wrecked driver in place of the Multiplayer mod's own wreck flow (<see cref="RoomWrecks"/>):
@@ -114,7 +114,7 @@ namespace HalfGripSantasWorkshop
 					rescue.Team?.Destroy();
 					rescues.RemoveAt(i);
 				}
-				else if (Advance(rescue, dt))
+				else if (!rescue.Transfer && Advance(rescue, dt))
 				{
 					rescues.RemoveAt(i);
 				}
@@ -182,9 +182,7 @@ namespace HalfGripSantasWorkshop
 				return false;
 			}
 
-			Release(rescue, road.Forward * TowRules.ReleaseSpeed(rearSpeed));
-			flights.Add(rescue.Team);
-			StartCoroutine(FlyAway(rescue.Team, position + Vector3.up * 1.1f, road.Forward, rescue.Stride));
+			Unhook(rescue, position, road.Forward, TowRules.ReleaseSpeed(rearSpeed));
 			return true;
 		}
 
@@ -198,30 +196,105 @@ namespace HalfGripSantasWorkshop
 			BeginTow(rescue);
 		}
 
-		/// <summary>
-		/// Owner (2026-12-05): a driver far behind the pack when a phase is over is brought back by the reindeer. Called by the chase
-		/// between phases with this machine's driver's lap-aware distance; true when a fetch began.
-		/// </summary>
-		internal bool CatchUp(float distance)
+		/// <summary>Pick up a car at its current position and reserve its grid spot for the common release.</summary>
+		internal void BeginTransfer(CarControllerNew car, EnemyController ally, float distance, float start, int slot)
 		{
-			CarControllerNew car = manager.playerCarController;
-			CarLink link = manager.playerCarlink;
-			if (!Running || car == null || car.rb == null || car.rb.isKinematic || link == null || link.hp <= 0f ||
-				Time.time < nextCatchUp || FindRescue(car) != null)
+			if (!Running || car == null || car.rb == null)
 			{
-				return false;
+				return;
 			}
-			var (rear, _) = PackTail(car);
-			if (!TowRules.NeedsCatchUp(distance, rear, path.Finish))
+			Rescue rescue = FindRescue(car);
+			if (rescue == null)
 			{
-				return false;
+				if (car.rb.isKinematic)
+				{
+					return;
+				}
+				bool wrecked = ally != null ? !ally.alive : manager.playerCarlink != null && manager.playerCarlink.hp <= 0f;
+				rescue = new Rescue { Car = car, Ally = ally, Wrecked = wrecked };
+				rescues.Add(rescue);
 			}
-			var rescue = new Rescue { Car = car, Wrecked = false };
-			rescues.Add(rescue);
-			Hook(rescue, distance, TowRules.Destination(rear, distance, path.Finish));
-			TextController.EnqueueRandomText(1.2f, "REINDEER TO THE RESCUE");
-			Mod.Info($"Workshop reindeer are fetching {car.name}, {rear - distance:0} units behind the pack.");
-			return true;
+			rescue.Transfer = true;
+			rescue.WreckDistance = distance;
+			var road = path.Sample(distance);
+			Vector3 offset = car.transform.position - road.Point;
+			rescue.StartLane = Vector3.Dot(offset, Vector3.Cross(Vector3.up, road.Forward));
+			rescue.StartHeight = offset.y;
+			(rescue.Goal, rescue.GoalLane) = TowRules.TransferSlot(start, slot);
+			if (rescue.Team == null)
+			{
+				BeginTow(rescue);
+			}
+		}
+
+		internal void MoveTransfer(float progress, float dt)
+		{
+			for (int i = rescues.Count - 1; i >= 0; i--)
+			{
+				Rescue rescue = rescues[i];
+				if (!rescue.Transfer || rescue.Car == null)
+				{
+					continue;
+				}
+				float distance = Mathf.Lerp(rescue.WreckDistance, rescue.Goal, progress);
+				float align = Mathf.Clamp01(progress * 6f);
+				float lane = Mathf.Lerp(rescue.StartLane, rescue.GoalLane, align);
+				var road = path.Sample(distance, lane);
+				Vector3 position = road.Point + Vector3.up * Mathf.Lerp(rescue.StartHeight, 1.9f, align);
+				Quaternion heading = Quaternion.LookRotation(road.Forward, Vector3.up);
+				rescue.Stride += Mathf.Clamp(Vector3.Distance(position, rescue.Car.rb.position) / 80f, dt * 0.5f, dt * 2.5f);
+				SetPose(rescue.Car.rb, position, heading);
+				rescue.Team.Draw(position + Vector3.up * 1.1f, heading, rescue.Stride, true);
+				if (progress >= 1f)
+				{
+					Unhook(rescue, position, road.Forward, TowRules.TransferRolloutSpeed);
+					rescues.RemoveAt(i);
+				}
+			}
+		}
+
+		internal void ShowRemoteTeams(bool active, bool follower)
+		{
+			if (!active)
+			{
+				foreach (var pair in remoteTeams)
+				{
+					if (pair.Key != null)
+					{
+						Transform car = pair.Key.transform;
+						flights.Add(pair.Value);
+						StartCoroutine(FlyAway(pair.Value, car.position + Vector3.up * 1.1f, car.forward, Time.time));
+					}
+					else
+					{
+						pair.Value.Destroy();
+					}
+				}
+				remoteTeams.Clear();
+				return;
+			}
+
+			foreach (EnemyController enemy in manager.Enemies)
+			{
+				if (enemy == null || (!follower && !BossChase.IsStandIn(enemy)))
+				{
+					continue;
+				}
+				if (!remoteTeams.TryGetValue(enemy, out var team))
+				{
+					team = reindeer.Launch(transform);
+					remoteTeams.Add(enemy, team);
+				}
+				Transform car = enemy.transform;
+				team.Draw(car.position + Vector3.up * 1.1f, car.rotation, Time.time, true);
+			}
+		}
+
+		private void Unhook(Rescue rescue, Vector3 position, Vector3 forward, float speed)
+		{
+			Release(rescue, forward * speed);
+			flights.Add(rescue.Team);
+			StartCoroutine(FlyAway(rescue.Team, position + Vector3.up * 1.1f, forward, rescue.Stride));
 		}
 
 		/// <summary>
@@ -350,10 +423,6 @@ namespace HalfGripSantasWorkshop
 				body.linearVelocity = velocity;
 				body.angularVelocity = Vector3.zero;
 			}
-			if (rescue.Ally == null)
-			{
-				nextCatchUp = Time.time + CatchUpRest;
-			}
 			if (!rescue.Wrecked)
 			{
 				return;
@@ -422,6 +491,11 @@ namespace HalfGripSantasWorkshop
 				team.Destroy();
 			}
 			flights.Clear();
+			foreach (var team in remoteTeams.Values)
+			{
+				team.Destroy();
+			}
+			remoteTeams.Clear();
 		}
 
 		private void OnDisable()

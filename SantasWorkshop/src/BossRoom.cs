@@ -25,6 +25,17 @@ namespace HalfGripSantasWorkshop
 		public ulong RamTarget;
 		public bool RamActive;
 		public float RamLane;
+		public PhaseTow Tow;
+	}
+
+	/// <summary>The host assigns human grid slots and sets one shared release time when the truck is clear.</summary>
+	internal struct PhaseTow
+	{
+		internal BossBrain.Zone Destination;
+		internal float TruckStart, TruckReady, Release;
+		internal ulong[] Drivers;
+
+		internal bool Active(float clock) => Drivers != null && (Release == 0f || clock < Release);
 	}
 
 	/// <summary>An attack as the host started it: what, when (race clock) and at whom (that car's place on the road then).</summary>
@@ -98,7 +109,7 @@ namespace HalfGripSantasWorkshop
 		internal const byte Tag = 0xB5;
 
 		/// <summary>The messages' layout. Raise it with any change to what they carry.</summary>
-		internal const byte Version = 4;
+		internal const byte Version = 5;
 
 		/// <summary>How often the host sends its state, in seconds.</summary>
 		internal const float StateInterval = 0.1f;
@@ -180,6 +191,19 @@ namespace HalfGripSantasWorkshop
 			w.Write(s.RamTarget);
 			w.Write(s.RamActive);
 			w.Write(s.RamLane);
+			int drivers = s.Tow.Drivers?.Length ?? 0;
+			w.Write((byte)drivers);
+			if (drivers > 0)
+			{
+				w.Write((byte)s.Tow.Destination);
+				w.Write(s.Tow.TruckStart);
+				w.Write(s.Tow.TruckReady);
+				w.Write(s.Tow.Release);
+				foreach (ulong driver in s.Tow.Drivers)
+				{
+					w.Write(driver);
+				}
+			}
 			return m.ToArray();
 		}
 
@@ -217,6 +241,33 @@ namespace HalfGripSantasWorkshop
 				s.RamTarget = r.ReadUInt64();
 				s.RamActive = r.ReadBoolean();
 				s.RamLane = r.ReadSingle();
+				int drivers = r.ReadByte();
+				if (drivers > 0)
+				{
+					if (drivers > TowRules.TransferSlots)
+					{
+						return false;
+					}
+					s.Tow.Destination = (BossBrain.Zone)r.ReadByte();
+					s.Tow.TruckStart = r.ReadSingle();
+					s.Tow.TruckReady = r.ReadSingle();
+					s.Tow.Release = r.ReadSingle();
+					if (s.Tow.Destination is not (BossBrain.Zone.NorthPole or BossBrain.Zone.Village or BossBrain.Zone.Workshop or BossBrain.Zone.ArcticExit) ||
+						!Finite(s.Tow.TruckStart) || !Finite(s.Tow.TruckReady) || !Finite(s.Tow.Release) ||
+						s.Tow.TruckReady <= s.Tow.TruckStart || s.Tow.Release < 0f)
+					{
+						return false;
+					}
+					s.Tow.Drivers = new ulong[drivers];
+					for (int i = 0; i < drivers; i++)
+					{
+						s.Tow.Drivers[i] = r.ReadUInt64();
+						if (Array.IndexOf(s.Tow.Drivers, s.Tow.Drivers[i], 0, i) >= 0)
+						{
+							return false;
+						}
+					}
+				}
 				s.Phase = (BossBrain.State)phase;
 				s.Zone = (BossBrain.Zone)zone;
 				return phase <= (byte)BossBrain.State.Escaped && zone <= (byte)BossBrain.Zone.ArcticExit &&

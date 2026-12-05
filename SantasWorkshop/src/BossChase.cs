@@ -62,6 +62,9 @@ namespace HalfGripSantasWorkshop
 		private BossBrain.State sentPhase;
 		private BossBrain.Zone sentZone;
 		private int sentForks, sentField;
+		private PhaseTow phaseTow;
+		private BossBrain.Zone localTow, sentTow;
+		private float sentTowRelease, towStartedAt, localTowProgress;
 		/// <summary>The current attack's number: the host counts them, a follower keeps the last it was sent.</summary>
 		private int attackSeq;
 		private readonly List<Human> humans = new List<Human>(TestRoute.GridSize);
@@ -124,7 +127,8 @@ namespace HalfGripSantasWorkshop
 		}
 
 		/// <summary>The Arctic finale plays unless this machine's chase is still on or the Yeti got away. Rooms without a local fight get it.</summary>
-		internal static bool FinaleAllowed => current == null || current.brain.Phase == BossBrain.State.Cleared;
+		internal static bool FinaleAllowed => current == null ||
+			(current.brain.Phase == BossBrain.State.Cleared && !current.phaseTow.Active(current.Clock));
 
 		/// <summary>The local truck's tractor distance, or NaN where this machine runs no chase (the Arctic ice wall reads it).</summary>
 		internal static float TruckDistance => current != null && current.active ? current.brain.Distance : float.NaN;
@@ -358,6 +362,7 @@ namespace HalfGripSantasWorkshop
 			BossBrain.Throw release;
 			if (follower)
 			{
+				MovePhaseTow(dt);
 				release = brain.FollowTick(dt);
 				if (!haveState && Time.realtimeSinceStartup >= nextHello)
 				{
@@ -367,9 +372,17 @@ namespace HalfGripSantasWorkshop
 			else
 			{
 				float leader = SamplePack(dt);
+				PlanPhaseTow();
+				MovePhaseTow(dt);
+				bool towing = phaseTow.Active(Clock);
+				if (!towing && phaseTow.Drivers != null && brain.Phase == BossBrain.State.Sprinting)
+				{
+					// This tick sampled the drivers before they were placed in their grid slots.
+					leader = Mathf.Max(leader, brain.ZoneStart(phaseTow.Destination));
+				}
 				float chaseSpeed = LocalIced ? Vector3.ProjectOnPlane(player.rb.linearVelocity, Vector3.up).magnitude : playerSpeed;
 				var (focus, focusSpeed) = Focus(playerDistance, chaseSpeed);
-				release = brain.Tick(dt, leader, focus, focusSpeed);
+				release = brain.Tick(dt, leader, focus, focusSpeed, transferReady: !towing);
 			}
 			props.Tick(dt, truckBefore, brain);
 			bool visible = !brain.TruckGone;
@@ -392,11 +405,6 @@ namespace HalfGripSantasWorkshop
 				LetCarsGo(player, dt);
 			}
 			stage?.Tick(dt, playerDistance, brain);
-			// Owner (2026-12-05): once a phase is over, a driver left far behind the pack is fetched by the reindeer.
-			if (brain.Phase != BossBrain.State.Chasing && !localDone && rescue.CatchUp(playerDistance))
-			{
-				brain.CancelFrontIce();
-			}
 			effects.Tick(dt, position);
 			magic.Tick(dt, player, vulnerablePlayer, follower ? null : realCars);
 			if (brain.Phase == BossBrain.State.Chasing)
@@ -473,6 +481,94 @@ namespace HalfGripSantasWorkshop
 			if (state != brain.Phase || zone != brain.CurrentZone)
 			{
 				Mod.Info($"Workshop chase: {zone}/{state} to {brain.CurrentZone}/{brain.Phase} at {brain.Distance:0} units.");
+			}
+		}
+
+		/// <summary>Reserve the next exit on the host and give everyone a predictable grid and release clock.</summary>
+		private void PlanPhaseTow()
+		{
+			BossBrain.Zone destination = brain.Phase switch
+			{
+				BossBrain.State.Sprinting => brain.CurrentZone + 1,
+				BossBrain.State.Cleared => BossBrain.Zone.ArcticExit,
+				_ => BossBrain.Zone.ArcticStart,
+			};
+			if (destination == BossBrain.Zone.ArcticStart)
+			{
+				return;
+			}
+			if (phaseTow.Destination != destination)
+			{
+				if (float.IsPositiveInfinity(brain.ZoneStart(destination)))
+				{
+					// The next undecided fork is the exit. A lap already committed remains part of the tow route.
+					brain.Course.Decide(true);
+				}
+				var peers = new List<ulong>(TowRules.TransferSlots) { Net.LocalId };
+				foreach (Human human in humans)
+				{
+					if (human.Peer != 0UL && !peers.Contains(human.Peer) && peers.Count < TowRules.TransferSlots)
+					{
+						peers.Add(human.Peer);
+					}
+				}
+				peers.Sort(1, peers.Count - 1, Comparer<ulong>.Default);
+				float start = brain.ZoneStart(destination);
+				phaseTow = new PhaseTow
+				{
+					Destination = destination, Drivers = peers.ToArray(), TruckStart = brain.Distance,
+					TruckReady = Mathf.Max(brain.Distance + 1f, start + (destination == BossBrain.Zone.Workshop ? 130f : 60f)),
+				};
+				towStartedAt = Clock;
+			}
+			if (phaseTow.Release == 0f && brain.Distance >= phaseTow.TruckReady && Clock >= towStartedAt + TowRules.MinimumTime)
+			{
+				phaseTow.Release = Clock + TowRules.ReleaseLead;
+			}
+		}
+
+		private void MovePhaseTow(float dt)
+		{
+			if (phaseTow.Drivers == null)
+			{
+				return;
+			}
+			float clock = Clock;
+			bool activeTow = phaseTow.Active(clock);
+			if (localTow != phaseTow.Destination && activeTow)
+			{
+				localTow = phaseTow.Destination;
+				localTowProgress = 0f;
+				EndRam();
+				float start = brain.ZoneStart(phaseTow.Destination);
+				int slot = Array.IndexOf(phaseTow.Drivers, Net.LocalId);
+				if (slot >= 0 && !localDone)
+				{
+					rescue.BeginTransfer(manager.playerCarController, null, playerDistance, start, slot);
+					TextController.EnqueueRandomText(1.2f, "REINDEER TOW TO THE NEXT PHASE");
+				}
+				if (role != Role.Follower)
+				{
+					slot = phaseTow.Drivers.Length;
+					foreach (EnemyController ally in realCars)
+					{
+						if (slot >= TowRules.TransferSlots)
+						{
+							break;
+						}
+						if (ally.alive || role == Role.Solo)
+						{
+							rescue.BeginTransfer(ally.carController, ally, allies.DistanceOf(ally), start, slot++);
+						}
+					}
+				}
+			}
+			float progress = TowRules.TransferProgress(phaseTow.TruckStart, phaseTow.TruckReady, brain.Distance, phaseTow.Release, clock);
+			localTowProgress = Mathf.Max(localTowProgress, progress);
+			rescue.MoveTransfer(localTowProgress, dt);
+			if (role != Role.Solo)
+			{
+				rescue.ShowRemoteTeams(activeTow && localTowProgress < 1f, role == Role.Follower);
 			}
 		}
 
@@ -672,6 +768,7 @@ namespace HalfGripSantasWorkshop
 			snapshot.RamActive = brain.FrontIceActive && ramTarget != NoHuman;
 			snapshot.RamTarget = ramTarget == LocalHuman ? Net.LocalId : ramTarget;
 			snapshot.RamLane = ramLane;
+			snapshot.Tow = phaseTow;
 			return snapshot;
 		}
 
@@ -1412,7 +1509,7 @@ namespace HalfGripSantasWorkshop
 			int forks = brain.Course.Decisions.Count;
 			bool ramOn = brain.FrontIceActive && ramTarget != NoHuman;
 			bool changed = sentPhase != brain.Phase || sentZone != brain.CurrentZone || sentForks != forks || sentField != brain.FieldCars ||
-				sentRamSeq != ramSeq || sentRamOn != ramOn;
+				sentRamSeq != ramSeq || sentRamOn != ramOn || sentTow != phaseTow.Destination || sentTowRelease != phaseTow.Release;
 			sentRamSeq = ramSeq;
 			sentRamOn = ramOn;
 			if (!changed && Time.time < nextState)
@@ -1424,6 +1521,8 @@ namespace HalfGripSantasWorkshop
 			sentZone = brain.CurrentZone;
 			sentForks = forks;
 			sentField = brain.FieldCars;
+			sentTow = phaseTow.Destination;
+			sentTowRelease = phaseTow.Release;
 			Mod.Wire.Send(BossRoom.Write(Snapshot()), Net.Everyone, changed);
 		}
 
@@ -1449,7 +1548,7 @@ namespace HalfGripSantasWorkshop
 						Mod.Wire.Send(BossRoom.Write(Snapshot()), from);
 						Mod.Info($"Workshop room: sent the chase to {from}.");
 						break;
-					case BossRoom.Msg.State when role == Role.Follower && BossRoom.Read(data, out BossSnapshot snapshot):
+					case BossRoom.Msg.State when role == Role.Follower && from == Net.HostId && BossRoom.Read(data, out BossSnapshot snapshot):
 						TakeState(snapshot);
 						break;
 					case BossRoom.Msg.Attack when role == Role.Follower && BossRoom.Read(data, out AttackCue cue):
@@ -1536,6 +1635,7 @@ namespace HalfGripSantasWorkshop
 			remoteRam = snapshot;
 			BossBrain.State before = brain.Phase;
 			brain.Follow(snapshot, now - snapshot.Clock);
+			phaseTow = snapshot.Tow;
 			if (!haveState)
 			{
 				haveState = true;
@@ -1638,7 +1738,7 @@ namespace HalfGripSantasWorkshop
 			};
 			string status = brain.Phase switch
 			{
-				BossBrain.State.Sprinting or BossBrain.State.Regrouping => "FOLLOW THE TRUCK OUT",
+				BossBrain.State.Sprinting or BossBrain.State.Regrouping => "REINDEER TOW TO THE NEXT PHASE",
 				BossBrain.State.Workshop => "DRIVE THROUGH THE WORKSHOP",
 				BossBrain.State.Cleared => "CHASE CLEARED",
 				BossBrain.State.Escaped => "YETI ESCAPED",
@@ -1818,8 +1918,8 @@ namespace HalfGripSantasWorkshop
 		private static class AllyDriving
 		{
 			private static bool Prefix(EnemyController __instance, PitGuard ___pitGuard) => !IsWorkshopAlly(__instance) ||
-				(___pitGuard != null && ___pitGuard.Braking) ||
-				!current.manager.raceStarted || RaceTracker.Ended || GameManager.raceOver || !current.allies.Drive(__instance);
+				(!current.rescue.InTow(__instance.carController) && ((___pitGuard != null && ___pitGuard.Braking) ||
+				!current.manager.raceStarted || RaceTracker.Ended || GameManager.raceOver || !current.allies.Drive(__instance)));
 		}
 
 		[HarmonyPatch(typeof(EnemyController), "DetectStateTransitions")]
@@ -1827,7 +1927,7 @@ namespace HalfGripSantasWorkshop
 		{
 			private static void Prefix(EnemyController __instance, ref float ___stuckTimer)
 			{
-				if (IsWorkshopAlly(__instance) && current.allies.Holding(__instance))
+				if (IsWorkshopAlly(__instance) && (current.rescue.InTow(__instance.carController) || current.allies.Holding(__instance)))
 				{
 					// An upright car deliberately waiting for a gap still gets the stock off-road and rollover checks.
 					___stuckTimer = 0f;

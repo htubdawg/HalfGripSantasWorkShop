@@ -56,9 +56,8 @@ Owner priorities from 2026-12-05. Gameplay changes are pending.
   puddle or paint-spill silhouette for the patch and match the grip loss to that visible shape. The rectangular barrel warning can
   stay. Start by testing a red blast around two lanes across (currently 1.5). Leave an escape lane for combined attacks.
 - **Ram the wheels.** Ordinary clean bumper hits count. A plow or spike does more damage, and wheels closer to the cab take a little
-  more. During transfers, prompt drivers to ram the wheels and bank capped shared damage against the next phase's starting HP.
-  Wheels remain vulnerable during combat. Confirm qualifying hits immediately and show when the transfer cap is reached. The host
-  settles the bank and applies it once on phase entry. Tune the cap and damage values in the playable build.
+  more. Confirm qualifying hits immediately. The earlier plan to bank capped damage during transfers needs a driving window that
+  fits the synchronized reindeer tow. The host would settle the bank and apply it once on phase entry.
 - **Reactive truck and constrained trailer.** Run trailer physics throughout the race. Keep roll tightly bounded and give the hitch
   generous yaw up to an anti-jackknife stop. In combat, the truck reacts strongly to overtaking attempts with cutoffs or sideswipes.
   Consider a close-range bay Yeti swipe that launches cars back, with a readable wind-up.
@@ -80,9 +79,10 @@ are listed as the owner gave them. Times are targets.
 | P5 | Workshop exit into the finale | 3:10–3:50 | Two Yetis | The roof Yeti throws frost bolts and raises ice walls and is the one to hit. The invulnerable bay Yeti cracks the door for each barrel drop and shuts it immediately. Truck attacks continue. Beaten before the Arctic exit. |
 | P6 | Arctic exit | 3:50–4:15 | Beaten | No fighting. The pack leaves the village and sees the train arriving at the North Pole with Santa's sleigh close behind. |
 
-**Phase gates**: each phase has its share of the Yeti's health. When it runs out, he is immune (a roar, the doors slam) and the truck
-heads to the next zone. The transfer gives drivers a window to ram the truck for capped damage to the next phase. Combat normally
-resumes when the first car reaches the next loop. The finale begins at the Workshop interior exit.
+**Phase gates**: each combat phase has its share of the Yeti's health. When it runs out, the truck shuts its doors and heads to
+the next zone. Reindeer tow the whole pack from wherever they are to a two-wide grid at that zone's start. Each team adjusts its
+speed so every car arrives for the same release, after the truck clears the start. The route through the Workshop interior stays
+under driver control. The finale begins at the Workshop exit once the roof Yeti is aboard.
 
 **Fail**: if the Yeti reaches the village exit with health left, he gets away. That ending is a short scene (the truck disappearing
 into the dark), then the results.
@@ -93,8 +93,7 @@ into the dark), then the results.
   between loops it drives its own pace, a little under the slowest car's on this road (`TruckPace`), whatever the cars behind do.
   Every car can catch it; a car that drops back (a wreck, a tow) catches up on the loop, and attacks come once it is in range. Only
   the brake-check, the front-pass ram and gift debris slow it. Between phases it shuts the doors and drives out of the loop and along
-  the connector; if it reaches the next loop first it laps it. Combat resumes when the first car reaches the next loop (owner,
-  2026-12-04). Beaten, it flees to the Arctic exit at sprint speed.
+  the connector. Combat resumes when the reindeer release the pack. Beaten, it flees to the Arctic exit at sprint speed.
 - **Doors**: one leaf opens while he throws (he can be hit). Both shut while he hunkers down or sets up a ram.
   Shots see the Yeti and platform through the open half. Wheel rams work with the doors shut. Consider choosing
   the open side from the upcoming bend. If used, the host should pick the side and switch with both leaves closed.
@@ -149,8 +148,7 @@ replaced by the time to beat (the lose condition).
 - **Respawn**: the wrecked car is reset onto the track and towed by reindeer (the Open World winter buck) faster than the pack drives.
   Once it reaches the back of the pack the harness unhooks and they fly off.
   In a room the reindeer replace the Multiplayer mod's own wreck rule for each machine's own driver (2026-12-05); the host's AI
-  follow the room's rule. A driver more than 400 units behind the pack's tail when a phase is over is fetched the same way, without
-  being healed (owner, 2026-12-05).
+  follow the room's rule. Between phases, the pack tow preserves the condition of healthy cars.
 - **Results**: damage dealt, dodges, respawns and the time, per car. A medal for the time. (Built 0.0.36-dev: `RunStats`, `ResultsCard`.)
 
 ## Track and zones
@@ -260,7 +258,7 @@ These are implementation milestones. The playable builds below group them for in
 
 ## Playable builds
 
-Push finished work to `gpt-branch-one` and run offline checks along the way. When a build below is playable, link the
+Push finished work to `gpt-branch-two` and run offline checks along the way. When a build below is playable, link the
 `SantasWorkshop/` folder at the checked GitHub commit and give the owner one short playthrough checklist in
 [TESTING.md](TESTING.md). Pull requests and releases follow the owner's request.
 

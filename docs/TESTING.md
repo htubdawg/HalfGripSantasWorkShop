@@ -1,18 +1,20 @@
 # In-game checks
 
-## Two-Yeti fight at the Workshop exit
-
-- Follow the truck through Toy Works. The finale starts as the first car exits the hall and the roof Yeti is aboard. Repeat with
-  the second player leading in a room and watch for the same phase and first attack on both machines.
-- Shoot the roof Yeti during a truck ram and confirm the hit counts. Shoot through the bay door during a barrel drop and confirm
-  the bay Yeti stays immune. Check that the door starts closing as the barrel leaves.
-- Stay close behind the trailer and watch for both roof attacks and barrel drops.
-
 The owner or a tester runs one short checklist per playable build. Keep detailed checks here for regression testing and record
 the owner's results in `CLAUDE.md`'s Status. See the build sequence in [PLAN.md](PLAN.md).
 
 Setup: HalfGripTools 1.0.6, `SantasWorkshop/` in `<game>\BepInEx\HalfGripMods\`, `Debug.VerboseLog=true` in the mod's cfg. The log is
 `BepInEx\LogOutput.log`.
+
+## Phase tows (0.0.37-dev)
+
+- Clear a gate with cars spread across the loop. Check that reindeer take each car, including the tail of the pack. Watch for
+  teams traveling at different speeds and releasing on the same beat in separate grid spots. Healthy cars keep their damage.
+- In a room with both players on 0.0.37-dev, repeat with one driver well behind. Compare the release, the next attack, and when
+  steering returns. Check that the host's AI and both humans make it to the new start.
+- Drive through Toy Works after the tow. The finale starts as the first car exits the hall and the roof Yeti is aboard. Confirm
+  roof hits count during a truck ram, bay hits do no damage and the bay door starts to close as the barrel leaves.
+- Beat the finale and confirm the Arctic exit tow releases the pack before the train and sleigh encounter. Finish the run.
 
 ## Short P1 chase
 

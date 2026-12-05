@@ -1066,12 +1066,52 @@ static void CheckReindeerTow()
 		"A straggler 800 units back was taken for the pack's tail.");
 	Require(TowRules.PackTail(new List<float> { 1000f, 1000f }) == 0, "A tie in the pack's tail wasn't broken by index.");
 	Require(TowRules.PackTail(new List<float> { 600f }) == 0, "A lone car wasn't its own pack.");
-	// A fetch: only far behind, never with no pack, never just short of the finish.
-	Require(!TowRules.NeedsCatchUp(700f, 1000f, Route), "A driver 300 units behind the pack was fetched.");
-	Require(TowRules.NeedsCatchUp(500f, 1000f, Route), "A driver 500 units behind the pack wasn't fetched.");
-	Require(!TowRules.NeedsCatchUp(500f, float.PositiveInfinity, Route), "A fetch started with no pack to bring the driver to.");
-	Require(!TowRules.NeedsCatchUp(Route - 220f, Route + 200f, Route), "A fetch started for a tow the finish would cut short.");
-	float fetched = TowRules.Destination(1000f, 500f, Route);
-	Require(fetched == 975f && !TowRules.NeedsCatchUp(fetched, 1000f, Route), "A fetched driver wasn't left at the pack's tail.");
-	Console.WriteLine("Reindeer tow checks passed (staging, stopped and moving packs, simultaneous wrecks, finish clearance, pack tail, fetch).");
+
+	var boss = new BossBrain(new LoopCourse(), 77);
+	FinishLaunch(boss);
+	while (!boss.CanDamage)
+	{
+		boss.Tick(Tick, boss.Distance - 130f, boss.Distance - 130f, 0f);
+	}
+	Require(boss.Hit(50f), "Couldn't clear the Arctic to start the phase tow.");
+	boss.Course.Decide(true);
+	float start = boss.ZoneStart(BossBrain.Zone.NorthPole);
+	var plan = new PhaseTow
+	{
+		Destination = BossBrain.Zone.NorthPole, Drivers = new[] { 42UL, 99UL },
+		TruckStart = boss.Distance, TruckReady = start + 60f,
+	};
+	while (boss.Distance < plan.TruckReady)
+	{
+		boss.Tick(Tick, start + 300f, start, 0f, transferReady: false);
+		Require(boss.Phase == BossBrain.State.Sprinting, "The boss started fighting while the pack was in tow.");
+	}
+	plan.Release = boss.Elapsed + TowRules.ReleaseLead;
+	var snapshot = boss.Capture(boss.Elapsed);
+	snapshot.Tow = plan;
+	Require(BossRoom.Read(BossRoom.Write(snapshot), out BossSnapshot replay) && replay.Tow.Destination == plan.Destination &&
+		replay.Tow.Drivers.SequenceEqual(plan.Drivers) && replay.Tow.TruckStart == plan.TruckStart &&
+		replay.Tow.TruckReady == plan.TruckReady && replay.Tow.Release == plan.Release,
+		"The host's grid and shared release did not survive the room message.");
+	var grid = new HashSet<(float Distance, float Lane)>();
+	for (int slot = 0; slot < TowRules.TransferSlots; slot++)
+	{
+		var spot = TowRules.TransferSlot(start, slot);
+		Require(grid.Add(spot) && Math.Abs(spot.Lane) == 11f, "The tow grid has an occupied spot or a car off the road.");
+		float from = spot.Distance - 80f - slot * 400f;
+		float middle = TowRules.TransferProgress(plan.TruckStart, plan.TruckReady, (plan.TruckStart + plan.TruckReady) / 2f, 0f, 0f);
+		float midDistance = from + (spot.Distance - from) * middle;
+		Require(midDistance > from && midDistance < spot.Distance, "A tow car reached the grid before the release countdown.");
+		Require(TowRules.TransferProgress(plan.TruckStart, plan.TruckReady, boss.Distance, plan.Release, plan.Release - Tick) < 1f &&
+			TowRules.TransferProgress(replay.Tow.TruckStart, replay.Tow.TruckReady, boss.Distance - 40f, replay.Tow.Release, plan.Release) == 1f &&
+			!replay.Tow.Active(plan.Release), "A driver missed the shared release time.");
+	}
+	while (plan.Active(boss.Elapsed + Tick))
+	{
+		boss.Tick(Tick, start, start, 0f, transferReady: false);
+	}
+	boss.Tick(Tick, start, start, TowRules.TransferRolloutSpeed);
+	Require(boss.CurrentZone == BossBrain.Zone.NorthPole && boss.Phase == BossBrain.State.Chasing,
+		"The next phase did not start as the tow released.");
+	Console.WriteLine("Reindeer tows passed: wreck recovery, distinct grid slots, shared room release and combat held until arrival.");
 }

@@ -237,7 +237,7 @@ namespace HalfGripSantasWorkshop
 		}
 
 		/// <summary>Return the attack released during this tick exactly once.</summary>
-		internal Throw Tick(float dt, float leaderDistance, float playerDistance, float playerSpeed)
+		internal Throw Tick(float dt, float leaderDistance, float playerDistance, float playerSpeed, bool transferReady = true)
 		{
 			Elapsed += dt;
 			// The truck decides each fork; after it has gone, the lead car does, so the pack can still drive out to the finish.
@@ -278,7 +278,7 @@ namespace HalfGripSantasWorkshop
 
 			if (Phase != State.Chasing)
 			{
-				AdvanceZone(dt, leaderDistance);
+				AdvanceZone(dt, leaderDistance, transferReady);
 				return Throw.None;
 			}
 			if (Launching)
@@ -549,7 +549,7 @@ namespace HalfGripSantasWorkshop
 			return attacks[specialIndex++ % attacks.Length];
 		}
 
-		private void AdvanceZone(float dt, float leaderDistance)
+		private void AdvanceZone(float dt, float leaderDistance, bool transferReady)
 		{
 			Zone nextZone = CurrentZone + 1;
 			if (HeadingForWorkshop && Distance < BoardPoint)
@@ -563,7 +563,7 @@ namespace HalfGripSantasWorkshop
 			float start = ZoneStart(nextZone);
 			// Let the first driver out of the hall trigger the finale once the roof Yeti is aboard.
 			float truckStart = nextZone == Zone.Finale ? BoardPoint : start;
-			if (float.IsInfinity(start) || Distance < truckStart || leaderDistance < start)
+			if (!transferReady || float.IsInfinity(start) || Distance < truckStart || leaderDistance < start)
 			{
 				return;
 			}

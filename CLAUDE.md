@@ -126,7 +126,7 @@ docs/results-card.png      a mock of the per-car results card (tools/dressing/re
 | `WorkshopProps.cs` | Shootable gift stacks and debris that slows the truck |
 | `WorkshopStage.cs`, `WorkshopStageLayout.cs`, `WorkshopDressingModels.cs` | Drive-through factory, scenery, conveyor and the Yeti's present grab |
 | `WorkshopHall.cs` | The Toy Works hall's shell as boxes: timber gable roof, walls, windows, garlands, bunting, lanterns (no Unity types) |
-| `WorkshopRescue.cs`, `TowRules.cs` | Player and AI wreck recovery, fetching a driver left behind between phases, pack tail, driving handoff |
+| `WorkshopRescue.cs`, `TowRules.cs` | Player and AI wreck recovery, whole-pack phase tows and synchronized driving handoff |
 | `RoomWrecks.cs` | In a room, hands this machine's wrecked driver from the Multiplayer mod's wreck rule to the reindeer |
 | `ReindeerTeam.cs`, `DeerModel.cs` | Winter buck rig, traces, gallop and fly-off |
 | `BossModel.cs` | Generated truck meshes, Yeti skinning data and sampled throw clips |
@@ -278,13 +278,19 @@ differs. It doesn't compile (no game DLLs there): run `tools/check.sh` before th
 
 ## Working with the owner
 
-- Push track work to `claude-branch-one` (owner, 2026-12-04; branched from `gpt-branch-one`). The owner requests and merges pull requests.
+- Push track work to `gpt-branch-two` (owner, 2026-12-05). The owner requests and merges pull requests.
 - Keep commits focused and group them into the playable builds in `docs/PLAN.md` for owner testing.
 - Never tell the owner about the session's local branches or how the checkout was set up: sort it out quietly.
 - If you lack access to something (a repo, a host, a tool, game files), ask the owner for it. Don't try workarounds.
 - Discussion first when the owner says "discussion only": no code, no commits.
 
 ## Status (keep current)
+
+**Whole-pack phase tows (0.0.37-dev, 2026-12-05):** The truck commits to its exit after a combat gate clears, and reindeer tow each
+car to a slot on a two-wide starting grid. Speed varies with distance to the slot. The host sends a common release time after the
+truck has cleared the grid. The tow runs into the North Pole, Village, Workshop approach and Arctic exit. The hall remains a drive
+through the set piece. Clients tow their own cars and the host handles its AI. The room's message layout is now version 5.
+Both compiles, the boss sim and route check passed. Shared launch, camera motion and visual spacing still need a drive in game.
 
 **Two-Yeti fight at the Workshop exit (2026-12-05, `gpt-branch-two`):** The first driver out of Toy Works starts the finale once
 the roof Yeti is aboard. The roof Yeti stays exposed during truck rams. The bay stays immune and its door begins closing on the

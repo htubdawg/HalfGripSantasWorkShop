@@ -94,6 +94,13 @@ namespace HalfGripSantasWorkshop
 			return -1;
 		}
 
+		/// <summary>Use the driver's own lap history when a phase tow starts, even far behind the truck.</summary>
+		internal float DistanceOf(EnemyController enemy)
+		{
+			int index = DriverIndex(enemy);
+			return index >= 0 ? path.Project(enemy.transform.position, drivers[index].Position.Distance) : path.Project(enemy.transform.position);
+		}
+
 		internal bool Holding(EnemyController enemy)
 		{
 			int index = DriverIndex(enemy);

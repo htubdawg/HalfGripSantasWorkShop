@@ -11,8 +11,10 @@ namespace HalfGripSantasWorkshop
 		/// <summary>Cars within this distance behind the leader are the pack (about 75 m): a straggler further back isn't its tail.</summary>
 		internal const float PackSpan = 250f;
 
-		/// <summary>A driver more than this behind the pack's tail when a phase ends is fetched (about 120 m, five seconds of driving).</summary>
-		internal const float CatchUpGap = 400f;
+		/// <summary>A common countdown gives all machines time to receive the release before it happens.</summary>
+		internal const float ReleaseLead = 0.9f;
+		internal const float TransferRolloutSpeed = 36f;
+		internal const int TransferSlots = 6;
 
 		internal static float Destination(float tail, float wreck, float finish)
 		{
@@ -50,8 +52,17 @@ namespace HalfGripSantasWorkshop
 			return last;
 		}
 
-		/// <summary>Is a driver at <paramref name="car"/> far enough behind the pack's tail to be fetched, with room before the finish?</summary>
-		internal static bool NeedsCatchUp(float car, float tail, float finish) =>
-			!float.IsInfinity(tail) && tail - car > CatchUpGap && Destination(tail, car, finish) - car > CatchUpGap * 0.5f;
+		/// <summary>The grid has two lanes and enough room for the reindeer ahead of each row.</summary>
+		internal static (float Distance, float Lane) TransferSlot(float start, int slot) =>
+			(start - 34f * (slot / 2), slot % 2 == 0 ? -11f : 11f);
+
+		/// <summary>Each team covers its own distance over the same truck progress and final countdown.</summary>
+		internal static float TransferProgress(float truckStart, float truckReady, float truck, float release, float clock)
+		{
+			const float FinalApproach = 0.98f;
+			return release > 0f
+				? FinalApproach + (1f - FinalApproach) * Math.Clamp(1f - (release - clock) / ReleaseLead, 0f, 1f)
+				: FinalApproach * Math.Clamp((truck - truckStart) / Math.Max(1f, truckReady - truckStart), 0f, 1f);
+		}
 	}
 }
