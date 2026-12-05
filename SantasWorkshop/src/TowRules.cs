@@ -6,7 +6,7 @@ namespace HalfGripSantasWorkshop
 	/// <summary>Coordinates the tow and leaves the final stripe for the driver to cross.</summary>
 	internal static class TowRules
 	{
-		internal const float MinimumTime = 1.25f;
+		internal const float MinimumTime = 2.2f;
 
 		/// <summary>Cars within this distance behind the leader are the pack (about 75 m): a straggler further back isn't its tail.</summary>
 		internal const float PackSpan = 250f;
@@ -17,11 +17,11 @@ namespace HalfGripSantasWorkshop
 		internal const int TransferSlots = 6;
 		internal const float TruckReadyGap = 105f;
 		private const float TractorGap = 85f, RearGap = 30f, RowSpacing = 34f;
-		private const float Joined = 0.76f, FinalApproach = 0.90f;
-		private const float LiftTime = 0.7f, CarryTime = 1f;
+		private const float FinalApproach = 0.90f;
+		private const float LiftTime = 0.5f, MergeEnd = 1.55f, CarryTime = 1.4f;
 		private const float ApproachSpeed = 44f;
-		private const float JoinBehind = 72f;
-		private const float ReleaseHeight = 1.2f;
+		internal const float CruiseHeight = 2.8f;
+		private const float ReleaseHeight = 1.2f, LiftSpacing = 7f;
 
 		internal static float Destination(float tail, float wreck, float finish, float frontLimit = float.PositiveInfinity)
 		{
@@ -69,73 +69,126 @@ namespace HalfGripSantasWorkshop
 		internal static (float Distance, float Lane) TransferSlot(float start, int slot) =>
 			(start - RowSpacing * (slot / 2), slot % 2 == 0 ? -11f : 11f);
 
-		internal static float FlightAltitude(int slot) => 10f + 7f * slot;
+		internal static float ApproachFront(float grid) => grid - ApproachSpeed * ReleaseLead;
 
 		internal readonly struct Pickup
 		{
 			internal readonly float Distance, Lane, Height;
 			internal readonly float ForwardSpeed, SideSpeed, UpSpeed;
-			internal readonly float Progress, ProgressRate;
 
-			internal Pickup((float Distance, float Lane, float Height) position, (float Forward, float Side, float Up) velocity,
-				float progress, float progressRate)
+			internal Pickup((float Distance, float Lane, float Height) position, (float Forward, float Side, float Up) velocity)
 			{
 				(Distance, Lane, Height) = position;
 				(ForwardSpeed, SideSpeed, UpSpeed) = velocity;
-				Progress = progress;
-				ProgressRate = progressRate;
 			}
 		}
 
-		/// <summary>Carry the car's motion into the lift, then converge on the two-wide grid at separate heights.</summary>
+		/// <summary>Assign different heights only to cars whose paths can overlap while merging.</summary>
+		internal static int FormationLifts((float Distance, float Lane, float Speed, float SideSpeed)?[] starts)
+		{
+			int lifts = 0;
+			for (int slot = 0; slot < starts.Length; slot++)
+			{
+				if (!starts[slot].HasValue)
+				{
+					continue;
+				}
+				var a = starts[slot].Value;
+				var goal = TransferSlot(0f, slot);
+				float coast = CoastTime(CarryTime, CarryTime), drift = CoastTime(LiftTime, LiftTime);
+				int used = 0;
+				for (int other = 0; other < slot; other++)
+				{
+					if (!starts[other].HasValue)
+					{
+						continue;
+					}
+					var b = starts[other].Value;
+					var end = TransferSlot(0f, other);
+					float distance = a.Distance - b.Distance;
+					float lane = a.Lane - b.Lane;
+					float endDistance = goal.Distance - end.Distance;
+					float endLane = goal.Lane - end.Lane;
+					if (Crossing(distance, lane, endDistance, endLane) ||
+						Crossing(distance + (a.Speed - b.Speed) * coast, lane + (a.SideSpeed - b.SideSpeed) * drift,
+							endDistance, endLane))
+					{
+						used |= 1 << LiftLevel(lifts, other);
+					}
+				}
+				int level = 0;
+				while ((used & (1 << level)) != 0)
+				{
+					level++;
+				}
+				lifts |= level << (3 * slot);
+			}
+			return lifts;
+		}
+
+		internal static int LiftLevel(int lifts, int slot) => (lifts >> (3 * slot)) & 7;
+
+		private static bool Crossing(float distance, float lane, float endDistance, float endLane)
+		{
+			float enter = 0f, exit = 1f;
+			return Clip(distance, endDistance, 22f, ref enter, ref exit) && Clip(lane, endLane, 12f, ref enter, ref exit);
+		}
+
+		private static bool Clip(float from, float to, float halfWidth, ref float enter, ref float exit)
+		{
+			float delta = to - from;
+			if (Math.Abs(delta) < 0.001f)
+			{
+				return Math.Abs(from) <= halfWidth;
+			}
+			float a = (-halfWidth - from) / delta, b = (halfWidth - from) / delta;
+			enter = Math.Max(enter, Math.Min(a, b));
+			exit = Math.Min(exit, Math.Max(a, b));
+			return enter <= exit;
+		}
+
+		/// <summary>The two-wide formation moves as one using the host's progress and release clock.</summary>
+		internal static float FormationFront(float packStart, float grid, float progress)
+		{
+			float approach = ApproachFront(grid);
+			return progress <= FinalApproach ? Mix(packStart, approach, progress / FinalApproach)
+				: Mix(approach, grid, (progress - FinalApproach) / (1f - FinalApproach));
+		}
+
+		/// <summary>Carry momentum at pickup, briefly raise crossing cars, then fly at one common height.</summary>
 		internal static (float Distance, float Lane, float Height) TransferPose(
-			Pickup pickup, float goal, float goalLane, int slot, float progress, float age,
+			Pickup pickup, float formationFront, int slot, int liftLevel, float progress, float age,
 			float frontLimit = float.PositiveInfinity)
 		{
-			float altitude = FlightAltitude(slot);
-			float join = goal - JoinBehind;
-			if (progress <= Joined)
-			{
-				float span = Math.Max(0.01f, Joined - pickup.Progress);
-				float fly = Math.Clamp((progress - pickup.Progress) / span, 0f, 1f);
-				float lift = PickupBlend(age);
-				float coast = CoastTime(age, CarryTime) * (1f - Blend(0f, 1f, fly));
-				// Start at the car's measured speed and taper the difference from the shared path's speed.
-				float cruise = (join - pickup.Distance) * pickup.ProgressRate / span;
-				float distance = pickup.Distance + (join - pickup.Distance) * fly + (pickup.ForwardSpeed - cruise) * coast;
-				float drift = CoastTime(age, LiftTime);
-				float lane = Blend(pickup.Lane + pickup.SideSpeed * drift, goalLane, fly * lift);
-				float height = pickup.Height + (altitude - pickup.Height) * lift + pickup.UpSpeed * drift * (1f - lift);
-				return (LimitTransferDistance(distance, frontLimit, slot, Math.Max(lift, fly)), lane, height);
-			}
-
-			float approach = goal - ApproachSpeed * ReleaseLead;
-			if (progress <= FinalApproach)
-			{
-				float settle = (progress - Joined) / (FinalApproach - Joined);
-				float distance = join + (approach - join) * settle;
-				return (LimitTransferDistance(distance, frontLimit, slot), goalLane, Blend(altitude, 2.4f, settle));
-			}
-
-			float land = (progress - FinalApproach) / (1f - FinalApproach);
-			float rollout = approach + (goal - approach) * land;
-			return (LimitTransferDistance(rollout, frontLimit, slot), goalLane, Blend(2.4f, ReleaseHeight, land));
+			age = progress >= 1f ? Math.Max(age, MinimumTime) : age;
+			var goal = TransferSlot(formationFront, slot);
+			float lift = PickupBlend(age);
+			float merge = Ease((age - LiftTime) / (MergeEnd - LiftTime));
+			float lower = Ease((age - MergeEnd) / (MinimumTime - MergeEnd));
+			float land = Ease((progress - FinalApproach) / (1f - FinalApproach));
+			float drift = CoastTime(age, LiftTime);
+			float distance = Mix(pickup.Distance + pickup.ForwardSpeed * CoastTime(age, CarryTime), goal.Distance, merge);
+			float lane = Mix(pickup.Lane + pickup.SideSpeed * drift, goal.Lane, merge);
+			float commonHeight = Mix(CruiseHeight, ReleaseHeight, land);
+			float height = Mix(pickup.Height + pickup.UpSpeed * drift, commonHeight, lift) + LiftSpacing * liftLevel * (lift - lower);
+			return (LimitTransferDistance(distance, frontLimit, slot, Math.Max(lift, merge)), lane, height);
 		}
 
-		private static float Blend(float from, float to, float t) => from + (to - from) * t * t * (3f - 2f * t);
+		private static float Mix(float from, float to, float t) => from + (to - from) * t;
 
-		internal static float PickupBlend(float age) => Blend(0f, 1f, Math.Clamp(age / LiftTime, 0f, 1f));
+		private static float Ease(float t)
+		{
+			t = Math.Clamp(t, 0f, 1f);
+			return t * t * (3f - 2f * t);
+		}
+
+		internal static float PickupBlend(float age) => Ease(age / LiftTime);
 
 		private static float CoastTime(float age, float duration)
 		{
 			float time = Math.Min(age, duration);
 			return time * (1f - 0.5f * time / duration);
 		}
-
-		/// <summary>Use the starting rate of the shared path to blend into it without a speed jump at pickup.</summary>
-		internal static float TransferProgressRate(float truckStart, float truckReady, float speed, bool reward) =>
-			FinalApproach * (reward ? 1f / TruckFinaleRules.RewardTowFlight
-				: Math.Min(speed / Math.Max(1f, truckReady - truckStart), 1f / MinimumTime));
 
 		/// <summary>Each team covers its own distance over the same truck progress and final countdown.</summary>
 		internal static float TransferProgress(float truckStart, float truckReady, float truck, float release, float clock, float begin)

@@ -10,7 +10,7 @@ namespace HalfGripSantasWorkshop
 		// TrafficTrucks.cs at the same commit uses a 1,400 kg reference car for the game's mass scale.
 		private const float ReferenceCarKg = 1400f, LoadedTrailerKg = 27000f;
 		private const float StockCarMass = 1000f;
-		private const float PitchLimit = 0.5f, YawLimit = 75f, RollLimit = 2f;
+		private const float PitchLimit = 0.5f, YawLimit = 45f, RollLimit = 2f;
 		private const float Stretch = 0.05f;
 		private const float TyreRadius = 0.515f * BossTruck.Scale;
 		private const float Travel = 0.65f;
@@ -104,6 +104,7 @@ namespace HalfGripSantasWorkshop
 		internal void Step(float dt, Vector3 guide)
 		{
 			DriveBody();
+			GuideYaw(guide, dt);
 			Quaternion invCab = Quaternion.Inverse(tractor.rotation);
 			Vector3 raw = (invCab * trailer.rotation).eulerAngles;
 			raw = new Vector3(Signed(raw.x), Signed(raw.y), Signed(raw.z));
@@ -125,7 +126,6 @@ namespace HalfGripSantasWorkshop
 				trailer.position += gap;
 			}
 
-			GuideYaw(guide, dt);
 			float massPerContact = supportedMass / Contacts.Length;
 			float load = massPerContact * Mathf.Max(0f, -Physics.gravity.y);
 			float spring = load / Sag;
@@ -143,7 +143,16 @@ namespace HalfGripSantasWorkshop
 			float guideRate = lastGuide.sqrMagnitude > 0f
 				? Vector3.SignedAngle(lastGuide, guide, Vector3.up) * Mathf.Deg2Rad / dt : 0f;
 			lastGuide = guide;
-			float acceleration = TrailerGuide.YawAcceleration(error, trailer.angularVelocity.y, guideRate);
+			float limited = TrailerGuide.LimitError(error);
+			Vector3 spin = trailer.angularVelocity;
+			if (error != limited)
+			{
+				// Keep the rear on the road after a hard hit while allowing it to swing back under the damper.
+				trailer.rotation = Quaternion.AngleAxis((limited - error) * Mathf.Rad2Deg, Vector3.up) * trailer.rotation;
+				spin.y = TrailerGuide.LimitRate(error, limited, spin.y, guideRate);
+				trailer.angularVelocity = spin;
+			}
+			float acceleration = TrailerGuide.YawAcceleration(limited, spin.y, guideRate);
 			trailer.AddTorque(Vector3.up * (yawInertia * acceleration), ForceMode.Force);
 		}
 

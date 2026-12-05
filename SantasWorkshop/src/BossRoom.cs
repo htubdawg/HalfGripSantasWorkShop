@@ -67,7 +67,8 @@ namespace HalfGripSantasWorkshop
 	internal struct PhaseTow
 	{
 		internal BossBrain.Zone Destination;
-		internal float TruckStart, TruckReady, Release, Begin;
+		internal float TruckStart, TruckReady, Release, Begin, PackStart;
+		internal int Lifts;
 		internal ulong[] Drivers;
 
 		internal bool Active(float clock) => Drivers != null && (Release == 0f || clock < Release);
@@ -145,7 +146,7 @@ namespace HalfGripSantasWorkshop
 		internal const byte Tag = 0xB5;
 
 		/// <summary>The messages' layout and meaning. Raise it with any change to what they carry.</summary>
-		internal const byte Version = 15;
+		internal const byte Version = 16;
 
 		/// <summary>How often the host sends its state, in seconds.</summary>
 		internal const float StateInterval = 0.1f;
@@ -297,6 +298,8 @@ namespace HalfGripSantasWorkshop
 				w.Write(s.Tow.TruckReady);
 				w.Write(s.Tow.Release);
 				w.Write(s.Tow.Begin);
+				w.Write(s.Tow.PackStart);
+				w.Write(s.Tow.Lifts);
 				foreach (ulong driver in s.Tow.Drivers)
 				{
 					w.Write(driver);
@@ -386,9 +389,13 @@ namespace HalfGripSantasWorkshop
 					s.Tow.TruckReady = r.ReadSingle();
 					s.Tow.Release = r.ReadSingle();
 					s.Tow.Begin = r.ReadSingle();
+					s.Tow.PackStart = r.ReadSingle();
+					s.Tow.Lifts = r.ReadInt32();
 					if (s.Tow.Destination is not (BossBrain.Zone.NorthPole or BossBrain.Zone.Village or BossBrain.Zone.Workshop or BossBrain.Zone.ArcticExit) ||
 						!Finite(s.Tow.TruckStart) || !Finite(s.Tow.TruckReady) || !Finite(s.Tow.Release) ||
-						!Finite(s.Tow.Begin) || s.Tow.Begin < 0f || s.Tow.TruckReady <= s.Tow.TruckStart || s.Tow.Release < 0f)
+						!Finite(s.Tow.Begin) || s.Tow.Begin < 0f || !Finite(s.Tow.PackStart) ||
+						s.Tow.Lifts < 0 || s.Tow.Lifts >= (1 << (3 * TowRules.TransferSlots)) ||
+						s.Tow.TruckReady <= s.Tow.TruckStart || s.Tow.Release < 0f)
 					{
 						return false;
 					}

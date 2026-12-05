@@ -38,7 +38,7 @@ namespace HalfGripSantasWorkshop
 			internal float Wait, WreckDistance, Distance, Lane, Stride;
 			internal bool Transfer;
 			internal int Slot;
-			internal float Goal, GoalLane, TransferAge;
+			internal float TransferAge;
 			internal TowRules.Pickup Pickup;
 			internal Vector3 TowVelocity;
 			internal Quaternion PickupHeading;
@@ -208,8 +208,7 @@ namespace HalfGripSantasWorkshop
 		}
 
 		/// <summary>Pick up a car at its current position and reserve its grid spot for the common release.</summary>
-		internal void BeginTransfer(CarControllerNew car, EnemyController ally, float distance, float start, int slot,
-			float progress, float progressRate, float frontLimit)
+		internal void BeginTransfer(CarControllerNew car, EnemyController ally, float distance, int slot, float frontLimit)
 		{
 			if (!Running || car == null || car.rb == null)
 			{
@@ -233,16 +232,15 @@ namespace HalfGripSantasWorkshop
 			Vector3 offset = car.rb.position - road.Point;
 			Vector3 right = Vector3.Cross(Vector3.up, road.Forward);
 			Vector3 velocity = rescue.Team != null ? rescue.TowVelocity : car.rb.linearVelocity;
-			(rescue.Goal, rescue.GoalLane) = TowRules.TransferSlot(start, slot);
 			float along = distance + Vector3.Dot(offset, road.Forward);
 			bool ahead = along > frontLimit;
 			float pickupDistance = ahead ? TowRules.LimitTransferDistance(along, frontLimit, slot) : along;
 			// A driver who passed the truck is picked up directly into the assigned row behind it.
-			float lane = ahead ? rescue.GoalLane : Vector3.Dot(offset, right);
-			float height = ahead ? TowRules.FlightAltitude(slot) : offset.y;
+			float lane = ahead ? TowRules.TransferSlot(0f, slot).Lane : Vector3.Dot(offset, right);
+			float height = ahead ? TowRules.CruiseHeight : offset.y;
 			rescue.Pickup = new TowRules.Pickup(
 				(pickupDistance, lane, height), (Vector3.Dot(velocity, road.Forward), ahead ? 0f : Vector3.Dot(velocity, right),
-					ahead ? 0f : velocity.y), progress, progressRate);
+					ahead ? 0f : velocity.y));
 			rescue.PickupHeading = ahead ? Quaternion.LookRotation(path.Sample(pickupDistance).Forward, Vector3.up) : car.rb.rotation;
 			if (rescue.Team == null)
 			{
@@ -250,7 +248,7 @@ namespace HalfGripSantasWorkshop
 			}
 		}
 
-		internal void MoveTransfer(float progress, float dt, float frontLimit)
+		internal void MoveTransfer(float progress, float dt, float frontLimit, float formationFront, int lifts)
 		{
 			for (int i = rescues.Count - 1; i >= 0; i--)
 			{
@@ -259,8 +257,8 @@ namespace HalfGripSantasWorkshop
 				{
 					continue;
 				}
-				var (distance, lane, height) = TowRules.TransferPose(rescue.Pickup, rescue.Goal, rescue.GoalLane,
-					rescue.Slot, progress, rescue.TransferAge, frontLimit);
+				var (distance, lane, height) = TowRules.TransferPose(rescue.Pickup, formationFront,
+					rescue.Slot, TowRules.LiftLevel(lifts, rescue.Slot), progress, rescue.TransferAge, frontLimit);
 				var road = path.Sample(distance, lane);
 				Vector3 position = road.Point + Vector3.up * height;
 				Quaternion heading = Quaternion.Slerp(rescue.PickupHeading, Quaternion.LookRotation(road.Forward, Vector3.up),

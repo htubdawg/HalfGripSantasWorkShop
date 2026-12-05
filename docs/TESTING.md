@@ -6,6 +6,15 @@ the owner's results in `CLAUDE.md`'s Status. See the build sequence in [PLAN.md]
 Setup: HalfGripTools 1.0.6, `SantasWorkshop/` in `<game>\BepInEx\HalfGripMods\`, `Debug.VerboseLog=true` in the mod's cfg. The log is
 `BepInEx\LogOutput.log`.
 
+## Level pack tow and trailer (0.0.50-dev)
+
+- Clear a phase with cars switching lanes. Watch a crossing car lift briefly and settle back into the two-wide pack. Follow the
+  rest of the connector and check that the pack cruises at one low height behind the trailer.
+- Clear a phase with the cars already in rows. Check that the pack stays level through pickup. Repeat the crossing case in a
+  two-human room with 0.0.50-dev on both machines.
+- Follow the trailer through opposing bends and a cutoff. Hit the trailer as it exits a bend and watch it settle behind the
+  cab. Check Toy Works clearance and confirm a clean outer-tyre hit still scores.
+
 ## Tows behind the trailer (0.0.49-dev)
 
 - Clear a phase with a fast driver behind the truck and a second driver already ahead. Confirm both are placed behind the trailer

@@ -648,6 +648,12 @@ static void CheckTrailerGuide()
 
 	foreach (float side in new[] { -1f, 1f })
 	{
+		float error = side * 42f * Deg;
+		float limited = TrailerGuide.LimitError(error);
+		Require(Math.Abs(limited - side * 18f * Deg) < 0.001f &&
+			TrailerGuide.LimitRate(error, limited, side * 1.5f, side * 0.25f) == side * 0.25f &&
+			TrailerGuide.LimitRate(error, limited, -side, side * 0.25f) == -side,
+			"The yaw stop let the trailer swing farther out or blocked recovery.");
 		float yaw = side * 9f * Deg, spin = 0f;
 		float guide = yaw;
 		for (int i = 0; i < 70; i++)
@@ -1258,7 +1264,7 @@ static void CheckTowsBehindTruck()
 		const float overtaking = firstTruckDistance + 150f;
 		float pickupLimit = TowRules.TrailingLimit(firstTruckDistance, firstTruckDistance - 55f);
 		float start = TowRules.LimitTransferDistance(overtaking, pickupLimit, slot);
-		var pickup = new TowRules.Pickup((start, goal.Lane, TowRules.FlightAltitude(slot)), (165f, 0f, 0f), 0f, 0.025f);
+		var pickup = new TowRules.Pickup((start, goal.Lane, TowRules.CruiseHeight), (165f, 0f, 0f));
 		for (int i = 0; i <= 100; i++)
 		{
 			float progress = i / 100f;
@@ -1266,7 +1272,8 @@ static void CheckTowsBehindTruck()
 			// The follower can see the trailer farther back around a bend or at the release clock.
 			float rear = tractor - (i % 2 == 0 ? 60f : 48f);
 			float limit = TowRules.TrailingLimit(tractor, rear);
-			var pose = TowRules.TransferPose(pickup, goal.Distance, goal.Lane, slot, progress, progress / 0.025f, limit);
+			float front = TowRules.FormationFront(pickupLimit, grid, progress);
+			var pose = TowRules.TransferPose(pickup, front, slot, 0, progress, progress / 0.025f, limit);
 			Require(pose.Distance <= limit && pose.Distance < rear, $"Tow slot {slot} passed the trailer at progress {progress:0.00}.");
 			if (i == 100)
 			{
@@ -1274,7 +1281,7 @@ static void CheckTowsBehindTruck()
 					"A release behind a delayed trailer collapsed the grid or landed ahead of the trailer.");
 			}
 		}
-		var reward = TowRules.TransferPose(pickup, goal.Distance, goal.Lane, slot, 1f, 5f, float.PositiveInfinity);
+		var reward = TowRules.TransferPose(pickup, grid, slot, 0, 1f, 5f);
 		Require(reward.Distance == goal.Distance, "The destroyed truck blocked the Arctic reward tow.");
 	}
 	Console.WriteLine("Tow clearance passed: overtaking pickups, full flight, delayed release, wrecks and the Arctic reward.");
@@ -1326,6 +1333,7 @@ static void CheckReindeerTow()
 	{
 		Destination = BossBrain.Zone.NorthPole, Drivers = new[] { 42UL, 99UL },
 		TruckStart = boss.Distance, TruckReady = start + TowRules.TruckReadyGap,
+		PackStart = boss.Distance - 150f, Lifts = 8,
 	};
 	Require(boss.TransferBoost(plan.TruckStart) == 1f, "The transfer did not start with a boost.");
 	while (boss.Distance < plan.TruckReady)
@@ -1339,7 +1347,8 @@ static void CheckReindeerTow()
 	snapshot.Tow = plan;
 	Require(BossRoom.Read(BossRoom.Write(snapshot), out BossSnapshot replay) && replay.Tow.Destination == plan.Destination &&
 		replay.Tow.Drivers.SequenceEqual(plan.Drivers) && replay.Tow.TruckStart == plan.TruckStart &&
-		replay.Tow.TruckReady == plan.TruckReady && replay.Tow.Release == plan.Release,
+		replay.Tow.TruckReady == plan.TruckReady && replay.Tow.Release == plan.Release &&
+		replay.Tow.PackStart == plan.PackStart && replay.Tow.Lifts == plan.Lifts,
 		"The host's grid and shared release did not survive the room message.");
 	var grid = new HashSet<(float Distance, float Lane)>();
 	for (int slot = 0; slot < TowRules.TransferSlots; slot++)
@@ -1348,9 +1357,9 @@ static void CheckReindeerTow()
 		Require(grid.Add(spot) && Math.Abs(spot.Lane) == 11f, "The tow grid has an occupied spot or a car off the road.");
 		float from = spot.Distance - 80f - slot * 400f;
 		float beforeRelease = TowRules.TransferProgress(plan.TruckStart, plan.TruckReady, boss.Distance, plan.Release, plan.Release - Tick, plan.Begin);
-		var pickup = new TowRules.Pickup((from, -spot.Lane, 0.2f), default, 0f, 0f);
-		var moving = TowRules.TransferPose(pickup, spot.Distance, spot.Lane, slot, beforeRelease, 20f);
-		var released = TowRules.TransferPose(pickup, spot.Distance, spot.Lane, slot, 1f, 20f + Tick);
+		var pickup = new TowRules.Pickup((from, -spot.Lane, 0.2f), default);
+		var moving = TowRules.TransferPose(pickup, TowRules.FormationFront(plan.PackStart, start, beforeRelease), slot, 0, beforeRelease, 20f);
+		var released = TowRules.TransferPose(pickup, start, slot, 0, 1f, 20f + Tick);
 		float approachSpeed = (released.Distance - moving.Distance) / Tick;
 		Require(Math.Abs(released.Distance - spot.Distance) < 0.01f && released.Lane == spot.Lane &&
 			approachSpeed > 35f && approachSpeed < TowRules.TransferRolloutSpeed,
@@ -1362,35 +1371,56 @@ static void CheckReindeerTow()
 	}
 	foreach (float speed in new[] { -12f, 0f, 55f, 100f, 145f })
 	{
-		const float progress = 0.035f, duration = 35f, startDistance = 1600f, pickupDistance = 100f;
-		float rate = 1f / duration;
-		var pickup = new TowRules.Pickup((pickupDistance, -6f, 0.4f), (speed, -7f, 3f), progress, rate);
-		var first = TowRules.TransferPose(pickup, startDistance, 11f, 1, progress, 0f);
-		var next = TowRules.TransferPose(pickup, startDistance, 11f, 1, progress + rate * Tick, Tick);
-		var lifting = TowRules.TransferPose(pickup, startDistance, 11f, 1, progress + rate * 0.5f, 0.5f);
+		const float progress = 0.035f, startDistance = 1600f, pickupDistance = 100f;
+		var pickup = new TowRules.Pickup((pickupDistance, -6f, 0.4f), (speed, -7f, 3f));
+		var first = TowRules.TransferPose(pickup, startDistance, 1, 1, progress, 0f);
+		var next = TowRules.TransferPose(pickup, startDistance, 1, 1, progress + Tick / 35f, Tick);
+		var merging = TowRules.TransferPose(pickup, startDistance, 1, 1, progress + 1f / 35f, 1f);
 		Require(first.Distance == pickup.Distance && first.Lane == pickup.Lane && first.Height == pickup.Height,
 			"A follower arriving after the tow began snapped away from the pickup pose.");
 		Require(Math.Abs((next.Distance - first.Distance) / Tick - speed) < 2f &&
 			Math.Abs((next.Lane - first.Lane) / Tick - pickup.SideSpeed) < 1f &&
-			lifting.Height > 10f && lifting.Distance > first.Distance,
+			merging.Height > 9f && merging.Distance > first.Distance,
 			$"A pickup at {speed:0} units/s lost its incoming momentum or waited for the truck before lifting.");
 	}
 	float shortTow = TowRules.TransferProgress(100f, 101f, 105f, 0f, 8.1f, 8f);
-	Require(shortTow > 0f && shortTow < 0.1f &&
-		Math.Abs(shortTow / 0.1f - TowRules.TransferProgressRate(100f, 101f, 100f, reward: false)) < 0.001f,
+	Require(shortTow > 0f && shortTow < 0.05f,
 		"A truck already past the grid short-circuited the pickup.");
+	var arranged = new (float Distance, float Lane, float Speed, float SideSpeed)?[TowRules.TransferSlots];
+	for (int slot = 0; slot < arranged.Length; slot++)
+	{
+		var spot = TowRules.TransferSlot(500f, slot);
+		arranged[slot] = (spot.Distance, spot.Lane, 80f, 0f);
+	}
+	Require(TowRules.FormationLifts(arranged) == 0, "An already formed pack climbed into different flight levels.");
+	arranged[0] = (500f, -11f, 80f, 60f);
+	Require(TowRules.LiftLevel(TowRules.FormationLifts(arranged), 1) > 0,
+		"Cars changing lanes at pickup were treated as an already formed row.");
 	foreach (float packSpread in new[] { 18f, 400f })
 	{
-		for (int sample = 0; sample <= 100; sample++)
+		var starts = new (float Distance, float Lane, float Speed, float SideSpeed)?[TowRules.TransferSlots];
+		for (int slot = 0; slot < starts.Length; slot++)
 		{
-			float progress = sample / 100f;
+			starts[slot] = (start - 180f - (5 - slot) * packSpread, -TowRules.TransferSlot(0f, slot).Lane, 80f - slot * 3f, 0f);
+		}
+		int lifts = TowRules.FormationLifts(starts);
+		Require(lifts != 0, "Cars crossing to swap slots were sent through one another.");
+		for (int sample = 0; sample <= 1000; sample++)
+		{
+			float age = sample * Tick;
+			float progress = age / 20f;
+			float front = TowRules.FormationFront(starts[^1].Value.Distance, start, progress);
 			var poses = Enumerable.Range(0, TowRules.TransferSlots).Select(slot =>
 			{
-				var goal = TowRules.TransferSlot(start, slot);
-				var pickup = new TowRules.Pickup((start - 180f - (5 - slot) * packSpread, -goal.Lane, 0.2f),
-					(80f - slot * 3f, 0f, 0f), 0f, 0.025f);
-				return TowRules.TransferPose(pickup, goal.Distance, goal.Lane, slot, progress, progress / pickup.ProgressRate);
+				var from = starts[slot].Value;
+				var pickup = new TowRules.Pickup((from.Distance, from.Lane, 0.2f), (from.Speed, from.SideSpeed, 0f));
+				return TowRules.TransferPose(pickup, front, slot, TowRules.LiftLevel(lifts, slot), progress, age);
 			}).ToArray();
+			if (age > TowRules.MinimumTime && progress < 0.9f)
+			{
+				Require(poses.All(p => Math.Abs(p.Height - TowRules.CruiseHeight) < 0.001f),
+					"Cars stayed stacked vertically after reaching formation.");
+			}
 			for (int i = 0; i < poses.Length; i++)
 			{
 				for (int j = i + 1; j < poses.Length; j++)
@@ -1408,5 +1438,5 @@ static void CheckReindeerTow()
 	boss.Tick(Tick, start, start, TowRules.TransferRolloutSpeed);
 	Require(boss.CurrentZone == BossBrain.Zone.NorthPole && boss.Phase == BossBrain.State.Chasing,
 		"The next phase did not start as the tow released.");
-	Console.WriteLine("Reindeer tows passed: momentum at pickup, six-car separation, shared release and wreck recovery.");
+	Console.WriteLine("Reindeer tows passed: momentum at pickup, brief crossing lifts, level cruise, shared release and wreck recovery.");
 }

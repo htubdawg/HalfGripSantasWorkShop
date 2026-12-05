@@ -75,7 +75,8 @@ sleigh sparkles were hard to notice. This pass is implemented in 0.0.43–0.0.46
   Make the reindeer a touch faster and give players a small forward launch when the reindeer release them, with enough carried
   speed for an immediate return to driving.
 - **Pack formation in flight.** Give the cars coordinated slots and separation throughout the tow. If routes cross, take one car
-  above or around the other. Keep separation at the merge into formation and at release, including when the pack starts scattered.
+  briefly above the other as they merge. Once formed, the two-wide pack flies together at the same low height. Keep separation
+  at the merge and at release, including when the pack starts scattered.
   Keep every car behind the trailer during pickup, flight and release. Pick up drivers who have overtaken the truck into their
   assigned row behind it. Wreck recovery uses the same clearance.
 - **Trailer stability.** Compare the Workshop trailer to Open World's working physics rig. Give the trailer the weight and stability

@@ -2,15 +2,16 @@
 
 ## Next session (2026-12-05, `gpt-branch-two`)
 
-The current development build is 0.0.49-dev. Phase tows and wreck recovery now keep the cars behind the trailer throughout.
-The host waits for the trailer to clear the release grid. Both compiles, boss sim and route checks passed. Use the
-[tow clearance checks](TESTING.md#tows-behind-the-trailer-0049-dev) in the next solo and two-human runs.
+The current development build is 0.0.50-dev. Phase tows use brief crossing lifts while the pack forms, then carry all cars at a
+common low height behind the trailer. The trailer's road guide and mechanical hitch have tighter swing limits. Both compiles,
+boss sim and route checks passed. Use the [level pack tow and trailer checks](TESTING.md#level-pack-tow-and-trailer-0050-dev)
+in the next solo and two-human runs.
 
 1. **Loaded trailer implemented.** The Half Grip 0.419 Tokyo dump has the player and all five AI at mass 1,000. The old trailer
    was 12. It now scales to about 19,286 with that player mass, and uses Open World's explicit loaded-van inertia and tandem load
    model. Both compiles, the boss sim and the route check passed. Run the
    [loaded trailer checks](TESTING.md#loaded-trailer-0043-dev) in the next full playthrough.
-2. **Pack tow implemented.** `TowRules.TransferPose` blends incoming momentum into altitude-separated routes and lowers the formed grid. The last
+2. **Pack tow implemented.** `TowRules.TransferPose` blends incoming momentum into the low, two-wide formation. The last
    0.9 seconds run at 44 units/s before a 50 units/s release. The truck shows blue exhaust while its short speed boost fades.
    Both compiles, the boss sim and the route check passed. The [tow checklist](TESTING.md#pack-tow-and-nitro-0044-dev) covers the
    live driving handoff, clearance and follower playback.

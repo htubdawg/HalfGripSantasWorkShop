@@ -289,6 +289,12 @@ differs. It doesn't compile (no game DLLs there): run `tools/check.sh` before th
 
 ## Status (keep current)
 
+**Level pack tow and tighter trailer swing (0.0.50-dev, 2026-12-05).** The owner clarified that vertical clearance is for crossing
+into formation. The host shares the initial pack position and picks brief lifts for intersecting routes. After the 2.2-second
+assembly the two-wide pack cruises at a common low height behind the truck. Room version 16 shares the formation plan. The
+trailer now has a 45° mechanical stop and an 18° swing limit around its road guide. The guide checks outward spin at the limit.
+Both compiles, boss sim and route checks passed. See the [in-game checks](docs/TESTING.md#level-pack-tow-and-trailer-0050-dev).
+
 **Tows stay behind the trailer (0.0.49-dev, 2026-12-05).** The owner clarified that the pack must stay behind the truck throughout
 the tow. Pickups, flight, release and wreck recovery now use a moving limit behind the trailer. A driver already past the truck
 is picked up in their assigned row behind it. The host waits until the release grid is clear and sends the shared release clock
