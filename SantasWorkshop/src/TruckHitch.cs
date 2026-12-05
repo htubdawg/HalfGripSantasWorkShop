@@ -7,22 +7,30 @@ namespace HalfGripSantasWorkshop
 	{
 		// Fifth wheel, pin stretch correction and raycast tyre grip adapted from htubdawg/HalfGripOpenWorld,
 		// OpenWorld/src/TruckBody.cs at 008ce305da0c8991e85a5bee0bd0cc6b51bfc48e.
+		// TrafficTrucks.cs at the same commit uses a 1,400 kg reference car for the game's mass scale.
+		private const float ReferenceCarKg = 1400f, LoadedTrailerKg = 27000f;
+		private const float StockCarMass = 1000f;
 		private const float PitchLimit = 0.5f, YawLimit = 75f, RollLimit = 2f;
 		private const float Stretch = 0.05f;
 		private const float TyreRadius = 0.515f * BossTruck.Scale;
 		private const float Travel = 0.65f;
-		private const float Sag = 0.45f;
-		private static readonly Vector3 Tandem = new Vector3(0.96f, 0.515f, -12.99f) * BossTruck.Scale;
+		private const float Sag = 0.45f, DampingRatio = 0.45f;
+		private const float CentreZ = -7f;
+		// BossModel.TrailerWheels lists the four dual-tyre pairs in contact order.
+		private static readonly Vector3[] Contacts = {
+			DualContact(0), DualContact(2), DualContact(4), DualContact(6),
+		};
 		private static readonly Vector3 Pin = Vector3.up * (1.22f * BossTruck.Scale);
 		// Move the hitch back on the tractor deck so the van's front corners clear the cab at high yaw.
 		private static readonly Vector3 Deck = BossModel.Kingpin * BossTruck.Scale + Pin - Vector3.forward * (0.8f * BossTruck.Scale);
 		private readonly Rigidbody tractor, trailer;
 		private readonly int groundMask;
+		private readonly float supportedMass;
 		private Vector3 angles;
 		internal bool Simulates { get; }
 		internal Vector3 Angles => angles;
 
-		internal TruckHitch(Rigidbody tractor, Rigidbody trailer, int groundLayer, bool simulates)
+		internal TruckHitch(Rigidbody tractor, Rigidbody trailer, int groundLayer, Rigidbody player, bool simulates)
 		{
 			this.tractor = tractor;
 			this.trailer = trailer;
@@ -33,8 +41,17 @@ namespace HalfGripSantasWorkshop
 				return;
 			}
 
-			trailer.mass = 12f;
-			trailer.centerOfMass = new Vector3(0f, 2f, -7f) * BossTruck.Scale;
+			float carMass = player != null ? player.mass : StockCarMass;
+			trailer.mass = carMass * LoadedTrailerKg / ReferenceCarKg;
+			trailer.centerOfMass = new Vector3(0f, 2f, CentreZ) * BossTruck.Scale;
+			// Model the loaded van's inertia independently of the hollow shell and door colliders.
+			Vector3 size = new Vector3(2.6f, 3.2f, 16.2f) * BossTruck.Scale;
+			Vector3 squared = Vector3.Scale(size, size);
+			trailer.inertiaTensorRotation = Quaternion.identity;
+			trailer.inertiaTensor = trailer.mass / 12f * new Vector3(
+				squared.y + squared.z, squared.x + squared.z, squared.x + squared.y);
+			float tandemZ = (Contacts[0].z + Contacts[2].z) * 0.5f;
+			supportedMass = trailer.mass * trailer.centerOfMass.z / tandemZ;
 			trailer.angularDamping = 0.5f;
 			trailer.solverIterations = 16;
 			trailer.solverVelocityIterations = 4;
@@ -104,8 +121,14 @@ namespace HalfGripSantasWorkshop
 				trailer.position += gap;
 			}
 
-			Grip(-Tandem.x, dt);
-			Grip(Tandem.x, dt);
+			float massPerContact = supportedMass / Contacts.Length;
+			float load = massPerContact * Mathf.Max(0f, -Physics.gravity.y);
+			float spring = load / Sag;
+			float damper = DampingRatio * 2f * Mathf.Sqrt(spring * massPerContact);
+			foreach (Vector3 contact in Contacts)
+			{
+				Grip(contact, massPerContact, load, spring, damper, dt);
+			}
 		}
 
 		private void DriveBody()
@@ -118,21 +141,22 @@ namespace HalfGripSantasWorkshop
 			}
 		}
 
-		private void Grip(float x, float dt)
+		private void Grip(Vector3 contact, float mass, float load, float spring, float damper, float dt)
 		{
-			Vector3 top = trailer.position + trailer.rotation * new Vector3(x, Tandem.y + Travel, Tandem.z);
+			Vector3 top = trailer.position + trailer.rotation * (contact + Vector3.up * Travel);
 			if (!Physics.Raycast(top, Vector3.down, out RaycastHit ground, TyreRadius + 2f * Travel, groundMask, QueryTriggerInteraction.Ignore))
 			{
 				return;
 			}
 			Vector3 velocity = trailer.GetPointVelocity(ground.point);
 			float sag = Mathf.Clamp(ground.distance - Travel - TyreRadius, -Travel, Travel);
-			float load = trailer.mass * Physics.gravity.magnitude * 0.27f;
-			float normal = Mathf.Clamp(load * (1f - sag / Sag) - trailer.mass * Vector3.Dot(velocity, ground.normal), 0f, 2f * load);
+			float normal = Mathf.Clamp(load - spring * sag - damper * Vector3.Dot(velocity, ground.normal), 0f, 2f * load);
 			Vector3 side = Vector3.Cross(ground.normal, trailer.rotation * Vector3.forward).normalized;
-			float grip = Mathf.Clamp(-Vector3.Dot(velocity, side) * trailer.mass * 0.18f / dt, -0.95f * normal, 0.95f * normal);
+			float grip = Mathf.Clamp(-Vector3.Dot(velocity, side) * mass * 0.67f / dt, -0.95f * normal, 0.95f * normal);
 			trailer.AddForceAtPosition(ground.normal * normal + side * grip, ground.point);
 		}
+
+		private static Vector3 DualContact(int first) => (BossModel.TrailerWheels[first] + BossModel.TrailerWheels[first + 1]) * (0.5f * BossTruck.Scale);
 
 		private static float Signed(float degrees) => degrees > 180f ? degrees - 360f : degrees;
 		private static Vector3 Limit(Vector3 value) => new Vector3(Mathf.Clamp(value.x, -PitchLimit, PitchLimit),

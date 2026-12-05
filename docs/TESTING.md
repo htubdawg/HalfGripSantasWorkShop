@@ -6,6 +6,15 @@ the owner's results in `CLAUDE.md`'s Status. See the build sequence in [PLAN.md]
 Setup: HalfGripTools 1.0.6, `SantasWorkshop/` in `<game>\BepInEx\HalfGripMods\`, `Debug.VerboseLog=true` in the mod's cfg. The log is
 `BepInEx\LogOutput.log`.
 
+## Loaded trailer (0.0.43-dev)
+
+- Watch the trailer through a tight bend and both directions of the truck's cutoff. Hit its side at speed and watch how much
+  the trailer swings and how quickly it settles. Confirm a clean hit on an outer tyre still scores.
+- Follow the truck through Toy Works and across a reindeer transfer. Watch for a visible hitch gap, contact with the hall roof,
+  or jumps in the trailer pose as it swings back.
+- Run the same build on two machines. Compare the host's trailer swing under contact with the pose and wheel contact visible
+  to the follower.
+
 ## Gift ramps (0.0.42-dev)
 
 - In the North Pole, Village or Frozen Lake, shoot the bright brace from behind the ramp. Check that the gifts tumble into

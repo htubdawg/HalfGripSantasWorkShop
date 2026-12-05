@@ -2,15 +2,13 @@
 
 ## Next session (2026-12-05, `gpt-branch-two`)
 
-The owner requested a notes handoff. The playable baseline is 0.0.42-dev at `e99acc3`. The new requirements are in
-[PLAN.md](PLAN.md#playtest-follow-up-2026-12-05). All gameplay changes below are pending.
+The current development build is 0.0.43-dev. The loaded trailer is implemented and checked offline. The other gameplay changes
+from the [playtest follow-up](PLAN.md#playtest-follow-up-2026-12-05) are queued.
 
-1. **Compare trailer physics first.** The Workshop adaptation in `TruckHitch.cs` sets trailer mass to 12 and uses a scripted,
-   kinematic tractor. Open World's [TruckBody.Setup at 008ce305](https://github.com/htubdawg/HalfGripOpenWorld/blob/008ce305da0c8991e85a5bee0bd0cc6b51bfc48e/OpenWorld/src/TruckBody.cs)
-   scales the 8,000 kg tractor and 27,000 kg loaded van to game mass, sets explicit inertia tensors, and derives spring and damping
-   forces from load at the kingpin and axles. Compare mass against actual player/AI Rigidbody masses and check grip, inertia and
-   hitch correction under hard contacts before choosing changes. Check bends, cutoffs and Toy Works clearance in host and follower
-   views. Unity still needs to confirm the cause of the flopping.
+1. **Loaded trailer implemented.** The Half Grip 0.419 Tokyo dump has the player and all five AI at mass 1,000. The old trailer
+   was 12. It now scales to about 19,286 with that player mass, and uses Open World's explicit loaded-van inertia and tandem load
+   model. Both compiles, the boss sim and the route check passed. Run the
+   [loaded trailer checks](TESTING.md#loaded-trailer-0043-dev) in the next full playthrough.
 2. **Bring the pack through the tow at speed.** `WorkshopRescue.MoveTransfer` currently interpolates each car from its own start to
    its assigned slot independently, which can make paths cross. It calls `Unhook` with a configured 36 units/s forward roll-out
    (`TowRules.TransferRolloutSpeed`), although the owner experienced a standstill. Check the velocity and stock driving handoff in

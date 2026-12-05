@@ -180,7 +180,8 @@ namespace HalfGripSantasWorkshop
 				chase.threat = new Threat(seed);
 				chase.brain.Pace = new TruckPace(Physics.gravity.magnitude, TestRoute.HalfWidth);
 				chase.playerDistance = path.Project(manager.playerCarController.transform.position, 0f);
-				chase.truck = BossTruck.Create(encounter.transform, shader, folder, floorLayer, simulateTrailer: role != Role.Follower);
+				chase.truck = BossTruck.Create(encounter.transform, shader, folder, floorLayer, manager.playerCarController.rb,
+					simulateTrailer: role != Role.Follower);
 				chase.truck.WheelContact = chase.OnWheelContact;
 				chase.effects = encounter.AddComponent<ChaseEffects>();
 				chase.effects.Build(shader, manager);

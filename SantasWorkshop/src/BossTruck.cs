@@ -48,7 +48,7 @@ namespace HalfGripSantasWorkshop
 
 		internal Vector3 HitchAngles => hitch.Angles;
 
-		internal static BossTruck Create(Transform course, Shader shader, string folder, int groundLayer, bool simulateTrailer)
+		internal static BossTruck Create(Transform course, Shader shader, string folder, int groundLayer, Rigidbody player, bool simulateTrailer)
 		{
 			GameObject truck = new GameObject("Yeti truck");
 			truck.SetActive(false);
@@ -57,7 +57,7 @@ namespace HalfGripSantasWorkshop
 			try
 			{
 				model.Build(shader, folder);
-				model.hitch = new TruckHitch(model.tractorBody, model.trailerBody, groundLayer, simulateTrailer);
+				model.hitch = new TruckHitch(model.tractorBody, model.trailerBody, groundLayer, player, simulateTrailer);
 				truck.SetActive(true);
 				return model;
 			}

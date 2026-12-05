@@ -287,7 +287,13 @@ differs. It doesn't compile (no game DLLs there): run `tools/check.sh` before th
 
 ## Status (keep current)
 
-**Owner playtest follow-up (2026-12-05, queued):** The reindeer felt a little slow and cars passed through each other while towed.
+**Loaded trailer (0.0.43-dev, 2026-12-05).** The old trailer mass was 12 against the 0.419 Tokyo scene's player and AI bodies at
+1,000 each. The host now scales a 27-tonne loaded van against the player's Rigidbody using Open World's 1,400 kg reference car.
+The van has explicit box inertia and four raycast contacts. The tandem supports about 54% of the load and the fifth wheel carries
+the rest. Spring damping follows the supported mass. Both HalfGripTools 1.0.6 compiles, the boss sim and route checks passed.
+Live side impacts, bends, hall clearance and room playback are in the [loaded trailer checklist](docs/TESTING.md#loaded-trailer-0043-dev).
+
+**Owner playtest follow-up (2026-12-05).** The reindeer felt a little slow and cars passed through each other while towed.
 Give the truck blue-flame nitro for a slightly bigger lead, speed the reindeer up, release the drivers with a small forward launch,
 and move them in a pack that routes cars over or around one another. The trailer felt too light and flopped around. Compare it with
 Open World's loaded rig. The owner did not notice the sleigh sparkles and wants the Open World deer red hit effect on Yetis.
