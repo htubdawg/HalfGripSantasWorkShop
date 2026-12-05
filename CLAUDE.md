@@ -291,6 +291,12 @@ differs. It doesn't compile (no game DLLs there): run `tools/check.sh` before th
 
 ## Status (keep current)
 
+**Owner playtest report (2026-12-05).** Reindeer still pass through cars during phase transitions, bots collect too much
+ammo and appear to steer into players, and the darker ammo barrel blue was an unrequested change. Added four pending
+items to the [plan](docs/PLAN.md#transition-and-co-op-playtest-follow-up-2026-12-05). Next, reproduce the gameplay reports,
+check clearance for both the deer and the cars, and identify the previous ammo barrel palette from Git history. Reviewed
+the documentation diff. The reported behavior and the previous color still need verification.
+
 **Phase tow direction and clearance (0.0.69-dev, 2026-12-05).** The owner reported intersecting cars, abrupt rotation
 and cars landing in front of the truck. The host sends pickup positions, world-space headings and speeds so each machine
 can build the same individual routes. Tow speed follows the path length and common arrival clock. Cars turn out of their

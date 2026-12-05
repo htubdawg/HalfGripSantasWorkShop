@@ -4,6 +4,11 @@
 
 For notes-only and documentation-only changes, review the diff and skip compilation, per the owner. See [AGENTS.md](../AGENTS.md).
 
+The owner reported four follow-ups for 0.0.69-dev. See the [plan](PLAN.md#transition-and-co-op-playtest-follow-up-2026-12-05).
+Check deer-to-car and car-to-deer clearance during phase tows, investigate bots monopolizing ammo and appearing to ram
+players, and restore the ammo barrel blue from before the unrequested color change. The documentation diff was reviewed.
+Reproduction, fixes and live checks are pending.
+
 The development build is 0.0.69-dev on `gpt-branch-two`. Phase flights start at the car's position and along its current
 motion. Each path slows its turning portion and eases into the crossing speed needed for the common arrival. The host's
 pickup plan lets each machine check crossing clearance, and the descent and handoff wait for room behind the physical

@@ -130,6 +130,18 @@ sleigh sparkles were hard to notice. This pass is implemented in 0.0.43–0.0.46
   stock pair by the shifter and hold their colour from the wind-up until the attack passes or the next attack begins,
   whichever comes first. Removing the indicators is still on the table.
 
+## Transition and co-op playtest follow-up (2026-12-05)
+
+- **Deer phase through cars during phase transitions.** Check the full path from pickup through release. Include the reindeer
+  and the cars in clearance checks so a moving deer cannot pass through a car and a moving car cannot pass through a deer.
+  Verify both directions in solo and multiplayer.
+- **Bots hog ammo.** Review pickup priorities and claim timing so human drivers get a fair chance to refill. Check cases
+  where a player and a bot are both approaching the same ammo barrel and where several bots need ammo.
+- **Bots appear to ram players.** Reproduce the reported crashes and check whether pursuit, lane changes or pickup steering
+  sends bots into player cars. Make bots give players room and verify with a tight pack and contested ammo pickups.
+- **Restore the previous ammo barrel blue.** Use the version before the unrequested darker color change as the reference.
+  Check the restored color in-game alongside the sky-blue ice barrel.
+
 ## The run
 
 About 4 minutes. The track length is set by test drives at the speeds the cars actually reach. As a starting point, 6 to 8 km. Phases
