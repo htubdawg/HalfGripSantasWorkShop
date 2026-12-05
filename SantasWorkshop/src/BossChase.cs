@@ -502,8 +502,7 @@ namespace HalfGripSantasWorkshop
 				{
 					RamAllies();
 				}
-				barrel.Tick(dt, player, vulnerablePlayer, playerDistance);
-				barrel.TouchCars(player, vulnerablePlayer, follower ? null : realCars);
+				barrel.Tick(dt, player, vulnerablePlayer, playerDistance, follower ? null : realCars);
 				TakeBarrelIfTouching();
 				SendBarrel();
 				if (allies != null)
@@ -2046,10 +2045,15 @@ namespace HalfGripSantasWorkshop
 							Mod.Info($"Workshop room: {from}'s ram is over ({(doneHit ? "hit" : "missed")}).");
 						}
 						break;
-					case BossRoom.Msg.Burst when BossRoom.ReadBurst(data, out int burstSeq, out BossRoom.BurstKind burstKind, out float bx, out float by, out float bz):
-						if (burstSeq == barrel.Seq)
+					case BossRoom.Msg.Burst when BossRoom.ReadBurst(data, out int burstSeq, out int burstTake, out var burstKind, out float bx, out float by, out float bz):
+						Vector3 burstAt = new Vector3(bx, by, bz);
+						if (role == Role.Host)
 						{
-							barrel.BurstHere(burstKind, new Vector3(bx, by, bz));
+							barrel.SettleBurst(burstSeq, burstTake, from, burstKind, burstAt);
+						}
+						else if (from == Net.HostId)
+						{
+							barrel.BurstHere(burstSeq, burstKind, burstAt);
 						}
 						break;
 					case BossRoom.Msg.Ammo when BossRoom.ReadAmmo(data, out int seq):
@@ -2116,16 +2120,21 @@ namespace HalfGripSantasWorkshop
 			}
 		}
 
-		/// <summary>This machine's driver (or, on the host, an AI teammate) took the ammo barrel: it goes on every machine.</summary>
-		/// <summary>A car on this machine set the held barrel off: every other machine shows the same blast or slick and clears its copy.</summary>
+		/// <summary>The holder reports a trigger to the host, which confirms the one burst shown by the whole room.</summary>
 		private void SendBurst(BossRoom.BurstKind kind, Vector3 at)
 		{
-			if (role != Role.Solo)
+			byte[] data = BossRoom.Burst(barrel.Seq, barrel.Takes, kind, at.x, at.y, at.z);
+			if (role == Role.Host)
 			{
-				Mod.Wire.Send(BossRoom.Burst(barrel.Seq, kind, at.x, at.y, at.z), Net.Everyone, true);
+				Mod.Wire.Send(data, Net.Everyone, true);
+			}
+			else if (role == Role.Follower)
+			{
+				Mod.Wire.SendToHost(data, true);
 			}
 		}
 
+		/// <summary>This machine's driver (or, on the host, an AI teammate) took the ammo barrel: it goes on every machine.</summary>
 		private void AmmoTaken()
 		{
 			if (role == Role.Follower)

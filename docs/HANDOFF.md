@@ -4,16 +4,22 @@
 
 For notes-only and documentation-only changes, review the diff and skip compilation, per the owner. See [AGENTS.md](../AGENTS.md).
 
-The development build is 0.0.59-dev on `gpt-branch-two`. P5 ice walls now use the host's wall position for the blocks and every
+The development build is 0.0.60-dev on `gpt-branch-two`. Red explosive and ice barrels use the first contact or fuse expiry.
+In rooms the host settles the current holder's first report once and publishes the position (protocol 20). The host uses its playback
+position if the remote holder is silent for 0.6 s after the fuse. Both mod compiles, the boss sim and the route check passed.
+The sim exercised a contact claim, a fuse settlement, and duplicate and stale reports. The route check still has its existing
+unused-variable warning. Solo and room [live checks](TESTING.md#timed-offensive-barrels-0060-dev) are pending.
+
+In 0.0.59-dev, P5 ice walls use the host's wall position for the blocks and every
 warning outline. Frost breath starts earlier, the bolt flies for 0.65 s with its lane marked, and the driver can dodge until impact.
 The escape clock now gives seven minutes of fighting. Both Half Grip 0.419 mod compiles, the boss sim and the route check passed.
 The sim checks the clock at six and seven minutes and verifies that room messages preserve the host's wall position.
 The route check still has an unused-variable warning. In-game verification is pending in
 [TESTING.md](TESTING.md#roof-yeti-ice-attacks-and-escape-timer-0059-dev). Use matching builds in rooms (protocol 19).
 
-Continue the [combat and AI playtest follow-up](PLAN.md#combat-and-ai-playtest-follow-up-2026-12-05). For timed offensive barrels,
-trace the shared holder's fuse expiry and contact paths through room playback. The other queued items are ram targeting and
-brake-check timing, P6 swerves, AI loop completion and P5 shots, sky-blue ice barrels and the roadside gift piles.
+Continue the [combat and AI playtest follow-up](PLAN.md#combat-and-ai-playtest-follow-up-2026-12-05). Next, trace the truck's
+brake-check targeting and timing for a close trailing driver. P6 swerves, AI loop completion and P5 shots, sky-blue ice barrels
+and the roadside gift piles remain queued.
 Dash alignment and timing depend on the owner's decision to keep the indicators.
 
 In 0.0.58-dev, the Arctic tow spends 4.0 s in flight before the 0.9 s landing at 38 units/s. The host schedules the common handoff.

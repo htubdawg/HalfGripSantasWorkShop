@@ -15,6 +15,8 @@ namespace HalfGripSantasWorkshop
 		// touches it (TouchCars).
 		private const float AmmoFuse = 1f;
 		private const float ExplosiveFuse = 1f;
+		// Give a remote holder time to report its first trigger before the host resolves a silent holder's fuse.
+		private const float BurstReportGrace = 0.6f;
 		/// <summary>What the heavy roll does to a car it hits (crash damage, and the jolt in units/s).</summary>
 		private const float HeavyDamage = 14f, HeavyJolt = 7f;
 		private float Fuse => IsAmmo ? AmmoFuse : ExplosiveFuse;
@@ -59,7 +61,7 @@ namespace HalfGripSantasWorkshop
 		/// and sends its states (<see cref="BodyState"/>); every other machine draws a kinematic copy played back from them
 		/// (<see cref="TakeState"/>), solid, so it pushes and is met as another player's car is. A machine whose car is about to touch the
 		/// copy takes the body a moment before (<see cref="AboutToTouch"/>, Open World's contact physics), so every car meets a real barrel.
-		/// The host holds it from the throw and settles the takes (<see cref="BossRoom.BarrelHold"/>). The holder's fuse blast is the real one.
+		/// The host holds it from the throw and settles takes and timed bursts (<see cref="BossRoom.BarrelHold"/>).
 		/// </summary>
 		internal bool Room;
 		/// <summary>This machine's and the room host's ids (<c>Net.LocalId</c>, <c>Net.HostId</c>).</summary>
@@ -80,7 +82,7 @@ namespace HalfGripSantasWorkshop
 
 		/// <summary>Called when a car on this machine takes the ammo barrel, so the room can clear it everywhere.</summary>
 		internal System.Action Taken;
-		/// <summary>The holder's barrel was set off by a car (a blast or a slick at the point): the room shows it everywhere.</summary>
+		/// <summary>Report the first trigger to the host, or publish the host's settled burst.</summary>
 		internal System.Action<BossRoom.BurstKind, Vector3> Burst;
 		/// <summary>An AI teammate's car touched the ammo barrel: true if that teammate took it (not full).</summary>
 		internal System.Func<CarControllerNew, bool> AllyTouchedAmmo;
@@ -91,8 +93,12 @@ namespace HalfGripSantasWorkshop
 		private bool ammoRangeShown;
 		private bool touchingAmmo;
 		private bool fuseLit;
+		private bool takePending, burstSent;
+		private Vector3? burstAt;
 		private bool IsAmmo => attack == BossBrain.Throw.AmmoRoll;
 		private bool HasFuse => IsAmmo || attack == BossBrain.Throw.Explosive;
+		private bool IsTimedOffense => attack is BossBrain.Throw.Explosive or BossBrain.Throw.IceBarrel;
+		private BossRoom.BurstKind OffensiveBurst => attack == BossBrain.Throw.IceBarrel ? BossRoom.BurstKind.Slick : BossRoom.BurstKind.Blast;
 		private float BlastRadius => IsAmmo ? BarrelRules.AmmoBlastRadius : BarrelRules.RedBlastRadius;
 		private bool IsHeavy => attack == BossBrain.Throw.Underhand;
 		private float RolloutSpeed => IsAmmo ? AmmoRollSpeed : 32f;
@@ -198,6 +204,8 @@ namespace HalfGripSantasWorkshop
 		{
 			hold.Begin(seq, Room ? Host : Local);
 			released = false;
+			takePending = burstSent = false;
+			burstAt = null;
 			coastLeft = 0f;
 			rollStart = path.Project(release) - 5f;
 			expectedStop = float.NaN;
@@ -215,7 +223,7 @@ namespace HalfGripSantasWorkshop
 			playback.Clear();
 		}
 
-		internal void Tick(float dt, CarControllerNew player, CarLink link, float playerDistance)
+		internal void Tick(float dt, CarControllerNew player, CarLink link, float playerDistance, IReadOnlyList<EnemyController> ais)
 		{
 			if (!live)
 			{
@@ -253,13 +261,14 @@ namespace HalfGripSantasWorkshop
 					Clear();
 				}
 			}
-			else if (HasFuse)
+			else if (IsAmmo)
 			{
-				TickFuse(player, link, playerDistance, at);
+				TickAmmo(player, link, playerDistance, at);
 			}
-			else if (attack == BossBrain.Throw.IceBarrel && Holding && elapsed >= IceSpill.RollTime)
+			TouchCars(player, link, ais);
+			if (live && IsTimedOffense)
 			{
-				Spill(at);
+				TickOffensive(at);
 			}
 			previous = at;
 		}
@@ -388,6 +397,7 @@ namespace HalfGripSantasWorkshop
 		/// <summary>This machine takes the body now (provisional until the host's word, which a follower that lost the race follows).</summary>
 		internal void TakeHere()
 		{
+			takePending = true;
 			hold.Holder = Local;
 			SyncHolding();
 		}
@@ -410,6 +420,12 @@ namespace HalfGripSantasWorkshop
 			if (!live || !hold.Apply(seq, take, who))
 			{
 				return;
+			}
+			takePending = false;
+			if (who != Local)
+			{
+				burstAt = null;
+				burstSent = false;
 			}
 			if (who != before && who != Local && before != Local && playback.Count > 0)
 			{
@@ -476,13 +492,13 @@ namespace HalfGripSantasWorkshop
 			barrel.SetPositionAndRotation(position, rotation);
 		}
 
-		private void TickFuse(CarControllerNew player, CarLink link, float playerDistance, Vector3 position)
+		private void TickAmmo(CarControllerNew player, CarLink link, float playerDistance, Vector3 position)
 		{
 			if (elapsed >= Fuse)
 			{
 				if (Holding)
 				{
-					AreaBlast.Apply(position, BlastRadius, IsAmmo ? 18f : 26f, 4f, BlastSource.World);
+					AreaBlast.Apply(position, BlastRadius, 18f, 4f, BlastSource.World);
 				}
 				effects.Explosion(position, Ground(position).Point, BlastRadius);
 				Clear();
@@ -499,6 +515,11 @@ namespace HalfGripSantasWorkshop
 				}
 			}
 			touchingAmmo = atAmmo;
+			FlashFuse();
+		}
+
+		private void FlashFuse()
+		{
 			bool lit = elapsed >= Fuse - 0.85f && (int)(elapsed * 12f) % 2 == 0;
 			if (lit != fuseLit)
 			{
@@ -564,11 +585,11 @@ namespace HalfGripSantasWorkshop
 		/// Owner (2026-12-05): the bots "just drive right through" the barrels. On the machine holding the barrel, every car driven
 		/// there that touches it (the player's, and on the host or alone the AI's) sets it off, whatever the physics contact did: the
 		/// explosive blows at once, the sap splashes under the car, the heavy roll hits the car (damage and a jolt) and is knocked
-		/// away, and a teammate takes an ammo barrel. The player's ammo touch stays in <see cref="TickFuse"/>.
+		/// away, and a teammate takes an ammo barrel. The player's ammo touch stays in <see cref="TickAmmo"/>.
 		/// </summary>
-		internal void TouchCars(CarControllerNew player, CarLink link, IReadOnlyList<EnemyController> ais)
+		private void TouchCars(CarControllerNew player, CarLink link, IReadOnlyList<EnemyController> ais)
 		{
-			if (!live || !released || !Holding || barrelBody.isKinematic || elapsed < RollEntryTime)
+			if (!live || !Holding || barrelBody.isKinematic || burstAt.HasValue)
 			{
 				return;
 			}
@@ -583,7 +604,7 @@ namespace HalfGripSantasWorkshop
 			}
 			foreach (EnemyController ai in ais)
 			{
-				if (!live)
+				if (!live || burstAt.HasValue)
 				{
 					return;
 				}
@@ -606,13 +627,8 @@ namespace HalfGripSantasWorkshop
 			switch (attack)
 			{
 				case BossBrain.Throw.Explosive:
-					AreaBlast.Apply(at, BlastRadius, 26f, 4f, BlastSource.World);
-					effects.Explosion(at, Ground(at).Point, BlastRadius);
-					Burst?.Invoke(BossRoom.BurstKind.Blast, at);
-					Clear();
-					return;
 				case BossBrain.Throw.IceBarrel:
-					Spill(at);
+					burstAt = at;
 					return;
 				case BossBrain.Throw.AmmoRoll:
 					if (ai != null && AllyTouchedAmmo != null && AllyTouchedAmmo(car))
@@ -646,11 +662,38 @@ namespace HalfGripSantasWorkshop
 			}
 		}
 
-		private void Spill(Vector3 at)
+		private void TickOffensive(Vector3 at)
 		{
-			DrawIceSpill(at);
-			Burst?.Invoke(BossRoom.BurstKind.Slick, at);
-			Clear();
+			float fuse = attack == BossBrain.Throw.Explosive ? ExplosiveFuse : IceSpill.RollTime;
+			if (Holding)
+			{
+				if (elapsed >= fuse)
+				{
+					burstAt ??= at;
+				}
+				if (burstAt is Vector3 first && !takePending && !burstSent)
+				{
+					burstSent = true;
+					if (!Room || Local == Host)
+					{
+						SettleBurst(Seq, Takes, hold.Holder, OffensiveBurst, first);
+					}
+					else
+					{
+						Burst?.Invoke(OffensiveBurst, first);
+					}
+					return;
+				}
+			}
+			else if (Local == Host && elapsed >= fuse + BurstReportGrace)
+			{
+				SettleBurst(Seq, Takes, hold.Holder, OffensiveBurst, at);
+				return;
+			}
+			if (attack == BossBrain.Throw.Explosive)
+			{
+				FlashFuse();
+			}
 		}
 
 		private void DrawIceSpill(Vector3 at)
@@ -660,22 +703,40 @@ namespace HalfGripSantasWorkshop
 			effects.FreezeSpill(new Vector3(at.x, road.Point.y, at.z), road.Forward, distance);
 		}
 
-		/// <summary>Another machine's car set the barrel off there: show it here and take it away.</summary>
-		internal void BurstHere(BossRoom.BurstKind kind, Vector3 at)
+		/// <summary>Apply damage once on the host and tell the room where to play the effect.</summary>
+		internal void SettleBurst(int seq, int take, ulong who, BossRoom.BurstKind kind, Vector3 at)
 		{
-			if (!live)
+			if (!live || !IsTimedOffense || kind != OffensiveBurst || !hold.TryBurst(seq, take, who))
 			{
 				return;
 			}
+			BurstHere(seq, kind, at);
+			if (Room)
+			{
+				Burst?.Invoke(kind, at);
+			}
+			if (kind == BossRoom.BurstKind.Blast)
+			{
+				AreaBlast.Apply(at, BlastRadius, 26f, 4f, BlastSource.World);
+			}
+		}
+
+		/// <summary>Play the confirmed effect at the same position on every machine and retire its barrel.</summary>
+		internal void BurstHere(int seq, BossRoom.BurstKind kind, Vector3 at)
+		{
+			if (!live || seq != Seq || !IsTimedOffense || kind != OffensiveBurst)
+			{
+				return;
+			}
+			Clear();
 			if (kind == BossRoom.BurstKind.Blast)
 			{
 				effects.Explosion(at, Ground(at).Point, BlastRadius);
 			}
-			else if (kind == BossRoom.BurstKind.Slick)
+			else
 			{
 				DrawIceSpill(at);
 			}
-			Clear();
 		}
 
 		internal bool TryAllyPickup(CarControllerNew car, float distance)

@@ -291,6 +291,13 @@ differs. It doesn't compile (no game DLLs there): run `tools/check.sh` before th
 
 ## Status (keep current)
 
+**Timed offensive barrels (0.0.60-dev, 2026-12-05).** The vehicle contact sweep now runs before the barrel's previous position
+is overwritten and before its fuse expires. A room's physics holder reports its first trigger to the host after a take is confirmed.
+The host settles one burst, applies blast damage once and sends the effect position to everyone. The host gives a silent remote
+holder 0.6 s to report after the fuse, then settles from its playback copy. Use matching builds in rooms (protocol 20).
+Both mod compiles, the boss sim and the route check passed. Nothing was run in Half Grip. See the
+[in-game checks](docs/TESTING.md#timed-offensive-barrels-0060-dev).
+
 **Roof Yeti ice attacks and seven-minute escape clock (0.0.59-dev, 2026-12-05).** Ice wall warnings now outline the exact blocks
 at the host's chosen position, including both lanes for a double wall. Frost bolts give an earlier breath cue, hold the warning through
 the 0.65 s flight, and check the driver's position in the marked area on impact. Both mod compiles passed without warnings or errors.

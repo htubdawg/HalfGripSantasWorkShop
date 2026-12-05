@@ -122,8 +122,8 @@ sleigh sparkles were hard to notice. This pass is implemented in 0.0.43–0.0.46
 - **AI loop completion.** Only one or two AI teammates were able to complete the loops in the playtest. Identify where the
   others lose the route or fall behind. Compare waypoint following and corner entry speed at the same problem spots to
   determine whether the waypoints, the pace or both are responsible.
-- **Timed offensive barrels.** Trigger the barrel's effect on vehicle contact or when its fuse expires, whichever comes
-  first. Each barrel activates once. Check both paths in solo and in a room.
+- **Timed offensive barrels (implemented in 0.0.60-dev).** Explosive and ice barrels activate on the first vehicle contact
+  or when the fuse expires. In a room the host confirms one burst for the current barrel. Check both paths in solo and in a room.
 - **AI shots at the roof Yeti (P5).** Bots rarely land shots on the Yeti atop the trailer. Check whether they get a clear
   shot, aim at the roof target and receive hit credit. Improve their ability to land shots during the roof phase.
 - **Ice barrel colour.** Recolour the green ice barrel to a light sky blue that reads clearly beside the deeper blue ammo

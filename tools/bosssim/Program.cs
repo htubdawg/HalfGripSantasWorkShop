@@ -823,8 +823,10 @@ static void CheckRoomRam()
 	sent.HitchYaw = float.NaN;
 	Require(!BossRoom.Read(BossRoom.Write(sent), out BossSnapshot _), "A non-finite trailer orientation made it through the wire.");
 	Require(BossRoom.ReadRamDone(BossRoom.RamDone(263, true), out int doneSeq, out bool hit) && doneSeq == 7 && hit, "RamDone didn't survive the wire.");
-	Require(BossRoom.ReadBurst(BossRoom.Burst(70001, BossRoom.BurstKind.Slick, 1f, 2f, 3f), out int burstSeq, out BossRoom.BurstKind kind, out float x, out float y, out float z) &&
-		burstSeq == (70001 & 0xFFFF) && kind == BossRoom.BurstKind.Slick && x == 1f && y == 2f && z == 3f, "Burst didn't survive the wire.");
+	Require(BossRoom.ReadBurst(BossRoom.Burst(70001, 3, BossRoom.BurstKind.Slick, 1f, 2f, 3f),
+		out int burstSeq, out int burstTake, out var kind, out float x, out float y, out float z) &&
+		burstSeq == (70001 & 0xFFFF) && burstTake == 3 && kind == BossRoom.BurstKind.Slick && x == 1f && y == 2f && z == 3f,
+		"Burst didn't preserve the barrel, take, kind and position over the wire.");
 
 	BossBrain follower = new BossBrain(new LoopCourse(), 5);
 	follower.Follow(got, 0f);
@@ -1348,6 +1350,17 @@ static void CheckBarrelPlayback()
 	onB.Apply(hs, hn, who);
 	Require(onA.Holder == A && onB.Holder == A && onB.Takes == host.Takes, "A machine that lost a take race didn't follow the winner.");
 	Require(host.Settle(9, onB.Takes, B) && host.Holder == B && !host.Settle(8, host.Takes, A), "A later take, or another barrel's, was settled wrong.");
+	byte[] contact = BossRoom.Burst(9, host.Takes, BossRoom.BurstKind.Blast, 20f, 2f, -11f);
+	Require(BossRoom.ReadBurst(contact, out int contactSeq, out int contactTake, out _, out _, out _, out _),
+		"The holder's contact didn't read back.");
+	Require(!host.TryBurst(contactSeq - 1, contactTake, B) && !host.TryBurst(contactSeq, contactTake - 1, A) &&
+		!host.TryBurst(contactSeq, contactTake, A),
+		"A stale burst or a burst from a previous holder could resolve the active barrel.");
+	Require(host.TryBurst(contactSeq, contactTake, B) && !host.TryBurst(contactSeq, contactTake, B) && !host.Settle(contactSeq, contactTake, A),
+		"A holder's contact could be replayed or followed by a second take.");
+	host.Begin(10, HostId);
+	Require(host.TryBurst(10, 0, HostId) && !host.Settle(10, 0, A) && !host.TryBurst(10, 0, A) && !host.TryBurst(10, 0, HostId),
+		"The host's fuse didn't settle once before a simultaneous take, contact or retry.");
 	// The touch: a car 20 units behind a barrel at 30 units/s closing meets it within the sweep; one in the next lane, or slow, doesn't.
 	Require(BarrelRules.Sweeps(0, 0, 1, 0, BarrelRules.CarHalfLength, BarrelRules.CarHalfWidth, 30, 0, BarrelRules.TouchAhead, BarrelRules.TouchExtra,
 		20, 0, 0, 1, 2.4, 2.0, BarrelRules.TouchMargin), "A car about to hit a barrel wasn't swept into it.");

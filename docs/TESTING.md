@@ -6,6 +6,14 @@ the owner's results in `CLAUDE.md`'s Status. See the build sequence in [PLAN.md]
 Setup: HalfGripTools 1.0.6, `SantasWorkshop/` in `<game>\BepInEx\HalfGripMods\`, `Debug.VerboseLog=true` in the mod's cfg. The log is
 `BepInEx\LogOutput.log`.
 
+## Timed offensive barrels (0.0.60-dev)
+
+- [ ] In solo P2, hit a red explosive barrel before its fuse expires and let another expire untouched. Repeat for the ice
+  barrel. Check for one blast or one slick at the barrel's position, including when an AI car makes first contact.
+- [ ] Repeat in a two-human room on matching builds. Let the follower hit a barrel first, then aim toward the next barrel
+  and steer away just before impact to let its fuse expire. Check the effect position on both screens and verify that blast
+  damage is applied once. Repeat with both cars converging on the same barrel.
+
 ## Roof Yeti ice attacks and escape timer (0.0.59-dev)
 
 - [ ] Enter P5 and watch ice walls spawn on a straight and a bend. Compare every block's base to its amber outline.

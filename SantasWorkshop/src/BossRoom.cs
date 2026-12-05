@@ -120,6 +120,7 @@ namespace HalfGripSantasWorkshop
 		{
 			internal int Seq = -1, Takes;
 			internal ulong Holder;
+			private bool burstSettled;
 
 			/// <summary>A new barrel, held by the host.</summary>
 			internal void Begin(int seq, ulong host)
@@ -127,17 +128,29 @@ namespace HalfGripSantasWorkshop
 				Seq = seq;
 				Takes = 0;
 				Holder = host;
+				burstSettled = false;
 			}
 
 			/// <summary>The host: machine <paramref name="who"/> claims take <paramref name="take"/>. True if it wins (then send <see cref="Holder(int, int, ulong)"/>).</summary>
 			internal bool Settle(int seq, int take, ulong who)
 			{
-				if (seq != Seq || take != Takes)
+				if (burstSettled || seq != Seq || take != Takes)
 				{
 					return false;
 				}
 				Takes = (take + 1) & 0xFF;
 				Holder = who;
+				return true;
+			}
+
+			/// <summary>Only the host settles a burst, for the current barrel and the current physics owner.</summary>
+			internal bool TryBurst(int seq, int take, ulong who)
+			{
+				if (burstSettled || seq != Seq || take != Takes || who != Holder)
+				{
+					return false;
+				}
+				burstSettled = true;
 				return true;
 			}
 
@@ -158,7 +171,7 @@ namespace HalfGripSantasWorkshop
 		internal const byte Tag = 0xB5;
 
 		/// <summary>The messages' layout and meaning. Raise it with any change to what they carry.</summary>
-		internal const byte Version = 19;
+		internal const byte Version = 20;
 
 		/// <summary>How often the host sends its state, in seconds.</summary>
 		internal const float StateInterval = 0.1f;
@@ -598,11 +611,12 @@ namespace HalfGripSantasWorkshop
 			}
 		}
 
-		internal static byte[] Burst(int seq, BurstKind kind, float x, float y, float z)
+		internal static byte[] Burst(int seq, int take, BurstKind kind, float x, float y, float z)
 		{
 			using MemoryStream m = new MemoryStream(20);
 			using BinaryWriter w = Start(m, Msg.Burst);
 			w.Write((ushort)(seq & 0xFFFF));
+			w.Write((byte)take);
 			w.Write((byte)kind);
 			w.Write(x);
 			w.Write(y);
@@ -610,20 +624,21 @@ namespace HalfGripSantasWorkshop
 			return m.ToArray();
 		}
 
-		internal static bool ReadBurst(byte[] data, out int seq, out BurstKind kind, out float x, out float y, out float z)
+		internal static bool ReadBurst(byte[] data, out int seq, out int take, out BurstKind kind, out float x, out float y, out float z)
 		{
-			seq = 0;
+			seq = take = 0;
 			kind = 0;
 			x = y = z = 0f;
-			if (Kind(data) != Msg.Burst || data.Length < 18)
+			if (Kind(data) != Msg.Burst || data.Length != 19)
 			{
 				return false;
 			}
 			seq = BitConverter.ToUInt16(data, 3);
-			kind = (BurstKind)data[5];
-			x = BitConverter.ToSingle(data, 6);
-			y = BitConverter.ToSingle(data, 10);
-			z = BitConverter.ToSingle(data, 14);
+			take = data[5];
+			kind = (BurstKind)data[6];
+			x = BitConverter.ToSingle(data, 7);
+			y = BitConverter.ToSingle(data, 11);
+			z = BitConverter.ToSingle(data, 15);
 			return (kind == BurstKind.Blast || kind == BurstKind.Slick) && Finite(x) && Finite(y) && Finite(z);
 		}
 
