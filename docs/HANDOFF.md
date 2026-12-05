@@ -3,8 +3,9 @@
 ## Now (2026-12-05, 0.0.23-dev on `claude-branch-one`)
 
 - **Owner feedback, fight tuning** (CLAUDE.md Status, "Owner feedback 2026-12-05"): tailgating is safe, the truck is jittery and
-  slow, and a second Yeti should board from the Workshop onto the trailer roof with ice magic. Causes recorded; design questions
-  asked before building.
+  slow, and a second Yeti should board from the Workshop onto the trailer roof with ice magic. Causes and the owner's answers
+  (close-range attacks, truck about 10% under the slowest car's track pace, frost bolts and ice walls from the roof Yeti) are
+  recorded in Status. **Notes only: the owner said not to build any of it yet.** Wait for the owner's go-ahead.
 
 - **0.0.23-dev:** the owner's run of 0.0.22-dev ended with the Yeti driving off in the last phase: the 300 s escape clock ran out at
   six-car 4.0× health. Owner's fix, built: the clock counts only combat (`BossBrain.CombatTime`); the board counter pauses between

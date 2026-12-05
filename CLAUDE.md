@@ -599,4 +599,15 @@ loadouts aren't sent by the Multiplayer mod, so in a room each machine must send
 idea: two Yetis; the truck picks up the one in the Workshop, who jumps onto the trailer roof and joins the fight with ice magic (no
 barrels). Note: no Blender in the cloud session (the rig and clips in `tools/yeti/` were authored in Blender). Questions asked
 before building.
-
+Owner's answers (2026-12-05), **recorded as notes only: the owner said not to build them yet**:
+- Tailgaters: close-range attacks. A car within about five car lengths of the rear for about 2 s gets a warned (dash light) barrel
+  dropped straight off the back or a brake-check: the existing attacks, used up close, instead of none below 72 units.
+- Truck pace: from the slowest equipped car's **pace on this track** (what it can actually hold through the loops' corners, not its raw
+  top speed on a straight), about 10% slower than that. Not 10% under the raw maximum. Acceleration likewise a little worse.
+- Passing: with the truck slower than the slowest car, every car can pass, so passing is not rare (the agent's question assumed it
+  would be). The front-pass freeze and ram stay as they are unless the owner says otherwise.
+- Roof Yeti's ice magic: both frost bolts at a lane (dash light, lane warning; a hit frosts the screen and cuts grip) and short ice
+  walls across one or two lanes behind the truck.
+- Also from the same feedback, still to build when the owner says: smooth the truck's motion (pose it every frame or interpolate the
+  kinematic bodies) and the two-Yeti Workshop pickup (the second Yeti jumps from the Workshop onto the trailer roof). The jump and
+  magic clips need Blender, which the cloud session lacks: ask the owner how to author them before starting.
