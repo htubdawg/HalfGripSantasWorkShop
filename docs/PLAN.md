@@ -107,6 +107,22 @@ sleigh sparkles were hard to notice. This pass is implemented in 0.0.43–0.0.46
   overhead. After the last pass, have the sleigh join and follow the incoming train to the station. Keep the P6 resupply flyover
   as part of the truck fight.
 
+## Combat and AI playtest follow-up (2026-12-05)
+
+- **Truck rams and brake checks.** The truck rarely looks like it is aiming for a driver, and brake checks have little effect
+  when nobody is directly behind it. Improve ram targeting and the truck's follow-through. Time brake checks for when a
+  trailing driver is close enough for the maneuver to matter.
+- **Ice wall road marker.** Align the ground warning with the wall's actual position and footprint. Check it on straights
+  and bends from the driver's seat.
+- **Ice bolt readability and dodge window.** Make the wind-up and threatened lane easier to read. Tune the warning time,
+  bolt travel and hit window so a driver who reacts to the cue can dodge.
+- **Final truck fight (P6) swerves.** Have the truck swerve left and right periodically during the fight. Check that
+  drivers can read the movement and still have room to react.
+- **Escape timer.** Add one minute of combat time, raising the limit from six minutes to seven.
+- **AI loop completion.** Only one or two AI teammates were able to complete the loops in the playtest. Identify where the
+  others lose the route or fall behind. Compare waypoint following and corner entry speed at the same problem spots to
+  determine whether the waypoints, the pace or both are responsible.
+
 ## The run
 
 About 4 minutes. The track length is set by test drives at the speeds the cars actually reach. As a starting point, 6 to 8 km. Phases
@@ -164,7 +180,8 @@ Each one has a wind-up on the Yeti and truck and its own dash light (colour and 
 | Brake-check / PIT | P3, P5 | Doors slam, the truck's brake lights flash | Ram on the car behind |
 | Present grab | P4 | Seen through the workshop's openings | The set piece, no damage. Owner (2026-12-05): the truck sprints a lead on the pack after the Village gate, then crawls through the hall while the Yeti grabs a present, runs out past the hall's far end and leaps into the rear bay as the first car arrives. |
 
-Owner (2026-12-05): **every barrel is a physics body on the road**, **1.6 times the old size** (about 1.2 m across). The escape clock is **six minutes of combat**.
+Owner (2026-12-05): **every barrel is a physics body on the road**, **1.6 times the old size** (about 1.2 m across). The current escape
+clock is **six minutes of combat**. The [playtest follow-up](#combat-and-ai-playtest-follow-up-2026-12-05) raises it to seven.
 
 The dash lights are the only new cockpit part: **a column of 5 or 6 indicators just left of the shifter, under the pair already there**
 (the money and enemy-targeting lights, `CarInterior/DollarSign` and `CarInterior/EnemyTargetingLED`: built the same way, a socket

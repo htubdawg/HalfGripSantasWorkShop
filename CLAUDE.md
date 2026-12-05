@@ -291,6 +291,12 @@ differs. It doesn't compile (no game DLLs there): run `tools/check.sh` before th
 
 ## Status (keep current)
 
+**Combat and AI playtest report (2026-12-05).** The owner reported truck rams that looked untargeted, brake checks that had
+little effect without a driver directly behind, a misplaced ice wall marker, and an ice bolt that was hard to read and dodge.
+The owner requested periodic P6 swerves and one more minute on the escape clock. Only one or two AI teammates completed the
+loops in the playtest. The plan calls for investigating waypoint following and pace. See the
+[plan](docs/PLAN.md#combat-and-ai-playtest-follow-up-2026-12-05).
+
 **Slower Arctic tow (0.0.58-dev, 2026-12-05).** The post-crash tow spends 4.0 s flying toward the landing approach instead of
 3.4 s, then descends at 38 units/s versus 44 for the regular phase landing. The host schedules the common release. Both mod
 compiles passed with zero warnings or errors, and the boss sim and route check passed. The boss sim covers the landing pace

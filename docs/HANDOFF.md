@@ -4,6 +4,10 @@
 
 For notes-only and documentation-only changes, review the diff and skip compilation, per the owner. See [AGENTS.md](../AGENTS.md).
 
+The [combat and AI playtest follow-up](PLAN.md#combat-and-ai-playtest-follow-up-2026-12-05) is queued. It covers ram
+targeting and brake-check timing, the ice wall marker, a clearer and dodgeable ice bolt, P6 swerves, a seven-minute combat
+timer and an investigation into waypoint following and pace for AI that fail to complete the loops.
+
 The development build is 0.0.58-dev on `gpt-branch-two`. The Arctic tow now spends 4.0 s in flight before the 0.9 s
 landing at 38 units/s. The host schedules the common handoff (room protocol 18). Both Half Grip 0.419 mod compiles, the boss sim
 and the route check passed. The train and opening ice wall use 80% of their previous gains since 0.0.57-dev.
