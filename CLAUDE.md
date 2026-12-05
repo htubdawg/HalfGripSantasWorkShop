@@ -781,3 +781,23 @@ commit now costs a 5,131-unit quiet lap; full runs 330–342 s, about 8 s longer
 and dressing renders from above and the driver's seat ([sheet](docs/pole-crossing.jpg)) looked at. Not run in game: whether it still
 reads as circles, AI at the hairpin and the left-hander.
 
+
+**Owner report (2026-12-05, after 0.0.31-dev, no log):** (1) respawns don't work ("in multiplayer?"); (2) ammo barrels don't sync in
+multiplayer, players can't collect them; (3) roads too slippery; (4) wanted: a player far behind the pack when a phase ends is brought
+back by the reindeer; (5) the truck rammed the player off the start and carried them away from the pack for a long time; (6) the
+wall-breaking sound is too glassy. Causes found (nothing changed yet):
+1. The owner launches from the multiplayer map picker, so even a solo run is a room, and in a room the Multiplayer mod runs its own
+   wreck flow (`RaceSync.WatchWreck` at `47d3bab`: WRECKED, then a respawn at the wreck spot after its countdown, or spectating, by the
+   room's rule) beside the reindeer tow: the tow starts at 1.2 s, then the mod's respawn snaps the car back to the wreck spot. And on
+   every machine the rescue also "towed" the mod's stand-ins (a wrecked player's or AI's stand-in is killed by the mod), revived them
+   as AI (`InsideTrackState`) and kept dead ones from being destroyed (`KeepAllyCar`), beside the mod's fresh stand-in and its own AI
+   respawn (`RespawnAi`).
+2. Each machine rolls its own physical barrel. The host's AI took the host's barrel whenever they reached it first (only the host's own
+   driver had first claim), which cleared it on every machine; stand-ins (kinematic, infinite mass) shoved each machine's barrel away
+   from where the car it stands for actually was; and the ammo fuse is 1 s (owner, 0.0.28), about 0.64 s on the road.
+3. No surface of its own on the road: Mountain Night's snow weather takes it to 1.0^1.1 × 0.95 = 0.95 of a dry road, and the snow
+   shoulder to 0.64; the Workshop ice patch only applies during frost, sap and slicks.
+5. The truck starts at its 96 units/s launch speed down the road's centre at green. Its tractor is a kinematic body: a car that drifts
+   in front of the plow is pushed ahead of it at the truck's speed with nothing to let it go.
+6. `tools/arctic/effects.py` `ice_crack`: a high-passed noise crack, six ringing shard tones at 1.9–7.4 kHz and 90 crumble clicks at
+   1.9–6.4 kHz: glass, not ice.
