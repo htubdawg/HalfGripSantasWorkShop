@@ -693,7 +693,12 @@ namespace HalfGripSantasWorkshop
 					PackStart = Math.Min(float.IsNegativeInfinity(leader) ? playerDistance : leader,
 						Math.Min(frontLimit, brain.TruckGone ? TowRules.RewardApproach(start) : TowRules.AirApproach(start))),
 				};
-				phaseTow.Lifts = PlanFormationLifts(frontLimit);
+				PlanFormation(frontLimit);
+				if (!brain.TruckGone)
+				{
+					float span = Vector3.Distance(path.Sample(phaseTow.PackStart).Point, path.Sample(TowRules.AirApproach(start)).Point);
+					phaseTow.CruiseTime = TowRules.AirCruiseTime(span);
+				}
 			}
 			if (phaseTow.Release == 0f && brain.Distance >= phaseTow.TruckReady)
 			{
@@ -701,7 +706,7 @@ namespace HalfGripSantasWorkshop
 			}
 		}
 
-		private int PlanFormationLifts(float frontLimit)
+		private void PlanFormation(float frontLimit)
 		{
 			var starts = new (float Distance, float Lane, float Speed, float SideSpeed)?[TowRules.TransferSlots];
 			if (!localDone)
@@ -732,7 +737,23 @@ namespace HalfGripSantasWorkshop
 					ai++;
 				}
 			}
-			return TowRules.FormationLifts(starts);
+			phaseTow.Lifts = TowRules.FormationLifts(starts);
+			if (brain.TruckGone)
+			{
+				return;
+			}
+			float longest = 0f;
+			for (int slot = 0; slot < starts.Length; slot++)
+			{
+				if (starts[slot] is { } pickup)
+				{
+					var goal = TowRules.TransferSlot(phaseTow.PackStart, slot);
+					float along = Mathf.Abs(goal.Distance - pickup.Distance);
+					float across = goal.Lane - pickup.Lane;
+					longest = Mathf.Max(longest, Mathf.Sqrt(along * along + across * across));
+				}
+			}
+			phaseTow.PickupTime = TowRules.AirPickupTime(longest);
 		}
 
 		private (float Distance, float Lane, float Speed, float SideSpeed)? FormationStart(CarControllerNew car, float distance,

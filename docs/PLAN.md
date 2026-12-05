@@ -92,10 +92,9 @@ sleigh sparkles were hard to notice. This pass is implemented in 0.0.43–0.0.46
 
 ## Pending playtest changes (2026-12-05)
 
-- **Natural phase-transfer flights.** Give each reindeer team and its car a smooth path from pickup through climb, turns,
-  descent and touchdown. Keep changes in speed and direction gradual and preserve clearance between cars. Set each team's
-  speed for its own route length so players starting in different parts of the track land and regain control together at the
-  next phase. Allow enough time for the longest route to avoid a last-second speed burst.
+- **Natural phase-transfer flights (implemented in 0.0.67-dev).** A shared clock budgets pickup time for the furthest car
+  and flight time for the crossing. Each car merges from its own position and speed. The two-wide pack descends over the road
+  for 2.8 seconds and builds to its handoff speed. Check full turns, close pairs and widely scattered cars in a room.
 - **Trailer recovery after turns (first fix in 0.0.66-dev).** The tandem probes reach the road at the allowed pitch and roll,
   and the grounded suspension damps both axes toward level. Check that the trailer still leans into bends and the tandem
   tires settle at the road surface afterward.

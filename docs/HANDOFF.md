@@ -4,7 +4,13 @@
 
 For notes-only and documentation-only changes, review the diff and skip compilation, per the owner. See [AGENTS.md](../AGENTS.md).
 
-The development build is 0.0.66-dev on `gpt-branch-two`. The tandem probes reach through the allowed roll, pitch and pin
+The development build is 0.0.67-dev on `gpt-branch-two`. The host budgets the phase pickup for the longest merge, makes time
+for the crossing and gives the pack a 2.8 s landing with a gradual acceleration to handoff speed. Both mod compiles, boss sim
+and route check passed, including a scattered six-car pickup and matching release speeds. Use matching builds in rooms
+(protocol 23). Live validation is pending in [TESTING.md](TESTING.md#phase-transfer-flight-timing-0067-dev). The owner still
+needs to decide whether to keep the dash indicators.
+
+In 0.0.66-dev, the tandem probes reach through the allowed roll, pitch and pin
 stretch, and the grounded trailer damps and recenters pitch and roll. Both mod compiles, the boss sim and route check passed.
 The complete physics response is still pending in [TESTING.md](TESTING.md#trailer-suspension-recovery-0066-dev).
 
@@ -51,9 +57,7 @@ Continue the [combat and AI playtest follow-up](PLAN.md#combat-and-ai-playtest-f
 In 0.0.58-dev, the Arctic tow spends 4.0 s in flight before the 0.9 s landing at 38 units/s. The host schedules the common handoff.
 Both Half Grip 0.419 mod compiles, the boss sim
 and the route check passed. The train and opening ice wall use 80% of their previous gains since 0.0.57-dev.
-The cockpit mix and tow still need their [live checks](TESTING.md#pending-playtest-changes). Continue the
-[playtest plan](PLAN.md#pending-playtest-changes-2026-12-05) with the natural phase-transfer flights. The phase-flight progress sampled today is paced by the truck and shares a single cross-map curve. Start by
-checking the pickup-to-cruise and cruise-to-landing speed transitions for the six slots and for widely scattered starts.
+The cockpit mix and tow still need their [live checks](TESTING.md#pending-playtest-changes).
 
 In 0.0.56-dev, the phase-tow reindeer now face the horizontal direction of
 their slot's flight path. The route check sweeps all six slots across the three outdoor transfers and checks spacing and facing.

@@ -1539,7 +1539,8 @@ static void CheckReindeerTow()
 	{
 		Destination = BossBrain.Zone.NorthPole, Drivers = new[] { 42UL, 99UL },
 		TruckStart = boss.Distance, TruckReady = start + TowRules.TruckReadyGap,
-		PackStart = boss.Distance - 150f, Lifts = 8,
+		PackStart = boss.Distance - 150f, Lifts = 8, PickupTime = TowRules.AirPickupTime(800f),
+		CruiseTime = TowRules.AirCruiseTime(1700f),
 	};
 	Require(boss.TransferBoost(plan.TruckStart) == 1f, "The transfer did not start with a boost.");
 	while (boss.Distance < plan.TruckReady)
@@ -1554,7 +1555,8 @@ static void CheckReindeerTow()
 	Require(BossRoom.Read(BossRoom.Write(snapshot), out BossSnapshot replay) && replay.Tow.Destination == plan.Destination &&
 		replay.Tow.Drivers.SequenceEqual(plan.Drivers) && replay.Tow.TruckStart == plan.TruckStart &&
 		replay.Tow.TruckReady == plan.TruckReady && replay.Tow.Release == plan.Release &&
-		replay.Tow.PackStart == plan.PackStart && replay.Tow.Lifts == plan.Lifts,
+		replay.Tow.PackStart == plan.PackStart && replay.Tow.Lifts == plan.Lifts &&
+		replay.Tow.PickupTime == plan.PickupTime && replay.Tow.CruiseTime == plan.CruiseTime,
 		"The host's grid and shared release did not survive the room message.");
 	var grid = new HashSet<(float Distance, float Lane)>();
 	for (int slot = 0; slot < TowRules.TransferSlots; slot++)
@@ -1568,7 +1570,7 @@ static void CheckReindeerTow()
 		var released = TowRules.TransferPose(pickup, start, slot, 0, 1f, 20f + Tick);
 		float approachSpeed = (released.Distance - moving.Distance) / Tick;
 		Require(Math.Abs(released.Distance - spot.Distance) < 0.01f && released.Lane == spot.Lane &&
-			approachSpeed > 35f && approachSpeed < TowRules.TransferRolloutSpeed,
+			Math.Abs(approachSpeed - TowRules.TransferRolloutSpeed) < 0.3f,
 			"A car missed its spot or stopped moving before the launch.");
 		Require(beforeRelease < 1f &&
 			replay.Tow.AirProgress(boss.Distance - 40f, plan.Release) == 1f &&
@@ -1588,6 +1590,33 @@ static void CheckReindeerTow()
 			merging.Height > 9f && merging.Distance > first.Distance,
 			$"A pickup at {speed:0} units/s lost its incoming momentum or waited for the truck before lifting.");
 	}
+	float fastPickup = TowRules.AirPickupTime(20f);
+	float scatteredPickup = TowRules.AirPickupTime(1250f);
+	float cruise = TowRules.AirCruiseTime(1450f);
+	Require(scatteredPickup > fastPickup && cruise > TowRules.AirCruiseTime(60f),
+		"The transfer clock ignored the longest pickup or the flight span.");
+	float maxPickupPace = 0f;
+	for (int slot = 0; slot < TowRules.TransferSlots; slot++)
+	{
+		var goal = TowRules.TransferSlot(2000f, slot);
+		var pickup = new TowRules.Pickup((goal.Distance - 1250f + 200f * slot, goal.Lane, 0.2f), default);
+		float last = pickup.Distance;
+		for (float elapsed = Tick; elapsed < scatteredPickup; elapsed += Tick)
+		{
+			float progress = TowRules.AirProgress(0f, 1f, 1f, 0f, elapsed, 0f, scatteredPickup, cruise);
+			float front = TowRules.AirFormationFront(2000f, 2700f, progress);
+			var pose = TowRules.TransferPose(pickup, front, slot, 0, progress, elapsed, pickupTime: scatteredPickup);
+			maxPickupPace = Math.Max(maxPickupPace, Math.Abs(pose.Distance - last) / Tick);
+			last = pose.Distance;
+		}
+		Require(Math.Abs(last - goal.Distance) < 0.1f, "A scattered pickup missed the common formation time.");
+	}
+	Require(maxPickupPace < 280f, $"A scattered pickup surged to {maxPickupPace:0.0} units/s.");
+	float earlyDescent = (TowRules.AirFormationFront(2000f, 2700f, TowRules.AirLandingStart + 0.0001f) -
+		TowRules.AirApproach(2700f)) / (TowRules.AirReleaseLead * 0.001f);
+	Require(earlyDescent < 1f, "Landing introduced a jump in horizontal speed.");
+	Console.WriteLine($"Scattered phase pickup: all six form in {scatteredPickup:0.0}s, peak {maxPickupPace:0} units/s.");
+
 	float shortTow = TowRules.AirProgress(100f, 101f, 105f, 0f, 8.1f, 8f);
 	Require(shortTow > 0f && shortTow < 0.05f,
 		"A truck already past the grid short-circuited the pickup.");

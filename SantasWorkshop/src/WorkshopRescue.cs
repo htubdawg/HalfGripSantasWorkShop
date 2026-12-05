@@ -260,8 +260,9 @@ namespace HalfGripSantasWorkshop
 				{
 					continue;
 				}
+				float pickupTime = Mathf.Max(TowRules.MinimumTime, flight?.PickupTime ?? 0f);
 				var (distance, lane, height) = TowRules.TransferPose(rescue.Pickup, formationFront,
-					rescue.Slot, TowRules.LiftLevel(lifts, rescue.Slot), progress, rescue.TransferAge, frontLimit);
+					rescue.Slot, TowRules.LiftLevel(lifts, rescue.Slot), progress, rescue.TransferAge, frontLimit, pickupTime);
 				var road = path.Sample(distance, lane);
 				Rigidbody body = rescue.Car.rb;
 				Vector3 position = road.Point + Vector3.up * height;
@@ -273,7 +274,7 @@ namespace HalfGripSantasWorkshop
 					(position, forward) = path.SampleTowFlight(flight.Value.PackStart, path.Course.ZoneStart(flight.Value.Destination),
 						rescue.Slot, progress);
 					// A delayed plan still picks up the local car at its actual position before merging into the flight.
-					float joined = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(rescue.TransferAge / TowRules.MinimumTime));
+					float joined = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(rescue.TransferAge / pickupTime));
 					followStep = progress < 1f && joined < 1f;
 					if (followStep)
 					{

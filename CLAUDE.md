@@ -291,6 +291,12 @@ differs. It doesn't compile (no game DLLs there): run `tools/check.sh` before th
 
 ## Status (keep current)
 
+**Phase-transfer flight timing (0.0.67-dev, 2026-12-05).** The host plans the shared pickup duration from the longest merge
+distance and budgets cruise time for the crossing. Cars carry their original movement into pickup, then merge into their
+assigned rows. The 2.8 s landing builds to the handoff speed. Room protocol 23 includes the pickup and cruise durations.
+Both Half Grip 0.419 compiles, boss sim and route check passed. The [live checks](docs/TESTING.md#phase-transfer-flight-timing-0067-dev)
+cover motion and spacing in solo and room play.
+
 **Trailer suspension recovery (0.0.66-dev, 2026-12-05).** The tandem suspension rays cover the combined pitch and roll
 limits plus pin stretch. The grounded trailer gets a damped restoring torque in roll and pitch. Both mod compiles, the boss
 sim and the route check passed. The sim checked probe reach and the isolated settling response. The full Unity joint and
