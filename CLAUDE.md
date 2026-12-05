@@ -141,7 +141,6 @@ docs/results-card.png      a mock of the per-car results card (tools/dressing/re
 | `BarrelAmmo.cs` | Partial refills in the equipped gun's stock rack |
 | `BarrelRules.cs` | Lane and blast dimensions, pickup reach and refill limits, Open World's contact sweep (`Sweeps`) |
 | `ChaseEffects.cs` | Blast particles, snow visibility and temporary slicks |
-| `DashLights.cs` | Local cockpit attack indicators timed to the boss wind-up |
 | `Rng.cs` | Seeded barrel selection |
 | `RpgBlasts.cs` | The optional RPG mod's rockets (by name): burst at the truck's open rear, blast the Yeti, capped at a shotgun load's damage |
 | `RunStats.cs` | The results: per car damage, dodges, respawns, time; medals by time (no Unity types) |
@@ -190,9 +189,7 @@ an offline sim in `tools/` can compile and run it (as Open World's `deersim`, `r
   shifter, hand) is a separate overlay: sprites on the INTERIOR layer, far from the car, drawn by `InteriorCamera` over the world.
   Dash sprites draw in **sorting order first**, depth only after: a part meant to be behind another needs a lower sorting order.
 - **The two small round lights above the shifter** are `CarInterior/DollarSign` (`MoneyIndicator`) and
-  `CarInterior/EnemyTargetingLED` (`EnemyTargetingIndicator`): each a dark socket sprite with a blinking one over it. The attack
-  indicators go in a column **under that pair, left of the shifter** (owner: room for 5 or 6). Build them the same way (socket sprite
-  plus a lit sprite) so they match.
+  `CarInterior/EnemyTargetingLED` (`EnemyTargetingIndicator`): each a dark socket sprite with a blinking one over it.
 - The board at the top right (standings, lap) is the game's. In this track it shows the Yeti's health and the zone (owner).
 - `AmmoDrop` emits `AmmoPickedUp`, which calls `MagazineManager.Grant`. The underlying `SpawnEntities(int)` refuses the entire
   request when it exceeds `Room`. Cap the request in ammo entities before calling it so a single spare slot can be refilled.
@@ -248,7 +245,7 @@ an offline sim in `tools/` can compile and run it (as Open World's `deersim`, `r
 
 - Co-op chase, not a race. One point-to-point run, 3 to 5 minutes, at night, very Christmassy.
 - Keep the gameplay simple and readable: the owner turned down turrets, catapults and a stance or "tire mode" switch. Telegraph with
-  animation and effects on the Yeti and truck plus the dash lights. Don't name or explain the lights: they make sense on the first attack.
+  animation and effects on the Yeti and truck and with road warnings. The owner dropped the cockpit attack lights on 2026-12-05.
 - The train is an original steam locomotive based on the real **Pere Marquette 1225**, not the film's Polar Express.
 - No late joiners mid-race (2026-12-04): only clients that finish loading at different times. Sync for that, not for joins.
 - A loop per zone, each a unique mini track with its own personality, never a basic circle (2026-12-04).
@@ -291,6 +288,11 @@ differs. It doesn't compile (no game DLLs there): run `tools/check.sh` before th
 - Discussion first when the owner says "discussion only": no code, no commits.
 
 ## Status (keep current)
+
+**Cockpit attack lights removed (0.0.74-dev, 2026-12-05).** The owner chose to drop the lights. Removed the indicator
+column, sprite atlas and generator. The Yeti and truck still telegraph attacks through their wind-ups, effects and road
+warnings. Both Half Grip 0.419 compiles, the boss sim and the route check passed. The cockpit and warning readability
+still need the [live check](docs/TESTING.md#attack-warnings-0074-dev).
 
 **Ending audio and paired clearance (0.0.73-dev, 2026-12-05).** Halved the locomotive chuff, bell and whistle and the
 opening wall crack and landing thud source gains. A single traffic clearance offset now lifts both reindeer together.

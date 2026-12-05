@@ -6,6 +6,13 @@ the owner's results in `CLAUDE.md`'s Status. See the build sequence in [PLAN.md]
 Setup: HalfGripTools 1.0.6, `SantasWorkshop/` in `<game>\BepInEx\HalfGripMods\`, `Debug.VerboseLog=true` in the mod's cfg. The log is
 `BepInEx\LogOutput.log`.
 
+## Attack warnings (0.0.74-dev)
+
+- During an attack wind-up, confirm the cockpit has only the stock money and targeting lights beside the shifter. Read the
+  Yeti's barrel wind-ups and the lane markings, then check the truck's flashing brake lamps on a brake-check or swerve.
+- On Frozen Lake, look for the frost-bolt and ice-wall road warnings. In a matching two-driver room, check the cues from
+  both cars during the same attack.
+
 ## Ending audio and paired reindeer (0.0.73-dev)
 
 - Keep the normal music and engine levels. Listen to the opening wall crack and ice landings from the grid, then to the
@@ -267,7 +274,7 @@ Run each check when its change has landed in the [playtest plan](PLAN.md#pending
 
 ## Truck cutoff (0.0.41-dev)
 
-- During combat, gain alongside the truck in the left lane and then the right. Check for the dash warning and flashing truck lamps,
+- During combat, gain alongside the truck in the left lane and then the right. Check for the flashing truck lamps,
   followed by a swerve toward your lane and a return to center. Stay close on one pass to feel the shove, and back off on the other
   as soon as the warning appears. Check the trailer swing through a bend.
 - With 0.0.41-dev on both machines, have the follower attempt the pass. Compare the warning, lane and steering on both clients.
@@ -351,7 +358,7 @@ Install the 0.0.19-dev build and start Santa's Workshop solo or as the only huma
   and whether it ends before the five-minute escape.
 
 - Hold your spot at green. Watch the truck come through the center from behind as the AI pull away, then follow the pack.
-- Follow the five AI through the first three phases. Read the dash and Yeti wind-ups, claim a blue ammo barrel and fire
+- Follow the five AI through the first three phases. Read the lane warnings and Yeti wind-ups, claim a blue ammo barrel and fire
   through the open rear. Let a car wreck and watch the reindeer return it to driving behind the pack.
 - Pass the truck during combat. Check that the view frosts over and the brakes bring you to a stop. The ram should move your
   car, and you should regain the throttle and clear view once the trailer passes.
@@ -370,9 +377,6 @@ Install the 0.0.19-dev build and start Santa's Workshop solo or as the only huma
 
 Collect these with the full fight playthrough. The current six-zone prototype logs `Loaded Santa's Workshop 0.0.17-dev`.
 
-- [ ] At pixelization 4, check the six sockets under the stock money and targeting lights. Watch for the coloured icon
-      as each attack winds up and for it to go dark at release or if a phase clears. Check visibility with the shifter
-      and hand in use, and confirm the extra sockets are absent on another track.
 - [ ] From behind the open left door, look for the low blue-barrel rollout, red overhead lift, green sap toss, frost breath
       during the chest beat, and the two-hand ice pound. Check that each cue comes before the lane effect. The brake lamps
       should flash with the doors closing for a truck attack.
@@ -481,15 +485,15 @@ The owner tested the 0.95 km loop in-game and reported that it looked good.
 - [ ] With the RPG mod: fire a rocket into the open door half. It bursts at the doors, DIRECT HIT, and the Yeti's health drops; into
   the closed leaf or with both doors shut, a burst but no damage. The verbose log's `Workshop RPG:` line gives the shotgun and RPG loads
   and the scale.
-- [ ] Sit right behind the trailer (within about five car lengths) for two seconds: a barrel comes off the back with the dash light and
-  lane mark; in the Village and on the Frozen Lake every other one is a brake-check. Hanging back further gets the ordinary attacks.
+- [ ] Sit right behind the trailer (within about five car lengths) for two seconds. Watch for a barrel with a lane mark.
+  In the Village and on the Frozen Lake every other close attack is a brake-check. Hang back to see the ordinary attacks.
 - [ ] Barrels and the AI: an AI car that drives into a red barrel sets it off at once; into a green one, a sap splash; the heavy
   rolling barrel knocks it about and damages it. Hang back from a blue barrel: an AI teammate goes for it and takes it (the verbose log
   says `collected an ammo barrel` or `drove into an ammo barrel`). A red barrel nobody touches blows after about a second.
 - [ ] Follow the truck closely at speed and through bends: it moves smoothly, no shimmer or stutter against the road and scenery.
 - [ ] Workshop: the Yeti with the present runs out and leaps onto the trailer's **roof**, and stands there through the Frozen Lake.
 - [ ] Frozen Lake (two Yetis): shots into the doors do nothing, shots at the roof Yeti hurt him. The doors only open a crack, now and
-  then, to push a barrel out. The roof Yeti throws glowing frost bolts at your lane (dash light, lane mark): staying in it frosts the
+  then, to push a barrel out. The roof Yeti throws glowing frost bolts at your lane (lane mark): staying in it frosts the
   screen and makes the car slide for about 3 s. Ice walls pop up across one or two lanes behind the truck: hitting one shatters it,
   hurts and slows you; the AI steer round them.
 - [ ] The Toy Works hall ([preview](workshop-hall.jpg)): a timber barn inside, snowy gable roof outside, garlands with coloured bulbs

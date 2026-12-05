@@ -236,7 +236,6 @@ namespace HalfGripSantasWorkshop
 				}
 				chase.truck.Pose(chase.path, chase.brain, initial: true);
 				chase.stage = PlaceStage(encounter.transform, path, chase.truck, shader);
-				encounter.AddComponent<DashLights>().Setup(manager, chase.brain, folder);
 				chase.active = true;
 				current = chase;
 				chase.localPace = chase.MeasurePlayer();

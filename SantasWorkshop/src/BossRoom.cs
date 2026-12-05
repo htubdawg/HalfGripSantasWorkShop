@@ -106,7 +106,7 @@ namespace HalfGripSantasWorkshop
 	/// only loading differences are covered.
 	///
 	/// The host sends a <see cref="BossSnapshot"/> ten times a second (unreliable: a lost one is replaced by the next) and each
-	/// attack once as it starts (reliable). Wind-ups, releases and dash lights follow from the attack and the shared race clock.
+	/// attack once as it starts (reliable). Wind-ups, releases and lane warnings follow from the attack and the shared race clock.
 	///
 	/// This file only reads and writes the messages and holds them between the network's thread and the chase (no Unity types:
 	/// <c>tools/bosssim</c> replays a host and a follower through it).

@@ -4,6 +4,10 @@
 
 For notes-only and documentation-only changes, review the diff and skip compilation, per the owner. See [AGENTS.md](../AGENTS.md).
 
+In 0.0.74-dev, the mod's cockpit attack indicator column is gone by owner decision. Both Half Grip 0.419 compiles, the boss
+sim and the route check passed. Check the cockpit, Yeti wind-ups, truck lamps and road warnings in the
+[playtest](TESTING.md#attack-warnings-0074-dev).
+
 In 0.0.73-dev, the train chuff, bell and whistle and the opening ice wall crack and fragment thuds use half their prior
 source gains. Each reindeer pair shares its traffic clearance lift. Both Half Grip 0.419 compiles, the boss sim and the route
 check passed. The tight North Pole route check covers both bucks through departure, including 140 ms of stand-in playback
@@ -38,8 +42,7 @@ In 0.0.69-dev, phase flights start at the car's position and along its current
 motion. Each path slows its turning portion and eases into the crossing speed needed for the common arrival. The host's
 pickup plan lets each machine check crossing clearance, and the descent and handoff wait for room behind the physical
 trailer. Use matching builds in rooms (protocol 25). Both mod compiles, the boss sim and the route check passed.
-[Live checks](TESTING.md#phase-tow-direction-and-clearance-0069-dev) are pending. The owner still needs to decide whether
-to keep the dash indicators.
+[Live checks](TESTING.md#phase-tow-direction-and-clearance-0069-dev) are pending.
 
 In 0.0.66-dev, the tandem probes reach through the allowed roll, pitch and pin
 stretch, and the grounded trailer damps and recenters pitch and roll. Both mod compiles, the boss sim and route check passed.
@@ -82,8 +85,6 @@ The escape clock now gives seven minutes of fighting. Both Half Grip 0.419 mod c
 The sim checks the clock at six and seven minutes and verifies that room messages preserve the host's wall position.
 The route check still has an unused-variable warning. In-game verification is pending in
 [TESTING.md](TESTING.md#roof-yeti-ice-attacks-and-escape-timer-0059-dev). Use matching builds in rooms (protocol 19).
-
-Continue the [combat and AI playtest follow-up](PLAN.md#combat-and-ai-playtest-follow-up-2026-12-05). Dash alignment and timing depend on the owner's decision to keep the indicators.
 
 In 0.0.58-dev, the Arctic tow spends 4.0 s in flight before the 0.9 s landing at 38 units/s. The host schedules the common handoff.
 Both Half Grip 0.419 mod compiles, the boss sim
