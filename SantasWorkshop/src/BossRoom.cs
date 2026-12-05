@@ -9,7 +9,7 @@ namespace HalfGripSantasWorkshop
 	{
 		/// <summary>The host's race clock when it was taken (<c>TrackManager.TimeSinceRaceStart</c>, which the Multiplayer mod keeps shared).</summary>
 		public float Clock;
-		public float Distance, Speed, Health, CombatTime, Door, ConfigScale;
+		public float Distance, Speed, Acceleration, Health, CombatTime, Door, ConfigScale;
 		public BossBrain.State Phase;
 		public BossBrain.Zone Zone;
 		public int FieldCars;
@@ -72,6 +72,17 @@ namespace HalfGripSantasWorkshop
 		internal ulong[] Drivers;
 
 		internal bool Active(float clock) => Drivers != null && (Release == 0f || clock < Release);
+
+		internal float AirProgress(float truck, float clock) =>
+			TowRules.AirProgress(TruckStart, TruckReady, truck, Release, clock, Begin);
+
+		internal void ScheduleLanding(float truck, float clock, bool gridClear)
+		{
+			if (Release == 0f && gridClear && AirProgress(truck, clock) >= TowRules.AirLandingStart)
+			{
+				Release = clock + TowRules.AirReleaseLead;
+			}
+		}
 	}
 
 	/// <summary>An attack as the host started it: what, when (race clock) and at whom (that car's place on the road then).</summary>
@@ -146,10 +157,11 @@ namespace HalfGripSantasWorkshop
 		internal const byte Tag = 0xB5;
 
 		/// <summary>The messages' layout and meaning. Raise it with any change to what they carry.</summary>
-		internal const byte Version = 16;
+		internal const byte Version = 17;
 
 		/// <summary>How often the host sends its state, in seconds.</summary>
 		internal const float StateInterval = 0.1f;
+		internal const float SprintStateInterval = 0.04f;
 		internal const int TruckIceHistory = 8;
 
 		internal enum Msg : byte
@@ -248,6 +260,7 @@ namespace HalfGripSantasWorkshop
 			w.Write(s.Clock);
 			w.Write(s.Distance);
 			w.Write(s.Speed);
+			w.Write(s.Acceleration);
 			w.Write(s.Health);
 			w.Write(s.CombatTime);
 			w.Write(s.Door);
@@ -331,6 +344,7 @@ namespace HalfGripSantasWorkshop
 				s.Clock = r.ReadSingle();
 				s.Distance = r.ReadSingle();
 				s.Speed = r.ReadSingle();
+				s.Acceleration = r.ReadSingle();
 				s.Health = r.ReadSingle();
 				s.CombatTime = r.ReadSingle();
 				s.Door = r.ReadSingle();
@@ -432,7 +446,7 @@ namespace HalfGripSantasWorkshop
 				s.Phase = (BossBrain.State)phase;
 				s.Zone = (BossBrain.Zone)zone;
 				return phase <= (byte)BossBrain.State.TruckCrash && zone <= (byte)BossBrain.Zone.ArcticExit &&
-					Finite(s.Clock) && Finite(s.Distance) && Finite(s.Speed) && Finite(s.Health) && Finite(s.CombatTime) &&
+					Finite(s.Clock) && Finite(s.Distance) && Finite(s.Speed) && Finite(s.Acceleration) && Finite(s.Health) && Finite(s.CombatTime) &&
 					Finite(s.Door) && Finite(s.ConfigScale) && Finite(s.RamLane) && Finite(s.FinaleDistance) &&
 					Finite(s.FinaleAge) && s.FinaleAge >= 0f && Finite(s.CrashAge) && s.CrashAge >= 0f &&
 					s.ResupplyTaken < (1 << TruckFinaleRules.GiftCount) &&

@@ -6,6 +6,15 @@ the owner's results in `CLAUDE.md`'s Status. See the build sequence in [PLAN.md]
 Setup: HalfGripTools 1.0.6, `SantasWorkshop/` in `<game>\BepInEx\HalfGripMods\`, `Debug.VerboseLog=true` in the mod's cfg. The log is
 `BepInEx\LogOutput.log`.
 
+## Over-map phase transfers (0.0.53-dev)
+
+- Clear an outdoor phase late in a lap. Watch the reindeer pick up the cars, climb, cross over the scenery and land the pack
+  together with the truck already ahead. Clear another phase just after the fork has committed to another lap.
+- Watch the trailer through the sprint bends and the handoff into the next fight. At Toy Works, drive into the hall after
+  landing and check the trailer's roof clearance and the Yeti's boarding scene.
+- Repeat in a two-human room on matching builds, with the follower trailing when the gate clears. Check synchronized release,
+  lap progress and normal driving after touchdown.
+
 ## Trailer roll and route guidance (0.0.52-dev)
 
 - Hit the trailer from either side on the Glacier and follow it through a fast bend. Watch for body roll and settling behind

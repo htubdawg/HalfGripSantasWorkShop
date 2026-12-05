@@ -290,6 +290,12 @@ differs. It doesn't compile (no game DLLs there): run `tools/check.sh` before th
 
 ## Status (keep current)
 
+**Over-map phase transfers (0.0.53-dev, 2026-12-05).** The owner still saw the trailer misbehave during transfers and asked
+to skip the road lap for the cars. Reindeer lift the pack and fly it directly to the next zone. The tractor sprints up to
+375 units/s along the committed road, with the trailer guided on the fifth wheel during the sprint. It slows before the
+next fight or for the Workshop set piece. The host starts the shared landing once the truck clears the grid (room protocol
+17). The Workshop stays drivable after landing. Both mod compiles, the boss and room simulations, and the route check passed. See the [in-game checks](docs/TESTING.md#over-map-phase-transfers-0053-dev).
+
 **Trailer roll and route guidance (0.0.52-dev, 2026-12-05).** The owner still saw bad trailer behavior and asked about roll.
 The 0.0.51 hitch allowed only 2° of roll and directly rewrote the trailer pose and velocity when the solver exceeded its limits.
 The fifth wheel now solves the trailer motion, with 8° of roll on the road and 2° through the Workshop for roof clearance.

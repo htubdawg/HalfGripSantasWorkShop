@@ -100,7 +100,7 @@ namespace HalfGripSantasWorkshop
 		{
 			internal EnemyController Car;
 			internal float Distance, Speed, Lateral, SideSpeed;
-			internal bool Seen, OnRoad;
+			internal bool Seen, OnRoad, InPhaseFlight;
 			/// <summary>The player's room id (<c>RemoteCar.PeerId</c>), the sender of their hit claims: the Yeti's threat names them by it.</summary>
 			internal ulong Peer;
 		}
@@ -219,7 +219,7 @@ namespace HalfGripSantasWorkshop
 				chase.props = encounter.AddComponent<WorkshopProps>();
 				chase.props.Build(shader, floorLayer, chase.truck, chase.brain, authority: role != Role.Follower);
 				chase.rescue = encounter.AddComponent<WorkshopRescue>();
-				chase.rescue.Setup(manager, path, shader, chase.TowLimit, chase.SetPlayerDistance);
+				chase.rescue.Setup(manager, path, shader, chase.TowLimit, chase.SetReleasedDistance);
 				chase.guidance = encounter.AddComponent<RouteGuidance>();
 				chase.guidance.Build(path, shader);
 				chase.card = encounter.AddComponent<ResultsCard>();
@@ -357,7 +357,10 @@ namespace HalfGripSantasWorkshop
 			Vector3 position = player.transform.position;
 			// Projections without a history of their own pick the lap nearest the truck.
 			path.Reference = brain.Distance - 60f;
-			playerDistance = path.Project(position, playerDistance);
+			if (!rescue.PlayerInTow)
+			{
+				playerDistance = path.Project(position, playerDistance);
+			}
 			var axis = path.Sample(playerDistance);
 			float playerSpeed = player.rb == null ? 0f : Vector3.Dot(player.rb.linearVelocity, axis.Forward);
 			float lateral = Vector3.Dot(position - axis.Point, Vector3.Cross(Vector3.up, axis.Forward));
@@ -670,14 +673,13 @@ namespace HalfGripSantasWorkshop
 					Begin = Clock,
 					Release = brain.TruckGone ? Clock + TruckFinaleRules.RewardTowFlight + TowRules.ReleaseLead : 0f,
 					PackStart = Math.Min(float.IsNegativeInfinity(leader) ? playerDistance : leader,
-						Math.Min(frontLimit, TowRules.ApproachFront(start))),
+						Math.Min(frontLimit, brain.TruckGone ? TowRules.ApproachFront(start) : TowRules.AirApproach(start))),
 				};
 				phaseTow.Lifts = PlanFormationLifts(frontLimit);
 			}
-			if (phaseTow.Release == 0f && brain.Distance >= phaseTow.TruckReady && Clock >= phaseTow.Begin + TowRules.MinimumTime &&
-				TowLimit() >= brain.ZoneStart(destination))
+			if (phaseTow.Release == 0f && brain.Distance >= phaseTow.TruckReady)
 			{
-				phaseTow.Release = Clock + TowRules.ReleaseLead;
+				phaseTow.ScheduleLanding(brain.Distance, Clock, TowLimit() >= brain.ZoneStart(destination));
 			}
 		}
 
@@ -743,7 +745,7 @@ namespace HalfGripSantasWorkshop
 			float frontLimit = TowLimit();
 			bool reward = phaseTow.Destination == BossBrain.Zone.ArcticExit && brain.TruckGone;
 			float progress = reward ? TowRules.RewardProgress(phaseTow.Begin, phaseTow.Release, clock)
-				: TowRules.TransferProgress(phaseTow.TruckStart, phaseTow.TruckReady, brain.Distance, phaseTow.Release, clock, phaseTow.Begin);
+				: phaseTow.AirProgress(brain.Distance, clock);
 			if (localTow != phaseTow.Destination && activeTow)
 			{
 				localTow = phaseTow.Destination;
@@ -772,11 +774,15 @@ namespace HalfGripSantasWorkshop
 				}
 			}
 			localTowProgress = Mathf.Max(localTowProgress, progress);
-			float formationFront = TowRules.FormationFront(phaseTow.PackStart, brain.ZoneStart(phaseTow.Destination), localTowProgress);
-			rescue.MoveTransfer(localTowProgress, dt, frontLimit, formationFront, phaseTow.Lifts);
+			float grid = brain.ZoneStart(phaseTow.Destination);
+			float formationFront = reward ? TowRules.FormationFront(phaseTow.PackStart, grid, localTowProgress)
+				: TowRules.AirFormationFront(phaseTow.PackStart, grid, localTowProgress);
+			float pickupLimit = reward || localTowProgress < TowRules.AirPickupEnd ? frontLimit : float.PositiveInfinity;
+			rescue.MoveTransfer(localTowProgress, dt, pickupLimit, formationFront, phaseTow.Lifts, reward ? null : phaseTow);
 			if (role != Role.Solo)
 			{
-				rescue.ShowRemoteTeams(activeTow && localTowProgress < 1f, role == Role.Follower, frontLimit);
+				rescue.ShowRemoteTeams(activeTow && localTowProgress < 1f, role == Role.Follower,
+					reward ? frontLimit : float.PositiveInfinity);
 			}
 		}
 
@@ -1572,7 +1578,7 @@ namespace HalfGripSantasWorkshop
 			allies.Sample(realCars, manager.playerCarController, playerDistance, playerDriving, pack);
 			foreach (Human human in humans)
 			{
-				if (human.Seen)
+				if (human.Seen && !human.InPhaseFlight)
 				{
 					pack.Add(human.Distance);
 				}
@@ -1617,16 +1623,27 @@ namespace HalfGripSantasWorkshop
 				int index = HumanIndex(car);
 				Human human = index >= 0 ? humans[index] : new Human { Car = car, Peer = PeerOf(car) };
 				Vector3 position = car.transform.position;
-				float distance = human.Seen ? path.Project(position, human.Distance) : path.Project(position, brain.Distance - 60f);
-				float speed = human.Seen && dt > 0f ? (distance - human.Distance) / dt : 0f;
+				bool wasInFlight = human.InPhaseFlight;
+				int slot = phaseTow.Drivers == null ? -1 : Array.IndexOf(phaseTow.Drivers, human.Peer);
+				human.InPhaseFlight = slot >= 0 && phaseTow.Destination != BossBrain.Zone.ArcticExit &&
+					(phaseTow.Active(Clock) || wasInFlight && position.y > 5f);
+				float hint = wasInFlight && slot >= 0
+					? TowRules.TransferSlot(brain.ZoneStart(phaseTow.Destination), slot).Distance
+					: human.Seen ? human.Distance : brain.Distance - 60f;
+				float distance = human.InPhaseFlight ? hint : path.Project(position, hint);
+				if (wasInFlight && !human.InPhaseFlight && car.carController != null)
+				{
+					Track.RouteFor(manager.lapManager)?.Relocated(car.carController.gameObject, distance);
+				}
+				float speed = human.Seen && !wasInFlight && dt > 0f ? (distance - human.Distance) / dt : 0f;
 				var axis = path.Sample(distance);
 				float lateral = Vector3.Dot(position - axis.Point, Vector3.Cross(Vector3.up, axis.Forward));
-				human.SideSpeed = human.Seen && dt > 0f ? Mathf.Lerp(human.SideSpeed, (lateral - human.Lateral) / dt, 0.25f) : 0f;
+				human.SideSpeed = human.Seen && !wasInFlight && dt > 0f ? Mathf.Lerp(human.SideSpeed, (lateral - human.Lateral) / dt, 0.25f) : 0f;
 				human.Speed = human.Seen ? Mathf.Lerp(human.Speed, speed, 0.25f) : speed;
 				human.Distance = distance;
 				human.Lateral = lateral;
 				human.Seen = car.alive;
-				human.OnRoad = Mathf.Abs(human.Lateral) <= TestRoute.HalfWidth && Mathf.Abs(position.y - axis.Point.y) < 4.5f;
+				human.OnRoad = !human.InPhaseFlight && Mathf.Abs(human.Lateral) <= TestRoute.HalfWidth && Mathf.Abs(position.y - axis.Point.y) < 4.5f;
 				if (index >= 0)
 				{
 					humans[index] = human;
@@ -1880,7 +1897,7 @@ namespace HalfGripSantasWorkshop
 			Mod.Info($"Workshop room: took the barrel's body here (take {take}).");
 		}
 
-		/// <summary>The host's state, ten times a second; at once and reliably when the phase, zone, road or field changes.</summary>
+		/// <summary>Send more often during the fast sprint, and reliably when the phase, zone, road or field changes.</summary>
 		private void SendState()
 		{
 			if (role != Role.Host)
@@ -1898,7 +1915,7 @@ namespace HalfGripSantasWorkshop
 			{
 				return;
 			}
-			nextState = Time.time + BossRoom.StateInterval;
+			nextState = Time.time + (brain.Phase == BossBrain.State.Sprinting ? BossRoom.SprintStateInterval : BossRoom.StateInterval);
 			sentPhase = brain.Phase;
 			sentZone = brain.CurrentZone;
 			sentForks = forks;
@@ -2169,6 +2186,17 @@ namespace HalfGripSantasWorkshop
 			{
 				current = null;
 			}
+		}
+
+		private void SetReleasedDistance(CarControllerNew car, EnemyController ally, float distance)
+		{
+			if (ally == null)
+			{
+				SetPlayerDistance(distance);
+				return;
+			}
+			allies?.Relocated(ally, distance);
+			Track.RouteFor(manager.lapManager)?.Relocated(car.gameObject, distance);
 		}
 
 		private void SetPlayerDistance(float distance)

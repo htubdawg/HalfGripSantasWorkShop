@@ -100,6 +100,24 @@ namespace HalfGripSantasWorkshop
 			}
 		}
 
+		/// <summary>Follow the road chord through the sprint without loading the physical fifth wheel at transfer speed.</summary>
+		internal void GuideSprint(Vector3 cabPosition, Quaternion cabRotation, Vector3 guide, float dt)
+		{
+			if (!trailer.isKinematic)
+			{
+				trailer.collisionDetectionMode = CollisionDetectionMode.Discrete;
+				trailer.isKinematic = true;
+				lastGuide = Vector3.zero;
+			}
+			float yaw = Vector3.SignedAngle(cabRotation * Vector3.forward, guide, Vector3.up);
+			angles = Vector3.MoveTowards(angles, new Vector3(0f, Mathf.Clamp(yaw, -YawLimit, YawLimit), 0f), 150f * dt);
+			Quaternion relative = Quaternion.Euler(angles);
+			trailer.MovePosition(cabPosition + cabRotation * Origin(relative));
+			trailer.MoveRotation(cabRotation * relative);
+		}
+
+		internal bool Guided => Simulates && trailer.isKinematic;
+
 		internal void Follow(Vector3 cabPosition, Quaternion cabRotation, Vector3 remoteAngles, float dt)
 		{
 			angles = Vector3.Lerp(angles, remoteAngles, 14f * dt);

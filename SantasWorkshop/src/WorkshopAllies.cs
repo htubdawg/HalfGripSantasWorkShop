@@ -101,6 +101,15 @@ namespace HalfGripSantasWorkshop
 			return index >= 0 ? path.Project(enemy.transform.position, drivers[index].Position.Distance) : path.Project(enemy.transform.position);
 		}
 
+		internal void Relocated(EnemyController enemy, float distance)
+		{
+			int index = DriverIndex(enemy);
+			if (index >= 0)
+			{
+				drivers[index].Position = Measure(enemy.carController, distance);
+			}
+		}
+
 		internal bool Holding(EnemyController enemy)
 		{
 			int index = DriverIndex(enemy);

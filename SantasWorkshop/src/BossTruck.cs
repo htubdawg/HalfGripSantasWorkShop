@@ -375,11 +375,17 @@ namespace HalfGripSantasWorkshop
 					guide = chord;
 				}
 			}
-			if (jumped)
+			bool guided = hitch.Simulates && (brain.Phase is BossBrain.State.Sprinting or BossBrain.State.Regrouping);
+			if (guided && !jumped)
+			{
+				hitch.GuideSprint(front.Point, heading, guide, dt);
+			}
+			else if (jumped || hitch.Guided)
 			{
 				PlaceBody(tractorBody, front.Point, heading, reset: true);
 				float yaw = Vector3.SignedAngle(heading * Vector3.forward, guide, Vector3.up);
-				hitch.Place(front.Point, heading, hitch.Simulates ? new Vector3(0f, yaw, 0f) : remoteHitch, brain.Speed, parked: initial);
+				hitch.Place(front.Point, heading, hitch.Simulates ? (jumped ? new Vector3(0f, yaw, 0f) : hitch.Angles) : remoteHitch,
+					brain.Speed, parked: initial || guided);
 			}
 			else if (hitch.Simulates)
 			{
@@ -393,8 +399,8 @@ namespace HalfGripSantasWorkshop
 			{
 				hitch.Follow(front.Point, heading, remoteHitch, dt);
 			}
-			Vector3 cabPosition = hitch.Simulates ? tractorBody.position : front.Point;
-			Quaternion cabRotation = hitch.Simulates ? tractorBody.rotation : heading;
+			Vector3 cabPosition = hitch.Simulates && !guided ? tractorBody.position : front.Point;
+			Quaternion cabRotation = hitch.Simulates && !guided ? tractorBody.rotation : heading;
 			Quaternion relative = Quaternion.Euler(hitch.Angles);
 			fixedFrom = jumped ? cabPosition : fixedTo;
 			fixedFromRotation = jumped ? cabRotation : fixedToRotation;

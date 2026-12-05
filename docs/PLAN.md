@@ -15,8 +15,8 @@ stand: don't reopen them.
 - **The Yeti is sculpted** the way the Open World deer and Claudeinoid's human are.
 - **Direct attacks on the bay Yeti come from behind.** Only one rear door opens at a time, and the Yeti peeks around the closed leaf.
   Behind the doors is a blacked-out box with a platform he stands on. Wheel rams can hit from the side.
-- **The truck follows a scripted path with a physics-driven trailer throughout the race.** Keep trailer roll tightly limited to
-  prevent tipping. Allow wide hitch yaw for normal cornering and limit it before the trailer can wrap around the tractor.
+- **The truck follows a scripted path.** The fifth wheel simulates the trailer on the road during combat and guides it during
+  the faster phase sprint. Allow wide hitch yaw for normal cornering and limit it before the trailer can wrap around the tractor.
 - **Phases are tied to zones.** When a phase's health is gone, the Yeti goes immune and the truck **drives off fast** to the next zone,
   staying out of range until the pack catches up there.
 - **A loop per zone** (owner, 2026-12-04). Each combat zone is its own mini track with a personality, not a basic circle, joined to
@@ -106,8 +106,8 @@ include the final truck fight. The times are playtest targets.
 | P7 | Arctic exit | TBD | Beaten | The pack leaves the village and sees the train arriving at the North Pole. |
 
 **Phase gates**: the earlier combat phases use shares of the Yeti's health. The new last fight targets the truck and ends at
-zero truck HP. Between zones, the truck shuts its doors and heads onward. Reindeer gather the drivers into a pack and tow them
-to the next zone. Each team adjusts its speed so every car arrives for the same moving release after the truck clears the start.
+zero truck HP. Between combat zones, the truck shuts its doors and sprints on the road. Reindeer gather the drivers into a pack,
+fly over the map to the next zone and land together after the truck clears the grid.
 The route through the Workshop interior stays under driver control. The two-Yeti fight begins at the Workshop exit once the
 roof Yeti is aboard.
 
@@ -117,7 +117,8 @@ into the dark), then the results.
 ## The Yeti and his truck
 
 - **Path and pace**: the truck drives a spline along the track. **It never waits for anyone** (owner, 2026-12-05): in combat and
-  between loops it drives its own pace, a little under the slowest car's on this road (`TruckPace`), whatever the cars behind do.
+  between loops it drives its own pace, whatever the cars behind do. In combat it runs a little under the slowest car's pace
+  on this road (`TruckPace`). During the transfer it sprints before slowing near the next grid or the Workshop scene.
   Every car can catch it; a car that drops back (a wreck, a tow) catches up on the loop, and attacks come once it is in range. Only
   the brake-check, the front-pass ram and gift debris slow it. Between phases it shuts the doors and drives out of the loop and along
   the connector. Combat resumes when the reindeer release the pack. During the new final phase, destroying the truck ends combat.
@@ -209,7 +210,8 @@ The [current layout](chase-layout.png) (0.0.19-dev) is a loop per zone, in `Cour
 | Frozen Lake | P5 | Long shore run, a tight hairpin at the far end and fast esses over the ice | 4,992 |
 
 Connectors leave each loop at its fork like a highway exit and merge into a straight of the next. The truck commits to another
-lap or the exit 80 units before each fork (`LoopCourse.CommitLead`): a gate cleared after that means one more quiet lap. Distance
+lap or the exit 80 units before each fork (`LoopCourse.CommitLead`). A gate cleared after that sends the truck around the committed lap at sprint speed while the
+pack flies directly to the next grid. Distance
 is unrolled (it keeps growing lap after lap), so the boss, barrels, AI and tow code are unchanged; projections pick the lap near a
 hint (the car's last distance, or the truck's). The Workshop is the one zone without a loop: nothing there needs clearing. After
 an escape every remaining fork is an exit, so the pack drives home through each loop's entry to the finish. The finish stripe is

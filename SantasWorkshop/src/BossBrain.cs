@@ -41,6 +41,8 @@ namespace HalfGripSantasWorkshop
 		private const float ChaseAcceleration = 85f;
 		private const float ChaseBraking = 180f;
 		internal const float TransferSpeed = 165f;
+		internal const float SprintSpeed = 375f;
+		private const float SprintPull = 115f, SprintBraking = 180f;
 		internal const float TransferBoostDistance = 160f;
 		internal const float TransferBoostSpeed = 13f;
 		private const float TransferBoostPull = 24f;
@@ -275,6 +277,14 @@ namespace HalfGripSantasWorkshop
 		/// <summary>Return the attack released during this tick exactly once.</summary>
 		internal Throw Tick(float dt, float leaderDistance, float playerDistance, float playerSpeed, bool transferReady = true)
 		{
+			float previousSpeed = Speed;
+			Throw released = Advance(dt, leaderDistance, playerDistance, playerSpeed, transferReady);
+			acceleration = dt > 0f ? (Speed - previousSpeed) / dt : 0f;
+			return released;
+		}
+
+		private Throw Advance(float dt, float leaderDistance, float playerDistance, float playerSpeed, bool transferReady)
+		{
 			Elapsed += dt;
 			// The truck decides each fork; after it has gone, the lead car does, so the pack can still drive out to the finish.
 			course.Commit(TruckGone ? Math.Max(Distance, leaderDistance) : Distance, WantsExit);
@@ -490,7 +500,7 @@ namespace HalfGripSantasWorkshop
 			}
 			return new BossSnapshot
 			{
-				Clock = clock, Distance = Distance, Speed = Speed, Health = Health, CombatTime = CombatTime, Door = Door,
+				Clock = clock, Distance = Distance, Speed = Speed, Acceleration = acceleration, Health = Health, CombatTime = CombatTime, Door = Door,
 				ConfigScale = ConfigScale, Phase = Phase, Zone = CurrentZone, FieldCars = FieldCars, TruckGone = TruckGone,
 				FinaleAge = FinaleAge, FinaleDistance = FinaleDistance, CrashAge = CrashAge,
 				Decisions = forks,
@@ -512,23 +522,8 @@ namespace HalfGripSantasWorkshop
 				}
 			}
 			age = Math.Clamp(age, 0f, 0.5f);
-			// The states carry speed only: the truck's acceleration is read from two in a row, so a hard brake or launch on the
-			// host is carried through the gap between states instead of showing up as a lag of several units.
-			float span = s.Clock - stateClock;
-			if (following && span > 0.02f && span < 0.6f && !s.TruckGone)
-			{
-				followAccel = Math.Clamp((s.Speed - stateSpeed) / span, -MaxFollowAccel, MaxFollowAccel);
-			}
-			else if (!following || span >= 0.6f || s.TruckGone)
-			{
-				followAccel = 0f;
-			}
-			if (span > 0f || !following)
-			{
-				stateClock = s.Clock;
-				stateSpeed = s.Speed;
-			}
-			float speedNow = Math.Max(0f, s.Speed + followAccel * age);
+			followAccel = s.TruckGone ? 0f : Math.Clamp(s.Acceleration, -MaxFollowAccel, MaxFollowAccel);
+			float speedNow = FollowSpeed(s.Speed + followAccel * age, s.Phase);
 			float target = s.Distance + (s.TruckGone ? 0f : (s.Speed + speedNow) * 0.5f * age);
 			float error = target - Distance;
 			if (Math.Abs(error) > 40f || !following)
@@ -569,16 +564,17 @@ namespace HalfGripSantasWorkshop
 		private bool following;
 		private float correction;
 
-		/// <summary>The newest state's clock and speed, for the truck's acceleration between states.</summary>
-		private float stateClock = float.NegativeInfinity, stateSpeed;
-		private float followAccel;
+		private float acceleration, followAccel;
 
 		/// <summary>No truck brakes or pulls harder than this (units/s²): a bigger reading is a hiccup in the states.</summary>
-		private const float MaxFollowAccel = 120f;
+		private const float MaxFollowAccel = SprintBraking;
 
 		/// <summary>How long a follower carries the last acceleration on without a new state (s): then it holds its speed.</summary>
 		private const float FollowAccelHold = 0.3f;
 		private float accelAge;
+
+		private static float FollowSpeed(float speed, State phase) => phase == State.Sprinting
+			? Math.Clamp(speed, 0f, SprintSpeed + TransferBoostSpeed) : Math.Max(0f, speed);
 
 		/// <summary>A follower starts the host's attack, <paramref name="since"/> seconds into it by the shared clock.</summary>
 		internal bool BeginAttack(Throw kind, float since)
@@ -609,7 +605,7 @@ namespace HalfGripSantasWorkshop
 			float before = Speed;
 			if (accelAge < FollowAccelHold)
 			{
-				Speed = Math.Max(0f, Speed + followAccel * dt);
+				Speed = FollowSpeed(Speed + followAccel * dt, Phase);
 			}
 			accelAge += dt;
 			Distance += (before + Speed) * 0.5f * dt + ease;
@@ -652,7 +648,12 @@ namespace HalfGripSantasWorkshop
 			float boost = TransferBoost(transferStartedAt);
 			if (HeadingForWorkshop && Distance < BoardPoint)
 			{
-				DriveToWorkshop(dt, boost);
+				DriveSprint(dt, BoardStart, WorkshopStageLayout.BoardSpeed, boost);
+			}
+			else if (Phase == State.Sprinting && nextZone != Zone.Workshop)
+			{
+				float ready = ZoneStart(nextZone) + TowRules.TruckReadyGap;
+				DriveSprint(dt, ready, Cruise(), boost);
 			}
 			else
 			{
@@ -780,14 +781,13 @@ namespace HalfGripSantasWorkshop
 			return Math.Clamp(1f - (Distance - start) / TransferBoostDistance, 0f, 1f);
 		}
 
-		private void DriveToWorkshop(float dt, float boost)
+		private void DriveSprint(float dt, float brakeAt, float exitSpeed, float boost)
 		{
 			Door = Math.Max(0f, Door - 3f * dt);
-			float crawl = WorkshopStageLayout.BoardSpeed;
-			float before = BoardStart - Distance;
-			float targetSpeed = before > 0f ? Math.Min(TransferSpeed + TransferBoostSpeed * boost,
-				(float)Math.Sqrt(crawl * crawl + 2f * TransferBraking * before)) : crawl;
-			Speed = MoveToward(Speed, targetSpeed, (Speed > targetSpeed ? TransferBraking : TransferAcceleration + TransferBoostPull * boost) * dt);
+			float before = Math.Max(0f, brakeAt - Distance - Speed * dt);
+			float targetSpeed = Math.Min(SprintSpeed + TransferBoostSpeed * boost,
+				(float)Math.Sqrt(exitSpeed * exitSpeed + 2f * SprintBraking * before));
+			Speed = MoveToward(Speed, targetSpeed, (Speed > targetSpeed ? SprintBraking : SprintPull + TransferBoostPull * boost) * dt);
 			Distance += Speed * dt;
 		}
 

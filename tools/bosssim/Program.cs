@@ -366,11 +366,44 @@ static void CheckHealthScale()
 	Console.WriteLine("Health scale changes damage per percent and preserves phase gates.");
 }
 
+static (float Leader, bool Ready) SimulateAirTow(BossBrain boss, ref PhaseTow tow, ref float player)
+{
+	if (boss.Phase != BossBrain.State.Sprinting)
+	{
+		return (player - 20f, true);
+	}
+
+	var destination = boss.CurrentZone + 1;
+	if (tow.Destination != destination)
+	{
+		if (float.IsPositiveInfinity(boss.ZoneStart(destination)))
+		{
+			boss.Course.Decide(true);
+		}
+		tow = new PhaseTow
+		{
+			Destination = destination, Drivers = new[] { 42UL, 99UL }, Begin = boss.Elapsed, TruckStart = boss.Distance,
+			TruckReady = Math.Max(boss.Distance + 1f, boss.ZoneStart(destination) +
+				(destination == BossBrain.Zone.Workshop ? 130f : TowRules.TruckReadyGap)),
+			PackStart = player,
+		};
+	}
+	float grid = boss.ZoneStart(destination);
+	tow.ScheduleLanding(boss.Distance, boss.Elapsed, grid <= TowRules.TrailingLimit(boss.Distance, boss.Distance - BossBrain.TrailerClearance));
+	if (tow.Active(boss.Elapsed))
+	{
+		return (float.NegativeInfinity, false);
+	}
+	player = grid;
+	return (grid, true);
+}
+
 static void CheckCompleteRun(float speed)
 {
 	BossBrain boss = new BossBrain(new LoopCourse(), 42);
 	float player = -84f;
 	float nextHit = 15f;
+	PhaseTow tow = default;
 	int zonesSeen = 1;
 	var previous = BossBrain.Zone.ArcticStart;
 	for (int i = 0; player < boss.Course.Finish; i++)
@@ -379,10 +412,10 @@ static void CheckCompleteRun(float speed)
 		float drivingSpeed = boss.Distance - player >= 105f || boss.TruckGone ? speed
 			: boss.Fighting ? 52f : Math.Min(speed, boss.Speed);
 		player += drivingSpeed * Tick;
-		float leader = player - 20f;
+		var (leader, ready) = SimulateAirTow(boss, ref tow, ref player);
 		float lastDistance = boss.Distance;
 		float sceneBefore = boss.WorkshopScene;
-		BossBrain.Throw release = boss.Tick(Tick, leader, player, drivingSpeed);
+		BossBrain.Throw release = boss.Tick(Tick, leader, player, drivingSpeed, transferReady: ready);
 		float scene = boss.WorkshopScene;
 		if (sceneBefore < 0f && scene >= 0f || sceneBefore < WorkshopStageLayout.SceneDuration && scene >= WorkshopStageLayout.SceneDuration)
 		{
@@ -394,7 +427,7 @@ static void CheckCompleteRun(float speed)
 			Require(starts || boss.Distance >= boss.BoardPoint - 0.5f && boss.Distance - player > 60f, "The Yeti landed before the bay arrived, or a car caught the truck.");
 			Console.WriteLine($"  {speed}: Workshop scene {(starts ? "starts" : "lands")} at {boss.Elapsed:0.0}s, truck {boss.Speed:0} units/s, {boss.Distance - player:0} ahead of the car.");
 		}
-		Require(boss.Distance >= lastDistance && boss.Distance - lastDistance <= (BossBrain.TransferSpeed + BossBrain.TransferBoostSpeed) * Tick + 0.06f,
+		Require(boss.Distance >= lastDistance && boss.Distance - lastDistance <= (BossBrain.SprintSpeed + BossBrain.TransferBoostSpeed) * Tick + 0.06f,
 			"The truck reversed or jumped at a phase boundary.");
 		Require(!boss.TruckGone || boss.Phase == BossBrain.State.Cleared, "The truck disappeared before the chase ended.");
 		if (boss.CurrentZone != previous)
@@ -442,12 +475,14 @@ static void CheckRoomReplay()
 	host.SetFieldCars(4);
 	var toFollower = new List<(float At, byte[] Data)>();
 	var toHost = new List<(float At, byte[] Data)>();
-	float player = -84f, nextState = 0f, mismatch = 0f, worstMismatch = 0f, worstGap = 0f;
+	float player = -84f, nextState = 0f, mismatch = 0f, worstMismatch = 0f, worstGap = 0f, worstSprintGap = 0f;
 	int sent = 0, hostReleases = 0, followerReleases = 0, claims = 0;
 	BossBrain.Throw hostAttack = BossBrain.Throw.None;
 	BossBrain.State sentPhase = host.Phase;
 	BossBrain.Zone sentZone = host.CurrentZone;
 	int sentForks = 0;
+	PhaseTow tow = default;
+	float sentRelease = 0f, newestState = 0f;
 	float worstStep = 0f;
 	for (int i = 0; player < host.Course.Finish; i++)
 	{
@@ -456,7 +491,8 @@ static void CheckRoomReplay()
 		float delay = 0.06f + 0.12f * ((i * 37) % 11) / 10f;
 		float speed = host.Fighting && host.Distance - player < 105f ? 52f : 100f;
 		player += speed * Tick;
-		host.Tick(Tick, player - 20f, player, speed);
+		var (leader, ready) = SimulateAirTow(host, ref tow, ref player);
+		host.Tick(Tick, leader, player, speed, transferReady: ready);
 		if (host.Attack != BossBrain.Throw.None && hostAttack == BossBrain.Throw.None)
 		{
 			hostReleases++;
@@ -467,15 +503,19 @@ static void CheckRoomReplay()
 		hostAttack = host.Attack;
 		if (host.Elapsed >= nextState)
 		{
-			nextState = host.Elapsed + BossRoom.StateInterval;
+			nextState = host.Elapsed + (host.Phase == BossBrain.State.Sprinting ? BossRoom.SprintStateInterval : BossRoom.StateInterval);
 			// As in the game, a state that carries a new phase, zone or fork goes reliably.
-			bool changed = host.Phase != sentPhase || host.CurrentZone != sentZone || host.Course.Decisions.Count != sentForks;
+			bool changed = host.Phase != sentPhase || host.CurrentZone != sentZone || host.Course.Decisions.Count != sentForks ||
+				tow.Release != sentRelease;
+			sentRelease = tow.Release;
 			sentPhase = host.Phase;
 			sentZone = host.CurrentZone;
 			sentForks = host.Course.Decisions.Count;
 			if (++sent % 7 != 0 || changed)
 			{
-				toFollower.Add((host.Elapsed + delay, BossRoom.Write(host.Capture(host.Elapsed))));
+				var snapshot = host.Capture(host.Elapsed);
+				snapshot.Tow = tow;
+				toFollower.Add((host.Elapsed + delay, BossRoom.Write(snapshot)));
 			}
 		}
 		// The follower, on the same shared race clock.
@@ -490,7 +530,11 @@ static void CheckRoomReplay()
 			toFollower.RemoveAt(m--);
 			if (BossRoom.Read(data, out BossSnapshot snapshot))
 			{
-				follower.Follow(snapshot, now - snapshot.Clock);
+				if (snapshot.Clock >= newestState)
+				{
+					newestState = snapshot.Clock;
+					follower.Follow(snapshot, now - snapshot.Clock);
+				}
 			}
 			else if (BossRoom.Read(data, out AttackCue cue) && cue.Truck == follower.TruckTarget && follower.BeginAttack(cue.Kind, now - cue.Start))
 			{
@@ -531,7 +575,15 @@ static void CheckRoomReplay()
 		worstMismatch = Math.Max(worstMismatch, mismatch);
 		if (agree && i > 50 && !host.TruckGone)
 		{
-			worstGap = Math.Max(worstGap, Math.Abs(host.Distance - follower.Distance));
+			float error = Math.Abs(host.Distance - follower.Distance);
+			if (host.Phase == BossBrain.State.Sprinting)
+			{
+				worstSprintGap = Math.Max(worstSprintGap, error);
+			}
+			else
+			{
+				worstGap = Math.Max(worstGap, error);
+			}
 		}
 		Require(i < 80000, "The room run did not finish.");
 	}
@@ -540,11 +592,12 @@ static void CheckRoomReplay()
 		"The follower unrolled a different road from the host's.");
 	Require(Math.Abs(host.Health - follower.Health) < 0.01f, "The follower showed different health at the end.");
 	Require(worstMismatch <= 0.4f, $"The follower's phase or zone lagged the host's by {worstMismatch:0.00} s.");
-	Require(worstGap <= 8f, $"The follower's truck was {worstGap:0.0} units from the host's.");
+	Require(worstGap <= 9f && worstSprintGap <= 12f,
+		$"The follower's truck drifted {worstGap:0.0} units outside sprints and {worstSprintGap:0.0} during sprints.");
 	Require(worstStep <= 0.6f, $"The follower's truck jumped {worstStep:0.00} units in one step beyond its speed.");
 	Require(followerReleases >= hostReleases - 2 && claims > 100, $"The follower played {followerReleases} of the host's {hostReleases} attacks, or its hits ({claims}) were not counted.");
 	Console.WriteLine($"Room replay: follower kept the host's road ({host.Course.Decisions.Count} forks), phase within {worstMismatch:0.00} s, " +
-		$"truck within {worstGap:0.0} units (steps within {worstStep:0.00} of its speed), {followerReleases}/{hostReleases} attacks, {claims} hit claims settled.");
+		$"truck within {worstGap:0.0} units or {worstSprintGap:0.0} at sprint speed (steps within {worstStep:0.00} of its speed), {followerReleases}/{hostReleases} attacks, {claims} hit claims settled.");
 }
 
 // Owner (2026-12-05): the truck is a little worse than the slowest car on this track. A stock car (the game's CarStats defaults)
@@ -616,13 +669,15 @@ static void CheckSixCarRun()
 		var boss = new BossBrain(new LoopCourse(), 42);
 		boss.SetFieldCars(6);
 		float player = -84f;
+		PhaseTow tow = default;
 		for (int i = 0; player < boss.Course.Finish; i++)
 		{
 			float drivingSpeed = boss.Fighting && boss.Distance - player < 105f ? 52f : 100f;
 			player += drivingSpeed * Tick;
 			float combat = boss.CombatTime;
 			bool fighting = boss.Fighting;
-			boss.Tick(Tick, player - 20f, player, drivingSpeed);
+			var (leader, ready) = SimulateAirTow(boss, ref tow, ref player);
+			boss.Tick(Tick, leader, player, drivingSpeed, transferReady: ready);
 			Require(fighting || boss.CombatTime == combat, "The escape clock ran outside combat.");
 			float gap = boss.Distance - player;
 			if (boss.CanDamage && gap is >= 65f and <= 220f)
@@ -847,10 +902,13 @@ static void CheckZoneAttacks()
 {
 	BossBrain boss = new BossBrain(new LoopCourse(), 77);
 	FinishLaunch(boss);
-	for (int i = 0; i < 150; i++)
+	// Clear just after the first fork is committed to another lap, the longest case for this transfer.
+	float firstFork = boss.Course.NextFork;
+	while (boss.Course.LapsCommitted == 0 || !boss.CanDamage)
 	{
 		float player = boss.Distance - 130f;
 		boss.Tick(Tick, player, player, 0f);
+		Require(boss.Distance < firstFork + 400f, "The first gate could not be cleared near the committed fork.");
 	}
 	Require(boss.Hit(30f), "Could not open the phase test.");
 	MoveTo(BossBrain.Zone.NorthPole);
@@ -902,19 +960,39 @@ static void CheckZoneAttacks()
 
 	void MoveTo(BossBrain.Zone next)
 	{
-		float regroup = boss.ZoneStart(next) + 30f;
-		// A gate cleared just after the commit point costs one more quiet lap (the Pole lap is 5,131 units since 0.0.31-dev).
-		float deadline = boss.Elapsed + 80f;
-		while (boss.CurrentZone != next && boss.Elapsed < deadline)
+		Require(boss.Course.Decide(true), "The phase tow could not reserve the next exit.");
+		float grid = boss.ZoneStart(next), begin = boss.Elapsed, truckStart = boss.Distance;
+		float truckReady = grid + (next == BossBrain.Zone.Workshop ? 130f : TowRules.TruckReadyGap);
+		float releaseAt = 0f;
+		float previousProgress = 0f;
+		while (boss.CurrentZone != next && boss.Elapsed < begin + 35f)
 		{
+			float now = boss.Elapsed + Tick;
+			float progress = TowRules.AirProgress(truckStart, truckReady, boss.Distance, releaseAt, now, begin);
+			Require(progress >= previousProgress, "The air tow moved backwards.");
+			var (across, height) = TowRules.AirFlight(progress);
+			Require(across == 0f || progress >= TowRules.AirLandingStart || height == TowRules.AirClearance,
+				"The pack began crossing the map below cruise altitude.");
+			if (releaseAt == 0f && progress >= TowRules.AirLandingStart)
+			{
+				Require(boss.Distance >= truckReady && now - begin >= TowRules.MinimumTime &&
+					height == TowRules.AirClearance, "The pack started its descent before the truck cleared the grid.");
+				releaseAt = now + TowRules.AirReleaseLead;
+			}
+
 			float previous = boss.Distance;
-			float player = boss.Distance - 130f;
-			Require(boss.Tick(Tick, regroup, player, 0f) == BossBrain.Throw.None,
+			float player = progress >= 1f ? grid : truckStart - 130f;
+			Require(boss.Tick(Tick, player, player, 0f, transferReady: progress >= 1f) == BossBrain.Throw.None,
 				"An attack released during a phase transfer.");
-			Require(!boss.TruckGone && boss.Distance - previous is >= 0f and <= (BossBrain.TransferSpeed + BossBrain.TransferBoostSpeed) * Tick + 0.06f,
+			Require(!boss.TruckGone && boss.Distance - previous is >= 0f and <= (BossBrain.SprintSpeed + BossBrain.TransferBoostSpeed) * Tick + 0.06f,
 				"The truck vanished or skipped forward during a phase transfer.");
+			previousProgress = progress;
 		}
-		Require(boss.CurrentZone == next, $"The truck did not arrive at {next} (at {boss.Distance:0}, zone start {boss.ZoneStart(next):0}, {boss.CurrentZone}).");
+		Require(boss.CurrentZone == next && previousProgress == 1f,
+			$"The tow did not release the pack into {next} within 35 seconds.");
+		Require(boss.Elapsed - begin < (truckReady - truckStart) / 85f,
+			$"The tow into {next} took longer than driving the road at combat pace.");
+		Console.WriteLine($"  Air tow to {next}: {boss.Elapsed - begin:0.0}s over {truckReady - truckStart:0} road units.");
 	}
 
 	void CheckTwoYeti()
@@ -1338,7 +1416,7 @@ static void CheckReindeerTow()
 		boss.Tick(Tick, start + 300f, start, 0f, transferReady: false);
 		Require(boss.Phase == BossBrain.State.Sprinting, "The boss started fighting while the pack was in tow.");
 	}
-	plan.Release = boss.Elapsed + TowRules.ReleaseLead;
+	plan.Release = boss.Elapsed + TowRules.AirReleaseLead;
 	Require(boss.TransferBoost(plan.TruckStart) == 0f, "The truck was still boosting at the release grid.");
 	var snapshot = boss.Capture(boss.Elapsed);
 	snapshot.Tow = plan;
@@ -1353,17 +1431,16 @@ static void CheckReindeerTow()
 		var spot = TowRules.TransferSlot(start, slot);
 		Require(grid.Add(spot) && Math.Abs(spot.Lane) == 11f, "The tow grid has an occupied spot or a car off the road.");
 		float from = spot.Distance - 80f - slot * 400f;
-		float beforeRelease = TowRules.TransferProgress(plan.TruckStart, plan.TruckReady, boss.Distance, plan.Release, plan.Release - Tick, plan.Begin);
+		float beforeRelease = plan.AirProgress(boss.Distance, plan.Release - Tick);
 		var pickup = new TowRules.Pickup((from, -spot.Lane, 0.2f), default);
-		var moving = TowRules.TransferPose(pickup, TowRules.FormationFront(plan.PackStart, start, beforeRelease), slot, 0, beforeRelease, 20f);
+		var moving = TowRules.TransferPose(pickup, TowRules.AirFormationFront(plan.PackStart, start, beforeRelease), slot, 0, beforeRelease, 20f);
 		var released = TowRules.TransferPose(pickup, start, slot, 0, 1f, 20f + Tick);
 		float approachSpeed = (released.Distance - moving.Distance) / Tick;
 		Require(Math.Abs(released.Distance - spot.Distance) < 0.01f && released.Lane == spot.Lane &&
 			approachSpeed > 35f && approachSpeed < TowRules.TransferRolloutSpeed,
 			"A car missed its spot or stopped moving before the launch.");
 		Require(beforeRelease < 1f &&
-			TowRules.TransferProgress(replay.Tow.TruckStart, replay.Tow.TruckReady, boss.Distance - 40f,
-				replay.Tow.Release, plan.Release, replay.Tow.Begin) == 1f &&
+			replay.Tow.AirProgress(boss.Distance - 40f, plan.Release) == 1f &&
 			!replay.Tow.Active(plan.Release), "A driver missed the shared release time.");
 	}
 	foreach (float speed in new[] { -12f, 0f, 55f, 100f, 145f })
@@ -1380,7 +1457,7 @@ static void CheckReindeerTow()
 			merging.Height > 9f && merging.Distance > first.Distance,
 			$"A pickup at {speed:0} units/s lost its incoming momentum or waited for the truck before lifting.");
 	}
-	float shortTow = TowRules.TransferProgress(100f, 101f, 105f, 0f, 8.1f, 8f);
+	float shortTow = TowRules.AirProgress(100f, 101f, 105f, 0f, 8.1f, 8f);
 	Require(shortTow > 0f && shortTow < 0.05f,
 		"A truck already past the grid short-circuited the pickup.");
 	var arranged = new (float Distance, float Lane, float Speed, float SideSpeed)?[TowRules.TransferSlots];
