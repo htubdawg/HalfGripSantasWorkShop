@@ -2,11 +2,12 @@
 
 ## Next session (2026-12-05, `gpt-branch-two`)
 
-The current development build is 0.0.53-dev on `gpt-branch-two`. The owner reported the trailer still misbehaved during
-transitions. Reindeer now fly over the map in formation, and the truck sprints ahead on the committed road with a guided
-trailer. The host waits for a clear landing grid and sends the shared release clock. After landing, the driver still
-drives through Toy Works. Both mod compiles, the boss timing and room replay simulation, and the route check passed. See the [in-game checks](TESTING.md#over-map-phase-transfers-0053-dev). The flight and trailer
-handoff need a Half Grip 0.419 playthrough, solo and in a room with matching versions.
+The current development build is 0.0.54-dev on `gpt-branch-two`. The owner reported the trailer misbehaved through
+ordinary turns too. The guide now uses the path of the fifth wheel and the actual distance to the tandem axle center.
+Combat retains the dynamic trailer and its roll limits. The lateral tire force was folded into the yaw guide, and
+raycasts handle floor support so the collision boxes do not grab the road. The sprint shares the new steering geometry.
+Both mod compiles, the boss sim and the route check passed. The
+[trailer checks](TESTING.md#trailer-tracking-through-turns-0054-dev) need a live Half Grip 0.419 playthrough.
 
 1. **Loaded trailer implemented.** The Half Grip 0.419 Tokyo dump has the player and all five AI at mass 1,000. The old trailer
    was 12. It now scales to about 19,286 with that player mass, and uses Open World's explicit loaded-van inertia and tandem load

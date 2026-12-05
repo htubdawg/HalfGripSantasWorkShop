@@ -6,6 +6,15 @@ the owner's results in `CLAUDE.md`'s Status. See the build sequence in [PLAN.md]
 Setup: HalfGripTools 1.0.6, `SantasWorkshop/` in `<game>\BepInEx\HalfGripMods\`, `Debug.VerboseLog=true` in the mod's cfg. The log is
 `BepInEx\LogOutput.log`.
 
+## Trailer tracking through turns (0.0.54-dev)
+
+- Follow the truck through the Glacier sweep and the Pole hairpin before clearing a gate. Watch the tandem track inside
+  the cab's line in both directions and straighten once the cab is back on the straight.
+- Ram the trailer from the side as it exits a bend. Check the trailer's response and recovery, and verify a wheel hit still
+  registers. Repeat through a Village corner and watch for a sudden swing or wheel snag.
+- Watch a sprint enter a corner and slow into the next fight. Repeat in a two-human room and check that the trailer's motion
+  and bumper follow the same path on both clients.
+
 ## Over-map phase transfers (0.0.53-dev)
 
 - Clear an outdoor phase late in a lap. Watch the reindeer pick up the cars, climb, cross over the scenery and land the pack

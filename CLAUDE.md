@@ -290,6 +290,14 @@ differs. It doesn't compile (no game DLLs there): run `tools/check.sh` before th
 
 ## Status (keep current)
 
+**Trailer tracking through turns (0.0.54-dev, 2026-12-05).** The owner reported bad trailer behavior on normal turns as well
+as the transition. The old yaw guide aimed along a road chord while separate lateral tire forces pushed the trailer
+toward a free-rolling axle heading. The new guide follows the moving kingpin with the tandem's measured wheelbase and
+provides the one bounded yaw correction. The raycast suspension supports the trailer over the road, while the collision
+boxes keep their car contacts. Combat and the sprint use the same steering geometry. Both mod compiles, the boss sim and
+the route check passed. The sim checks left and right curves at both speeds and straightening after the turn. The
+[in-game checks](docs/TESTING.md#trailer-tracking-through-turns-0054-dev) cover the live physics.
+
 **Over-map phase transfers (0.0.53-dev, 2026-12-05).** The owner still saw the trailer misbehave during transfers and asked
 to skip the road lap for the cars. Reindeer lift the pack and fly it directly to the next zone. The tractor sprints up to
 375 units/s along the committed road, with the trailer guided on the fifth wheel during the sprint. It slows before the

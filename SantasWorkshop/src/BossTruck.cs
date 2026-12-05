@@ -10,7 +10,6 @@ namespace HalfGripSantasWorkshop
 	internal sealed class BossTruck : MonoBehaviour
 	{
 		internal const float Scale = 3.3f;
-		private const float TrailerWheelbase = 42f;
 		private const float TractorBumper = BossBrain.TractorBumper;
 		private static readonly float Rear = BossModel.LeftHinge.z * Scale;
 		private static readonly Bounds RearBumper = new Bounds(new Vector3(0f, 2.5f, Rear - 0.25f), new Vector3(8.56f, 4.4f, 2f));
@@ -358,33 +357,24 @@ namespace HalfGripSantasWorkshop
 				maneuver += Mathf.SmoothStep(0f, 8f, brain.CrashAge / BossBrain.CrashDuration);
 			}
 			var front = path.Sample(brain.Distance, maneuver);
-			Quaternion heading = Quaternion.LookRotation(front.Forward);
+			// Span the tractor's wheelbase so adjacent small spline segments do not steer the pin in steps.
+			Vector3 axis = path.Sample(brain.Distance + 9f).Point - path.Sample(brain.Distance - 9f).Point;
+			Quaternion heading = Quaternion.LookRotation(axis.sqrMagnitude > 0.01f ? axis : front.Forward);
 			if (brain.Phase == BossBrain.State.TruckCrash)
 			{
 				heading *= Quaternion.Euler(0f, Mathf.SmoothStep(0f, 36f, brain.CrashAge / BossBrain.CrashDuration), 0f);
 			}
 			bool jumped = !posed || initial || !gameObject.activeSelf || (front.Point - fixedTo).sqrMagnitude > 40f * 40f;
-			Vector3 guide = front.Forward;
-			if (hitch.Simulates)
-			{
-				// Follow the chord behind the cab on a bend. Using the same lane offset carries the truck's side attacks with it.
-				Vector3 axle = path.Sample(brain.Distance - TrailerWheelbase, maneuver).Point;
-				Vector3 chord = front.Point - axle;
-				if (chord.sqrMagnitude > 0.01f)
-				{
-					guide = chord;
-				}
-			}
+
 			bool guided = hitch.Simulates && (brain.Phase is BossBrain.State.Sprinting or BossBrain.State.Regrouping);
 			if (guided && !jumped)
 			{
-				hitch.GuideSprint(front.Point, heading, guide, dt);
+				hitch.GuideSprint(front.Point, heading, dt);
 			}
 			else if (jumped || hitch.Guided)
 			{
 				PlaceBody(tractorBody, front.Point, heading, reset: true);
-				float yaw = Vector3.SignedAngle(heading * Vector3.forward, guide, Vector3.up);
-				hitch.Place(front.Point, heading, hitch.Simulates ? (jumped ? new Vector3(0f, yaw, 0f) : hitch.Angles) : remoteHitch,
+				hitch.Place(front.Point, heading, hitch.Simulates ? hitch.Angles : remoteHitch,
 					brain.Speed, parked: initial || guided);
 			}
 			else if (hitch.Simulates)
@@ -393,7 +383,7 @@ namespace HalfGripSantasWorkshop
 				float hallOffset = local - WorkshopStageLayout.Local;
 				bool nearHall = leg == WorkshopStageLayout.Leg && hallOffset >= WorkshopStageLayout.Entrance - 90f &&
 					hallOffset <= WorkshopStageLayout.Exit + 65f;
-				hitch.Step(dt, guide, nearHall);
+				hitch.Step(dt, front.Point, heading, nearHall);
 			}
 			else
 			{

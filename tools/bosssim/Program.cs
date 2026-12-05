@@ -730,7 +730,47 @@ static void CheckTrailerGuide()
 		Require(Math.Abs(yaw) < 1f * Deg && Math.Abs(spin) < 3f * Deg && oppositeSwing < 2f * Deg,
 			"The trailer stayed swung out or snapped through center after a side hit.");
 	}
-	Console.WriteLine("Trailer guide passed: steady bends, bounded yaw torque and recovery from side hits.");
+	// A circle at the route's tightest radius, then a straight exit. The tandem should cut inside the pin's circle.
+	const float wheelbase = 42.867f, radius = 138f;
+	foreach (float side in new[] { -1f, 1f })
+	{
+		foreach (float speed in new[] { 85f, BossBrain.SprintSpeed })
+		{
+			float x = 0f, z = 1f, pinX = 0f, pinZ = 0f, turn = 0f;
+			float step = speed * Tick;
+			while (turn < MathF.PI)
+			{
+				turn += step / radius;
+				float nextX = side * radius * (1f - MathF.Cos(turn));
+				float nextZ = radius * MathF.Sin(turn);
+				(x, z) = TrailerGuide.FollowPin(x, z, nextX - pinX, nextZ - pinZ, wheelbase);
+				(pinX, pinZ) = (nextX, nextZ);
+			}
+
+			float heading = MathF.Atan2(x, z);
+			float lag = turn - side * heading;
+			if (lag > MathF.PI)
+			{
+				lag -= 2f * MathF.PI;
+			}
+			float expected = MathF.Asin(wheelbase / radius);
+			float axleRadius = MathF.Sqrt(MathF.Pow(pinX - x * wheelbase - side * radius, 2f) + MathF.Pow(pinZ - z * wheelbase, 2f));
+			Require(Math.Abs(lag - expected) < 0.7f * Deg && axleRadius < radius - 5f,
+				$"At {speed:0} units/s the trailer did not track inside the cab through a sustained bend.");
+
+			float aheadX = side * MathF.Sin(turn), aheadZ = MathF.Cos(turn);
+			for (float distance = 0f; distance < wheelbase * 7f; distance += step)
+			{
+				(x, z) = TrailerGuide.FollowPin(x, z, aheadX * step, aheadZ * step, wheelbase);
+				float remaining = side * (aheadX * z - aheadZ * x);
+				Require(remaining >= -0.0001f && remaining < MathF.Sin(lag),
+					"The trailer swung past the cab or failed to straighten after the turn.");
+				lag = MathF.Asin(Math.Max(0f, remaining));
+			}
+			Require(lag < 0.05f * Deg, "The trailer did not settle onto the straight.");
+		}
+	}
+	Console.WriteLine("Trailer guide passed: left and right turns at chase and sprint speeds, steady straightening and recovery from side hits.");
 }
 
 static void CheckCutoff()
