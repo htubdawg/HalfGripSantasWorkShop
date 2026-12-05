@@ -53,7 +53,7 @@ namespace HalfGripSantasWorkshop
 		private float warningStart, warningEnd;
 		private float warningHalfWidth;
 		private float warningOtherLane = float.NaN;
-		private Vector3 origin, previous;
+		private Vector3 origin, previous, ammoSweepStart;
 		private bool live;
 
 		/// <summary>
@@ -84,8 +84,6 @@ namespace HalfGripSantasWorkshop
 		internal System.Action Taken;
 		/// <summary>Report the first trigger to the host, or publish the host's settled burst.</summary>
 		internal System.Action<BossRoom.BurstKind, Vector3> Burst;
-		/// <summary>An AI teammate's car touched the ammo barrel: true if that teammate took it (not full).</summary>
-		internal System.Func<CarControllerNew, bool> AllyTouchedAmmo;
 		private readonly List<CarControllerNew> struck = new List<CarControllerNew>(8);
 		// Where the next ammo barrel is expected to stop, from the wind-up, so a teammate can set off before the throw.
 		private float expectedStop = float.NaN;
@@ -132,9 +130,9 @@ namespace HalfGripSantasWorkshop
 			paint.EnableKeyword("_EMISSION");
 			paint.SetColor("_EmissionColor", new Color(0.8f, 0.29f, 0.01f));
 
-			ammoPaint = Material(shader, new Color(0.10f, 0.32f, 0.91f));
+			ammoPaint = Material(shader, new Color(0.32f, 0.87f, 1f));
 			ammoPaint.EnableKeyword("_EMISSION");
-			ammoPaint.SetColor("_EmissionColor", new Color(0.055f, 0.17f, 0.70f));
+			ammoPaint.SetColor("_EmissionColor", new Color(0.14f, 0.6f, 0.85f));
 
 			model = BarrelMesh();
 			attackMaterials = new[] { wood, hoops };
@@ -265,9 +263,13 @@ namespace HalfGripSantasWorkshop
 			}
 			else if (IsAmmo)
 			{
+				ammoSweepStart = previous;
 				TickAmmo(player, link, playerDistance, at);
 			}
-			TouchCars(player, link, ais);
+			if (!IsAmmo)
+			{
+				TouchCars(player, link, ais);
+			}
 			if (live && IsTimedOffense)
 			{
 				TickOffensive(at);
@@ -587,7 +589,7 @@ namespace HalfGripSantasWorkshop
 		/// Owner (2026-12-05): the bots "just drive right through" the barrels. On the machine holding the barrel, every car driven
 		/// there that touches it (the player's, and on the host or alone the AI's) sets it off, whatever the physics contact did: the
 		/// explosive blows at once, the sap splashes under the car, the heavy roll hits the car (damage and a jolt) and is knocked
-		/// away, and a teammate takes an ammo barrel. The player's ammo touch stays in <see cref="TickAmmo"/>.
+		/// away. Ammo is handled by <see cref="TickAmmo"/> and the ally pickup planner.
 		/// </summary>
 		private void TouchCars(CarControllerNew player, CarLink link, IReadOnlyList<EnemyController> ais)
 		{
@@ -631,13 +633,6 @@ namespace HalfGripSantasWorkshop
 				case BossBrain.Throw.Explosive:
 				case BossBrain.Throw.IceBarrel:
 					burstAt = at;
-					return;
-				case BossBrain.Throw.AmmoRoll:
-					if (ai != null && AllyTouchedAmmo != null && AllyTouchedAmmo(car))
-					{
-						Clear();
-						Taken?.Invoke();
-					}
 					return;
 				case BossBrain.Throw.Underhand:
 					if (struck.Contains(car))
@@ -743,8 +738,8 @@ namespace HalfGripSantasWorkshop
 
 		internal bool TryAllyPickup(CarControllerNew car, float distance)
 		{
-			if (!live || !IsAmmo || elapsed < RollEntryTime || car.rb == null ||
-				!BarrelRules.CanClaimAmmo(distance, rollStart) || !TouchCar(car, previous, barrel.position, AmmoHitRadius, 7f))
+			if (!live || !IsAmmo || elapsed < RollEntryTime || car.rb == null || car.rb.isKinematic ||
+				!BarrelRules.CanClaimAmmo(distance, rollStart) || !TouchCar(car, ammoSweepStart, previous, AmmoHitRadius, 7f))
 			{
 				return false;
 			}

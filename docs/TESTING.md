@@ -6,6 +6,15 @@ the owner's results in `CLAUDE.md`'s Status. See the build sequence in [PLAN.md]
 Setup: HalfGripTools 1.0.6, `SantasWorkshop/` in `<game>\BepInEx\HalfGripMods\`, `Debug.VerboseLog=true` in the mod's cfg. The log is
 `BepInEx\LogOutput.log`.
 
+## Ally spacing and ammo barrels (0.0.70-dev)
+
+- Approach the same ammo barrel as an ally at close range with a depleted rack. Repeat as the joining driver in a matching
+  two-human room. The ally should yield and the human pickup should clear the barrel for the room.
+- Let several bots run low on ammo, then let an unreserved barrel roll toward them. Check that one bot goes for it and the
+  others keep driving. Compare an ammo barrel with a sky-blue ice barrel at speed during the night chase.
+- Run alongside an ally and then close from behind during pursuit, hazard dodges and ammo approaches. Check that the ally
+  holds a clear line and leaves braking distance behind a human. Include a narrow bend and repeat as the joining driver.
+
 ## Phase tow direction and clearance (0.0.69-dev)
 
 - Clear a phase with the cars bunched and one car sliding or facing away. Check that the team lifts along each car's motion,

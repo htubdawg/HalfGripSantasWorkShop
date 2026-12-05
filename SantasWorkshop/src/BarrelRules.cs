@@ -8,6 +8,11 @@ namespace HalfGripSantasWorkshop
 		internal const float LaneWidth = 11f;
 		internal const float AmmoBlastRadius = LaneWidth * 0.75f;
 		internal const float RedBlastRadius = LaneWidth;
+		internal const int AllyRefillAt = 3;
+		private const float HumanClaimBuffer = 0.25f;
+
+		/// <summary>Keep the barrel available through a human's estimated arrival, with room for delayed room updates.</summary>
+		internal static bool ReserveAmmoForHuman(float humanArrival, float timeLeft) => humanArrival <= timeLeft + HumanClaimBuffer;
 
 		/// <summary>Offset a middle-lane red barrel so at least one outer lane has room to escape.</summary>
 		internal static float RedBlastLane(float lane, float targetLateral) =>

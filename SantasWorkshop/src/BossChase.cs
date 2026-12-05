@@ -234,7 +234,6 @@ namespace HalfGripSantasWorkshop
 				{
 					allies.Magic = chase.magic;
 				}
-				chase.barrel.AllyTouchedAmmo = car => allies != null && allies.TouchedAmmo(car);
 				chase.truck.Pose(chase.path, chase.brain, initial: true);
 				chase.stage = PlaceStage(encounter.transform, path, chase.truck, shader);
 				encounter.AddComponent<DashLights>().Setup(manager, chase.brain, folder);
@@ -526,7 +525,7 @@ namespace HalfGripSantasWorkshop
 				{
 					float untilThrow = brain.Attack == BossBrain.Throw.AmmoRoll && brain.AttackTime < BossBrain.UnderhandRelease
 						? BossBrain.UnderhandRelease - brain.AttackTime : float.NaN;
-					allies.CollectAmmo(HumansNearby(), untilThrow);
+					allies.CollectAmmo(untilThrow);
 				}
 				if (vulnerablePlayer != null)
 				{
@@ -599,7 +598,7 @@ namespace HalfGripSantasWorkshop
 				{
 					CarControllerNew car = ally.carController;
 					if (ally.alive && car != null && car.rb != null && !rescue.InTow(car) &&
-						finale.NearGift(brain, i, car.rb.position, 5.5f) && allies.TouchedAmmo(car))
+						finale.NearGift(brain, i, car.rb.position, 5.5f) && allies.RefillFromGift(ally))
 					{
 						finale.Collect(i);
 						break;
@@ -1258,17 +1257,20 @@ namespace HalfGripSantasWorkshop
 			truck.SettleGhosts(launching);
 		}
 
-		private readonly List<(float Distance, float Lane, float Speed)> nearbyHumans = new List<(float, float, float)>(TestRoute.GridSize);
+		private readonly List<WorkshopAllies.Traffic> nearbyHumans = new List<WorkshopAllies.Traffic>(TestRoute.GridSize);
 
-		/// <summary>The other players' cars as last measured, for the AI's ammo manners.</summary>
-		private List<(float Distance, float Lane, float Speed)> HumansNearby()
+		/// <summary>The other players' road positions for ally spacing and ammo priority.</summary>
+		private List<WorkshopAllies.Traffic> HumansNearby()
 		{
 			nearbyHumans.Clear();
 			foreach (Human human in humans)
 			{
-				if (human.Seen)
+				if (human.Seen && human.OnRoad && !human.InPhaseFlight)
 				{
-					nearbyHumans.Add((human.Distance, human.Lateral, human.Speed));
+					nearbyHumans.Add(new WorkshopAllies.Traffic
+					{
+						Distance = human.Distance, Lane = human.Lateral, Speed = human.Speed, SideSpeed = human.SideSpeed, OnRoad = true,
+					});
 				}
 			}
 			return nearbyHumans;
@@ -1754,7 +1756,7 @@ namespace HalfGripSantasWorkshop
 				}
 				registered++;
 			}
-			allies.Sample(realCars, manager.playerCarController, playerDistance, playerDriving, pack);
+			allies.Sample(realCars, manager.playerCarController, playerDistance, playerDriving, HumansNearby(), pack);
 			foreach (Human human in humans)
 			{
 				if (human.Seen && !human.InPhaseFlight)

@@ -28,10 +28,11 @@ namespace HalfGripSantasWorkshop
 		// Where the collector is heading: the ammo barrel's place, or its expected stop during the wind-up (CollectAmmo).
 		private float pickupDistance, pickupLane;
 		private Traffic player;
+		private IReadOnlyList<Traffic> remotePlayers = Array.Empty<Traffic>();
 
-		private struct Traffic
+		internal struct Traffic
 		{
-			internal float Distance, Lane, Speed;
+			internal float Distance, Lane, Speed, SideSpeed;
 			internal bool OnRoad;
 		}
 
@@ -56,13 +57,11 @@ namespace HalfGripSantasWorkshop
 		}
 
 		/// <summary>Measures this machine's own AI drivers (<paramref name="cars"/>: never another player's stand-in) into the pack.</summary>
-		internal void Sample(List<EnemyController> cars, CarControllerNew playerCar, float playerDistance, bool playerDriving, List<float> pack)
+		internal void Sample(List<EnemyController> cars, CarControllerNew playerCar, float playerDistance, bool playerDriving,
+			IReadOnlyList<Traffic> humans, List<float> pack)
 		{
-			player = Measure(playerCar, playerDistance);
-			if (!playerDriving)
-			{
-				player.Distance = float.NegativeInfinity;
-			}
+			player = playerDriving ? Measure(playerCar, playerDistance) : default;
+			remotePlayers = humans;
 
 			// Keep the original slot when a driver is wrecked. Other cars keep their lane assignments.
 			foreach (EnemyController enemy in cars)
@@ -132,13 +131,16 @@ namespace HalfGripSantasWorkshop
 		{
 			var (point, forward) = path.Sample(distance);
 			Vector3 offset = car.transform.position - point;
-			float lane = Vector3.Dot(offset, Vector3.Cross(Vector3.up, forward));
+			Vector3 right = Vector3.Cross(Vector3.up, forward);
+			Vector3 velocity = car.rb == null ? Vector3.zero : car.rb.linearVelocity;
+			float lane = Vector3.Dot(offset, right);
 			return new Traffic
 			{
 				Distance = distance,
 				Lane = lane,
 				OnRoad = Mathf.Abs(lane) < TestRoute.HalfWidth + 2f && Mathf.Abs(offset.y) < 5f,
-				Speed = car.rb == null ? 0f : Vector3.Dot(car.rb.linearVelocity, forward),
+				Speed = Vector3.Dot(velocity, forward),
+				SideSpeed = Vector3.Dot(velocity, right),
 			};
 		}
 
@@ -206,14 +208,6 @@ namespace HalfGripSantasWorkshop
 		{
 			Traffic car = teammate.Position;
 			EnemyController enemy = teammate.Enemy;
-			target = TrafficLimit(target, car, player, lane);
-			foreach (Driver driver in drivers)
-			{
-				if (driver.Enemy != null && driver.Enemy != enemy && driver.Enemy.alive)
-				{
-					target = TrafficLimit(target, car, driver.Position, lane);
-				}
-			}
 			// Shorten the chord through bends. When recovering, steer back to the center before resuming lane changes.
 			float radius = TruckPace.Radius(path.Course, car.Distance + lookAhead * 0.5f);
 			lookAhead = Mathf.Min(lookAhead, Mathf.Max(18f, radius * 0.24f));
@@ -221,6 +215,22 @@ namespace HalfGripSantasWorkshop
 			{
 				lane = 0f;
 				lookAhead = Mathf.Min(lookAhead, 24f);
+			}
+			if (CrossesPlayer(car, player, lane) || CrossesRemotePlayer(car, lane))
+			{
+				lane = car.Lane;
+			}
+			target = TrafficLimit(target, car, player, lane);
+			foreach (Traffic human in remotePlayers)
+			{
+				target = TrafficLimit(target, car, human, lane);
+			}
+			foreach (Driver driver in drivers)
+			{
+				if (driver.Enemy != null && driver.Enemy != enemy && driver.Enemy.alive)
+				{
+					target = TrafficLimit(target, car, driver.Position, lane);
+				}
 			}
 			Vector3 aim = path.Sample(car.Distance + lookAhead, lane).Point - enemy.transform.position;
 			float angle = Vector3.SignedAngle(enemy.transform.forward, aim, Vector3.up);
@@ -264,19 +274,11 @@ namespace HalfGripSantasWorkshop
 			return best;
 		}
 
-		/// <param name="humans">
-		/// The other players' cars in a room (distance, lane, speed): they get first chance too. The host's AI taking the barrel
-		/// clears it on every machine, so an AI must not beat a human the host can't see reaching for it on their own screen.
-		/// </param>
 		/// <summary>
-		/// Owner (2026-12-05): the AI couldn't claim the ammo barrels. It used to send only a nearly empty teammate (2 of 7), only after
-		/// the throw, only one that could get there 0.35 s before the 1 s fuse (re-checked every step, so the window shut almost at once),
-		/// and only to the barrel's old scripted stop. Now the teammate is picked during the wind-up (<paramref name="untilThrow"/> seconds
-		/// before the throw, NaN otherwise) from those below full, the emptiest first, kept once picked while it can still make it,
-		/// steered at the barrel's real place, and every teammate that touches it takes it (<see cref="TouchedAmmo"/>). A human who can
-		/// reach it as soon still gets it first (the 0.0.32 manners).
+		/// Reserve the barrel for any human who can reach it. Otherwise send one low-ammo ally, and require that ally to touch it.
+		/// During wind-up, <paramref name="untilThrow"/> gives the time before release.
 		/// </summary>
-		internal void CollectAmmo(IReadOnlyList<(float Distance, float Lane, float Speed)> humans = null, float untilThrow = float.NaN)
+		internal void CollectAmmo(float untilThrow)
 		{
 			if (!barrel.AmmoPickup(out float distance, out float lane, out float timeLeft, untilThrow))
 			{
@@ -288,13 +290,17 @@ namespace HalfGripSantasWorkshop
 			float wait = float.IsNaN(untilThrow) ? 0f : untilThrow;
 			pickupDistance = distance;
 			pickupLane = lane;
-			float human = wait + BarrelRules.ApproachTime(player.Distance + player.Speed * wait, player.Lane, player.Speed, distance, lane);
-			if (humans != null)
+			float human = player.OnRoad
+				? wait + BarrelRules.ApproachTime(player.Distance + player.Speed * wait, player.Lane, player.Speed, distance, lane)
+				: float.PositiveInfinity;
+			foreach (Traffic other in remotePlayers)
 			{
-				foreach (var (at, carLane, speed) in humans)
-				{
-					human = Mathf.Min(human, wait + BarrelRules.ApproachTime(at + speed * wait, carLane, speed, distance, lane));
-				}
+				human = Mathf.Min(human, wait + BarrelRules.ApproachTime(other.Distance + other.Speed * wait, other.Lane, other.Speed, distance, lane));
+			}
+			if (BarrelRules.ReserveAmmoForHuman(human, timeLeft))
+			{
+				collector = null;
+				return;
 			}
 			if (collector != null && !Able(collector, distance, lane, timeLeft, wait, out _))
 			{
@@ -318,10 +324,6 @@ namespace HalfGripSantasWorkshop
 					}
 				}
 			}
-			if (collector != null && Able(collector, distance, lane, timeLeft, wait, out float mine) && human <= mine + 0.1f)
-			{
-				collector = null;
-			}
 			if (collector != null && barrel.TryAllyPickup(collector.Enemy.carController, collector.Position.Distance))
 			{
 				collector.Ammo = AmmoCapacity;
@@ -331,13 +333,13 @@ namespace HalfGripSantasWorkshop
 		}
 
 		/// <summary>
-		/// Can this teammate (below full, driving) reach the barrel before it blows? <paramref name="arrival"/> is seconds from now,
+		/// Can this low-ammo teammate reach the barrel before it blows? <paramref name="arrival"/> is seconds from now,
 		/// judged from where it will be at the throw, <paramref name="wait"/> seconds away (it keeps driving through the wind-up).
 		/// </summary>
 		private static bool Able(Driver driver, float distance, float lane, float timeLeft, float wait, out float arrival)
 		{
 			arrival = float.PositiveInfinity;
-			if (driver.Ammo >= AmmoCapacity || driver.Enemy == null || !driver.Enemy.alive || !driver.Enemy.canMove)
+			if (driver.Ammo > BarrelRules.AllyRefillAt || !driver.Position.OnRoad || driver.Enemy == null || !driver.Enemy.alive || !driver.Enemy.canMove)
 			{
 				return false;
 			}
@@ -346,27 +348,16 @@ namespace HalfGripSantasWorkshop
 			return arrival < timeLeft;
 		}
 
-		/// <summary>A teammate's car touched the ammo barrel (<see cref="ChaseBarrel.TouchCars"/>): it takes it if it isn't full.</summary>
-		internal bool TouchedAmmo(CarControllerNew car)
+		internal bool RefillFromGift(EnemyController ally)
 		{
-			foreach (Driver driver in drivers)
+			int index = DriverIndex(ally);
+			if (index < 0 || drivers[index].Ammo >= AmmoCapacity)
 			{
-				if (driver.Enemy != null && driver.Enemy.carController == car)
-				{
-					if (driver.Ammo >= AmmoCapacity)
-					{
-						return false;
-					}
-					driver.Ammo = AmmoCapacity;
-					if (collector == driver)
-					{
-						collector = null;
-					}
-					Mod.Info("A Workshop AI teammate collected ammo.");
-					return true;
-				}
+				return false;
 			}
-			return false;
+			drivers[index].Ammo = AmmoCapacity;
+			Mod.Info("A Workshop AI teammate collected a resupply gift.");
+			return true;
 		}
 
 		private static float TrafficLimit(float target, Traffic car, Traffic lead, float lane)
@@ -378,6 +369,37 @@ namespace HalfGripSantasWorkshop
 				return target;
 			}
 			return Mathf.Min(target, Mathf.Max(0f, lead.Speed + (gap - FollowingSpace) * 1.2f));
+		}
+
+		private bool CrossesRemotePlayer(Traffic car, float lane)
+		{
+			foreach (Traffic human in remotePlayers)
+			{
+				if (CrossesPlayer(car, human, lane))
+				{
+					return true;
+				}
+			}
+			return false;
+		}
+
+		/// <summary>Hold the current line if a human beside us or closing from behind would be in the lane change.</summary>
+		private static bool CrossesPlayer(Traffic car, Traffic human, float lane)
+		{
+			const float LookAhead = 0.65f;
+			const float SideClearance = 7f;
+			if (!car.OnRoad || !human.OnRoad || Mathf.Abs(lane - car.Lane) < 1f)
+			{
+				return false;
+			}
+			float gap = human.Distance - car.Distance;
+			float projectedGap = gap + (human.Speed - car.Speed) * LookAhead;
+			float side = Mathf.Sign(lane - car.Lane);
+			float across = (human.Lane - car.Lane) * side;
+			float projectedAcross = across + human.SideSpeed * side * LookAhead;
+			return Mathf.Min(gap, projectedGap) <= FollowingSpace && Mathf.Max(gap, projectedGap) >= -FollowingSpace &&
+				Mathf.Max(across, projectedAcross) >= 0f &&
+				Mathf.Min(across, projectedAcross) <= Mathf.Abs(lane - car.Lane) + SideClearance;
 		}
 
 		/// <summary>The teammate whose shot <see cref="Attack"/> last returned (for the results).</summary>

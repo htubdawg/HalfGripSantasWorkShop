@@ -291,6 +291,16 @@ differs. It doesn't compile (no game DLLs there): run `tools/check.sh` before th
 
 ## Status (keep current)
 
+**Ally spacing and ammo rollout (0.0.70-dev, 2026-12-05).** Physical contact let any bot take a barrel even when the
+pickup planner deferred to a human. The planner is now the only ally claim path. On-road humans who can reach the barrel
+get priority, with a 0.25 s allowance for delayed room updates. One ally with three rounds or fewer can collect an unreserved
+barrel. Formation and pickup steering hold lane when a lane change would cross a nearby local or remote human, including
+one closing from behind. Both 0.419 compiles, the boss sim and route check passed. The route check still reports its existing
+unused-variable warning. The ammo base and emission colors match the pre-0.0.64 values. Reviewed the [offline material
+preview](docs/restored-ammo-blue.jpg). Gameplay and night lighting still need the [live checks](docs/TESTING.md#ally-spacing-and-ammo-barrels-0070-dev).
+A separate tow probe found overlap with the forward deer footprint on the North Pole flight. See the reproduction in the
+[handoff](docs/HANDOFF.md).
+
 **Owner playtest report (2026-12-05).** Reindeer still pass through cars during phase transitions, bots collect too much
 ammo and appear to steer into players, and the darker ammo barrel blue was an unrequested change. Added four pending
 items to the [plan](docs/PLAN.md#transition-and-co-op-playtest-follow-up-2026-12-05). Next, reproduce the gameplay reports,

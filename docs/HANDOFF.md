@@ -4,12 +4,19 @@
 
 For notes-only and documentation-only changes, review the diff and skip compilation, per the owner. See [AGENTS.md](../AGENTS.md).
 
-The owner reported four follow-ups for 0.0.69-dev. See the [plan](PLAN.md#transition-and-co-op-playtest-follow-up-2026-12-05).
-Check deer-to-car and car-to-deer clearance during phase tows, investigate bots monopolizing ammo and appearing to ram
-players, and restore the ammo barrel blue from before the unrequested color change. The documentation diff was reviewed.
-Reproduction, fixes and live checks are pending.
+The development build is 0.0.70-dev on `gpt-branch-two`. The [playtest follow-up](PLAN.md#transition-and-co-op-playtest-follow-up-2026-12-05)
+now gives human drivers priority on ammo barrels, reserves any spare barrel for one low-ammo ally, checks room drivers when
+allies change lanes and restores the original ammo blue. Both Half Grip 0.419 compiles, the boss sim and route check passed.
+The [material preview](restored-ammo-blue.jpg) was inspected. [In-game checks](TESTING.md#ally-spacing-and-ammo-barrels-0070-dev)
+remain pending.
 
-The development build is 0.0.69-dev on `gpt-branch-two`. Phase flights start at the car's position and along its current
+Continue with phase-tow clearance. `PhaseFlight.RequiredClearance` sweeps car centers. `ReindeerTeam.Flight.Draw` places the
+bucks about 16 units ahead and rotates them with the car. An offline probe using the route check's North Pole departure at 70,
+the deer root offsets and an approximate car footprint found overlap between slots 0 and 1 at 11.62 s using the planned
+tangent headings. The reward formation and release use separate paths, and remote teams follow the stand-ins' observed poses.
+Check both directions through pickup, flight, landing and release with actual playback headings in solo and in rooms.
+
+In 0.0.69-dev, phase flights start at the car's position and along its current
 motion. Each path slows its turning portion and eases into the crossing speed needed for the common arrival. The host's
 pickup plan lets each machine check crossing clearance, and the descent and handoff wait for room behind the physical
 trailer. Use matching builds in rooms (protocol 25). Both mod compiles, the boss sim and the route check passed.

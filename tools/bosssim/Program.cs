@@ -1192,6 +1192,10 @@ static void CheckAmmoPickup()
 	float inLane = BarrelRules.ApproachTime(NearbyCar, 0f, 100f, Rollout, 0f);
 	float laneChange = BarrelRules.ApproachTime(NearbyCar, BarrelRules.LaneWidth, 100f, Rollout, 0f);
 	Require(inLane < 0.7f && laneChange > inLane, "Ally pickup timing ignored the extra time to change lanes.");
+	Require(BarrelRules.ReserveAmmoForHuman(inLane, 0.7f) && BarrelRules.ReserveAmmoForHuman(laneChange, 0.3f),
+		"An ally can claim ammo before a human reaches it or while a room update is in flight.");
+	Require(!BarrelRules.ReserveAmmoForHuman(laneChange, 0.1f) && !BarrelRules.ReserveAmmoForHuman(float.PositiveInfinity, 1f),
+		"An unreachable human can prevent an ally from taking ammo.");
 	Require(float.IsPositiveInfinity(BarrelRules.ApproachTime(Rollout + 10f, 0f, 80f, Rollout, 0f)) &&
 		float.IsPositiveInfinity(BarrelRules.ApproachTime(Rollout - 8f, -BarrelRules.LaneWidth, 80f, Rollout, BarrelRules.LaneWidth)),
 		"An ally tried to reach a barrel that it already passed or could no longer line up with.");

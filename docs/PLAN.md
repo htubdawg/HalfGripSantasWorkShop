@@ -122,8 +122,8 @@ sleigh sparkles were hard to notice. This pass is implemented in 0.0.43–0.0.46
   or when the fuse expires. In a room the host confirms one burst for the current barrel. Check both paths in solo and in a room.
 - **AI shots at the roof Yeti (P5, implemented in 0.0.63-dev).** The AI closes up with more lateral separation and tries the
   head and chest with full line-of-sight checks. Verify the roof shots and per-car hit credit during the playtest.
-- **Ice barrel colour (implemented in 0.0.64-dev).** Sky-blue bands, wind-up light and road warning identify ice. The ammo
-  barrel keeps a deeper blue. Check the two colors at night and at chase speed.
+- **Ice barrel colour (implemented in 0.0.64-dev).** Sky-blue bands, wind-up light and road warning identify ice. The original
+  ammo blue was restored in 0.0.70-dev. Check the two colors at night and at chase speed.
 - **Roadside presents (implemented in 0.0.64-dev).** The hazards form an oversized three-box pile with increasing lean
   toward the road. The bright brace still starts the partial-road spill.
 - **Dash indicators (decision pending).** The lights are misaligned and flash too briefly. If kept, align them under the
@@ -135,11 +135,11 @@ sleigh sparkles were hard to notice. This pass is implemented in 0.0.43–0.0.46
 - **Deer phase through cars during phase transitions.** Check the full path from pickup through release. Include the reindeer
   and the cars in clearance checks so a moving deer cannot pass through a car and a moving car cannot pass through a deer.
   Verify both directions in solo and multiplayer.
-- **Bots hog ammo.** Review pickup priorities and claim timing so human drivers get a fair chance to refill. Check cases
-  where a player and a bot are both approaching the same ammo barrel and where several bots need ammo.
-- **Bots appear to ram players.** Reproduce the reported crashes and check whether pursuit, lane changes or pickup steering
-  sends bots into player cars. Make bots give players room and verify with a tight pack and contested ammo pickups.
-- **Restore the previous ammo barrel blue.** Use the version before the unrequested darker color change as the reference.
+- **Bots hog ammo (first fix in 0.0.70-dev).** Give reachable humans priority and allow one low-ammo bot to collect
+  an unreserved barrel. Check a contested pickup and a pack with several low-ammo bots.
+- **Bots appear to ram players (first fix in 0.0.70-dev).** Bots account for local and room drivers alongside or closing
+  from behind before changing lanes. Verify with a tight pack and contested ammo pickups.
+- **Previous ammo barrel blue (restored in 0.0.70-dev).** The base and emission values match the pre-0.0.64 material.
   Check the restored color in-game alongside the sky-blue ice barrel.
 
 ## The run
