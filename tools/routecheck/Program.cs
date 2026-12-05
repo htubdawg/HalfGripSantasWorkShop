@@ -157,36 +157,6 @@ for (float d = -200f; d < course.Finish + 600f; d += 7f)
 Require(worst < 1f, $"Distance did not round-trip on every lap (worst {worst:0.00} units).");
 Console.WriteLine($"Unrolled drive with {course.LapsCommitted} extra laps: {course.Finish:0} units to the finish, distance round-trips within {worst:0.00}.");
 
-// Check the actual sampled flight direction for every tow slot, including turns into and out of the crossing.
-float closestTow = float.PositiveInfinity;
-foreach (var destination in new[] { BossBrain.Zone.NorthPole, BossBrain.Zone.Village, BossBrain.Zone.Workshop })
-{
-	float grid = course.ZoneStart(destination);
-	for (float departure = course.ZoneStart(destination - 1); departure < TowRules.AirApproach(grid); departure += 60f)
-	{
-		for (int frame = 0; frame <= 160; frame++)
-		{
-			float progress = TowRules.AirPickupEnd + (1f - TowRules.AirPickupEnd) * frame / 160f;
-			for (int slot = 0; slot < TowRules.TransferSlots; slot++)
-			{
-				var pose = path.SampleTowFlight(departure, grid, slot, progress);
-				var earlier = path.SampleTowFlight(departure, grid, slot, Math.Max(TowRules.AirPickupEnd, progress - 0.0002f));
-				var later = path.SampleTowFlight(departure, grid, slot, Math.Min(1f, progress + 0.0002f));
-				var travel = later.Point - earlier.Point;
-				travel.y = 0f;
-				Require(travel.sqrMagnitude < 0.0025f || Vector3.Dot(travel.normalized, pose.Forward) >= 0.98f,
-					$"Tow to {destination} from {departure:0}, slot {slot}, faces away from its path at {progress:0.000}.");
-				for (int other = 0; other < slot; other++)
-				{
-					closestTow = Math.Min(closestTow, Vector3.Distance(pose.Point, path.SampleTowFlight(departure, grid, other, progress).Point));
-				}
-			}
-		}
-	}
-}
-Require(closestTow >= 14f, $"Flight paths converged within {closestTow:0.0} units, less than a car length.");
-Console.WriteLine($"Phase tow facing passed, closest slot spacing {closestTow:0.0} units.");
-
 // A late exit decision must leave a lagging driver on their extra lap until they reach the chosen fork.
 var guided = new LoopCourse();
 for (int i = 0; i < loops.Length; i++)
@@ -565,6 +535,65 @@ var heights = new Dictionary<Scenery, float>
 	[Scenery.SantasWorkshop] = 45.4f, [Scenery.SnowyFir] = 16.2f, [Scenery.SquareChristmasTree] = 34.8f, [Scenery.ToyShopFacade] = 22.1f,
 	[Scenery.VillageLantern] = 17.1f, [Scenery.StreetLamp] = StreetLampMesh.PostHeight,
 };
+// Sweep scattered pickups and all six road entrances through the three phase transfers.
+float highestTow = 0f, closestLanding = float.PositiveInfinity;
+foreach (var destination in new[] { BossBrain.Zone.NorthPole, BossBrain.Zone.Village, BossBrain.Zone.Workshop })
+{
+	float grid = course.ZoneStart(destination);
+	for (float departure = course.ZoneStart(destination - 1); departure < grid; departure += 60f)
+	{
+		for (int slot = 0; slot < TowRules.TransferSlots; slot++)
+		{
+			float lane = -TowRules.TransferSlot(0f, slot).Lane;
+			var start = path.Sample(departure - slot * 130f, lane);
+			var pickup = start.Point + Vector3.up * 1.4f;
+			var velocity = start.Forward * (45f + slot * 8f) + new Vector3(4f, 2f, -7f);
+			var first = path.SampleTowFlight(pickup, velocity, 0f, grid, slot, 0f);
+			var next = path.SampleTowFlight(pickup, velocity, 0.002f, grid, slot, 0.0005f);
+			Require(Vector3.Distance(first, pickup) < 0.001f && Vector3.Distance((next - first) / 0.002f, velocity) < 3f,
+				$"Tow into {destination}, slot {slot}, did not carry momentum from its pickup.");
+			for (int frame = 0; frame <= 80; frame++)
+			{
+				float across = frame / 80f;
+				var point = path.SampleTowFlight(pickup, velocity, across * 8f, grid, slot, across);
+				Require(float.IsFinite(point.x) && float.IsFinite(point.z) && point.y >= 0f, "The tow left the playable surface.");
+				highestTow = Math.Max(highestTow, point.y);
+				foreach (var piece in dressing)
+				{
+					if (Math.Abs(piece.X - point.x) < 90f && Math.Abs(piece.Z - point.z) < 60f &&
+						heights.TryGetValue(piece.Piece, out float top) && point.y < top * piece.Scale &&
+						BoxGap(piece, point.x, point.z) < 3f)
+					{
+						throw new InvalidOperationException($"Tow into {destination}, slot {slot}, passed through {piece.Piece} at {across:0.00} from {departure:0}, height {point.y:0.0} vs {top * piece.Scale:0.0}, gap {BoxGap(piece, point.x, point.z):0.0}.");
+					}
+				}
+			}
+			var approach = TowRules.TransferSlot(TowRules.AirApproach(grid), slot);
+			var road = path.Sample(approach.Distance, approach.Lane);
+			var end = path.SampleTowFlight(pickup, velocity, 8f, grid, slot, 1f);
+			var last = path.SampleTowFlight(pickup, velocity, 8f, grid, slot, 0.99f);
+			var direction = end - last;
+			direction.y = 0f;
+			Require(Vector3.Distance(end, road.Point + Vector3.up * TowRules.ReleaseHeight) < 0.01f &&
+				(direction.sqrMagnitude < 0.0001f || Vector3.Dot(direction.normalized, road.Forward) > 0.98f),
+				$"Tow into {destination}, slot {slot}, missed the road or approached it sideways.");
+		}
+	}
+	for (int slot = 0; slot < TowRules.TransferSlots; slot++)
+	{
+		var spot = TowRules.TransferSlot(grid, slot);
+		var point = path.Sample(spot.Distance, spot.Lane).Point;
+		for (int other = 0; other < slot; other++)
+		{
+			var otherSpot = TowRules.TransferSlot(grid, other);
+			closestLanding = Math.Min(closestLanding, Vector3.Distance(point, path.Sample(otherSpot.Distance, otherSpot.Lane).Point));
+		}
+	}
+}
+Require(highestTow <= TowRules.AirClearance + 11.5f && closestLanding >= 14f,
+	$"Phase tow rose to {highestTow:0.0} or handed off cars only {closestLanding:0.0} units apart.");
+Console.WriteLine($"Phase tow pickup and approach passed, peak {highestTow:0.0} units and landing spots at least {closestLanding:0.0} apart.");
+
 var (flight, flightArc) = FinaleTimeline.SleighFlight();
 float lowest = float.PositiveInfinity, headroom = float.PositiveInfinity;
 for (int i = 0; i < flight.Length; i++)

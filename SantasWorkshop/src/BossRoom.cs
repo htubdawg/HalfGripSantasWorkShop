@@ -67,7 +67,7 @@ namespace HalfGripSantasWorkshop
 	internal struct PhaseTow
 	{
 		internal BossBrain.Zone Destination;
-		internal float TruckStart, TruckReady, Release, Begin, PackStart, PickupTime, CruiseTime;
+		internal float TruckStart, TruckReady, Release, Begin, PackStart, CruiseTime;
 		internal int Lifts;
 		internal ulong[] Drivers;
 
@@ -75,7 +75,7 @@ namespace HalfGripSantasWorkshop
 
 		internal float AirProgress(float truck, float clock) =>
 			TowRules.AirProgress(TruckStart, TruckReady, truck, Release, clock, Begin,
-				Math.Max(TowRules.MinimumTime, PickupTime), Math.Max(TowRules.AirCruiseTime(0f), CruiseTime));
+				Math.Max(TowRules.AirCruiseTime(0f), CruiseTime));
 
 		internal void ScheduleLanding(float truck, float clock, bool gridClear)
 		{
@@ -173,7 +173,7 @@ namespace HalfGripSantasWorkshop
 		internal const byte Tag = 0xB5;
 
 		/// <summary>The messages' layout and meaning. Raise it with any change to what they carry.</summary>
-		internal const byte Version = 23;
+		internal const byte Version = 24;
 
 		/// <summary>How often the host sends its state, in seconds.</summary>
 		internal const float StateInterval = 0.1f;
@@ -328,7 +328,6 @@ namespace HalfGripSantasWorkshop
 				w.Write(s.Tow.Release);
 				w.Write(s.Tow.Begin);
 				w.Write(s.Tow.PackStart);
-				w.Write(s.Tow.PickupTime);
 				w.Write(s.Tow.CruiseTime);
 				w.Write(s.Tow.Lifts);
 				foreach (ulong driver in s.Tow.Drivers)
@@ -422,13 +421,12 @@ namespace HalfGripSantasWorkshop
 					s.Tow.Release = r.ReadSingle();
 					s.Tow.Begin = r.ReadSingle();
 					s.Tow.PackStart = r.ReadSingle();
-					s.Tow.PickupTime = r.ReadSingle();
 					s.Tow.CruiseTime = r.ReadSingle();
 					s.Tow.Lifts = r.ReadInt32();
 					if (s.Tow.Destination is not (BossBrain.Zone.NorthPole or BossBrain.Zone.Village or BossBrain.Zone.Workshop or BossBrain.Zone.ArcticExit) ||
 						!Finite(s.Tow.TruckStart) || !Finite(s.Tow.TruckReady) || !Finite(s.Tow.Release) ||
 						!Finite(s.Tow.Begin) || s.Tow.Begin < 0f || !Finite(s.Tow.PackStart) ||
-						!Finite(s.Tow.PickupTime) || s.Tow.PickupTime < 0f || !Finite(s.Tow.CruiseTime) || s.Tow.CruiseTime < 0f ||
+						!Finite(s.Tow.CruiseTime) || s.Tow.CruiseTime < 0f ||
 						s.Tow.Lifts < 0 || s.Tow.Lifts >= (1 << (3 * TowRules.TransferSlots)) ||
 						s.Tow.TruckReady <= s.Tow.TruckStart || s.Tow.Release < 0f)
 					{

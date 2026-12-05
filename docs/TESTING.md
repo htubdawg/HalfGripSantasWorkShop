@@ -6,14 +6,13 @@ the owner's results in `CLAUDE.md`'s Status. See the build sequence in [PLAN.md]
 Setup: HalfGripTools 1.0.6, `SantasWorkshop/` in `<game>\BepInEx\HalfGripMods\`, `Debug.VerboseLog=true` in the mod's cfg. The log is
 `BepInEx\LogOutput.log`.
 
-## Phase-transfer flight timing (0.0.67-dev)
+## Low phase tows (0.0.68-dev)
 
-- Clear a combat phase with the pack together. On another transfer, clear it with a driver far back and another beside or ahead
-  of the truck. Check pickup, climb, turns and descent. Cars should stay clear of one another and of the trailer as they merge.
-- In a two-human room on matching builds, check that both drivers regain control together and roll forward at touchdown. Watch
-  for a stop or sudden speed burst as the reindeer release the cars. Repeat from a distant lap and through the Toy Works approach.
-- After the final truck crash, recheck the slower Arctic reward tow and the three Santa passes that follow.
-
+- Clear a phase under throttle, then repeat with a car far back and another beside or ahead of the truck. Watch the pickup
+  and flight for low, continuous motion and scenery clearance, especially around North Pole Crossing and the Toy Works approach.
+- In a two-human room on matching builds, check that the cars form up on the road and both drivers regain control together
+  with forward speed and room behind the trailer. Try one transfer with the cars tightly bunched.
+- Win the final fight and check the Arctic reward tow and the three Santa passes.
 
 ## Trailer suspension recovery (0.0.66-dev)
 

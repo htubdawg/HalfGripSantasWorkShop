@@ -13,20 +13,21 @@ namespace HalfGripSantasWorkshop
 
 		/// <summary>A common countdown gives all machines time to receive the release before it happens.</summary>
 		internal const float ReleaseLead = 0.9f;
-		internal const float AirReleaseLead = 2.8f;
-		internal const float AirPickupEnd = 0.20f, AirLandingStart = 0.90f;
-		internal const float AirClearance = 140f;
-		private const float MinimumAirTime = 4f;
-		private const float AirClimb = 0.18f;
+		internal const float AirReleaseLead = 1.1f;
+		internal const float AirLandingStart = 0.90f;
+		internal const float AirClearance = 36f;
+		private const float MinimumAirTime = 2.2f;
+		private const float AirApproachSpeed = 44f;
 		internal const float TransferRolloutSpeed = 50f;
 		internal const int TransferSlots = 6;
 		internal const float TruckReadyGap = 105f;
 		private const float TractorGap = 85f, RearGap = 30f, RowSpacing = 34f;
 		private const float FinalApproach = 0.90f;
 		private const float LiftTime = 0.5f, MergeEnd = 1.55f, CarryTime = 1.4f;
-		private const float ApproachSpeed = 44f, RewardApproachSpeed = 38f;
+		private const float RewardApproachSpeed = 38f;
 		internal const float CruiseHeight = 2.8f;
-		private const float ReleaseHeight = 1.2f, LiftSpacing = 7f;
+		internal const float ReleaseHeight = 1.2f;
+		private const float LiftSpacing = 7f;
 
 		internal static float Destination(float tail, float wreck, float finish, float frontLimit = float.PositiveInfinity)
 		{
@@ -163,9 +164,9 @@ namespace HalfGripSantasWorkshop
 		/// <summary>Carry momentum at pickup, briefly raise crossing cars, then fly at one common height.</summary>
 		internal static (float Distance, float Lane, float Height) TransferPose(
 			Pickup pickup, float formationFront, int slot, int liftLevel, float progress, float age,
-			float frontLimit = float.PositiveInfinity, float pickupTime = MinimumTime)
+			float frontLimit = float.PositiveInfinity)
 		{
-			float mergeAge = progress >= 1f ? MinimumTime : age * MinimumTime / pickupTime;
+			float mergeAge = progress >= 1f ? MinimumTime : age;
 			var goal = TransferSlot(formationFront, slot);
 			float lift = progress >= 1f ? 1f : PickupBlend(age);
 			float merge = Ease((mergeAge - LiftTime) / (MergeEnd - LiftTime));
@@ -195,53 +196,48 @@ namespace HalfGripSantasWorkshop
 			return time * (1f - 0.5f * time / duration);
 		}
 
-		/// <summary>Schedule the merge using the longest drive from a pickup to its assigned row.</summary>
-		internal static float AirPickupTime(float longestPickup) => Math.Max(MinimumTime, longestPickup / 85f);
+		/// <summary>Start the crossing at pickup and budget the flight over the truck's sprint.</summary>
+		internal static float AirCruiseTime(float flightSpan) => Math.Max(MinimumAirTime, flightSpan / 270f);
 
-		/// <summary>Leave time for climbing and crossing even if the truck's road to the next grid is short.</summary>
-		internal static float AirCruiseTime(float flightSpan) => Math.Max(MinimumAirTime, 1.8f + flightSpan / 165f);
-
-		/// <summary>Allow time to assemble and climb even when the truck starts close to the next grid.</summary>
 		internal static float AirProgress(float truckStart, float truckReady, float truck, float release, float clock, float begin,
-			float pickupTime = MinimumTime, float cruiseTime = MinimumAirTime)
+			float cruiseTime = MinimumAirTime)
 		{
 			if (release > 0f)
 			{
 				return Mix(AirLandingStart, 1f, Math.Clamp(1f - (release - clock) / AirReleaseLead, 0f, 1f));
 			}
-			float age = Math.Max(0f, clock - begin);
-			if (age < pickupTime)
-			{
-				return AirPickupEnd * age / pickupTime;
-			}
-			float across = Math.Clamp(Math.Min((age - pickupTime) / cruiseTime,
-				(truck - truckStart) / Math.Max(1f, truckReady - truckStart)), 0f, 1f);
-			return Mix(AirPickupEnd, AirLandingStart, across);
+			float across = Math.Min((clock - begin) / cruiseTime, (truck - truckStart) / Math.Max(1f, truckReady - truckStart));
+			return AirLandingStart * Math.Clamp(across, 0f, 1f);
 		}
 
-		internal static float AirApproach(float grid) => grid - ApproachSpeed * AirReleaseLead;
-
-		internal static float AirFormationFront(float departure, float grid, float progress)
+		/// <summary>Ease out of pickup and onto the road with a steady crossing in between.</summary>
+		internal static float AirCurveParameter(float across)
 		{
-			if (progress < AirLandingStart)
+			const float ramp = 0.12f;
+			float distance = across - 0.5f * ramp;
+			if (across < ramp)
 			{
-				return Mix(departure - 60f, departure, Ease(progress / AirPickupEnd));
+				distance = 0.5f * across * across / ramp;
 			}
-			// Start the descent at the end-of-flight speed and accelerate to the same speed used at handoff.
-			float time = AirReleaseLead * Math.Clamp((progress - AirLandingStart) / (1f - AirLandingStart), 0f, 1f);
-			float ramp = 2f * AirReleaseLead * (1f - ApproachSpeed / TransferRolloutSpeed);
+			else if (across > 1f - ramp)
+			{
+				float remaining = 1f - across;
+				distance = 1f - ramp - 0.5f * remaining * remaining / ramp;
+			}
+			return distance / (1f - ramp);
+		}
+
+		internal static float AirApproach(float grid) => grid - AirApproachSpeed * AirReleaseLead;
+
+		/// <summary>Roll along the road through the handoff with the same speed the driver receives.</summary>
+		internal static float AirLandingFront(float grid, float progress)
+		{
+			float t = Math.Clamp((progress - AirLandingStart) / (1f - AirLandingStart), 0f, 1f);
+			float time = AirReleaseLead * t;
+			float ramp = 2f * AirReleaseLead * (1f - AirApproachSpeed / TransferRolloutSpeed);
 			float distance = time < ramp ? 0.5f * TransferRolloutSpeed * time * time / ramp
 				: TransferRolloutSpeed * (time - ramp * 0.5f);
 			return AirApproach(grid) + distance;
-		}
-
-		/// <summary>Climb at the pickup before crossing the map, and descend over the destination road.</summary>
-		internal static (float Across, float Height) AirFlight(float progress)
-		{
-			float flight = (progress - AirPickupEnd) / (AirLandingStart - AirPickupEnd);
-			float land = Ease((progress - AirLandingStart) / (1f - AirLandingStart));
-			float height = Mix(CruiseHeight, AirClearance, Ease(flight / AirClimb));
-			return (Ease((flight - AirClimb) / (1f - AirClimb)), Mix(height, ReleaseHeight, land));
 		}
 
 		/// <summary>After the truck is destroyed the Arctic tow uses only the host clock.</summary>

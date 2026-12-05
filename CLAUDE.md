@@ -291,10 +291,17 @@ differs. It doesn't compile (no game DLLs there): run `tools/check.sh` before th
 
 ## Status (keep current)
 
+**Low phase tows (0.0.68-dev, 2026-12-05).** The owner reported late pickups, excessive altitude and messy midair
+formation. The old plan waited for the longest merge, staged every car in rows and added a 2.8-second descent. Each
+car now carries its pickup momentum into its own low arc, with a brief rise over the North Pole monument where needed.
+Cars align on the road and roll for 1.1 seconds once the truck clears the approach. The Arctic reward follows its own
+clock. Room protocol 24 removes the obsolete pickup-time field. Both Half Grip 0.419 mod compiles, the boss sim and the
+route check passed. [Live checks](docs/TESTING.md#low-phase-tows-0068-dev) are pending.
+
 **Phase-transfer flight timing (0.0.67-dev, 2026-12-05).** The host plans the shared pickup duration from the longest merge
 distance and budgets cruise time for the crossing. Cars carry their original movement into pickup, then merge into their
 assigned rows. The 2.8 s landing builds to the handoff speed. Room protocol 23 includes the pickup and cruise durations.
-Both Half Grip 0.419 compiles, boss sim and route check passed. The [live checks](docs/TESTING.md#phase-transfer-flight-timing-0067-dev)
+Both Half Grip 0.419 compiles, boss sim and route check passed. The live checks for this version
 cover motion and spacing in solo and room play.
 
 **Trailer suspension recovery (0.0.66-dev, 2026-12-05).** The tandem suspension rays cover the combined pitch and roll

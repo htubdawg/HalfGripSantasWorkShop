@@ -39,6 +39,7 @@ namespace HalfGripSantasWorkshop
 	/// </summary>
 	internal static class DressingPlan
 	{
+		internal const float NorthPoleX = 3900f, NorthPoleZ = 40f;
 		private const float RoadHalfWidth = 22f;
 		private const float Cell = 64f;
 		/// <summary>Half width kept clear along the rail: the train is about 3.2 m wide.</summary>
@@ -142,7 +143,7 @@ namespace HalfGripSantasWorkshop
 		private static void Specials(List<Placement> result)
 		{
 			// The Pole and a market tree stand in the plaza wedges either side of the crossing.
-			TryPlace(result, Scenery.NorthPole, 3900f, 40f, 180f, true, 8f);
+			TryPlace(result, Scenery.NorthPole, NorthPoleX, NorthPoleZ, 180f, true, 8f);
 			TryPlace(result, Scenery.CandyCane, 3870f, 10f, 180f, true, 4f);
 			TryPlace(result, Scenery.MintCandyCane, 3934f, 10f, 0f, true, 4f);
 			TryPlace(result, Scenery.SquareChristmasTree, 3900f, -360f, 0f, true, 8f);

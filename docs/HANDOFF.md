@@ -4,11 +4,11 @@
 
 For notes-only and documentation-only changes, review the diff and skip compilation, per the owner. See [AGENTS.md](../AGENTS.md).
 
-The development build is 0.0.67-dev on `gpt-branch-two`. The host budgets the phase pickup for the longest merge, makes time
-for the crossing and gives the pack a 2.8 s landing with a gradual acceleration to handoff speed. Both mod compiles, boss sim
-and route check passed, including a scattered six-car pickup and matching release speeds. Use matching builds in rooms
-(protocol 23). Live validation is pending in [TESTING.md](TESTING.md#phase-transfer-flight-timing-0067-dev). The owner still
-needs to decide whether to keep the dash indicators.
+The development build is 0.0.68-dev on `gpt-branch-two`. The phase tow starts from each driver's current world pose and
+velocity. The cars cross on individual low arcs, form up on the road and roll through the common handoff 1.1 seconds
+after the flight and trailer clearance are ready. The Arctic reward keeps its existing timing. Use matching builds in
+rooms (protocol 24). Both mod compiles, the boss sim and the route check passed. Live validation is pending in
+[TESTING.md](TESTING.md#low-phase-tows-0068-dev). The owner still needs to decide whether to keep the dash indicators.
 
 In 0.0.66-dev, the tandem probes reach through the allowed roll, pitch and pin
 stretch, and the grounded trailer damps and recenters pitch and roll. Both mod compiles, the boss sim and route check passed.

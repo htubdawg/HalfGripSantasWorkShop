@@ -30,72 +30,36 @@ namespace HalfGripSantasWorkshop
 			return (new Vector3(x, 0f, z) + Vector3.Cross(Vector3.up, forward) * lane, forward);
 		}
 
-		/// <summary>Use each row's road pose at both ends so its flight tangent leads smoothly into the landing.</summary>
-		internal (Vector3 Point, Vector3 Forward) SampleTowFlight(float departure, float grid, int slot, float progress)
+		/// <summary>Fly directly from the pickup with a road-aligned approach to each driver's landing spot.</summary>
+		internal Vector3 SampleTowFlight(Vector3 pickup, Vector3 velocity, float age, float grid, int slot, float across)
 		{
-			var (across, height) = TowRules.AirFlight(progress);
-			float approach = TowRules.AirApproach(grid);
-			if (progress >= TowRules.AirLandingStart)
-			{
-				return SampleTowSlot(TowRules.AirFormationFront(departure, grid, progress), slot, height);
-			}
-			// If the pack is already on the approach, keep its rows over the road during the short hop.
-			if (approach - departure < 100f)
-			{
-				return SampleTowSlot(Mathf.Lerp(departure, approach, across), slot, height);
-			}
+			var spot = TowRules.TransferSlot(TowRules.AirApproach(grid), slot);
+			var (road, forward) = Sample(spot.Distance, spot.Lane);
+			float span = Vector3.Distance(pickup, road);
+			float t = TowRules.AirCurveParameter(across);
+			Vector3 first = Vector3.Lerp(pickup, road, 0.28f);
+			Vector3 last = road - forward * Mathf.Min(105f, span * 0.24f);
+			Vector3 a = Vector3.Lerp(pickup, first, t);
+			Vector3 b = Vector3.Lerp(first, last, t);
+			Vector3 c = Vector3.Lerp(last, road, t);
+			Vector3 point = Vector3.Lerp(Vector3.Lerp(a, b, t), Vector3.Lerp(b, c, t), t);
 
-			var (from, fromForward) = Sample(departure);
-			var (to, toForward) = Sample(approach);
-			float handle = Mathf.Min(120f, Vector3.Distance(from, to) / 3f);
-			Vector3 fromControl = from + fromForward * handle;
-			Vector3 toControl = to - toForward * handle;
-			var row = TowRules.TransferSlot(0f, slot);
-			var start = Sample(departure + row.Distance, row.Lane);
-			var end = Sample(approach + row.Distance, row.Lane);
-			Vector3 startCorrection = start.Point - from - SlotOffset(fromForward, row);
-			Vector3 endCorrection = end.Point - to - SlotOffset(toForward, row);
-
-			// Keep the formation together as it turns, then derive the facing from the individual slot's motion.
-			Vector3 SlotPoint(float t)
-			{
-				var (center, _) = TowCurve(from, fromControl, toControl, to, t);
-				float turn = Mathf.SmoothStep(0f, 1f, t);
-				var (_, tangent) = TowCurve(from, fromControl, toControl, to, turn);
-				Vector3 axis = tangent.sqrMagnitude > 0.000001f ? tangent.normalized : fromForward;
-				// The curve's endpoint tangents are already road-aligned. Ease in the lane corrections near the road.
-				float leaveRoad = Mathf.SmoothStep(0f, 1f, t * 5f);
-				float reachRoad = Mathf.SmoothStep(0f, 1f, (t - 0.8f) * 5f);
-				return center + SlotOffset(axis, row) + (1f - leaveRoad) * startCorrection + reachRoad * endCorrection;
-			}
-
-			Vector3 point = SlotPoint(across);
-			Vector3 travel = SlotPoint(Mathf.Clamp01(across + 0.0005f)) - SlotPoint(Mathf.Clamp01(across - 0.0005f));
-			Vector3 forward = across >= 0.9999f ? end.Forward : travel.normalized;
-			if (across <= 0.0001f || travel.sqrMagnitude < 0.000001f)
-			{
-				forward = across < 0.5f ? start.Forward : end.Forward;
-			}
-			return (point + Vector3.up * height, forward);
-		}
-
-		private (Vector3 Point, Vector3 Forward) SampleTowSlot(float front, int slot, float height)
-		{
-			var spot = TowRules.TransferSlot(front, slot);
-			var road = Sample(spot.Distance, spot.Lane);
-			return (road.Point + Vector3.up * height, road.Forward);
-		}
-
-		private static Vector3 SlotOffset(Vector3 forward, (float Distance, float Lane) row) =>
-			forward * row.Distance + Vector3.Cross(Vector3.up, forward) * row.Lane;
-
-		private static (Vector3 Point, Vector3 Tangent) TowCurve(Vector3 from, Vector3 fromControl, Vector3 toControl, Vector3 to, float t)
-		{
-			Vector3 a = Vector3.Lerp(from, fromControl, t);
-			Vector3 b = Vector3.Lerp(fromControl, toControl, t);
-			Vector3 c = Vector3.Lerp(toControl, to, t);
-			Vector3 left = Vector3.Lerp(a, b, t), right = Vector3.Lerp(b, c, t);
-			return (Vector3.Lerp(left, right, t), right - left);
+			// Retain the driver's momentum as the team takes over, including a slide or a jump at pickup.
+			const float coastDuration = 0.4f;
+			float coastAge = Mathf.Min(age, coastDuration);
+			float drift = coastAge * (1f - 0.5f * coastAge / coastDuration)
+				* (1f - Mathf.SmoothStep(0f, 1f, across / 0.32f));
+			float lift = Mathf.SmoothStep(0f, 1f, age / 0.39f);
+			float land = Mathf.SmoothStep(0f, 1f, (across - 0.82f) / 0.18f);
+			float cruise = Mathf.Lerp(TowRules.CruiseHeight, TowRules.AirClearance, Mathf.Clamp01(span / 450f));
+			point += velocity * drift;
+			float poleX = point.x - DressingPlan.NorthPoleX;
+			float poleZ = point.z - DressingPlan.NorthPoleZ;
+			float poleDistance = Mathf.Sqrt(poleX * poleX + poleZ * poleZ);
+			// The monument is taller than the usual crossing. Add clearance only as the flight passes over it.
+			float poleLift = 11f * Mathf.SmoothStep(0f, 1f, (95f - poleDistance) / 65f);
+			point.y = Mathf.Lerp(Mathf.Lerp(pickup.y, cruise + poleLift, lift), TowRules.ReleaseHeight, land) + velocity.y * drift;
+			return point;
 		}
 
 		internal float Project(Vector3 position) => Course.Project(position.x, position.z, Reference);

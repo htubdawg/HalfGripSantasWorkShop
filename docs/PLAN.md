@@ -74,11 +74,8 @@ sleigh sparkles were hard to notice. This pass is implemented in 0.0.43–0.0.46
 - **Transfer speed and gap.** Give the truck a short nitro boost with blue exhaust flames so it builds a slightly larger lead.
   Make the reindeer a touch faster and give players a small forward launch when the reindeer release them, with enough carried
   speed for an immediate return to driving.
-- **Pack formation in flight.** Give the cars coordinated slots and separation throughout the tow. If routes cross, take one car
-  briefly above the other as they merge. Once formed, the two-wide pack flies together at the same low height. Keep separation
-  at the merge and at release, including when the pack starts scattered.
-  Keep every car behind the trailer during pickup, flight and release. Pick up drivers who have overtaken the truck into their
-  assigned row behind it. Wreck recovery uses the same clearance.
+- **Phase tow formation.** Form the grid on the road. Each car flies from its own pickup position, with a low arc and
+  smooth road approach. Keep the release behind the trailer. Wreck recovery uses the same road clearance.
 - **Trailer stability.** Compare the Workshop trailer to Open World's working physics rig. Give the trailer the weight and stability
   of a loaded rig while retaining normal cornering, the scripted tractor and the full-race physical hitch.
 - **Sleigh and Yeti feedback.** Restore the visible runner sparkle trail from Open World. Use Open World's red deer-hit spark on
@@ -92,9 +89,9 @@ sleigh sparkles were hard to notice. This pass is implemented in 0.0.43–0.0.46
 
 ## Pending playtest changes (2026-12-05)
 
-- **Natural phase-transfer flights (implemented in 0.0.67-dev).** A shared clock budgets pickup time for the furthest car
-  and flight time for the crossing. Each car merges from its own position and speed. The two-wide pack descends over the road
-  for 2.8 seconds and builds to its handoff speed. Check full turns, close pairs and widely scattered cars in a room.
+- **Low phase-transfer flights (implemented in 0.0.68-dev).** Pick up each car in place and carry its current motion into
+  the crossing. Timing follows the truck sprint with a minimum crossing time for the distance. The grid is on the road
+  and the final rollout lasts 1.1 seconds. Check tight pickups, scattered cars and the common release in a room.
 - **Trailer recovery after turns (first fix in 0.0.66-dev).** The tandem probes reach the road at the allowed pitch and roll,
   and the grounded suspension damps both axes toward level. Check that the trailer still leans into bends and the tandem
   tires settle at the road surface afterward.
