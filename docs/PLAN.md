@@ -79,7 +79,8 @@ into the dark), then the results.
 - **Brake-check and PIT** (P3, P5): the truck's speed drops on its path while the car behind is close. The ram is a physics push from
   the trailer. The truck then pulls back onto its path.
 - **Threat**: each attack picks a target, about half the time the top damage dealer of the last 20 s and otherwise spread across the
-  others (one car never targeted twice in a row).
+  others (one car never targeted twice in a row). Built in 0.0.35-dev (`Threat.cs`) for the humans in reach: the Yeti only aims at
+  humans, and AI hits don't count towards his threat.
 
 ### Attacks
 

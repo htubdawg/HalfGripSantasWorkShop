@@ -135,6 +135,7 @@ docs/trailer-preview.jpg   the assembled truck and open, empty and closed views 
 | `ChaseEffects.cs` | Blast particles, snow visibility and temporary slicks |
 | `DashLights.cs` | Local cockpit attack indicators timed to the boss wind-up |
 | `Rng.cs` | Seeded barrel selection |
+| `Threat.cs` | Whom each attack aims at: half the time the human who hurt the Yeti most in 20 s, else spread, never twice running (no Unity types) |
 
 The planned parts and their roles are in `docs/PLAN.md` ("How it will be built"). Code with no Unity types goes in its own files, so
 an offline sim in `tools/` can compile and run it (as Open World's `deersim`, `railsim`, `trafficsim` do).
@@ -869,3 +870,14 @@ compiles (stand-in and real HalfGripTools 1.0.6) with zero errors and warnings; 
 first come and followed by the loser, later takes and another barrel's, touch sweeps in, beside and short; the playback check);
 `tools/routecheck`. Not run in game; never tried with two humans.
 
+**Threat targeting (0.0.35-dev, 2026-12-05):** the owner said to continue the plan (stay on `claude-branch-one`); no report on 0.0.34-dev
+yet. Built the owner's decision "Threat targeting" (PLAN "The Yeti and his truck"), which had stayed at plain turns since 0.0.24:
+`Threat` (no Unity types) keeps each human's accepted hits for 20 s and picks each attack's target from the humans in reach (this
+machine's driver, then the stand-ins 0–260 units behind the truck): with a seeded 50% roll the top damage dealer of the last 20 s,
+otherwise one of the others at random, never the same driver twice running while another is in reach. Drivers are named by room peer
+id: the sender of a hit claim on the host, `RemoteCar.PeerId` for a stand-in (read by name; checked at the Multiplayer mod's `47d3bab`:
+the same id `ModBus` hands HalfGripTools as the sender), 0 alone. AI teammates' hits lower the Yeti's health but don't count as threat.
+Alone nothing changes (one candidate). Checked: both 0.419 compiles (stand-in and the real HalfGripTools 1.0.6 from its `v1.0.6` tag)
+with zero errors and warnings; `tools/bosssim` new `CheckThreat` (a lone driver always, nobody in reach none, three humans with one
+dealing most: 44% of 400 attacks to the top dealer, 109 and 113 to the others, never twice running, the same seed repeats, damage
+forgotten after 20 s, two humans alternate) and every earlier check; `tools/routecheck`. Not run in game; never tried with two humans.

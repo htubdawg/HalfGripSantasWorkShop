@@ -19,6 +19,7 @@ CheckLaunch();
 CheckFrontRam();
 CheckRoomReplay();
 CheckTruckPace();
+CheckThreat();
 
 void CheckLaunch()
 {
@@ -629,6 +630,76 @@ static void CheckDebrisStun()
 	Require(boss.Speed > 80f, "The truck did not resume its normal pace after hitting debris.");
 	Require(boss.Hit(1000f) && !boss.StunFromDebris(), "Roadside debris interrupted a phase transfer.");
 	Console.WriteLine("Gift debris braking, recovery and phase transfer passed.");
+}
+
+static void CheckThreat()
+{
+	// Alone: every attack at the one driver; nobody in reach: no pick.
+	Threat solo = new Threat(7);
+	Require(solo.Pick(new List<ulong>(), 0f) == -1, "The threat picked a target with nobody in reach.");
+	for (int i = 0; i < 20; i++)
+	{
+		Require(solo.Pick(new List<ulong> { 0UL }, i) == 0, "A lone driver was not the target.");
+	}
+
+	// Three humans; 11 deals all the damage. About half the attacks go to the top dealer, never one driver twice running, the
+	// others still get attacked, and the same seed picks the same.
+	var room = new List<ulong> { 11UL, 22UL, 33UL };
+	List<ulong> Run(ulong seed, int attacks, out int top, out int[] counts)
+	{
+		Threat threat = new Threat(seed);
+		var picks = new List<ulong>();
+		top = 0;
+		counts = new int[3];
+		float time = 0f;
+		for (int i = 0; i < attacks; i++)
+		{
+			time += 2.5f;
+			threat.Record(11UL, time - 1f, 4f);
+			threat.Record(22UL, time - 1f, 1f);
+			int pick = threat.Pick(room, time);
+			counts[pick]++;
+			top += room[pick] == 11UL ? 1 : 0;
+			picks.Add(room[pick]);
+		}
+		return picks;
+	}
+	var first = Run(5, 400, out int topHits, out int[] split);
+	Require(first.SequenceEqual(Run(5, 400, out _, out _)), "The threat seed did not repeat its picks.");
+	for (int i = 1; i < first.Count; i++)
+	{
+		Require(first[i] != first[i - 1], "The same driver was attacked twice running with others in reach.");
+	}
+	// Never twice running caps the top dealer at half; the 50% roll lands most of that.
+	float share = topHits / 400f;
+	Require(share > 0.38f && share <= 0.5f, $"The top damage dealer got {share:P0} of the attacks.");
+	Require(split[1] > 60 && split[2] > 60, $"The others weren't spread evenly enough ({split[1]}, {split[2]}).");
+
+	// Memory: damage older than 20 s is forgotten, so a former top dealer is no longer favoured.
+	Threat fading = new Threat(9);
+	fading.Record(11UL, 0f, 500f);
+	Require(fading.Recent(11UL, 19f) == 500f && fading.Recent(11UL, 21f) == 0f, "The threat's 20 s memory is off.");
+	int toEleven = 0;
+	for (int i = 0; i < 300; i++)
+	{
+		float now = 30f + i;
+		fading.Record(33UL, now - 0.5f, 1f);
+		toEleven += room[fading.Pick(room, now)] == 11UL ? 1 : 0;
+	}
+	Require(toEleven < 300 * 0.35f, $"Forgotten damage still drew {toEleven} of 300 attacks.");
+
+	// Two humans: strict alternation.
+	Threat pair = new Threat(3);
+	var two = new List<ulong> { 1UL, 2UL };
+	int previous = -1;
+	for (int i = 0; i < 50; i++)
+	{
+		pair.Record(1UL, i, 9f);
+		int pick = pair.Pick(two, i + 0.5f);
+		Require(pick != previous, "Two humans did not alternate.");
+		previous = pick;
+	}
+	Console.WriteLine($"Threat: top dealer {share:P0} of 400 attacks, others {split[1]} and {split[2]}; never twice running; 20 s memory.");
 }
 
 static void CheckRollSequence()

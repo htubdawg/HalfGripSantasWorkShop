@@ -1,6 +1,19 @@
 # Handoff
 
-## Now (2026-12-05, 0.0.34-dev on `claude-branch-one`)
+## Now (2026-12-05, 0.0.35-dev on `claude-branch-one`)
+
+- **0.0.35-dev, threat targeting** (owner: continue the plan): the PLAN's threat rule for whom each attack aims at, built in `Threat.cs`
+  (pure) and `BossChase.StartAttack` (candidates: local driver, then stand-ins in reach; `Human.Peer` from `RemoteCar.PeerId` via
+  `PeerOf`; `ApplyHit(damage, who)` records accepted human hits: `LocalHuman` for this machine's shots and rams, `from` for claims,
+  `NoHuman` for the AI). Solo is unchanged. Checked: both compiles (stand-in, real HalfGripTools 1.0.6), `tools/bosssim`
+  (`CheckThreat`), `tools/routecheck`. Not run in game. One line in [TESTING.md](TESTING.md#two-human-room-0024-dev-bossroom).
+- Unbuilt plan items left that don't wait on the owner: per-car results (damage, dodges, respawns, a medal: the stock results screen
+  would need patching, unseen in the cloud) and the RPG mod's explosives on the Yeti (needs the RPG mod's source: ask the owner for it
+  before starting). Waiting on the owner's go-ahead as before: tailgating attacks, smooth truck motion, the two-Yeti pickup (needs
+  Blender), the Workshop building rework, the room ram cue.
+- Next step: the owner's two-human run of 0.0.34/0.0.35-dev.
+
+## Earlier (0.0.34-dev)
 
 - **0.0.34-dev, barrel taken on contact** (owner: the copy must collide, "the parked cars have collision detectors"): Open World's whole
   pattern now. `BossRoom.BarrelHold` (holder, takes, first-come `Settle`), `Msg.Take`/`Msg.Holder`, `ChaseBarrel` `Room`/`Holding`/

@@ -72,6 +72,49 @@ namespace HalfGripSantasWorkshop
 			internal EnemyController Car;
 			internal float Distance, Speed, Lateral;
 			internal bool Seen;
+			/// <summary>The player's room id (<c>RemoteCar.PeerId</c>), the sender of their hit claims: the Yeti's threat names them by it.</summary>
+			internal ulong Peer;
+		}
+
+		/// <summary>Whom each attack is aimed at (<see cref="Threat"/>), on the machine that decides the fight.</summary>
+		private Threat threat;
+		private readonly List<ulong> threatCandidates = new List<ulong>(TestRoute.GridSize);
+
+		/// <summary>A hit from no human (the AI teammates): it counts against the Yeti, not in his threat.</summary>
+		private const ulong NoHuman = ulong.MaxValue;
+
+		/// <summary>This machine's driver in the threat book: its room id, or 0 alone.</summary>
+		private static ulong LocalHuman => Net.InRoom ? Net.LocalId : 0UL;
+
+		private static System.Reflection.FieldInfo peerIdField;
+		private static bool peerIdLooked;
+
+		/// <summary>The Multiplayer mod's room id for a stand-in (internal <c>RemoteCar.PeerId</c>, read by name), or <see cref="NoHuman"/>.</summary>
+		private static ulong PeerOf(EnemyController car)
+		{
+			try
+			{
+				Component remote = car.GetComponent("RemoteCar");
+				if (remote == null)
+				{
+					return NoHuman;
+				}
+				if (!peerIdLooked)
+				{
+					peerIdLooked = true;
+					peerIdField = AccessTools.Field(remote.GetType(), "PeerId");
+					if (peerIdField == null)
+					{
+						Mod.Log.LogWarning("Santa's Workshop: the Multiplayer mod's RemoteCar has no PeerId; the Yeti spreads his attacks evenly.");
+					}
+				}
+				return peerIdField?.GetValue(remote) is ulong id ? id : NoHuman;
+			}
+			catch (Exception e)
+			{
+				Mod.Info("Workshop threat: no peer id for a stand-in: " + e.Message);
+				return NoHuman;
+			}
 		}
 
 		/// <summary>The Arctic finale plays unless this machine's chase is still on or the Yeti got away. Rooms without a local fight get it.</summary>
@@ -121,6 +164,7 @@ namespace HalfGripSantasWorkshop
 				chase.role = role;
 				ulong seed = BitConverter.ToUInt64(Guid.NewGuid().ToByteArray(), 0);
 				chase.brain = new BossBrain(chase.path.Course, seed, Mod.HealthScale.Value);
+				chase.threat = new Threat(seed);
 				chase.brain.Pace = new TruckPace(Physics.gravity.magnitude, TestRoute.HalfWidth);
 				chase.playerDistance = path.Project(manager.playerCarController.transform.position, 0f);
 				chase.truck = BossTruck.Create(encounter.transform, shader, folder);
@@ -350,7 +394,7 @@ namespace HalfGripSantasWorkshop
 			}
 			if (allies != null)
 			{
-				ApplyHit(allies.Attack());
+				ApplyHit(allies.Attack(), NoHuman);
 			}
 			if (state != brain.Phase || zone != brain.CurrentZone)
 			{
@@ -359,7 +403,7 @@ namespace HalfGripSantasWorkshop
 		}
 
 		/// <summary>
-		/// The host's new attack: aimed at one of the human drivers close behind the truck (in turn), shown here and sent to the
+		/// The new attack: aimed at one of the human drivers close behind the truck (by <see cref="Threat"/>), shown here and sent to the
 		/// room so every machine marks the same lane.
 		/// </summary>
 		private void StartAttack(float playerSpeed, float lateral)
@@ -370,28 +414,38 @@ namespace HalfGripSantasWorkshop
 				Seq = attackSeq, Kind = brain.Attack, Start = Clock - brain.AttackTime,
 				TargetDistance = playerDistance, TargetSpeed = playerSpeed, TargetLateral = lateral,
 			};
+			// Owner's threat rule: about half the attacks go to whoever hurt him most lately, the rest spread, never one driver twice
+			// running while another is in reach (Threat). Candidates in a fixed order: this machine's driver, then the stand-ins.
 			bool localInReach = !localDone && !rescue.PlayerInTow && InReach(playerDistance);
-			int candidates = localInReach ? 1 : 0;
+			threatCandidates.Clear();
+			if (localInReach)
+			{
+				threatCandidates.Add(LocalHuman);
+			}
 			foreach (Human human in humans)
 			{
-				candidates += human.Seen && InReach(human.Distance) ? 1 : 0;
-			}
-			if (candidates > 0)
-			{
-				int pick = attackSeq % candidates;
-				if (!(localInReach && pick-- == 0))
+				if (human.Seen && InReach(human.Distance))
 				{
-					foreach (Human human in humans)
+					threatCandidates.Add(human.Peer);
+				}
+			}
+			int pick = threat.Pick(threatCandidates, brain.Elapsed);
+			if (pick >= 0 && !(localInReach && pick-- == 0))
+			{
+				foreach (Human human in humans)
+				{
+					if (human.Seen && InReach(human.Distance) && pick-- == 0)
 					{
-						if (human.Seen && InReach(human.Distance) && pick-- == 0)
-						{
-							cue.TargetDistance = human.Distance;
-							cue.TargetSpeed = human.Speed;
-							cue.TargetLateral = human.Lateral;
-							break;
-						}
+						cue.TargetDistance = human.Distance;
+						cue.TargetSpeed = human.Speed;
+						cue.TargetLateral = human.Lateral;
+						break;
 					}
 				}
+			}
+			if (threatCandidates.Count > 1)
+			{
+				Mod.Info($"Workshop threat: attack {attackSeq} aimed at {threat.Last} of {threatCandidates.Count} in reach.");
 			}
 			WarnAttack(cue);
 			if (role == Role.Host)
@@ -547,7 +601,7 @@ namespace HalfGripSantasWorkshop
 			}
 
 			float damage = truck.RamDamage(player, plow, plowBlade, spike, brain.Speed);
-			if (ApplyHit(damage * RamDamageScale))
+			if (ApplyHit(damage * RamDamageScale, LocalHuman))
 			{
 				nextRam = brain.Elapsed + 0.75f;
 				player.rb.AddForce(-player.transform.forward * 10f, ForceMode.VelocityChange);
@@ -558,7 +612,8 @@ namespace HalfGripSantasWorkshop
 			}
 		}
 
-		private bool ApplyHit(float damage)
+		/// <summary>A hit on the Yeti from <paramref name="who"/> (a human's room id, or <see cref="NoHuman"/> for the AI).</summary>
+		private bool ApplyHit(float damage, ulong who)
 		{
 			if (role == Role.Follower)
 			{
@@ -573,6 +628,10 @@ namespace HalfGripSantasWorkshop
 			if (!brain.Hit(damage))
 			{
 				return false;
+			}
+			if (who != NoHuman)
+			{
+				threat.Record(who, brain.Elapsed, damage);
 			}
 			if (brain.Phase != BossBrain.State.Chasing)
 			{
@@ -650,7 +709,7 @@ namespace HalfGripSantasWorkshop
 			foreach (EnemyController car in standIns)
 			{
 				int index = HumanIndex(car);
-				Human human = index >= 0 ? humans[index] : new Human { Car = car };
+				Human human = index >= 0 ? humans[index] : new Human { Car = car, Peer = PeerOf(car) };
 				Vector3 position = car.transform.position;
 				float distance = human.Seen ? path.Project(position, human.Distance) : path.Project(position, brain.Distance - 60f);
 				float speed = human.Seen && dt > 0f ? (distance - human.Distance) / dt : 0f;
@@ -979,7 +1038,7 @@ namespace HalfGripSantasWorkshop
 						}
 						break;
 					case BossRoom.Msg.Hit when role == Role.Host && BossRoom.ReadHit(data, out float damage):
-						ApplyHit(damage);
+						ApplyHit(damage, from);
 						break;
 					case BossRoom.Msg.Prop when BossRoom.ReadProp(data, out int prop):
 						if (props.Break(prop) && role == Role.Host)
@@ -1194,7 +1253,7 @@ namespace HalfGripSantasWorkshop
 				__result = point;
 				if (exposed)
 				{
-					chase.ApplyHit(__instance.Damage * ShotDamageScale);
+					chase.ApplyHit(__instance.Damage * ShotDamageScale, LocalHuman);
 				}
 				if (__instance.bulletHitEffect != null)
 				{

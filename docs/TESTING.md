@@ -243,7 +243,9 @@ both `BepInEx\LogOutput.log` files.
   Say whether the truck moves smoothly on the other player's screen or jumps.
 - [ ] The board shows the same zone, health and `CHASE` time on both screens. Shots and rams from either player lower it.
 - [ ] Attacks: both see the same wind-up, the same marked lane and the barrel at the same time. The Yeti aims at either player in
-  turn. A blue barrel taken by one player disappears for both; an unclaimed one blasts once (the other player's car is hurt by
+  turn. (0.0.35-dev) With both in reach the Yeti never aims at the same player twice running; the one who has done more damage
+  lately gets noticeably more of the attacks (the host's log names each target: `Workshop threat: attack N aimed at ...`).
+  A blue barrel taken by one player disappears for both; an unclaimed one blasts once (the other player's car is hurt by
   the host's blast only, not twice).
 - [ ] A gift stack shot by either player breaks on both screens.
 - [ ] Phase clears, the Workshop drive and the Frozen Lake clear happen at the same moment for both; both see the train and sleigh.
