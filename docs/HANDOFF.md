@@ -2,6 +2,15 @@
 
 ## Now (2026-12-05, 0.0.26-dev on `claude-branch-one`)
 
+- **Owner report: the truck still waits for everyone** (CLAUDE.md Status, last entry, for the three causes: combat gap control on
+  the focused driver, the focus staying on a towed car, `DriveLead` stopping with the leader). Asked the owner whether the truck
+  should drive its own track pace and never slow for anyone. **Build nothing on it until they answer.** If yes: in `BossBrain.Tick`
+  drop the gap term (target = `Pace.Limit`, old caps without figures), in `DriveLead` use the pace instead of the leader gap, update
+  PLAN "Path and gap", and rework the bosssim checks that assume gap control (lead-out, overtaking, run times).
+- Paused for this: Open World's decorated street lamps (`StreetLampMesh` at `gpt-christmas-branch` `e3abf22`) along the Pole and
+  Village loops' kerbs, a new `Scenery.StreetLamp` placed after the rows with a small pad, batched meshes with glowing bulbs, capsule
+  colliders. Nothing written yet.
+
 - **0.0.26-dev, room fixes (owner: "continue plan"):** built (CLAUDE.md Status "Room fixes"). `BossChase`: `localDone`/`carriedOn`,
   `OthersRacing`, `EndRoomFight` and the `Outcome` patch keep the host's chase running past the host's own finish while another player
   still drives; `BossBrain.Follow`/`FollowTick` carry the truck's acceleration between states. Checked with both compiles (stand-in

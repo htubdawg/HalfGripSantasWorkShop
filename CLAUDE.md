@@ -683,3 +683,15 @@ and 0.47 units a step (was 0.76), its bounds tightened to 8 and 0.6; every other
 end paths were checked in the 0.419 decompile (`TrackManager.EndAfterFinishLine`, `EndRace`, `RaceTracker.Ended`) and the Multiplayer
 mod at `47d3bab` (`RaceSync.LocalRaceEnded`, `Room.CheckRaceEnd`). Not run in game; still never tried with two humans. Still open:
 the host's front-ram swerve isn't sent and a follower's front pass gets frost and brakes but no ram.
+
+**Owner report (2026-12-05, build not named, no log):** "Why is the truck still waiting for everyone when we deliberately switched to
+a loop to avoid that?" Causes found in the code (nothing changed yet): the loops removed only the stop at the next zone's start. The
+truck still paces the people behind it in three places. (1) In combat `BossBrain.Tick` aims for 130 units (`WantedGap`) ahead of the
+human it focuses on (anchor clamped to the pack median, player −32 to +52): target speed = that driver's speed + the gap error, down
+to 0, so a slow or stopped driver slows or stops the truck. (2) During the reindeer tow the focus is still this machine's towed car
+(`BossChase.Focus`, solo has no other human), so the truck slows to the tow; the AI hold formation behind the truck
+(`WorkshopAllies`), so the whole pack crawls with it. (3) Between loops `DriveLead` holds 230 units ahead of the first car and its
+speed clamps to 0, so it stops when the leader stops (its comment says crawl; the code doesn't). The 0.0.25 pace limit (90% of the
+slowest car) only caps it from above. PLAN "Path and gap" still says the truck eases off when everyone falls behind. Proposed to the
+owner: the truck drives its own track pace in combat and between loops and never slows for anyone (brake-checks and the front-pass
+ram aside); a car that falls back catches up on the loop, attacks come when it is in range. Waiting on the owner's answer.
