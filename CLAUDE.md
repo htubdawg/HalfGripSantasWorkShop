@@ -195,7 +195,11 @@ an offline sim in `tools/` can compile and run it (as Open World's `deersim`, `r
   weather (copied from Open World) and any OST can be played in any scene.
 
 - **Multiplayer room races** (Multiplayer mod at `47d3bab`): the host's race clock (`TrackManager.TimeSinceRaceStart`) is shared,
-  each client's corrected once a second (`ClockSync`), and the countdown waits for the host. AI cars are real only on the host;
+  each client's corrected once a second (`ClockSync`), and the countdown waits for the host. A player who crosses the line keeps
+  the race scene: the room's `TrackManager.endRaceInstead` (`RaceSync.LocalRaceEnded`) resets `GameManager.raceOver` to false
+  ("keep driving until the host ends the race"), but the game's `EndAfterFinishLine` has already called `RaceTracker.Finish()`,
+  so `RaceTracker.Ended` stays true. The host ends the race once every player is finished or out (AI get up to 90 s more); a host
+  who leaves ends the room for everyone ("The host left the room."). AI cars are real only on the host;
   clients get kinematic stand-ins for them. Every other human's car is a stand-in too, and **all stand-ins sit in
   `manager.Enemies`** with a `RemoteCar` component (internal: `GetComponent("RemoteCar")`, its `IsAi` field). The Multiplayer mod
   routes damage done to a stand-in (`EnemyController.TakeDamage`, `AreaBlast`) to its owner, so a blast run on two machines hurts
@@ -665,3 +669,17 @@ field the truck runs 61–75, never above 90% of that car's bend speed, never ou
 every earlier check; `tools/routecheck`. The verbose log names each car's figures and the truck's limits. Not run in game:
 whether the grip model's bend speeds match how fast cars really take the loops (the pace may need a calibration factor), and AI
 with weak kits slowing the truck. Tailgating attacks and smooth motion are still unbuilt.
+
+**Room fixes (0.0.26-dev, 2026-12-05):** The owner said to continue the plan (fight tuning stays unbuilt). Closed two of the
+0.0.24-dev room gaps. (1) The host's chase stopped for everyone when the host crossed the line: the game sets `RaceTracker.Ended` at
+the crossing (see *Game facts*, Multiplayer room races) and the chase only ran while it was false, so the follower's truck coasted on
+the last state; the host's finish also made the Yeti escape. Now, in a room, the host's chase carries on past its own finish while
+any other player's stand-in is short of the finish (its driver leaves the pack, targets and rams; the host sees `THE PACK FIGHTS ON`),
+and the Yeti escapes, if still standing, only once every player is done, with one last reliable state so the followers show the same
+ending. (2) The follower's truck lagged up to 9 units behind the host's under hard braking: it now reads the truck's acceleration from
+two states in a row and carries it through the gap (no message change). Checked: both 0.419 compiles (stand-in and the real
+HalfGripTools 1.0.6 from its `v1.0.6` tag) with zero errors and warnings; `tools/bosssim` room replay now within 7.0 units (was 9.0)
+and 0.47 units a step (was 0.76), its bounds tightened to 8 and 0.6; every other bosssim check; `tools/routecheck`. The finish and room
+end paths were checked in the 0.419 decompile (`TrackManager.EndAfterFinishLine`, `EndRace`, `RaceTracker.Ended`) and the Multiplayer
+mod at `47d3bab` (`RaceSync.LocalRaceEnded`, `Room.CheckRaceEnd`). Not run in game; still never tried with two humans. Still open:
+the host's front-ram swerve isn't sent and a follower's front pass gets frost and brakes but no ram.

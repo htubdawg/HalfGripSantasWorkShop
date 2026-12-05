@@ -194,11 +194,25 @@ namespace HalfGripSantasWorkshop
 					Mod.Log.LogWarning("Santa's Workshop could not read a room message: " + e);
 				}
 			}
-			if (!manager.raceStarted || RaceTracker.Ended || GameManager.raceOver)
+			// The host's own finish ends the race for its car only: the Multiplayer mod keeps the scene running until every player
+			// is over the line, and those players' fight is the host's (it alone sends the state).
+			localDone = role == Role.Host && manager.raceStarted && RaceTracker.Ended && !GameManager.raceOver && OthersRacing();
+			if (!manager.raceStarted || ((RaceTracker.Ended || GameManager.raceOver) && !localDone))
 			{
 				brain.CancelFrontIce();
 				effects.ClearDriverIce();
+				if (carriedOn)
+				{
+					EndRoomFight();
+				}
 				return;
+			}
+			if (localDone && !carriedOn)
+			{
+				carriedOn = true;
+				brain.CancelFrontIce();
+				effects.ClearDriverIce();
+				Mod.Info("Workshop room: the host finished; its chase carries on for the players still driving.");
 			}
 
 			try
@@ -216,7 +230,7 @@ namespace HalfGripSantasWorkshop
 		private void Drive(float dt)
 		{
 			CarControllerNew player = manager.playerCarController;
-			CarLink vulnerablePlayer = rescue.PlayerInTow ? null : manager.playerCarlink;
+			CarLink vulnerablePlayer = rescue.PlayerInTow || localDone ? null : manager.playerCarlink;
 			Vector3 position = player.transform.position;
 			// Projections without a history of their own pick the lap nearest the truck.
 			path.Reference = brain.Distance - 60f;
@@ -340,7 +354,7 @@ namespace HalfGripSantasWorkshop
 				Seq = attackSeq, Kind = brain.Attack, Start = Clock - brain.AttackTime,
 				TargetDistance = playerDistance, TargetSpeed = playerSpeed, TargetLateral = lateral,
 			};
-			bool localInReach = !rescue.PlayerInTow && InReach(playerDistance);
+			bool localInReach = !localDone && !rescue.PlayerInTow && InReach(playerDistance);
 			int candidates = localInReach ? 1 : 0;
 			foreach (Human human in humans)
 			{
@@ -372,6 +386,42 @@ namespace HalfGripSantasWorkshop
 
 		/// <summary>The race clock the room shares, or 0 before the start (the stock clock is meaningless until then).</summary>
 		private float Clock => manager.raceStarted ? manager.TimeSinceRaceStart : 0f;
+
+		/// <summary>The host's driver is over the line (or out) while another player still drives: the chase runs on for them.</summary>
+		private bool localDone;
+
+		/// <summary>The host carried its chase on past its own finish; the fight is settled once the last player is done.</summary>
+		private bool carriedOn;
+
+		/// <summary>Is another player still short of the finish? Their stand-ins as last measured (the host's chase measures them every step).</summary>
+		private bool OthersRacing()
+		{
+			foreach (Human human in humans)
+			{
+				if (human.Seen && human.Distance < path.Finish)
+				{
+					return true;
+				}
+			}
+			return false;
+		}
+
+		/// <summary>
+		/// Every player is done: as the solo finish does, a Yeti still standing escapes. Sent once more, reliably, so the followers
+		/// still in the scene show the same ending.
+		/// </summary>
+		private void EndRoomFight()
+		{
+			carriedOn = false;
+			if (brain.Phase != BossBrain.State.Cleared)
+			{
+				brain.Escape();
+			}
+			barrel.Clear();
+			effects.Clear();
+			Mod.Wire?.Send(BossRoom.Write(brain.Capture(Clock)), Net.Everyone, true);
+			Mod.Info($"Workshop room: every player is done; the fight ends {brain.Phase}.");
+		}
 
 		private bool InReach(float distance)
 		{
@@ -490,7 +540,7 @@ namespace HalfGripSantasWorkshop
 			SplitStandIns();
 			MeasureHumans(dt);
 			int registered = 1;
-			bool playerDriving = !rescue.PlayerInTow && (manager.playerCarlink == null || manager.playerCarlink.hp > 0f);
+			bool playerDriving = !localDone && !rescue.PlayerInTow && (manager.playerCarlink == null || manager.playerCarlink.hp > 0f);
 			if (playerDriving)
 			{
 				pack.Add(playerDistance);
@@ -593,7 +643,7 @@ namespace HalfGripSantasWorkshop
 			{
 				return (distance, speed);
 			}
-			bool localOut = rescue.PlayerInTow || (manager.playerCarlink != null && manager.playerCarlink.hp <= 0f);
+			bool localOut = localDone || rescue.PlayerInTow || (manager.playerCarlink != null && manager.playerCarlink.hp <= 0f);
 			foreach (Human human in humans)
 			{
 				if (human.Seen && (localOut || human.Distance > distance))
@@ -1173,6 +1223,14 @@ namespace HalfGripSantasWorkshop
 				if (chase == null || !chase.manager.lapManager.HasPlayerFinished())
 				{
 					return true;
+				}
+				if (chase.role == Role.Host && chase.brain.Phase != BossBrain.State.Cleared && chase.OthersRacing())
+				{
+					// The rest of the room still fights him: the host's chase carries on (FixedUpdate) and he escapes only once
+					// every player is done.
+					chase.effects.ClearDriverIce();
+					TextController.EnqueueRandomText(2f, "THE PACK FIGHTS ON");
+					return false;
 				}
 				if (chase.role != Role.Follower)
 				{

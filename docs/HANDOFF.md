@@ -1,6 +1,18 @@
 # Handoff
 
-## Now (2026-12-05, 0.0.25-dev on `claude-branch-one`)
+## Now (2026-12-05, 0.0.26-dev on `claude-branch-one`)
+
+- **0.0.26-dev, room fixes (owner: "continue plan"):** built (CLAUDE.md Status "Room fixes"). `BossChase`: `localDone`/`carriedOn`,
+  `OthersRacing`, `EndRoomFight` and the `Outcome` patch keep the host's chase running past the host's own finish while another player
+  still drives; `BossBrain.Follow`/`FollowTick` carry the truck's acceleration between states. Checked with both compiles (stand-in
+  and real HalfGripTools 1.0.6), `tools/bosssim` (room replay 7.0 units, 0.47 a step) and `tools/routecheck`. Two new lines in
+  [TESTING.md](TESTING.md#two-human-room-0024-dev-bossroom). Not run in game.
+- Room gaps left: the host's front-ram swerve isn't sent (followers see the host's truck go straight during a ram) and a follower's
+  front pass gets no ram. Both need the ram to become a cue from the host aimed at a chosen player; do it after the first real room
+  test unless the owner asks sooner.
+- Next step: the owner's report (solo on 0.0.25/0.0.26: truck pace; or a two-human room). Fight tuning (tailgating attacks, smooth truck
+  motion, the two-Yeti pickup) waits on the owner's go-ahead, as before.
+
 
 - **0.0.25-dev, truck pace (owner: "fix the truck speed immediately"):** built (CLAUDE.md Status "Truck pace"). `TruckPace.cs`
   (pure) + `BossChase` "the truck's pace" section (reads each car's stats; followers send theirs as `BossRoom.Msg.Car`).

@@ -318,7 +318,24 @@ namespace HalfGripSantasWorkshop
 				}
 			}
 			age = Math.Clamp(age, 0f, 0.5f);
-			float target = s.Distance + (s.TruckGone ? 0f : s.Speed * age);
+			// The states carry speed only: the truck's acceleration is read from two in a row, so a hard brake or launch on the
+			// host is carried through the gap between states instead of showing up as a lag of several units.
+			float span = s.Clock - stateClock;
+			if (following && span > 0.02f && span < 0.6f && !s.TruckGone)
+			{
+				followAccel = Math.Clamp((s.Speed - stateSpeed) / span, -MaxFollowAccel, MaxFollowAccel);
+			}
+			else if (!following || span >= 0.6f || s.TruckGone)
+			{
+				followAccel = 0f;
+			}
+			if (span > 0f || !following)
+			{
+				stateClock = s.Clock;
+				stateSpeed = s.Speed;
+			}
+			float speedNow = Math.Max(0f, s.Speed + followAccel * age);
+			float target = s.Distance + (s.TruckGone ? 0f : (s.Speed + speedNow) * 0.5f * age);
 			float error = target - Distance;
 			if (Math.Abs(error) > 40f || !following)
 			{
@@ -331,7 +348,8 @@ namespace HalfGripSantasWorkshop
 				correction = error;
 			}
 			following = true;
-			Speed = s.Speed;
+			Speed = speedNow;
+			accelAge = age;
 			Health = s.Health;
 			CombatTime = s.CombatTime + (s.Phase == State.Chasing ? age : 0f);
 			Door = s.Door;
@@ -353,6 +371,17 @@ namespace HalfGripSantasWorkshop
 
 		private bool following;
 		private float correction;
+
+		/// <summary>The newest state's clock and speed, for the truck's acceleration between states.</summary>
+		private float stateClock = float.NegativeInfinity, stateSpeed;
+		private float followAccel;
+
+		/// <summary>No truck brakes or pulls harder than this (units/s²): a bigger reading is a hiccup in the states.</summary>
+		private const float MaxFollowAccel = 120f;
+
+		/// <summary>How long a follower carries the last acceleration on without a new state (s): then it holds its speed.</summary>
+		private const float FollowAccelHold = 0.3f;
+		private float accelAge;
 
 		/// <summary>A follower starts the host's attack, <paramref name="since"/> seconds into it by the shared clock.</summary>
 		internal bool BeginAttack(Throw kind, float since)
@@ -379,7 +408,13 @@ namespace HalfGripSantasWorkshop
 			}
 			float ease = correction * Math.Min(1f, 6f * dt);
 			correction -= ease;
-			Distance += Speed * dt + ease;
+			float before = Speed;
+			if (accelAge < FollowAccelHold)
+			{
+				Speed = Math.Max(0f, Speed + followAccel * dt);
+			}
+			accelAge += dt;
+			Distance += (before + Speed) * 0.5f * dt + ease;
 			if (Phase != State.Chasing)
 			{
 				return Throw.None;

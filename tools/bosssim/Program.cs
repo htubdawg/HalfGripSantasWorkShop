@@ -399,8 +399,8 @@ static void CheckRoomReplay()
 		"The follower unrolled a different road from the host's.");
 	Require(Math.Abs(host.Health - follower.Health) < 0.01f, "The follower showed different health at the end.");
 	Require(worstMismatch <= 0.4f, $"The follower's phase or zone lagged the host's by {worstMismatch:0.00} s.");
-	Require(worstGap <= 12f, $"The follower's truck was {worstGap:0.0} units from the host's.");
-	Require(worstStep <= 1f, $"The follower's truck jumped {worstStep:0.00} units in one step beyond its speed.");
+	Require(worstGap <= 8f, $"The follower's truck was {worstGap:0.0} units from the host's.");
+	Require(worstStep <= 0.6f, $"The follower's truck jumped {worstStep:0.00} units in one step beyond its speed.");
 	Require(followerReleases >= hostReleases - 2 && claims > 100, $"The follower played {followerReleases} of the host's {hostReleases} attacks, or its hits ({claims}) were not counted.");
 	Console.WriteLine($"Room replay: follower kept the host's road ({host.Course.Decisions.Count} forks), phase within {worstMismatch:0.00} s, " +
 		$"truck within {worstGap:0.0} units (steps within {worstStep:0.00} of its speed), {followerReleases}/{hostReleases} attacks, {claims} hit claims settled.");

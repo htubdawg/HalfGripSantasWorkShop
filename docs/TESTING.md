@@ -198,6 +198,11 @@ both `BepInEx\LogOutput.log` files.
 - [ ] Phase clears, the Workshop drive and the Frozen Lake clear happen at the same moment for both; both see the train and sleigh.
 - [ ] The other player passes the truck: they get the frost and brakes (no ram on their side; the ram is the host's only).
 - [ ] The other player wrecks: their reindeer tow brings them back.
+- [ ] (0.0.26-dev) The host crosses the line first with the Yeti still standing: the host sees `THE PACK FIGHTS ON`, and the other
+  player's truck keeps fighting (it doesn't freeze or coast off). Once the other player finishes, both see the same ending
+  (`CHASE CLEARED` or `YETI ESCAPED`). The host's log says `the host finished; its chase carries on` and `every player is done`.
+- [ ] (0.0.26-dev) When the truck brakes hard (a brake check, a gate clear) the other player sees it slow at the same moment, not
+  slide on and snap back.
 
 ## Arctic and finale checks after placement
 
