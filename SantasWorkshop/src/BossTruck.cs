@@ -23,6 +23,10 @@ namespace HalfGripSantasWorkshop
 		private Transform trailer;
 		private Rigidbody tractorBody, trailerBody;
 		private Vector3 previousRearPosition;
+		// The last two physics-step poses of the rig (tractor position and rotation, trailer rotation), for drawing it between steps.
+		private Vector3 fixedFrom, fixedTo;
+		private Quaternion fixedFromRotation, fixedToRotation, trailerFrom, trailerTo;
+		private bool posed;
 		private Quaternion previousRearRotation;
 		private float frontRamOffset;
 		private BoxCollider ramTarget;
@@ -283,6 +287,7 @@ namespace HalfGripSantasWorkshop
 
 		internal void Pose(ChasePath path, BossBrain brain, float pitSide = 0f, float targetLane = 0f, float dt = 0f, bool initial = false)
 		{
+			ToStep();
 			previousRearPosition = trailer.position;
 			previousRearRotation = trailer.rotation;
 			float ramLane = brain.FrontIceActive ? Mathf.Clamp(targetLane, -BarrelRules.LaneWidth, BarrelRules.LaneWidth) : 0f;
@@ -297,6 +302,14 @@ namespace HalfGripSantasWorkshop
 			trailer.rotation = Quaternion.LookRotation(frontPin - axle);
 			PlaceBody(tractorBody, tractor, initial);
 			PlaceBody(trailerBody, trailer, initial);
+			bool jumped = !posed || initial || (front.Point - fixedTo).sqrMagnitude > 40f * 40f;
+			fixedFrom = jumped ? front.Point : fixedTo;
+			fixedFromRotation = jumped ? tractor.rotation : fixedToRotation;
+			trailerFrom = jumped ? trailer.rotation : trailerTo;
+			fixedTo = front.Point;
+			fixedToRotation = tractor.rotation;
+			trailerTo = trailer.rotation;
+			posed = true;
 			leftDoor.localRotation = Quaternion.Euler(0f, BossModel.LeftAngle * brain.Door, 0f);
 			leftDoorCollision.localRotation = leftDoor.localRotation;
 			float wheelAngle = brain.Distance / (0.515f * Scale) * Mathf.Rad2Deg;
@@ -315,6 +328,38 @@ namespace HalfGripSantasWorkshop
 				float bright = Mathf.Clamp01(brain.AttackTime / 0.28f);
 				barrelLamp.intensity = bright * (4f + Mathf.PingPong(brain.AttackTime * 13f, 2f));
 			}
+		}
+
+		/// <summary>
+		/// Owner (2026-12-05): the truck was jittery. It is moved in the physics step (50 a second) while the camera rides the player's
+		/// car every frame. Each frame the rig is drawn where the player's car is drawn: between the last two steps when the car's body
+		/// interpolates (one step behind, as Unity draws it), ahead of the last step when it extrapolates, at the step without either.
+		/// The collision bodies stay on the steps.
+		/// </summary>
+		/// <summary>Back to the last physics step's exact pose, for the step's own reads: between steps the rig is drawn where the frame's time puts it.</summary>
+		internal void ToStep()
+		{
+			if (posed)
+			{
+				tractor.SetPositionAndRotation(fixedTo, fixedToRotation);
+				trailer.rotation = trailerTo;
+			}
+		}
+
+		internal void Render(RigidbodyInterpolation mode)
+		{
+			if (!posed || mode == RigidbodyInterpolation.None)
+			{
+				return;
+			}
+			float step = Mathf.Max(0.001f, Time.fixedDeltaTime);
+			float alpha = Mathf.Clamp01((Time.time - Time.fixedTime) / step);
+			if (mode == RigidbodyInterpolation.Extrapolate)
+			{
+				alpha += 1f;
+			}
+			tractor.SetPositionAndRotation(Vector3.LerpUnclamped(fixedFrom, fixedTo, alpha), Quaternion.SlerpUnclamped(fixedFromRotation, fixedToRotation, alpha));
+			trailer.rotation = Quaternion.SlerpUnclamped(trailerFrom, trailerTo, alpha);
 		}
 
 		private void PoseYeti(BossBrain.Throw attack, float time)

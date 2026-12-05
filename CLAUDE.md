@@ -907,3 +907,11 @@ not by threat. Checked: `tools/bosssim` new `CheckTailgate` (60 and 115 units: 7
 at the Pole, drops and brake-checks in the Village; none at 30 units alongside or 130 at range) and every earlier check; the 0.419
 compile. Not run in game.
 
+**Smooth truck (0.0.36-dev):** the owner's jitter report (2026-12-05), built. The rig is still posed in the physics step (`BossTruck.Pose`,
+its kinematic bodies with it), which also keeps the last two step poses; `BossChase.LateUpdate` draws it each frame the way the player's
+car body is drawn (`BossTruck.Render`, read from the car's `Rigidbody.interpolation` at run time since the scene dumps don't show it):
+between the steps when the car interpolates (Unity's own `(Time.time − fixedTime) / fixedDeltaTime`), one step ahead when it
+extrapolates, unchanged without either. `ToStep` puts the exact step pose back at the start of each physics step, so the fight's own reads
+are unchanged; reads between steps (gun rays, rockets) see what the player sees. A jump over 40 units (a follower's snap, the truck
+reappearing) isn't drawn as a slide. Checked: the 0.419 compile. Not run in game.
+

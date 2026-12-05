@@ -181,6 +181,7 @@ The owner tested the 0.95 km loop in-game and reported that it looked good.
   and the scale.
 - [ ] Sit right behind the trailer (within about five car lengths) for two seconds: a barrel comes off the back with the dash light and
   lane mark; in the Village and on the Frozen Lake every other one is a brake-check. Hanging back further gets the ordinary attacks.
+- [ ] Follow the truck closely at speed and through bends: it moves smoothly, no shimmer or stutter against the road and scenery.
 
 ## Respawns, barrels, grip, start, ice sound (0.0.32-dev)
 

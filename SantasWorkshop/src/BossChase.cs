@@ -222,12 +222,37 @@ namespace HalfGripSantasWorkshop
 			}
 		}
 
+		/// <summary>Draws the truck between physics steps the way the player's car is drawn (<see cref="BossTruck.Render"/>).</summary>
+		private void LateUpdate()
+		{
+			if (!active || truck == null || !truck.gameObject.activeSelf)
+			{
+				return;
+			}
+			try
+			{
+				Rigidbody body = manager.playerCarController != null ? manager.playerCarController.rb : null;
+				truck.Render(body != null ? body.interpolation : RigidbodyInterpolation.Interpolate);
+			}
+			catch (Exception e)
+			{
+				if (!renderWarned)
+				{
+					renderWarned = true;
+					Mod.Log.LogWarning("Santa's Workshop could not draw the truck between physics steps: " + e.Message);
+				}
+			}
+		}
+
+		private bool renderWarned;
+
 		private void FixedUpdate()
 		{
 			if (!active)
 			{
 				return;
 			}
+			truck.ToStep();
 			try
 			{
 				ReadRoom();
