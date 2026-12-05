@@ -292,8 +292,9 @@ differs. It doesn't compile (no game DLLs there): run `tools/check.sh` before th
 
 ## Status (keep current)
 
-**Owner playtest report (0.0.72-dev, 2026-12-05).** The owner clarified that the final tow should release players just
-before the Arctic exit turnoff so they can drive the turn themselves. Both the train and opening wall break remain too loud.
+**Owner playtest report (0.0.72-dev, 2026-12-05).** The owner clarified that the reindeer should pick up each player where
+they are after the final fight, follow the rest of their lap, and release them just before the Arctic exit turnoff. Both the
+train and opening wall break remain too loud.
 In one tow, one buck was about 10 feet above the car and its partner was at the normal height. The bucks still climb and
 descend sharply, and the car does not rotate with them.
 The owner also asked to allow wheelspin during the tow if feasible, with wheel speed on the speedometer. Recorded as

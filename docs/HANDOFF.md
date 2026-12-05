@@ -5,10 +5,10 @@
 For notes-only and documentation-only changes, review the diff and skip compilation, per the owner. See [AGENTS.md](../AGENTS.md).
 
 The owner reported five follow-ups for 0.0.72-dev. See the [plan](PLAN.md#ending-audio-and-tow-playtest-follow-up-0072-dev).
-After the final truck fight, the reindeer must release the players just before the Arctic exit turnoff so they can drive the
-turn and the rest of the exit. Lower the train and ice-wall break further. Keep the two reindeer together, smooth their
-climbs and descents, and align the car's rotation with their movement. Investigate player-controlled wheelspin and a
-wheel-speed reading while towed. These items are pending implementation.
+After the final truck fight, the reindeer pick up each player wherever they are, follow the remainder of their lap, and
+release them just before the Arctic exit turnoff. Lower the train and ice-wall break further. Keep the two reindeer together,
+smooth their climbs and descents, and align the car's rotation with their movement. Investigate player-controlled wheelspin
+and a wheel-speed reading while towed. These items are pending implementation.
 
 The development build is 0.0.72-dev on `gpt-branch-two`. Phase-tow reindeer now clear the displayed local and remote cars.
 Each buck anticipates nearby chassis and adjusts its height while the car follows its synchronized path. Both Half Grip 0.419

@@ -33,8 +33,9 @@ stand: don't reopen them.
 - **Threat targeting**: the Yeti aims mostly at whoever hurts him most, but spreads attacks around.
 - **Respawn**: a wrecked car is reset and **a few reindeer drag it back to the pack**, then unhook and fly away.
 - **Tire rams score during active combat.** Reindeer tow the pack on combat transfers, and each fight starts at its normal health gate.
-- **The final tow ends before the Arctic exit turnoff.** After the final truck fight, the reindeer carry the players to just
-  before the turnoff. The players regain control there and drive the exit to the finish (owner).
+- **The final tow completes the current lap.** After the final truck fight, the reindeer pick up each player wherever they
+  are, follow the rest of their current lap and release them just before the Arctic exit turnoff. The players drive the
+  turn and the rest of the exit (owner).
 - **Lose condition**: the Yeti gets away with health left.
 - **The Yeti is beaten before the village exit.** The Arctic ending is a short reward: no fighting.
 - **The train is an original steam locomotive based on the real Pere Marquette 1225** (a 2-8-4 Berkshire), not the film's.
@@ -87,8 +88,8 @@ sleigh sparkles were hard to notice. This pass is implemented in 0.0.43–0.0.46
   behind it throughout the phase, spanning the truck's wheel width. Depleting the truck's HP triggers its crash and explosion,
   then the Arctic reward. P6 starts at zero roof HP. The new bar represents 24 base damage before the existing per-pack and
   configuration scales. Santa flies in for the first 7.8 seconds and drops three waves of presents across the three lanes. The
-  ice fades after 2.8 seconds. The truck's crash lasts 1.35 seconds. The reindeer then tow the players to just before the
-  Arctic exit turnoff.
+  ice fades after 2.8 seconds. The truck's crash lasts 1.35 seconds. The reindeer then tow each player along the rest of
+  their current lap to just before the Arctic exit turnoff.
 
 ## Pending playtest changes (2026-12-05)
 
@@ -146,8 +147,9 @@ sleigh sparkles were hard to notice. This pass is implemented in 0.0.43–0.0.46
 
 ## Ending, audio and tow playtest follow-up (0.0.72-dev)
 
-- **End the final tow just before the exit turnoff.** After the last fight, the reindeer take the players to just before the
-  turn onto the Arctic exit road. Give control back before the turn so the players drive it and continue to the finish.
+- **Complete each player's lap on the final tow.** Pick up each player from their position when the last fight ends. Follow
+  the remaining lap route, then give control back just before the Arctic exit turnoff so the player drives the turn and
+  continues to the finish. Check players picked up at different points around the lap.
 - **Turn down the train and opening ice-wall break.** Both are still far too loud after the earlier reduction. Lower both
   in the cockpit mix and check them with the engine and music audible.
 - **Keep the two reindeer together.** In one tow, one deer flew roughly 10 feet above the car while the other stayed at
