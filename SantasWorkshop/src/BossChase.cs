@@ -194,7 +194,7 @@ namespace HalfGripSantasWorkshop
 				chase.barrel.Local = Net.LocalId;
 				chase.barrel.Host = Net.HostId;
 				chase.props = encounter.AddComponent<WorkshopProps>();
-				chase.props.Build(path, shader);
+				chase.props.Build(shader, floorLayer, chase.truck, chase.brain, authority: role != Role.Follower);
 				chase.rescue = encounter.AddComponent<WorkshopRescue>();
 				chase.rescue.Setup(manager, path, shader);
 				chase.card = encounter.AddComponent<ResultsCard>();
@@ -362,7 +362,6 @@ namespace HalfGripSantasWorkshop
 			float previousAttackTime = brain.AttackTime;
 			BossBrain.State state = brain.Phase;
 			BossBrain.Zone zone = brain.CurrentZone;
-			float truckBefore = brain.Distance;
 			BossBrain.Throw release;
 			if (follower)
 			{
@@ -392,7 +391,7 @@ namespace HalfGripSantasWorkshop
 					StartCutoff(driving && onRoad, playerSpeed, lateral);
 				}
 			}
-			props.Tick(dt, truckBefore, brain);
+			props.Tick(Clock);
 			bool visible = !brain.TruckGone;
 			if (visible)
 			{
@@ -817,6 +816,7 @@ namespace HalfGripSantasWorkshop
 			snapshot.HitchYaw = hitch.y;
 			snapshot.HitchRoll = hitch.z;
 			snapshot.Tow = phaseTow;
+			snapshot.Gifts = props.Capture();
 			return snapshot;
 		}
 
@@ -1594,6 +1594,7 @@ namespace HalfGripSantasWorkshop
 			bool ramOn = brain.FrontIceActive && ramTarget != NoHuman;
 			bool changed = sentPhase != brain.Phase || sentZone != brain.CurrentZone || sentForks != forks || sentField != brain.FieldCars ||
 				sentRamSeq != ramSeq || sentRamOn != ramOn || sentTow != phaseTow.Destination || sentTowRelease != phaseTow.Release;
+			changed |= props.TakeChanged();
 			sentRamSeq = ramSeq;
 			sentRamOn = ramOn;
 			if (!changed && Time.time < nextState)
@@ -1683,11 +1684,8 @@ namespace HalfGripSantasWorkshop
 							peerWheelRams[from] = brain.Elapsed + 0.6f;
 						}
 						break;
-					case BossRoom.Msg.Prop when BossRoom.ReadProp(data, out int prop):
-						if (props.Break(prop) && role == Role.Host)
-						{
-							Mod.Wire.Send(data);
-						}
+					case BossRoom.Msg.Prop when role == Role.Host && manager.raceStarted && BossRoom.ReadProp(data, out int prop):
+						props.Break(prop, Clock);
 						break;
 					case BossRoom.Msg.RamDone when role == Role.Host && BossRoom.ReadRamDone(data, out int doneSeq, out bool doneHit):
 						if (ramTarget == from && (ramSeq & 0xFF) == doneSeq && brain.FrontRamActive)
@@ -1728,6 +1726,7 @@ namespace HalfGripSantasWorkshop
 			BossBrain.State before = brain.Phase;
 			brain.Follow(snapshot, now - snapshot.Clock);
 			phaseTow = snapshot.Tow;
+			props.Follow(snapshot.Gifts);
 			if (!haveState)
 			{
 				haveState = true;
@@ -1749,20 +1748,16 @@ namespace HalfGripSantasWorkshop
 			}
 		}
 
-		/// <summary>A gift stack shot here: broken at once, and settled by the host for the room.</summary>
+		/// <summary>The host starts the spill and publishes it with the race state.</summary>
 		private void BreakProp(int prop)
 		{
-			if (!props.Break(prop))
-			{
-				return;
-			}
 			if (role == Role.Follower)
 			{
 				Mod.Wire.SendToHost(BossRoom.Prop(prop));
 			}
-			else if (role == Role.Host)
+			else
 			{
-				Mod.Wire.Send(BossRoom.Prop(prop));
+				props.Break(prop, Clock);
 			}
 		}
 

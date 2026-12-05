@@ -1,6 +1,6 @@
 # Santa's Workshop
 
-Version **0.0.41-dev** · for Half Grip 0.419 · needs [HalfGripTools](https://github.com/4l3x4nd3r0/HalfGripTools) 1.0.6
+Version **0.0.42-dev** · for Half Grip 0.419 · needs [HalfGripTools](https://github.com/4l3x4nd3r0/HalfGripTools) 1.0.6
 
 A cooperative Christmas chase at night for [Half Grip](https://store.steampowered.com/app/4163270/). Six cars (players through the
 Multiplayer mod, the rest AI) chase a Yeti who fights from the back of a souped-up tractor trailer, from the Arctic through the
@@ -22,7 +22,8 @@ North Pole, Santa's Village and Santa's Workshop, in five phases. Bring his shar
 - **AI teammates** follow the truck in lanes, take turns firing into the bay and pick up blue barrels when low on ammo.
 - **Reindeer rescue.** Two winter bucks tow a wrecked car back behind the pack and hand back control in a clear lane.
 - **Workshop set piece.** Drive past the conveyor windows to see the Yeti grab a present and run through the loading passage.
-- **Shootable gift stacks** scatter presents in the truck's path and slow it briefly.
+- **Shootable gift stacks.** Shoot the bright brace to scatter solid presents across one side of the road. The truck breaks the
+  pieces it hits.
 - **Arctic start.** The truck bursts through an ice wall behind the grid at green, under the northern lights.
 - **A loop per zone.** Each zone is a short track of its own, joined by roads, from a six-car Arctic grid to a separate finish
   line. The optional HalfGripMiniMap 1.2.6 draws the open road.
@@ -34,7 +35,7 @@ North Pole, Santa's Village and Santa's Workshop, in five phases. Bring his shar
 1. Install [HalfGripTools](https://github.com/4l3x4nd3r0/HalfGripTools) 1.0.6.
 2. Copy the `SantasWorkshop` folder into `<game>\BepInEx\HalfGripMods\`, or install it with the
    [jMods](https://github.com/htubdawg/jMods) pack.
-3. Start the game. `BepInEx\LogOutput.log` should contain `Loaded Santa's Workshop 0.0.41-dev`.
+3. Start the game. `BepInEx\LogOutput.log` should contain `Loaded Santa's Workshop 0.0.42-dev`.
 
 No other mod is required. The [Multiplayer mod](https://github.com/4l3x4nd3r0/HalfGripMods) adds the room and map picker.
 

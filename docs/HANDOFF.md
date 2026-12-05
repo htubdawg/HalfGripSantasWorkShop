@@ -1,6 +1,13 @@
 # Handoff
 
-## Now (2026-12-05, 0.0.41-dev on `gpt-branch-two`)
+## Now (2026-12-05, 0.0.42-dev on `gpt-branch-two`)
+
+- Roadside gift ramps are built. The bright brace releases three solid gifts onto one side of the road. Truck contact clears
+  individual pieces and slows the rig briefly in combat. The rest expire within 15 seconds of the shot. Room version 10 shares
+  the host's trigger time and cleared pieces. The rigidbodies run locally on each client, so their poses can diverge after contact.
+  Both compiles, the boss sim and route check passed. The [offline preview](gift-ramps.jpg) was reviewed.
+- Next, run the [gift ramp checks](TESTING.md#gift-ramps-0042-dev) in the full fight, then try them in a two-human room with the same
+  build on both machines. The bay Yeti swipe and turn-responsive roof poses remain optional. The results scoring audit below is queued.
 
 - In combat, gaining alongside the rig can trigger a warned cutoff toward the passing lane. The host picks the side and sends the
   timing. The crossing cab and articulated trailer can shove cars out of that lane, with a five-second cooldown between cutoffs.
@@ -33,9 +40,7 @@
   in TESTING.md.
 - The owner confirmed that tire rams score during active combat and reindeer handle transfers. The current build already follows
   this rule. The boss sim checks that a ram stops at the health gate and further ram hits cannot score during the tow.
-- Next, make spilled gifts temporary physics obstacles for up to 15 seconds, with pieces breaking when the truck hits them.
-  The bay Yeti swipe stays a design option. See [PLAN.md](PLAN.md#next-gameplay-pass).
-  The owner confirmed ordinary bumper hits count, with stronger plow/spike hits, and trailer physics runs throughout the race.
+- The owner confirmed ordinary bumper hits count, with stronger plow/spike hits, and trailer physics runs throughout the race.
 - `TruckHitch.cs` adapts Open World's [`TruckBody.cs` at `008ce305`](https://github.com/htubdawg/HalfGripOpenWorld/blob/008ce305da0c8991e85a5bee0bd0cc6b51bfc48e/OpenWorld/src/TruckBody.cs)
   to the flat course and kinematic tractor. Watch the tight Toy Works clearance and hard side contacts when the owner drives it.
 - The earlier rear-frame plow/spike hit still damages the exposed bay Yeti, with `RAM HIT` feedback during combat.

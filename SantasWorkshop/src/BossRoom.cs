@@ -28,6 +28,21 @@ namespace HalfGripSantasWorkshop
 		/// <summary>The simulated trailer's orientation relative to its tractor at the shared kingpin.</summary>
 		public float HitchPitch, HitchYaw, HitchRoll;
 		public PhaseTow Tow;
+		public GiftSpill[] Gifts;
+	}
+
+	/// <summary>The host's trigger time and the pieces the truck has cleared from one gift spill.</summary>
+	internal readonly struct GiftSpill
+	{
+		internal readonly byte Index, Cleared;
+		internal readonly float Start;
+
+		internal GiftSpill(byte index, float start, byte cleared)
+		{
+			Index = index;
+			Start = start;
+			Cleared = cleared;
+		}
 	}
 
 	/// <summary>The host assigns human grid slots and sets one shared release time when the truck is clear.</summary>
@@ -111,7 +126,7 @@ namespace HalfGripSantasWorkshop
 		internal const byte Tag = 0xB5;
 
 		/// <summary>The messages' layout and meaning. Raise it with any change to what they carry.</summary>
-		internal const byte Version = 9;
+		internal const byte Version = 10;
 
 		/// <summary>How often the host sends its state, in seconds.</summary>
 		internal const float StateInterval = 0.1f;
@@ -126,7 +141,7 @@ namespace HalfGripSantasWorkshop
 			Attack = 3,
 			/// <summary>Follower to host: damage this machine's car or gun did to the Yeti.</summary>
 			Hit = 4,
-			/// <summary>Either way: a gift stack broken (the host passes a follower's on).</summary>
+			/// <summary>Follower to host: a shot hit a gift stack brace.</summary>
 			Prop = 5,
 			/// <summary>Either way: the ammo barrel of attack N was taken (the host passes a follower's on).</summary>
 			Ammo = 6,
@@ -211,6 +226,16 @@ namespace HalfGripSantasWorkshop
 					w.Write(driver);
 				}
 			}
+			w.Write((byte)(s.Gifts?.Length ?? 0));
+			if (s.Gifts != null)
+			{
+				foreach (GiftSpill spill in s.Gifts)
+				{
+					w.Write(spill.Index);
+					w.Write(spill.Start);
+					w.Write(spill.Cleared);
+				}
+			}
 			return m.ToArray();
 		}
 
@@ -277,6 +302,26 @@ namespace HalfGripSantasWorkshop
 							return false;
 						}
 					}
+				}
+				int spills = r.ReadByte();
+				if (spills > CourseLayout.GiftStacks.Length)
+				{
+					return false;
+				}
+				s.Gifts = spills == 0 ? Array.Empty<GiftSpill>() : new GiftSpill[spills];
+				int previous = -1;
+				for (int i = 0; i < spills; i++)
+				{
+					byte index = r.ReadByte();
+					float start = r.ReadSingle();
+					byte cleared = r.ReadByte();
+					if (index <= previous || index >= CourseLayout.GiftStacks.Length || !Finite(start) || start < 0f ||
+						start > s.Clock || cleared > 0b111)
+					{
+						return false;
+					}
+					s.Gifts[i] = new GiftSpill(index, start, cleared);
+					previous = index;
 				}
 				s.Phase = (BossBrain.State)phase;
 				s.Zone = (BossBrain.Zone)zone;

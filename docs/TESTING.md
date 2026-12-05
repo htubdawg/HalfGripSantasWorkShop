@@ -6,6 +6,15 @@ the owner's results in `CLAUDE.md`'s Status. See the build sequence in [PLAN.md]
 Setup: HalfGripTools 1.0.6, `SantasWorkshop/` in `<game>\BepInEx\HalfGripMods\`, `Debug.VerboseLog=true` in the mod's cfg. The log is
 `BepInEx\LogOutput.log`.
 
+## Gift ramps (0.0.42-dev)
+
+- In the North Pole, Village or Frozen Lake, shoot the bright brace from behind the ramp. Check that the gifts tumble into
+  one side of the road, a car can knock a gift aside, and there's room to pass on the other side.
+- Shoot a brace just ahead of the truck. Watch for the pieces it touches to break and the truck to slow briefly during combat.
+  Leave another spill alone and check that any surviving gifts disappear within 15 seconds of the shot.
+- In a two-human room with 0.0.42-dev on both machines, have the follower shoot first. Compare the start and expiry of the
+  spill, and check that the pieces the host's truck hits disappear on both machines. Check solid contact for the follower too.
+
 ## Truck cutoff (0.0.41-dev)
 
 - During combat, gain alongside the truck in the left lane and then the right. Check for the dash warning and flashing truck lamps,

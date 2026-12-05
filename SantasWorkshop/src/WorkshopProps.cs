@@ -8,68 +8,116 @@ namespace HalfGripSantasWorkshop
 	internal sealed class WorkshopProps : MonoBehaviour
 	{
 		private const float Shoulder = TestRoute.HalfWidth + 3f;
-		private const float SlideTime = 0.40f;
-		private const float DebrisLifetime = 6f;
-		private static readonly (Vector3 Center, Vector3 Size)[] Gifts =
+		private const float Lifetime = 15f;
+		private const float ToppleTime = 0.45f;
+		private static readonly Vector3 BraceCenter = new Vector3(0f, 3.28f, -2.42f);
+		private static readonly Vector3 BraceSize = new Vector3(5.7f, 0.36f, 0.38f);
+		private static readonly (Vector3 Center, Vector3 Size, float Lean, float Lane, float Ahead)[] Gifts =
 		{
-			(new Vector3(-0.45f, 1.05f, 0f), new Vector3(3.4f, 2.1f, 3.2f)),
-			(new Vector3(-0.7f, 2.85f, 0.25f), new Vector3(2.15f, 1.5f, 2.2f)),
-			(new Vector3(1.95f, 0.78f, 0.65f), new Vector3(1.4f, 1.56f, 1.6f)),
+			(new Vector3(0.20f, 2.73f, 0f), new Vector3(4.8f, 2.60f, 4.1f), 12f, 5f, 8f),
+			(new Vector3(-0.66f, 5.08f, 0.18f), new Vector3(3.45f, 2.25f, 3.2f), 21f, 10f, 12f),
+			(new Vector3(2.65f, 2.42f, 2.32f), new Vector3(2.4f, 2f, 2.2f), -8f, 15f, 5f),
 		};
-		private static readonly (int Leg, float Local, float Side)[] Locations = CourseLayout.GiftStacks;
-		private ChasePath path;
 
 		private sealed class Stack
 		{
-			internal Transform Stand;
-			internal readonly Transform[] Boxes = new Transform[Gifts.Length];
-			internal Vector3 Inside;
-			internal int Leg;
-			internal float Local;
+			internal Transform Stand, Brace;
+			internal readonly Rigidbody[] Boxes = new Rigidbody[Gifts.Length];
+			internal readonly Vector3[] Landing = new Vector3[Gifts.Length];
 			internal float Side;
-			internal float Age;
-			internal bool Broken;
-			internal bool Spent;
+			internal float Start = -1f;
+			internal byte Cleared;
+			internal bool Released, Slowed;
 		}
 
-		private readonly List<Stack> stacks = new List<Stack>(Locations.Length);
+		private sealed class TruckContact : MonoBehaviour
+		{
+			internal System.Action<Rigidbody> Hit;
+			private void OnCollisionEnter(Collision collision) => Hit?.Invoke(collision.rigidbody);
+		}
+
+		private readonly List<Stack> stacks = new List<Stack>(CourseLayout.GiftStacks.Length);
 		private readonly List<Material> paint = new List<Material>();
 		private Mesh cube;
+		private bool changed;
 
-		internal void Build(ChasePath path, Shader shader)
+		internal void Build(Shader shader, int floorLayer, BossTruck truck, BossBrain brain, bool authority)
 		{
 			Material red = Paint(shader, new Color(0.68f, 0.05f, 0.12f));
 			Material green = Paint(shader, new Color(0.06f, 0.54f, 0.3f));
 			Material blue = Paint(shader, new Color(0.12f, 0.38f, 0.71f));
 			Material gold = Paint(shader, new Color(1f, 0.73f, 0.22f));
 			Material snow = Paint(shader, new Color(0.83f, 0.97f, 1f));
+			Material wood = Paint(shader, new Color(0.22f, 0.11f, 0.065f));
+			Material brace = Paint(shader, new Color(1f, 0.48f, 0.06f));
+			brace.SetColor("_EmissionColor", new Color(1f, 0.48f, 0.06f) * 0.65f);
 			Material[] wraps = { red, green, blue };
 			Material[] ribbons = { gold, snow, gold };
 			cube = UnitCube();
-			this.path = path;
-			foreach (var (leg, local, side) in Locations)
+			int hazardLayer = LayerMask.NameToLayer("DestructibleObject");
+			int contactLayers = (1 << floorLayer) | LayerMask.GetMask("Default", "Player", "Enemy");
+			foreach (var (leg, local, side) in CourseLayout.GiftStacks)
 			{
 				var shoulder = ChasePath.OnLeg(leg, local, Shoulder * side);
-				Transform stand = new GameObject("Breakable gift stack").transform;
+				Transform stand = new GameObject("Roadside gift ramp").transform;
 				stand.SetParent(transform, false);
 				stand.SetPositionAndRotation(shoulder.Point, Quaternion.LookRotation(shoulder.Forward));
-				var stack = new Stack
-				{
-					Stand = stand,
-					Inside = stand.InverseTransformPoint(ChasePath.OnLeg(leg, local + 10f, 1.4f * side).Point),
-					Leg = leg,
-					Local = local + 10f,
-					Side = side,
-				};
+				var stack = new Stack { Stand = stand, Side = side };
 				stacks.Add(stack);
+
+				Cube(stand, cube, wood, new Vector3(side * 0.7f, 1.05f, 0f), new Vector3(7.4f, 0.38f, 6.8f))
+					.localRotation = Quaternion.Euler(0f, 0f, side * 12f);
+				foreach (float end in new[] { -2.65f, 2.65f })
+				{
+					Cube(stand, cube, wood, new Vector3(side * 2.6f, 0.62f, end), new Vector3(0.48f, 1.34f, 0.48f));
+					Cube(stand, cube, wood, new Vector3(side * -1.4f, 0.38f, end), new Vector3(0.48f, 0.82f, 0.48f));
+				}
+				foreach (float edge in new[] { -2.65f, 2.65f })
+				{
+					float baseHeight = 1.10f + edge * 0.21f;
+					Cube(stand, cube, wood, new Vector3(edge * side, (baseHeight + BraceCenter.y) * 0.5f, BraceCenter.z),
+						new Vector3(0.35f, BraceCenter.y - baseHeight, 0.4f));
+				}
+				stack.Brace = Cube(stand, cube, brace, BraceCenter, BraceSize);
 				for (int i = 0; i < Gifts.Length; i++)
 				{
-					var (center, size) = Gifts[i];
-					Transform gift = Cube(stand, cube, wraps[i], center, size);
-					// The bands sit on a unit cube so the ribbon follows each box as it tumbles.
+					var (center, size, lean, lane, ahead) = Gifts[i];
+					Transform gift = Cube(stand, cube, wraps[i], Mirror(center, side), size);
+					gift.localRotation = Quaternion.Euler(0f, 0f, lean * side);
+					// The bands follow the physical box.
 					Cube(gift, cube, ribbons[i], Vector3.zero, new Vector3(0.16f, 1.025f, 1.025f));
 					Cube(gift, cube, ribbons[i], Vector3.zero, new Vector3(1.025f, 1.025f, 0.16f));
-					stack.Boxes[i] = gift;
+					if (hazardLayer >= 0)
+					{
+						gift.gameObject.layer = hazardLayer;
+					}
+					BoxCollider solid = gift.gameObject.AddComponent<BoxCollider>();
+					solid.includeLayers = contactLayers;
+					Rigidbody body = gift.gameObject.AddComponent<Rigidbody>();
+					body.isKinematic = true;
+					body.detectCollisions = false;
+					body.mass = size.x * size.y * size.z * 0.8f;
+					body.linearDamping = 0.6f;
+					body.angularDamping = 0.85f;
+					stack.Boxes[i] = body;
+					stack.Landing[i] = stand.InverseTransformPoint(ChasePath.OnLeg(leg, local + ahead, lane * side).Point)
+						+ Vector3.up * (Mathf.Max(size.x, size.y) * 0.5f + 0.6f);
+					if (authority)
+					{
+						int piece = i;
+						gift.gameObject.AddComponent<TruckContact>().Hit = other =>
+						{
+							if (truck.OwnsBody(other) && Clear(stack, piece))
+							{
+								changed = true;
+								if (!stack.Slowed && brain.StunFromDebris())
+								{
+									stack.Slowed = true;
+									Mod.Info("Workshop truck struck gift debris.");
+								}
+							}
+						};
+					}
 				}
 			}
 		}
@@ -80,74 +128,145 @@ namespace HalfGripSantasWorkshop
 			for (int i = 0; i < stacks.Count; i++)
 			{
 				Stack stack = stacks[i];
-				if (stack.Broken)
+				if (stack.Start >= 0f)
 				{
 					continue;
 				}
 				Ray local = new Ray(stack.Stand.InverseTransformPoint(ray.origin), stack.Stand.InverseTransformDirection(ray.direction));
-				foreach (var (center, size) in Gifts)
+				if (new Bounds(BraceCenter, BraceSize).IntersectRay(local, out float distance) && distance < reach)
 				{
-					if (new Bounds(center, size * 1.025f).IntersectRay(local, out float distance) && distance < reach)
-					{
-						reach = distance;
-						target = i;
-					}
+					reach = distance;
+					target = i;
 				}
 			}
 			return target;
 		}
 
-		/// <summary>Breaks a stack; false if there is none of that number or it is already broken (a room's echo).</summary>
-		internal bool Break(int target)
+		internal void Break(int target, float clock)
 		{
-			if (target < 0 || target >= stacks.Count || stacks[target].Broken)
+			if (target < 0 || target >= stacks.Count || stacks[target].Start >= 0f)
+			{
+				return;
+			}
+			Start(stacks[target], clock);
+			changed = true;
+		}
+
+		internal bool TakeChanged()
+		{
+			bool result = changed;
+			changed = false;
+			return result;
+		}
+
+		internal GiftSpill[] Capture()
+		{
+			var spills = new List<GiftSpill>();
+			for (int i = 0; i < stacks.Count; i++)
+			{
+				Stack stack = stacks[i];
+				if (stack.Start >= 0f)
+				{
+					spills.Add(new GiftSpill((byte)i, stack.Start, stack.Cleared));
+				}
+			}
+			return spills.ToArray();
+		}
+
+		internal void Follow(GiftSpill[] spills)
+		{
+			foreach (GiftSpill spill in spills)
+			{
+				Stack stack = stacks[spill.Index];
+				if (stack.Start < 0f)
+				{
+					Start(stack, spill.Start);
+				}
+				for (int i = 0; i < Gifts.Length; i++)
+				{
+					if ((spill.Cleared & (1 << i)) != 0)
+					{
+						Clear(stack, i);
+					}
+				}
+			}
+		}
+
+		private static void Start(Stack stack, float clock)
+		{
+			stack.Start = clock;
+			stack.Brace.gameObject.SetActive(false);
+		}
+
+		private static bool Clear(Stack stack, int piece)
+		{
+			int bit = 1 << piece;
+			if ((stack.Cleared & bit) != 0)
 			{
 				return false;
 			}
-			stacks[target].Broken = true;
+			stack.Cleared |= (byte)bit;
+			stack.Boxes[piece].detectCollisions = false;
+			stack.Boxes[piece].gameObject.SetActive(false);
 			return true;
 		}
 
-		internal void Tick(float dt, float truckBefore, BossBrain brain)
+		internal void Tick(float clock)
 		{
 			foreach (Stack stack in stacks)
 			{
-				if (!stack.Broken || stack.Age >= DebrisLifetime)
+				if (stack.Start < 0f)
 				{
 					continue;
 				}
-				stack.Age += dt;
-				if (stack.Age >= DebrisLifetime)
+				float age = clock - stack.Start;
+				if (age >= Lifetime)
 				{
-					stack.Stand.gameObject.SetActive(false);
-					continue;
+					for (int i = 0; i < Gifts.Length; i++)
+					{
+						Clear(stack, i);
+					}
 				}
-				if (stack.Age <= SlideTime + dt)
+				else if (!stack.Released)
 				{
-					Tumble(stack);
-				}
-				float distance = stack.Spent || stack.Age < SlideTime ? float.NaN : path.Unrolled(stack.Leg, stack.Local, brain.Distance);
-				if (!float.IsNaN(distance) && truckBefore <= distance && brain.Distance >= distance && brain.StunFromDebris())
-				{
-					stack.Spent = true;
-					Mod.Info($"Workshop truck struck gift debris at {distance:0} units.");
+					Topple(stack, age);
 				}
 			}
 		}
 
-		private static void Tumble(Stack stack)
+		/// <summary>The ramp gives boxes a readable fall onto one side of the road before the car physics takes over.</summary>
+		private static void Topple(Stack stack, float age)
 		{
-			float t = Mathf.Clamp01(stack.Age / SlideTime);
-			float slide = t * (2f - t);
-			for (int i = 0; i < stack.Boxes.Length; i++)
+			float t = Mathf.Clamp01(age / ToppleTime);
+			float slide = t * t * (3f - 2f * t);
+			for (int i = 0; i < Gifts.Length; i++)
 			{
-				var (center, size) = Gifts[i];
-				Vector3 end = stack.Inside + new Vector3(stack.Side * (0.5f + i * 1.6f), size.x * 0.5f, (i - 1) * 3f);
-				Transform box = stack.Boxes[i];
-				box.localPosition = Vector3.LerpUnclamped(center, end, slide) + Vector3.up * (6f * t * (1f - t));
-				box.localRotation = Quaternion.Euler(180f * t, i * 36f * t, stack.Side * 90f * t);
+				if ((stack.Cleared & (1 << i)) != 0)
+				{
+					continue;
+				}
+				Rigidbody box = stack.Boxes[i];
+				var (center, _, lean, _, _) = Gifts[i];
+				box.transform.localPosition = Vector3.LerpUnclamped(Mirror(center, stack.Side), stack.Landing[i], slide) +
+					Vector3.up * (5f * t * (1f - t));
+				box.transform.localRotation = Quaternion.Euler(0f, i * 20f * t, stack.Side * Mathf.Lerp(lean, 95f, slide));
+				if (t >= 1f)
+				{
+					// Assign the pose to the body before enabling contacts, even with automatic transform syncing off.
+					box.position = box.transform.position;
+					box.rotation = box.transform.rotation;
+					box.isKinematic = false;
+					box.detectCollisions = true;
+					box.collisionDetectionMode = CollisionDetectionMode.ContinuousDynamic;
+					box.interpolation = RigidbodyInterpolation.Interpolate;
+					box.linearVelocity = stack.Stand.TransformDirection(new Vector3(-stack.Side * 2.2f, -1.4f, 2f));
+					box.angularVelocity = stack.Stand.forward * (stack.Side * 2.2f);
+				}
 			}
+			stack.Released = t >= 1f;
 		}
+
+		private static Vector3 Mirror(Vector3 point, float side) => new Vector3(point.x * side, point.y, point.z);
 
 		internal static Transform Cube(Transform parent, Mesh mesh, Material material, Vector3 center, Vector3 size)
 		{

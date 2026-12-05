@@ -11,6 +11,7 @@ Check(BossBrain.Throw.Underhand);
 CheckRollSequence();
 CheckAmmoPickup();
 CheckDebrisStun();
+CheckGiftSpillState();
 CheckZoneAttacks();
 CheckHealthScale();
 CheckReindeerTow();
@@ -25,6 +26,26 @@ CheckThreat();
 CheckTailgate();
 CheckRoomRam();
 CheckResults();
+
+void CheckGiftSpillState()
+{
+	var state = new BossSnapshot
+	{
+		Clock = 23f,
+		Gifts = new[] { new GiftSpill(1, 20.5f, 0b010), new GiftSpill(4, 4f, 0b111) },
+	};
+	byte[] packet = BossRoom.Write(state);
+	Require(BossRoom.Read(packet, out BossSnapshot follower) && follower.Gifts.Length == 2 &&
+		follower.Gifts[0].Index == 1 && follower.Gifts[0].Start == 20.5f && follower.Gifts[0].Cleared == 0b010 &&
+		follower.Gifts[1].Index == 4 && follower.Gifts[1].Cleared == 0b111,
+		"A room snapshot lost the gift spill time or which pieces to remove.");
+	Require(!BossRoom.Read(packet[..^1], out BossSnapshot _), "A truncated gift spill snapshot was accepted.");
+	state.Gifts = new[] { new GiftSpill(1, 20f, 0), new GiftSpill(1, 21f, 0) };
+	Require(!BossRoom.Read(BossRoom.Write(state), out BossSnapshot _), "A duplicate gift spill was accepted.");
+	state.Gifts = new[] { new GiftSpill(0, 24f, 0) };
+	Require(!BossRoom.Read(BossRoom.Write(state), out BossSnapshot _), "A gift spill scheduled after the snapshot was accepted.");
+	Console.WriteLine("Gift spill trigger and per-piece clear state survived room replay.");
+}
 
 void CheckLaunch()
 {

@@ -47,7 +47,7 @@ stand: don't reopen them.
 
 ## Next gameplay pass
 
-Owner priorities from 2026-12-05. The Workshop exit and barrel changes are implemented.
+Owner priorities from 2026-12-05. The Workshop exit, barrel changes and gift hazards are implemented.
 
 - **Two Yetis at the Workshop exit (0.0.37-dev).** The phase begins as the pack starts emerging from the Workshop interior. Both
   Yetis attack. The roof Yeti casts frost bolts and ice walls and is the direct Yeti damage target. The Yeti in the bay stays
@@ -62,7 +62,7 @@ Owner priorities from 2026-12-05. The Workshop exit and barrel changes are imple
   direction and a tight roll limit. The host sends the articulation to each driver in a room.
 - **Reactive truck (cutoff built in 0.0.41-dev).** In combat, the truck warns and swerves toward drivers gaining alongside it.
   The host cues both clients and the rig can shove drivers who stay in reach. A close-range bay Yeti swipe remains optional.
-- **Readable gift hazards.** A visibly leaning stack of oversized gifts sits on a roadside loading ramp with a bright brace. Shooting
+- **Readable gift hazards (0.0.42-dev).** A visibly leaning stack of oversized gifts sits on a roadside loading ramp with a bright brace. Shooting
   the brace topples the pile into the truck's lane. The spilled gifts are temporary physics obstacles for the pack, for at most 15 seconds.
   Gifts break when the truck hits them, clearing those pieces for the drivers behind it. Keep the spill to part of the road.
 
@@ -136,8 +136,8 @@ replaced by the time to beat (the lose condition).
   Without the RPG mod, guns and rams only.
 - **Rams**: wheel impacts deal damage during active combat, with a small bonus closer to the cab.
 - **Ammo barrels**: the short roll appears at random among the attack rolls and refills through the game's stock ammo pickup rule.
-- **Shootable props**: a few per zone (stacked presents, fuel drums, an ice shelf, cargo straps on the trailer). One shot breaks
-  them and they dump debris in the truck's path or onto the trailer. That counts as damage or a short stun.
+- **Shootable props**: a few per zone (stacked presents, fuel drums, an ice shelf, cargo straps on the trailer). The gift piles spill onto
+  one side of the road when a shot hits the bright brace. The truck breaks the pieces on contact and slows briefly in combat.
 
 ## The cooperative side
 

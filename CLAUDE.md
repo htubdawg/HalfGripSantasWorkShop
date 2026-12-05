@@ -287,6 +287,13 @@ differs. It doesn't compile (no game DLLs there): run `tools/check.sh` before th
 
 ## Status (keep current)
 
+**Roadside gift ramps (0.0.42-dev, 2026-12-05):** The bright brace is the shot target. Each stack topples onto its side of
+the road and becomes three solid, movable gifts. The truck breaks individual pieces on contact and slows briefly on the first
+combat impact per spill. Remaining debris lasts up to 15 seconds from the shot. Room version 10 shares the host's trigger time
+and which pieces it has cleared. Each client simulates the physical gifts against its own cars, so their positions may diverge
+after contact. Both compiles, the boss sim and route checks passed. See the [offline preview](docs/gift-ramps.jpg) and
+[in-game checks](docs/TESTING.md#gift-ramps-0042-dev) for readability, physical contacts and two-human play.
+
 **Combat-only tire rams (owner, 2026-12-05):** Tire rams score during active combat. Reindeer tow the pack between phases, and
 each fight starts at its normal health gate. This matches the current build. The boss sim checks that wheel impacts stop scoring
 when a gate clears and the tow starts.
