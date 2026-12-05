@@ -86,6 +86,15 @@ namespace HalfGripSantasWorkshop
 			Transform rightDoor = Part(trailer, "Right door", BossModel.RightDoor, materials, BossModel.RightHinge);
 			leftDoorCollision = DoorCollision(leftDoor);
 			DoorCollision(rightDoor);
+			foreach (Collider collider in tractorBody.GetComponentsInChildren<Collider>())
+			{
+				bodyColliders.Add(collider);
+			}
+			foreach (Collider collider in trailerBody.GetComponentsInChildren<Collider>())
+			{
+				bodyColliders.Add(collider);
+			}
+			tractorBody.gameObject.AddComponent<Contacts>().Truck = this;
 			BuildYeti(materials);
 
 			var wheel = PackedMesh.ReadMesh("Truck wheel", BossModel.Wheel, materials, Scale, assets);
@@ -577,6 +586,174 @@ namespace HalfGripSantasWorkshop
 				throw new InvalidDataException("Could not read " + name);
 			}
 			return texture;
+		}
+
+		// ---- letting cars go -----------------------------------------------------------------------------------------------
+		// Owner (2026-12-05): the truck rammed the player off the start and carried them away from the pack. Its bodies are
+		// kinematic: a car caught on the plow is pushed along at the truck's speed and nothing lets it go. The truck now passes
+		// through the cars while it launches through the grid, and anywhere else lets go of a car pinned on its nose.
+
+		/// <summary>A car held on the nose this long (s) is let go.</summary>
+		private const float PinTime = 0.6f;
+		/// <summary>A contact older than this (s) no longer counts as touching.</summary>
+		private const float ContactMemory = 0.15f;
+
+		private readonly List<Collider> bodyColliders = new List<Collider>();
+		private readonly Dictionary<CarControllerNew, Collider[]> ghosts = new Dictionary<CarControllerNew, Collider[]>();
+		private readonly Dictionary<CarControllerNew, float> pinned = new Dictionary<CarControllerNew, float>();
+		private readonly Dictionary<Rigidbody, float> touched = new Dictionary<Rigidbody, float>();
+		private readonly List<CarControllerNew> settled = new List<CarControllerNew>();
+
+		/// <summary>Records which bodies the tractor touches (the kinematic body gets the contacts of the cars it pushes).</summary>
+		private sealed class Contacts : MonoBehaviour
+		{
+			internal BossTruck Truck;
+			private void OnCollisionStay(Collision collision) => Truck.Touch(collision.rigidbody);
+			private void OnCollisionEnter(Collision collision) => Truck.Touch(collision.rigidbody);
+		}
+
+		private void Touch(Rigidbody body)
+		{
+			if (body != null)
+			{
+				touched[body] = Time.time;
+			}
+		}
+
+		/// <summary>
+		/// One of this machine's driven cars, each physics step: ghosted through the truck while it launches; elsewhere pushed out of
+		/// the way and ghosted once it has been carried on the nose for <see cref="PinTime"/>.
+		/// </summary>
+		internal void Contact(CarControllerNew car, bool launching, float truckSpeed, float dt)
+		{
+			if (car == null || car.rb == null || car.rb.isKinematic)
+			{
+				return;
+			}
+			if (launching)
+			{
+				Ghost(car);
+				return;
+			}
+			if (ghosts.ContainsKey(car))
+			{
+				return;
+			}
+			Vector3 relative = tractor.InverseTransformPoint(car.rb.worldCenterOfMass);
+			float gap = relative.z - TractorBumper;
+			bool onNose = touched.TryGetValue(car.rb, out float at) && Time.time - at <= ContactMemory &&
+				gap > -3f && gap < 11f && Mathf.Abs(relative.x) < 8f && Mathf.Abs(relative.y) < 5f &&
+				truckSpeed > 15f && Vector3.Dot(car.rb.linearVelocity, tractor.forward) > truckSpeed - 8f;
+			if (!onNose)
+			{
+				pinned.Remove(car);
+				return;
+			}
+			float held = (pinned.TryGetValue(car, out float before) ? before : 0f) + dt;
+			if (held < PinTime)
+			{
+				pinned[car] = held;
+				return;
+			}
+			pinned.Remove(car);
+			Ghost(car);
+			// Off the nose toward the side it already leans to, so the truck passes it rather than through it for long.
+			float side = relative.x >= 0f ? 1f : -1f;
+			car.rb.AddForce(tractor.right * side * 9f, ForceMode.VelocityChange);
+			Mod.Info($"Workshop truck let go of {car.name}, carried on its nose for {held:0.0} s.");
+		}
+
+		/// <summary>Gives each ghosted car its collisions back once it is clear of the truck (never while the truck still launches).</summary>
+		internal void SettleGhosts(bool launching)
+		{
+			if (launching || ghosts.Count == 0)
+			{
+				return;
+			}
+			settled.Clear();
+			foreach (KeyValuePair<CarControllerNew, Collider[]> ghost in ghosts)
+			{
+				if (ghost.Key == null || ghost.Key.rb == null || Clear(ghost.Value))
+				{
+					settled.Add(ghost.Key);
+				}
+			}
+			foreach (CarControllerNew car in settled)
+			{
+				if (car != null && car.rb != null)
+				{
+					Ignore(ghosts[car], false);
+				}
+				ghosts.Remove(car);
+			}
+		}
+
+		private void Ghost(CarControllerNew car)
+		{
+			if (ghosts.ContainsKey(car))
+			{
+				return;
+			}
+			List<Collider> solid = new List<Collider>();
+			foreach (Collider collider in car.GetComponentsInChildren<Collider>())
+			{
+				if (!collider.isTrigger)
+				{
+					solid.Add(collider);
+				}
+			}
+			Collider[] colliders = solid.ToArray();
+			Ignore(colliders, true);
+			ghosts.Add(car, colliders);
+		}
+
+		private void Ignore(Collider[] cars, bool ignore)
+		{
+			foreach (Collider car in cars)
+			{
+				if (car == null)
+				{
+					continue;
+				}
+				foreach (Collider body in bodyColliders)
+				{
+					if (body != null)
+					{
+						Physics.IgnoreCollision(car, body, ignore);
+					}
+				}
+			}
+		}
+
+		/// <summary>
+		/// No collider of the car overlaps any of the truck's, so collisions can come back without the solver flinging the car out
+		/// (car bodies are convex meshes: the exact test works on them).
+		/// </summary>
+		private bool Clear(Collider[] cars)
+		{
+			foreach (Collider car in cars)
+			{
+				if (car == null || !car.enabled)
+				{
+					continue;
+				}
+				Bounds bounds = car.bounds;
+				bounds.Expand(1f);
+				Transform carAt = car.transform;
+				foreach (Collider body in bodyColliders)
+				{
+					if (body == null || !body.enabled || !bounds.Intersects(body.bounds))
+					{
+						continue;
+					}
+					Transform bodyAt = body.transform;
+					if (Physics.ComputePenetration(car, carAt.position, carAt.rotation, body, bodyAt.position, bodyAt.rotation, out _, out _))
+					{
+						return false;
+					}
+				}
+			}
+			return true;
 		}
 
 		private void OnDestroy() => ReleaseAssets();

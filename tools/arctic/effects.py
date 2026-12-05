@@ -114,41 +114,60 @@ def fade_ends(samples, start=.002, end=.04):
     return samples
 
 
+def lowpass(samples, hz):
+    """A one-pole low-pass filter: rounds off the top so the ice reads as mass, not glass."""
+    k = 1 - exp(-tau * hz / RATE)
+    out, level = [], 0.0
+    for value in samples:
+        level += k * (value - level)
+        out.append(level)
+    return out
+
+
+def grain(samples, rng, start, length, hz, strength, decay):
+    """Adds a short burst of noise, low-passed at hz: one chunk of ice splitting or knocking against another."""
+    first = int(RATE * start)
+    burst = [rng.uniform(-1, 1) for _ in range(int(RATE * length))]
+    burst = lowpass(lowpass(burst, hz), hz)
+    for j, value in enumerate(burst):
+        if first + j >= len(samples):
+            break
+        elapsed = j / RATE
+        samples[first + j] += strength * min(1, elapsed * 2000) * exp(-elapsed * decay) * value
+
+
 def ice_crack():
-    """The wall giving way: a sharp crack, glassy shards ringing, a low groan and a crumble of small pieces."""
+    """
+    The wall giving way (owner, 2026-12-05: the first version was too glassy). A dull crack, a deep whump as the slab lets go,
+    a run of splitting cracks and the crunch of big chunks against each other, with a low groan: no ringing tones and nothing
+    bright above a few kHz.
+    """
     rng = random.Random(1204)
     count = int(RATE * 1.8)
     samples = [0.0] * count
-    previous = 0.0
+    roar = lowpass([rng.uniform(-1, 1) for _ in range(count)], 900)
     for i in range(count):
         t = i / RATE
-        noise = rng.uniform(-1, 1)
-        # A difference of white noise keeps the crack bright, without the hiss of a long tail.
-        bright = noise - previous
-        previous = noise
-        crack = 1.3 * bright * exp(-t * 26) + .55 * noise * exp(-t * 9)
-        groan = exp(-t * 5.5) * min(1, t * 160) * (.85 * sin(tau * 52 * t) + .5 * sin(tau * 83 * t + 1.1 * sin(tau * 3 * t)))
-        samples[i] = crack + groan
-    # Shards ring at their own inharmonic pitches, each starting a moment apart.
-    for hz, strength, decay in ((1870, .26, 7), (2630, .22, 9), (3410, .2, 11), (4720, .15, 13), (5930, .12, 16), (7390, .08, 19)):
-        start = rng.uniform(0, .07)
-        for i in range(int(RATE * start), count):
-            elapsed = i / RATE - start
-            samples[i] += strength * min(1, elapsed * 900) * exp(-elapsed * decay) * sin(tau * hz * elapsed)
-    # Small pieces crumbling off, thinning out.
-    for _ in range(90):
-        start = .04 + 1.5 * rng.random() ** 1.8
-        hz = rng.uniform(1900, 6400)
-        strength = rng.uniform(.05, .2) * exp(-start * 1.2)
-        decay = rng.uniform(45, 90)
-        for i in range(int(RATE * start), min(count, int(RATE * (start + .12)))):
-            elapsed = i / RATE - start
-            samples[i] += strength * exp(-elapsed * decay) * (sin(tau * hz * elapsed) + .6 * rng.uniform(-1, 1))
-    return fade_ends(samples, end=.25)
+        # The slab's whump falls from 95 to 38 Hz as it tips away.
+        phase = tau * (38 * t + 57 * (1 - exp(-t * 9)) / 9)
+        whump = exp(-t * 6) * min(1, t * 300) * sin(phase)
+        groan = exp(-t * 4.5) * min(1, t * 40) * (.5 * sin(tau * 52 * t) + .3 * sin(tau * 83 * t + 1.1 * sin(tau * 3 * t)))
+        samples[i] = 1.25 * whump + groan + 2.4 * roar[i] * exp(-t * 3.2) * min(1, t * 200)
+    # The first split: a hard, short crack, kept below about 2.5 kHz.
+    grain(samples, rng, 0, .09, 2400, 1.6, 34)
+    # The splitting runs on through the slab, each crack a little duller and softer than the last.
+    for k in range(9):
+        start = .03 + .5 * (k / 9) ** 1.3 + rng.uniform(0, .03)
+        grain(samples, rng, start, .07, rng.uniform(1100, 2000) * (1 - .05 * k), rng.uniform(.6, 1.0) * exp(-k * .18), rng.uniform(38, 60))
+    # Chunks grinding and knocking as they fall, thinning out.
+    for _ in range(70):
+        start = .08 + 1.45 * rng.random() ** 1.7
+        grain(samples, rng, start, .1, rng.uniform(350, 1200), rng.uniform(.25, .7) * exp(-start * 1.4), rng.uniform(30, 70))
+    return fade_ends(lowpass(samples, 3200), end=.25)
 
 
 def ice_thud():
-    """A fragment landing on the snow: a falling low thump with a short crunch."""
+    """A fragment landing on the snow: a falling low thump with a short, dull crunch."""
     rng = random.Random(1205)
     count = int(RATE * .6)
     samples = [0.0] * count
@@ -162,13 +181,9 @@ def ice_thud():
         thump = exp(-t * 11) * min(1, t * 400) * sin(phase)
         crunch = exp(-t * 28) * (1.1 * roll + .35 * noise)
         samples[i] = 1.2 * thump + crunch
-    for _ in range(14):
-        start = rng.uniform(0, .16)
-        hz = rng.uniform(2100, 5200)
-        for i in range(int(RATE * start), min(count, int(RATE * (start + .05)))):
-            elapsed = i / RATE - start
-            samples[i] += .14 * exp(-elapsed * 80) * sin(tau * hz * elapsed)
-    return fade_ends(samples, end=.12)
+    for _ in range(10):
+        grain(samples, rng, rng.uniform(0, .16), .06, rng.uniform(500, 1400), .35, 60)
+    return fade_ends(lowpass(samples, 2600), end=.12)
 
 
 def preview(images, path):

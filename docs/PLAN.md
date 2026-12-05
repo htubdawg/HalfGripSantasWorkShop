@@ -124,6 +124,9 @@ replaced by the time to beat (the lose condition).
   fire. They back off when the doors shut.
 - **Respawn**: the wrecked car is reset onto the track and towed by reindeer (the Open World winter buck) faster than the pack drives.
   Once it reaches the back of the pack the harness unhooks and they fly off.
+  In a room the reindeer replace the Multiplayer mod's own wreck rule for each machine's own driver (2026-12-05); the host's AI
+  follow the room's rule. A driver more than 400 units behind the pack's tail when a phase is over is fetched the same way, without
+  being healed (owner, 2026-12-05).
 - **Results**: damage dealt, dodges, respawns and the time, per car. A medal for the time.
 
 ## Track and zones

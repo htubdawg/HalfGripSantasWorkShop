@@ -205,7 +205,11 @@ namespace HalfGripSantasWorkshop
 			return best;
 		}
 
-		internal void CollectAmmo()
+		/// <param name="humans">
+		/// The other players' cars in a room (distance, lane, speed): they get first chance too. The host's AI taking the barrel
+		/// clears it on every machine, so an AI must not beat a human the host can't see reaching for it on their own screen.
+		/// </param>
+		internal void CollectAmmo(IReadOnlyList<(float Distance, float Lane, float Speed)> humans = null)
 		{
 			collector = null;
 			if (!barrel.AmmoPickup(out float distance, out float lane, out float timeLeft))
@@ -214,6 +218,13 @@ namespace HalfGripSantasWorkshop
 			}
 
 			float earliest = BarrelRules.ApproachTime(player.Distance, player.Lane, player.Speed, distance, lane);
+			if (humans != null)
+			{
+				foreach (var (at, carLane, speed) in humans)
+				{
+					earliest = Mathf.Min(earliest, BarrelRules.ApproachTime(at, carLane, speed, distance, lane));
+				}
+			}
 			if (earliest > 0.7f)
 			{
 				earliest = timeLeft - 0.35f;

@@ -131,6 +131,7 @@ namespace HalfGripSantasWorkshop
 				// A follower's barrel blasts are only seen: the host's blast reaches this car through its stand-in there.
 				chase.barrel.Blasts = role != Role.Follower;
 				chase.barrel.Taken = chase.AmmoTaken;
+				chase.barrel.StandIns = chase.CurrentStandIns;
 				chase.props = encounter.AddComponent<WorkshopProps>();
 				chase.props.Build(path, shader);
 				chase.rescue = encounter.AddComponent<WorkshopRescue>();
@@ -291,7 +292,16 @@ namespace HalfGripSantasWorkshop
 			{
 				truck.gameObject.SetActive(visible);
 			}
+			if (visible)
+			{
+				LetCarsGo(player, dt);
+			}
 			stage?.Tick(dt, playerDistance, brain);
+			// Owner (2026-12-05): once a phase is over, a driver left far behind the pack is fetched by the reindeer.
+			if (brain.Phase != BossBrain.State.Chasing && !localDone && rescue.CatchUp(playerDistance))
+			{
+				brain.CancelFrontIce();
+			}
 			effects.Tick(dt, position);
 			if (brain.Phase == BossBrain.State.Chasing)
 			{
@@ -321,7 +331,10 @@ namespace HalfGripSantasWorkshop
 					truckImpact = truck.Strike(player, vulnerablePlayer, brain.Attack, pitSide, playerSpeed - brain.Speed);
 				}
 				barrel.Tick(dt, player, vulnerablePlayer, playerDistance);
-				allies?.CollectAmmo();
+				if (allies != null)
+				{
+					allies.CollectAmmo(HumansNearby());
+				}
 				if (vulnerablePlayer != null)
 				{
 					CheckRam(player);
@@ -382,6 +395,40 @@ namespace HalfGripSantasWorkshop
 			{
 				Mod.Wire.Send(BossRoom.Write(cue));
 			}
+		}
+
+		/// <summary>
+		/// This machine's driven cars and the truck: through the grid at the launch, and no car carried on its nose
+		/// (<see cref="BossTruck.Contact"/>). Stand-ins are kinematic: the truck can't push them.
+		/// </summary>
+		private void LetCarsGo(CarControllerNew player, float dt)
+		{
+			bool launching = brain.Launching;
+			truck.Contact(player, launching, brain.Speed, dt);
+			foreach (EnemyController enemy in manager.Enemies)
+			{
+				if (enemy != null && !IsStandIn(enemy))
+				{
+					truck.Contact(enemy.carController, launching, brain.Speed, dt);
+				}
+			}
+			truck.SettleGhosts(launching);
+		}
+
+		private readonly List<(float Distance, float Lane, float Speed)> nearbyHumans = new List<(float, float, float)>(TestRoute.GridSize);
+
+		/// <summary>The other players' cars as last measured, for the AI's ammo manners.</summary>
+		private List<(float Distance, float Lane, float Speed)> HumansNearby()
+		{
+			nearbyHumans.Clear();
+			foreach (Human human in humans)
+			{
+				if (human.Seen)
+				{
+					nearbyHumans.Add((human.Distance, human.Lateral, human.Speed));
+				}
+			}
+			return nearbyHumans;
 		}
 
 		/// <summary>The race clock the room shares, or 0 before the start (the stock clock is meaningless until then).</summary>
@@ -573,6 +620,13 @@ namespace HalfGripSantasWorkshop
 			return BossBrain.PackLeader(pack);
 		}
 
+		/// <summary>The Multiplayer mod's stand-ins on this machine now (other players' cars, and on a follower the host's AI).</summary>
+		private List<EnemyController> CurrentStandIns()
+		{
+			SplitStandIns();
+			return standIns;
+		}
+
 		/// <summary>The Multiplayer mod's stand-ins (other players' cars) apart from this machine's own AI drivers.</summary>
 		private void SplitStandIns()
 		{
@@ -673,7 +727,7 @@ namespace HalfGripSantasWorkshop
 				// Read the stats themselves, not the car's grip properties, which the chase's own ice patch lowers.
 				float grip = Mathf.Min(Stats.Get(Stat.FrontTireGrip, stats.tireGrip), Stats.Get(Stat.RearTireGrip, stats.tireGrip));
 				CarPace pace = CarPace.From(link.speedMultiplier, link.engineAccel, Ratios(stats.gearbox), Torque(stats.torqueCurve),
-					grip * stats.weatherHandling.Apply(1f), car.downForce, car.airDrag, car.rollingFriction);
+					grip * stats.weatherHandling.Apply(Track.RoadGrip), car.downForce, car.airDrag, car.rollingFriction);
 				Mod.Info($"Workshop pace: this car tops out at {pace.TopSpeed:0} units/s, grip {pace.Grip:0} units/s², pull {pace.Accel[0]:0.0}–{pace.Accel[pace.Accel.Length - 2]:0.0}.");
 				return pace;
 			}
@@ -694,7 +748,7 @@ namespace HalfGripSantasWorkshop
 					return null;
 				}
 				return CarPace.From(stats.speedMultiplier, stats.engineAccel * Mathf.Max(0f, enemy.accelMultiplier), Ratios(stats.gearbox),
-					Torque(stats.torqueCurve), stats.tireGrip * stats.weatherHandling.Apply(1f), stats.downForce, stats.airDrag, stats.rollingFriction);
+					Torque(stats.torqueCurve), stats.tireGrip * stats.weatherHandling.Apply(Track.RoadGrip), stats.downForce, stats.airDrag, stats.rollingFriction);
 			}
 			catch (Exception e)
 			{

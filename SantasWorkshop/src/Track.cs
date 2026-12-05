@@ -49,6 +49,7 @@ namespace HalfGripSantasWorkshop
 				course.Build(modFolder);
 				current = course;
 				MiniMapCompatibility.Install(harmony);
+				RoomWrecks.Install(harmony);
 			}
 			catch (Exception e)
 			{
@@ -150,6 +151,9 @@ namespace HalfGripSantasWorkshop
 			Mod.Info($"Built Santa's Workshop loop chase ({CourseLayout.Legs.Length} roads, {line.sampledPoints.Count} racing-line samples, six grid slots).");
 		}
 
+		/// <summary>The Workshop road's surface grip (a stock road is 1): see <see cref="BuildSurfaces"/>.</summary>
+		internal const float RoadGrip = 1.2f;
+
 		private PathManager BuildLine()
 		{
 			GameObject path = Child("Workshop racing line");
@@ -163,7 +167,8 @@ namespace HalfGripSantasWorkshop
 				Transform waypoint = new GameObject("Waypoint").transform;
 				waypoint.SetParent(path.transform, false);
 				waypoint.localPosition = point;
-				waypoint.localScale = new Vector3(TestRoute.HalfWidth, 1f, TestRoute.HalfWidth);
+				// The stock line reads each waypoint's height scale as the road's grip, for the AI's corner speeds.
+				waypoint.localScale = new Vector3(TestRoute.HalfWidth, RoadGrip, TestRoute.HalfWidth);
 				waypoint.gameObject.AddComponent<PathControlPointEditorController>();
 			}
 			path.SetActive(true);
@@ -190,7 +195,13 @@ namespace HalfGripSantasWorkshop
 			HandlingModifier snowHandling = AddSurface("Snowfield", field, snow, floorLayer, true).AddComponent<HandlingModifier>();
 			snowHandling.gripModifier = 0.7f;
 			snowHandling.resistanceModifier = 2f;
-			AddSurface("Test road", road, asphalt, floorLayer, true);
+			// Owner (2026-12-05): the roads were too slippery. Mountain Night's snow weather leaves a plain road 0.95 of its dry grip;
+			// the Workshop's asphalt is gritted to 1.2 (1.2^1.1 x 0.95 = 1.16 after the weather), so it holds about 22% better.
+			HandlingModifier roadHandling = AddSurface("Test road", road, asphalt, floorLayer, true).AddComponent<HandlingModifier>();
+			roadHandling.gripModifier = RoadGrip;
+			roadHandling.resistanceModifier = 1f;
+			roadHandling.suspensionOffset = 0f;
+			roadHandling.background = false;
 			AddSurface("Edge lines, start stripe and finish stripe", paint, snow, floorLayer, false);
 			var zonePaint = MakeMaterial(shader, new Color(0.95f, 0.66f, 0.31f));
 			AddSurface("Zone entrance stripes", BuildZoneMarks(), zonePaint, floorLayer, false);

@@ -730,5 +730,18 @@ static void CheckReindeerTow()
 			TowRules.ReleaseSpeed(speed) is >= 24f and <= 100f,
 			$"The reindeer failed to catch a pack moving at {speed:0} units/s.");
 	}
-	Console.WriteLine("Reindeer tow checks passed (staging, stopped and moving packs, simultaneous wrecks, finish clearance).");
+	// The pack's tail is the rearmost car still with the leader: a straggler far back is not the pack.
+	Require(TowRules.PackTail(new List<float>()) == -1, "An empty field had a pack tail.");
+	Require(TowRules.PackTail(new List<float> { 900f, 1000f, 1100f, 300f }) == 0,
+		"A straggler 800 units back was taken for the pack's tail.");
+	Require(TowRules.PackTail(new List<float> { 1000f, 1000f }) == 0, "A tie in the pack's tail wasn't broken by index.");
+	Require(TowRules.PackTail(new List<float> { 600f }) == 0, "A lone car wasn't its own pack.");
+	// A fetch: only far behind, never with no pack, never just short of the finish.
+	Require(!TowRules.NeedsCatchUp(700f, 1000f, Route), "A driver 300 units behind the pack was fetched.");
+	Require(TowRules.NeedsCatchUp(500f, 1000f, Route), "A driver 500 units behind the pack wasn't fetched.");
+	Require(!TowRules.NeedsCatchUp(500f, float.PositiveInfinity, Route), "A fetch started with no pack to bring the driver to.");
+	Require(!TowRules.NeedsCatchUp(Route - 220f, Route + 200f, Route), "A fetch started for a tow the finish would cut short.");
+	float fetched = TowRules.Destination(1000f, 500f, Route);
+	Require(fetched == 975f && !TowRules.NeedsCatchUp(fetched, 1000f, Route), "A fetched driver wasn't left at the pack's tail.");
+	Console.WriteLine("Reindeer tow checks passed (staging, stopped and moving packs, simultaneous wrecks, finish clearance, pack tail, fetch).");
 }

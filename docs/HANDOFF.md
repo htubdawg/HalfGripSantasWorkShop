@@ -1,6 +1,23 @@
 # Handoff
 
-## Now (2026-12-05, 0.0.31-dev on `claude-branch-one`)
+## Now (2026-12-05, 0.0.32-dev on `claude-branch-one`)
+
+- **0.0.32-dev, the owner's six-point report** (respawns, barrels in rooms, slippery roads, fetch a straggler, start ram, glassy ice):
+  built (CLAUDE.md Status "Owner report" for the causes, "Respawns, barrels, grip, start, ice sound" for the fixes). New
+  `RoomWrecks.cs`; `WorkshopRescue` (room rules, `CatchUp`, `PackTail`, `Hook`), `TowRules.PackTail`/`NeedsCatchUp`/`CatchUpGap`,
+  `BossTruck.Contact`/`SettleGhosts`, `BossChase.LetCarsGo`/`HumansNearby`/`CurrentStandIns`, `ChaseBarrel.StandIns`,
+  `WorkshopAllies.CollectAmmo(humans)`, `Track.RoadGrip`, `tools/arctic/effects.py` (`lowpass`, `grain`, new `ice_crack`/`ice_thud`).
+  Checked: both compiles, `tools/bosssim`, `tools/routecheck`, the [sound plot](ice-wall-sounds.png) (plotted with matplotlib from
+  the WAVs; the script isn't kept, it is a few lines of `specgram`/`rfft`). Checklist in
+  [TESTING.md](TESTING.md#respawns-barrels-grip-start-ice-sound-0032-dev). Not run in game.
+- Watch for: whether 1.2 road grip is too much or too little (one constant, `Track.RoadGrip`; the truck pace follows it); the host's
+  AI wrecked in a room now follow the room's wreck rule (with "spectate" they stay out); a ghosted car passing visibly through the
+  truck at the launch; a fetch while the pack itself is slow (tow at least 55 units/s); the room patch failing if the Multiplayer
+  mod renames `RaceSync.WatchWreck` (a warning in the log, and its own respawn takes over).
+- Next step: the owner's run of 0.0.32-dev. Waiting on the owner's go-ahead as before: tailgating attacks, smooth truck motion, the
+  two-Yeti pickup (needs Blender), the Workshop building rework, the room ram cue.
+
+## Earlier (0.0.31-dev)
 
 - **0.0.31-dev, North Pole Crossing redrawn** (owner: "exactly what I don't want, it's just a basic circle"): built (CLAUDE.md Status
   "North Pole Crossing redrawn"). Only `CourseLayout.PoleCorners` (and the merge lookup) changed; dressing, lamps and gift stacks

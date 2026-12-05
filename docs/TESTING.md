@@ -174,6 +174,20 @@ The owner tested the 0.95 km loop in-game and reported that it looked good.
       portal clears the truck, the drivable shoulders and the existing interior geometry.
 - [ ] Restart and leave the course. Check that scenery rebuilds once and clears with the course.
 
+## Respawns, barrels, grip, start, ice sound (0.0.32-dev)
+
+- [ ] Wreck on purpose (a solo run from the multiplayer map picker counts as a room). After about a second the reindeer lift the car
+  and tow it to the back of the pack, healed. No RESPAWN IN countdown, no snap back to the wreck spot afterwards. If there is a
+  second human: on their screen your car just follows the reindeer, with no WRECKED message.
+- [ ] Two humans, an ammo barrel aimed at the other player: the host's AI leave it for them, it isn't knocked away by cars that
+  aren't really there, and touching or shooting it refills their gun (and clears it on both screens).
+- [ ] The roads grip noticeably better than 0.0.31 (about 22%) in the corners; the snow beside the road still slides.
+- [ ] Hang back at the end of a phase (more than about 120 m behind the pack). REINDEER TO THE RESCUE: the reindeer lift you and drop
+  you at the back of the pack, without healing. Not again for about 12 s.
+- [ ] At green, drift into the middle of the road in front of the truck: it passes through you instead of ramming you. Later, get
+  in front of its plow: within about half a second you are pushed aside and let go, never carried along.
+- [ ] The ice wall's break: a dull crack, a deep whump and crunching chunks, no glassy ringing.
+
 ## North Pole Crossing redrawn (0.0.31-dev)
 
 - [ ] Drive a few laps of the North Pole loop ([layout](chase-layout.png), [renders](pole-crossing.jpg)). East of the Pole: a right off
@@ -183,7 +197,7 @@ The owner tested the 0.95 km loop in-game and reported that it looked good.
 
 ## Ice wall sounds (0.0.30-dev)
 
-- [ ] From the grid at green: a sharp crack with ringing shards as the truck bursts the wall behind you, then a few low thuds
+- [ ] (Redone in 0.0.32-dev, the first version was glassy.) From the grid at green: a crack as the truck bursts the wall behind you, then a few low thuds
   as the pieces land behind the back row (about 0.4 to 1.2 s later). Say whether it is too loud or quiet against the engines
   and music, and whether it sounds like ice.
 

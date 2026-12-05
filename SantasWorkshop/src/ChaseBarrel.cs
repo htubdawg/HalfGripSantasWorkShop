@@ -53,6 +53,13 @@ namespace HalfGripSantasWorkshop
 		/// <summary>Whether this machine's fuse blasts hurt cars. A room's follower only shows its blast (the host's reaches its car).</summary>
 		internal bool Blasts = true;
 
+		/// <summary>
+		/// The room's stand-ins on this machine. Each machine rolls its own barrel, so a stand-in (kinematic, and only an echo of a car
+		/// driven elsewhere) passes through it rather than knocking it away from where that car really is.
+		/// </summary>
+		internal System.Func<List<EnemyController>> StandIns;
+		private readonly List<Collider> standInColliders = new List<Collider>();
+
 		/// <summary>Called when a car on this machine takes the ammo barrel, so the room can clear it everywhere.</summary>
 		internal System.Action Taken;
 		private bool ammoFullShown;
@@ -235,10 +242,35 @@ namespace HalfGripSantasWorkshop
 			barrelBody.linearDamping = IsHeavy ? 0.12f : RolloutDamping;
 			barrelBody.angularDamping = IsHeavy ? 0.12f : RolloutDamping;
 			barrelCollider.enabled = true;
+			IgnoreStandIns();
 			barrelBody.isKinematic = false;
 			barrelBody.collisionDetectionMode = CollisionDetectionMode.ContinuousDynamic;
 			barrelBody.linearVelocity = -track.Forward * speed;
 			barrelBody.angularVelocity = -Vector3.Cross(Vector3.up, track.Forward) * (speed / Height);
+		}
+
+		private void IgnoreStandIns()
+		{
+			List<EnemyController> cars = StandIns?.Invoke();
+			if (cars == null)
+			{
+				return;
+			}
+			foreach (EnemyController car in cars)
+			{
+				if (car == null)
+				{
+					continue;
+				}
+				car.GetComponentsInChildren(standInColliders);
+				foreach (Collider collider in standInColliders)
+				{
+					if (collider != null && !collider.isTrigger)
+					{
+						Physics.IgnoreCollision(barrelCollider, collider, true);
+					}
+				}
+			}
 		}
 
 		private void TickFuse(CarControllerNew player, CarLink link, float playerDistance, Vector3 position)

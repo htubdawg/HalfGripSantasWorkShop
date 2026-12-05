@@ -122,7 +122,8 @@ docs/trailer-preview.jpg   the assembled truck and open, empty and closed views 
 | `ArcticStart.cs` | Builds the ice wall and bursts it as the truck reaches it, with its crack and landing thuds; the aurora ribbon round the camera over the Arctic roads |
 | `WorkshopProps.cs` | Shootable gift stacks and debris that slows the truck |
 | `WorkshopStage.cs`, `WorkshopStageLayout.cs`, `WorkshopDressingModels.cs` | Drive-through factory, scenery, conveyor and the Yeti's present grab |
-| `WorkshopRescue.cs`, `TowRules.cs` | Player and AI wreck recovery, pack rendezvous, and driving handoff |
+| `WorkshopRescue.cs`, `TowRules.cs` | Player and AI wreck recovery, fetching a driver left behind between phases, pack tail, driving handoff |
+| `RoomWrecks.cs` | In a room, hands this machine's wrecked driver from the Multiplayer mod's wreck rule to the reindeer |
 | `ReindeerTeam.cs`, `DeerModel.cs` | Winter buck rig, traces, gallop and fly-off |
 | `BossModel.cs` | Generated truck meshes, Yeti skinning data and sampled throw clips |
 | `TruckAccessories.cs` | Generated stacks, roof horns, plow and trailer bulbs (`tools/livery/accessories.py`) |
@@ -801,3 +802,29 @@ wall-breaking sound is too glassy. Causes found (nothing changed yet):
    in front of the plow is pushed ahead of it at the truck's speed with nothing to let it go.
 6. `tools/arctic/effects.py` `ice_crack`: a high-passed noise crack, six ringing shard tones at 1.9–7.4 kHz and 90 crumble clicks at
    1.9–6.4 kHz: glass, not ice.
+
+**Respawns, barrels, grip, start, ice sound (0.0.32-dev, 2026-12-05):** built the report above.
+1. `RoomWrecks` patches the Multiplayer mod's `RaceSync.WatchWreck` (by name, prefix) to stand aside while a Workshop chase runs here,
+   so in a room the reindeer recover this machine's driver as in solo, and the other machines see the stand-in follow the tow (no
+   wreck message, no stand-in killed). If the patch can't be applied the room's rule handles the wreck and the fetch (4) brings the
+   driver back. The rescue no longer touches enemies in a room at all (stand-ins are their owners'; the host's AI follow the room's
+   respawn or spectate rule), and `KeepAllyCar` only holds wrecked cars outside rooms.
+2. The host's AI leave an ammo barrel to any human (the host's driver or a measured stand-in) who can reach it as soon
+   (`WorkshopAllies.CollectAmmo(humans)`); each machine's barrel ignores collisions with the room's stand-ins (`ChaseBarrel.StandIns`).
+   The 1 s fuse stays (owner's).
+3. The road has its own surface, grip 1.2 (`Track.RoadGrip`, a `HandlingModifier`: 1.2^1.1 × 0.95 = 1.16 after the weather, about 22%
+   better than before); the waypoints carry it for the stock line's AI corner speeds, and the truck's pace reads car grip through it.
+4. Between phases (`State` not `Chasing`) a driver more than 400 units (`TowRules.CatchUpGap`) behind the pack's tail is fetched by the
+   reindeer to 25 units behind it, not healed, at most once per 12 s after a tow lets go. The pack's tail for every tow is now the
+   rearmost car within 250 units of the leader (`TowRules.PackTail`), not the rearmost car on the road.
+5. `BossTruck.Contact`: while the truck launches through the grid every local car ignores its colliders, and each gets them back once
+   it no longer overlaps the truck (`Physics.ComputePenetration`; car bodies are convex). Any time after, a car touching the tractor's
+   nose and moving with it for 0.6 s is pushed 9 units/s sideways and ghosted the same way until clear.
+6. `ice_crack` redone: a low-passed crack, a 95 → 38 Hz whump, nine splitting cracks under 2.4 kHz, 70 low chunk grains, a roar and the
+   groan, all through a 3.2 kHz low-pass; `ice_thud` lost its high tones. Energy above 2.5 kHz: crack 40% → 6%, thud 9% → 0.1%.
+Checked: both 0.419 compiles (stand-in and the real HalfGripTools 1.0.6 from its `v1.0.6` tag) with zero errors and warnings;
+`tools/bosssim` (new pack-tail and fetch checks, everything else unchanged); `tools/routecheck`; the other generated Arctic files
+regenerate byte for byte; [waveforms and spectra](docs/ice-wall-sounds.png) of old and new sounds looked at, not listened to.
+`WatchWreck` checked in the Multiplayer mod at `47d3bab`, `HandlingModifier`, the line's grip scale and convex car colliders in the
+0.419 decompile and Tokyo scene dump. Not run in game; never tried with two humans.
+

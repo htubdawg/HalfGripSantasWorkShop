@@ -1,17 +1,24 @@
 using System;
 using System.Collections;
 using System.Collections.Generic;
+using HalfGripTools;
 using HarmonyLib;
 using UnityEngine;
 
 namespace HalfGripSantasWorkshop
 {
-	/// <summary>Returns wrecked drivers to the tail of the pack without ending the stage or replacing the cars.</summary>
+	/// <summary>
+	/// Returns wrecked drivers to the tail of the pack without ending the stage or replacing the cars, and fetches a driver left far
+	/// behind when a phase ends. In a room it handles this machine's own driver only: the Multiplayer mod's stand-ins belong to their
+	/// owners' machines, and the host's AI to the room's own wreck rule.
+	/// </summary>
 	internal sealed class WorkshopRescue : MonoBehaviour
 	{
 		private const float WreckPause = 1.2f;
 		private const float MaximumTowDistance = 310f;
 		private const float DepartureTime = 2.2f;
+		/// <summary>No second fetch for this long after a tow lets go (s), so a driver who drops back again isn't scooped at once.</summary>
+		private const float CatchUpRest = 12f;
 		private static readonly float[] TowLanes = { -BarrelRules.LaneWidth, BarrelRules.LaneWidth, 0f };
 		private static WorkshopRescue current;
 
@@ -20,6 +27,9 @@ namespace HalfGripSantasWorkshop
 		private TrackManager manager;
 		private ChasePath path;
 		private ReindeerTeam reindeer;
+		private readonly List<float> tail = new List<float>(TestRoute.GridSize);
+		private readonly List<float> tailSpeeds = new List<float>(TestRoute.GridSize);
+		private float nextCatchUp;
 
 		private sealed class Rescue
 		{
@@ -27,6 +37,8 @@ namespace HalfGripSantasWorkshop
 			internal EnemyController Ally;
 			internal ReindeerTeam.Flight Team;
 			internal float Wait, WreckDistance, Distance, Lane, Stride;
+			/// <summary>A wreck (healed and its damage cleared) rather than a fetch of a driver left behind (owner, 2026-12-05).</summary>
+			internal bool Wrecked = true;
 			internal bool HadCollisions;
 			internal CollisionDetectionMode CollisionMode;
 		}
@@ -43,6 +55,16 @@ namespace HalfGripSantasWorkshop
 			!RaceTracker.Ended && !GameManager.raceOver && BossChase.Running;
 
 		internal bool PlayerInTow => IsTowed(manager.playerCarController);
+
+		/// <summary>
+		/// The reindeer take this machine's wrecked driver in place of the Multiplayer mod's own wreck flow (<see cref="RoomWrecks"/>):
+		/// otherwise its respawn snaps the car back to the wreck spot mid-tow.
+		/// </summary>
+		internal static bool HandlesLocalWreck => current != null && current.Running && current.manager.playerCarController != null &&
+			current.manager.playerCarController.rb != null;
+
+		/// <summary>In a room only this machine's driver is towed here: stand-ins are their owners', the host's AI the room's.</summary>
+		private static bool InRoom => Net.InRoom;
 
 		private void FixedUpdate()
 		{
@@ -68,22 +90,26 @@ namespace HalfGripSantasWorkshop
 
 		private void Step(float dt)
 		{
-			if (manager.playerCarlink != null && manager.playerCarlink.hp <= 0f)
+			// Without the room patch the Multiplayer mod respawns the car itself; a fetch brings it back to the pack afterwards.
+			if (manager.playerCarlink != null && manager.playerCarlink.hp <= 0f && (!InRoom || RoomWrecks.Patched))
 			{
 				Watch(manager.playerCarController, null);
 			}
-			foreach (EnemyController enemy in manager.Enemies)
+			if (!InRoom)
 			{
-				if (enemy != null && !enemy.alive)
+				foreach (EnemyController enemy in manager.Enemies)
 				{
-					Watch(enemy.carController, enemy);
+					if (enemy != null && !enemy.alive)
+					{
+						Watch(enemy.carController, enemy);
+					}
 				}
 			}
 
 			for (int i = 0; i < rescues.Count;)
 			{
 				Rescue rescue = rescues[i];
-				if (rescue.Car == null || (rescue.Team == null && rescue.Ally == null && manager.playerCarlink.hp > 0f))
+				if (rescue.Car == null || (rescue.Team == null && rescue.Ally == null && rescue.Wrecked && manager.playerCarlink.hp > 0f))
 				{
 					rescue.Team?.Destroy();
 					rescues.RemoveAt(i);
@@ -123,20 +149,7 @@ namespace HalfGripSantasWorkshop
 
 		private bool Advance(Rescue rescue, float dt)
 		{
-			float rear = float.PositiveInfinity;
-			float rearSpeed = 0f;
-			if (manager.playerCarlink != null && manager.playerCarlink.hp > 0f)
-			{
-				ReadTail(manager.playerCarController, rescue, ref rear, ref rearSpeed);
-			}
-			foreach (EnemyController enemy in manager.Enemies)
-			{
-				if (enemy != null && enemy.alive)
-				{
-					ReadTail(enemy.carController, rescue, ref rear, ref rearSpeed);
-				}
-			}
-
+			var (rear, rearSpeed) = PackTail(rescue.Car);
 			float start = rescue.Team != null ? rescue.WreckDistance : path.Project(rescue.Car.transform.position);
 			float goal = TowRules.Destination(rear, start, path.Finish);
 			if (rescue.Team == null)
@@ -147,11 +160,7 @@ namespace HalfGripSantasWorkshop
 					return false;
 				}
 
-				float distance = Mathf.Clamp(start, Mathf.Max(-TestRoute.Staging + 25f, goal - MaximumTowDistance), goal);
-				rescue.WreckDistance = start;
-				rescue.Distance = distance;
-				rescue.Lane = OpenLane(rescue, distance, TowLanes[rescue.Ally == null ? 0 : 1]);
-				BeginTow(rescue);
+				Hook(rescue, start, goal);
 			}
 
 			rescue.Stride += dt;
@@ -179,18 +188,79 @@ namespace HalfGripSantasWorkshop
 			return true;
 		}
 
-		private void ReadTail(CarControllerNew car, Rescue rescue, ref float rear, ref float speed)
+		/// <summary>Picks the car up where it stands, no further back than the longest tow, and starts the team pulling.</summary>
+		private void Hook(Rescue rescue, float start, float goal)
 		{
-			if (car == null || car == rescue.Car || IsTowed(car))
+			float distance = Mathf.Clamp(start, Mathf.Max(-TestRoute.Staging + 25f, goal - MaximumTowDistance), goal);
+			rescue.WreckDistance = start;
+			rescue.Distance = distance;
+			rescue.Lane = OpenLane(rescue, distance, TowLanes[rescue.Ally == null ? 0 : 1]);
+			BeginTow(rescue);
+		}
+
+		/// <summary>
+		/// Owner (2026-12-05): a driver far behind the pack when a phase is over is brought back by the reindeer. Called by the chase
+		/// between phases with this machine's driver's lap-aware distance; true when a fetch began.
+		/// </summary>
+		internal bool CatchUp(float distance)
+		{
+			CarControllerNew car = manager.playerCarController;
+			CarLink link = manager.playerCarlink;
+			if (!Running || car == null || car.rb == null || car.rb.isKinematic || link == null || link.hp <= 0f ||
+				Time.time < nextCatchUp || FindRescue(car) != null)
+			{
+				return false;
+			}
+			var (rear, _) = PackTail(car);
+			if (!TowRules.NeedsCatchUp(distance, rear, path.Finish))
+			{
+				return false;
+			}
+			var rescue = new Rescue { Car = car, Wrecked = false };
+			rescues.Add(rescue);
+			Hook(rescue, distance, TowRules.Destination(rear, distance, path.Finish));
+			TextController.EnqueueRandomText(1.2f, "REINDEER TO THE RESCUE");
+			Mod.Info($"Workshop reindeer are fetching {car.name}, {rear - distance:0} units behind the pack.");
+			return true;
+		}
+
+		/// <summary>
+		/// The pack's last car and its speed along the road: the rearmost car still with the leader (<see cref="TowRules.PackTail"/>),
+		/// so a straggler far back, wrecked or towed doesn't stand for the pack. Every other car on this machine counts, stand-ins too.
+		/// </summary>
+		private (float Distance, float Speed) PackTail(CarControllerNew towed)
+		{
+			tail.Clear();
+			tailSpeeds.Clear();
+			if (manager.playerCarlink != null && manager.playerCarlink.hp > 0f)
+			{
+				ReadCar(manager.playerCarController, towed);
+			}
+			foreach (EnemyController enemy in manager.Enemies)
+			{
+				if (enemy != null && enemy.alive)
+				{
+					ReadCar(enemy.carController, towed);
+				}
+			}
+			int last = TowRules.PackTail(tail);
+			if (last < 0)
+			{
+				return (float.PositiveInfinity, 0f);
+			}
+			return (tail[last], tailSpeeds[last]);
+		}
+
+		private void ReadCar(CarControllerNew car, CarControllerNew towed)
+		{
+			if (car == null || car == towed || IsTowed(car))
 			{
 				return;
 			}
 			float distance = path.Project(car.transform.position);
-			if (distance < rear)
-			{
-				rear = distance;
-				speed = car.rb == null ? 0f : Vector3.Dot(car.rb.linearVelocity, path.Sample(distance).Forward);
-			}
+			tail.Add(distance);
+			// A stand-in's body is kinematic: its velocity reads zero, so the tow paces it at the slowest tow speed.
+			tailSpeeds.Add(car.rb == null ? 0f : Vector3.Dot(car.rb.linearVelocity, path.Sample(distance).Forward));
 		}
 
 		private float OpenLane(Rescue rescue, float distance, float preferred)
@@ -255,7 +325,7 @@ namespace HalfGripSantasWorkshop
 			body.collisionDetectionMode = CollisionDetectionMode.Discrete;
 			body.detectCollisions = false;
 			body.isKinematic = true;
-			if (rescue.Ally == null && manager.playerCarlink != null)
+			if (rescue.Wrecked && rescue.Ally == null && manager.playerCarlink != null)
 			{
 				manager.playerCarlink.hp = Mathf.Max(1f, manager.playerCarlink.MaxHp);
 			}
@@ -279,6 +349,14 @@ namespace HalfGripSantasWorkshop
 				body.detectCollisions = rescue.HadCollisions;
 				body.linearVelocity = velocity;
 				body.angularVelocity = Vector3.zero;
+			}
+			if (rescue.Ally == null)
+			{
+				nextCatchUp = Time.time + CatchUpRest;
+			}
+			if (!rescue.Wrecked)
+			{
+				return;
 			}
 			rescue.Car.GetComponent<CarDamageVisuals>()?.ClearDamage();
 			if (rescue.Ally == null)
@@ -377,7 +455,8 @@ namespace HalfGripSantasWorkshop
 			private static void Postfix(EnemyController __instance, ref IEnumerator __result)
 			{
 				WorkshopRescue rescue = current;
-				if (rescue != null && rescue.Running && __instance.trackManager == rescue.manager &&
+				// In a room the Multiplayer mod destroys and replaces wrecked cars itself (stand-ins, and the host's AI by its rule).
+				if (rescue != null && rescue.Running && !InRoom && __instance.trackManager == rescue.manager &&
 					__instance.carController != null && __instance.carController.rb != null)
 				{
 					__result = WaitForTow(rescue, __instance, __result);
