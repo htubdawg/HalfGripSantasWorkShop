@@ -291,6 +291,11 @@ differs. It doesn't compile (no game DLLs there): run `tools/check.sh` before th
 
 ## Status (keep current)
 
+**Santa's Arctic flyovers (0.0.65-dev, 2026-12-05).** Santa makes three low passes over each driver's exit run, then blends
+onto the rail line behind the moving train and follows it to the stop. The route check covered the three overhead crossings
+and train rendezvous. Both Half Grip 0.419 compiles and the boss sim passed. In-game framing, timing and audio remain in
+[TESTING.md](docs/TESTING.md#santas-arctic-flyovers-0065-dev).
+
 **Ice barrel color and roadside gift piles (0.0.64-dev, 2026-12-05).** Ice uses a light sky blue for the barrel bands, road warning
 and wind-up light. Ammo uses deeper blue. The roadside stacks have a broad base, two boxes with increasing lean toward the road,
 and a larger shootable brace. The spill still uses three pieces on the near side. Inspected the [barrel colors](docs/barrel-colours.jpg)

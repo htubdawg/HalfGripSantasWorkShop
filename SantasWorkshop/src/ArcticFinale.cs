@@ -20,7 +20,11 @@ namespace HalfGripSantasWorkshop
 		private Transform course;
 		private BerkshireConsist train;
 		private Transform trainRoot;
-		private AudioSource chuff, bell, whistle;
+		private AudioSource chuff, bell, whistle, sleighBells;
+		private SleighRig sleigh;
+		private bool joining;
+		private float joinAt, arrival, driverAlong, driverLane;
+		private Vector3 sleighPoint, sleighVelocity, joinFrom, joinVelocity;
 		private ParticleSystem steam;
 		private float nextCheck;
 		private bool started, stoodWhistled, failed;
@@ -60,6 +64,19 @@ namespace HalfGripSantasWorkshop
 			bell = Speaker(engine, SleighAssets.ReadPcm(Path.Combine(arctic, "train-bell.wav"), "Train bell", owned), true, 0.48f);
 			whistle = Speaker(engine, SleighAssets.ReadPcm(Path.Combine(arctic, "train-whistle.wav"), "Train whistle", owned), false, 0.8f);
 			steam = Steam(train.SteamOutlet, Path.Combine(arctic, "steam.png"), shader);
+			try
+			{
+				sleigh = SleighRig.Create(transform, folder, shader);
+				sleighBells = Speaker(sleigh.transform, sleigh.Bells, true, 0.85f);
+				sleighBells.outputAudioMixerGroup = SoundController.AmbientGroup;
+				sleighBells.minDistance = 45f;
+				sleighBells.maxDistance = 450f;
+				sleigh.gameObject.SetActive(false);
+			}
+			catch (Exception e)
+			{
+				Mod.Log.LogWarning("Could not build Santa's Arctic flyovers: " + e);
+			}
 		}
 
 		private AudioSource Speaker(Transform parent, AudioClip clip, bool loop, float volume)
@@ -181,15 +198,23 @@ namespace HalfGripSantasWorkshop
 			}
 			CourseLeg exit = CourseLayout.Legs[CourseLayout.Exit];
 			var (along, error) = exit.Nearest(local.x, local.z, 0f, CourseLayout.FinishLocal);
-			if (along < FinaleTimeline.TriggerLocal || error > TestRoute.HalfWidth + 20f)
+			float triggerWidth = TestRoute.HalfWidth + 20f;
+			if (along < FinaleTimeline.TriggerLocal || error > triggerWidth * triggerWidth)
 			{
 				return;
 			}
 			Rigidbody body = manager.playerCarController.rb;
 			float speed = body == null ? 0f : Vector3.ProjectOnPlane(body.linearVelocity, Vector3.up).magnitude;
 			float stopTime = FinaleTimeline.StopTime(CourseLayout.FinishLocal - along, speed);
+			if (sleigh != null)
+			{
+				stopTime = Mathf.Max(stopTime, FinaleTimeline.FlyoverDuration + 5.2f);
+			}
 			approach = FinaleTimeline.Approach(stopTime);
-			float stand = FinaleTimeline.Arrival(approach);
+			arrival = FinaleTimeline.Arrival(approach);
+			joinAt = FinaleTimeline.EscortJoin(arrival);
+			driverAlong = along;
+			driverLane = DriverLane(exit, along, local);
 			started = true;
 			clock = 0f;
 			trainRoot.gameObject.SetActive(true);
@@ -197,7 +222,7 @@ namespace HalfGripSantasWorkshop
 			chuff.Play();
 			whistle.Play();
 			steam.Play();
-			Mod.Info($"Arctic finale: the train starts {approach:0} units out and stands in {stand:0.0} s.");
+			Mod.Info($"Arctic finale: the train starts {approach:0} units out and stands in {arrival:0.0} s.");
 		}
 
 		private void Play(float dt)
@@ -221,7 +246,89 @@ namespace HalfGripSantasWorkshop
 				whistle.Play();
 				bell.loop = false;
 			}
+			if (sleigh != null && manager.playerCarController != null)
+			{
+				PlaySleigh(dt, remaining, speed);
+			}
+		}
 
+		private void PlaySleigh(float dt, float remaining, float speed)
+		{
+			Vector3 point;
+			Vector3 facing;
+			if (clock <= FinaleTimeline.FlyoverDuration)
+			{
+				CourseLeg exit = CourseLayout.Legs[CourseLayout.Exit];
+				Vector3 local = course.InverseTransformPoint(manager.playerCarController.transform.position);
+				var (along, error) = exit.Nearest(local.x, local.z, Mathf.Max(0f, driverAlong - 95f),
+					Mathf.Min(exit.Length, driverAlong + 150f));
+				if (error < TestRoute.HalfWidth * TestRoute.HalfWidth)
+				{
+					driverAlong = Mathf.MoveTowards(driverAlong, along, 165f * dt);
+					driverLane = Mathf.MoveTowards(driverLane, DriverLane(exit, along, local), 22f * dt);
+				}
+				var pass = FinaleTimeline.Flyover(clock);
+				var road = ChasePath.OnLeg(CourseLayout.Exit, driverAlong + pass.Ahead, driverLane + pass.Across);
+				point = road.Point + Vector3.up * pass.Height;
+				facing = sleigh.gameObject.activeSelf ? (point - sleighPoint) / Mathf.Max(0.001f, dt) : road.Forward;
+				sleighVelocity = Vector3.ClampMagnitude(facing, 230f);
+			}
+			else if (clock < joinAt)
+			{
+				if (!joining)
+				{
+					joining = true;
+					joinFrom = sleighPoint;
+					joinVelocity = sleighVelocity;
+				}
+				var meet = FinaleTimeline.Train(approach, joinAt);
+				var end = FinaleTimeline.Escort(meet.Remaining);
+				Vector3 target = new Vector3(end.X, end.Y, end.Z);
+				float duration = joinAt - FinaleTimeline.FlyoverDuration;
+				float t = Mathf.Clamp01((clock - FinaleTimeline.FlyoverDuration) / duration);
+				// Match the final pass's velocity at departure and the locomotive's at pickup.
+				Vector3 a = joinFrom + joinVelocity * (duration / 3f);
+				Vector3 b = target + Vector3.right * (meet.Speed * duration / 3f);
+				Vector3 middle = Vector3.Lerp(a, b, t);
+				Vector3 left = Vector3.Lerp(Vector3.Lerp(joinFrom, a, t), middle, t);
+				Vector3 right = Vector3.Lerp(middle, Vector3.Lerp(b, target, t), t);
+				point = Vector3.Lerp(left, right, t);
+				facing = right - left;
+			}
+			else
+			{
+				var escort = FinaleTimeline.Escort(remaining);
+				float depart = Mathf.Max(0f, clock - arrival - FinaleTimeline.SleighLag);
+				if (depart >= 8f)
+				{
+					sleigh.gameObject.SetActive(false);
+					return;
+				}
+				point = new Vector3(escort.X - 5f * depart * depart, escort.Y + 2.8f * depart * depart, escort.Z);
+				facing = new Vector3(-Mathf.Max(1f, speed) - 10f * depart, 5.6f * depart, 0f);
+			}
+
+			sleighPoint = point;
+			sleigh.transform.localPosition = point;
+			if (facing.sqrMagnitude > 0.01f)
+			{
+				Quaternion heading = Quaternion.LookRotation(facing);
+				sleigh.transform.localRotation = sleigh.gameObject.activeSelf
+					? Quaternion.RotateTowards(sleigh.transform.localRotation, heading, 150f * dt) : heading;
+			}
+			if (!sleigh.gameObject.activeSelf)
+			{
+				sleigh.gameObject.SetActive(true);
+				sleighBells.Play();
+			}
+			sleigh.Pose(clock);
+		}
+
+		private static float DriverLane(CourseLeg exit, float along, Vector3 position)
+		{
+			var road = ChasePath.OnLeg(CourseLayout.Exit, Mathf.Clamp(along, 0f, exit.Length));
+			return Mathf.Clamp(Vector3.Dot(position - road.Point, Vector3.Cross(Vector3.up, road.Forward)),
+				-TestRoute.HalfWidth, TestRoute.HalfWidth);
 		}
 
 		private void OnDestroy()

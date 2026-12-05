@@ -533,6 +533,28 @@ foreach (var (remaining, speed) in new[] { (2400f, 60f), (1700f, 100f), (1700f, 
 	}
 	Require(FinaleTimeline.Train(approach, stand + 0.01f).Remaining == 0f, "The train doesn't stand at its stop.");
 }
+for (int pass = 0; pass < FinaleTimeline.FlyoverCount; pass++)
+{
+	float passTime = (pass + 0.5f) * FinaleTimeline.FlyoverPeriod;
+	var approaching = FinaleTimeline.Flyover(passTime - 0.25f);
+	var overhead = FinaleTimeline.Flyover(passTime);
+	var departing = FinaleTimeline.Flyover(passTime + 0.25f);
+	Require(Math.Abs(overhead.Ahead) < 0.01f && Math.Abs(overhead.Across) < 0.01f && overhead.Height == 31f &&
+		approaching.Ahead > 0f && departing.Ahead < 0f && approaching.Across * departing.Across < 0f,
+		$"Arctic flyover {pass + 1} missed the driver or did not approach from ahead.");
+}
+foreach (float arrival in new[] { FinaleTimeline.FlyoverDuration + 5.2f, 17f, 27f })
+{
+	float join = FinaleTimeline.EscortJoin(arrival);
+	float approach = FinaleTimeline.Approach(arrival);
+	var meet = FinaleTimeline.Train(approach, join);
+	var escort = FinaleTimeline.Escort(meet.Remaining);
+	Require(join > FinaleTimeline.FlyoverDuration && join < arrival && meet.Speed > 0f &&
+		Math.Abs(escort.X - FinaleTimeline.StopX - meet.Remaining - FinaleTimeline.EscortGap) < 0.01f &&
+		escort.Z == FinaleTimeline.RailZ, "The sleigh failed to meet the incoming train behind the engine.");
+}
+Console.WriteLine("Arctic flyovers: three alternating overhead passes and a moving train rendezvous checked.");
+
 // Heights in game units from the kit GLBs' bounds (tools/arctic/models, tools/village/models), times 3.3.
 var heights = new Dictionary<Scenery, float>
 {

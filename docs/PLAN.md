@@ -103,9 +103,8 @@ sleigh sparkles were hard to notice. This pass is implemented in 0.0.43–0.0.46
   landing approach and descends at 38 units/s versus 44 between phases. The host schedules the pack's common handoff.
 - **Quieter train and wall sounds (implemented in 0.0.57-dev).** The train and opening ice wall use 80% of their
   previous volumes. Check the mix from the cockpit at the wall break and the train arrival with engines and music audible.
-- **Santa's Arctic exit flyovers.** As players exit the track after the win, have Santa make several low passes directly
-  overhead. After the last pass, have the sleigh join and follow the incoming train to the station. Keep the P6 resupply flyover
-  as part of the truck fight.
+- **Santa's Arctic exit flyovers (implemented in 0.0.65-dev).** After the win, Santa makes three alternating low passes
+  over the local driver, then joins the moving train and follows it to the station. The P6 resupply remains part of the fight.
 
 ## Combat and AI playtest follow-up (2026-12-05)
 

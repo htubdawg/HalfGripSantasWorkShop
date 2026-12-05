@@ -6,6 +6,14 @@ the owner's results in `CLAUDE.md`'s Status. See the build sequence in [PLAN.md]
 Setup: HalfGripTools 1.0.6, `SantasWorkshop/` in `<game>\BepInEx\HalfGripMods\`, `Debug.VerboseLog=true` in the mod's cfg. The log is
 `BepInEx\LogOutput.log`.
 
+## Santa's Arctic flyovers (0.0.65-dev)
+
+- Win the chase and drive out onto the Arctic road. Check that Santa approaches from ahead and passes low overhead three
+  times. Repeat from a slower speed and a different lane.
+- Follow the sleigh as it joins the moving train and accompanies it to the station. Check that the bells are audible, the
+  sleigh clears scenery, and the same route after an escape does not show the reward. Check P6 resupply in the same playthrough.
+
+
 ## Barrel colors and roadside presents (0.0.64-dev)
 
 - From the cockpit at night, distinguish the sky-blue ice barrel from the deeper blue ammo barrel through the wind-up, rollout

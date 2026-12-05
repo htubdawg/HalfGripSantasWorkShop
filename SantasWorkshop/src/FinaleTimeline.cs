@@ -5,9 +5,8 @@ namespace HalfGripSantasWorkshop
 {
 	/// <summary>
 	/// Where and when the Arctic exit's reward plays: the train runs in from the east on the North Pole railway and stops with its
-	/// middle coach at the platform, the locomotive beside the finish stripe, and Santa's sleigh sweeps in low behind it, over the
-	/// road and away into the sky. Each machine plays it for its own driver (cosmetic, nothing to agree on). No Unity types, so the
-	/// route check can verify the stop, the approach on the laid rail and the flight's clearance.
+	/// middle coach at the platform and the locomotive beside the finish stripe. Santa's sleigh makes low passes over the
+	/// local driver before following the train to the station. Each machine plays the scene for its own driver.
 	/// </summary>
 	internal static class FinaleTimeline
 	{
@@ -28,6 +27,25 @@ namespace HalfGripSantasWorkshop
 		internal const float SleighSpeed = 55f;
 		/// <summary>The sleigh is beside the stopped locomotive this long after the train halts.</summary>
 		internal const float SleighLag = 1.5f;
+
+		internal const int FlyoverCount = 3;
+		internal const float FlyoverPeriod = 2.35f;
+		internal const float FlyoverDuration = FlyoverCount * FlyoverPeriod;
+		internal const float EscortGap = 175f;
+		internal const float EscortHeight = 35f;
+
+		/// <summary>The sleigh crosses above the driver at the middle of each pass and climbs clear on either side.</summary>
+		internal static (float Ahead, float Across, float Height) Flyover(float seconds)
+		{
+			double angle = Math.PI * Clamp(seconds, 0f, FlyoverDuration) / FlyoverPeriod;
+			float across = (float)Math.Cos(angle);
+			return (30f * (float)Math.Sin(2d * angle), 74f * across, 31f + 55f * across * across);
+		}
+
+		internal static float EscortJoin(float arrival) => Clamp(arrival - 1.5f, FlyoverDuration + 3.5f, FlyoverDuration + 8f);
+
+		internal static (float X, float Y, float Z) Escort(float trainRemaining) =>
+			(StopX + trainRemaining + EscortGap, EscortHeight, RailZ);
 
 		internal static float RailZ => CourseLayout.FinishZ - RailOffset;
 		internal static float RailWestX => CourseLayout.FinishX - 1000f;
