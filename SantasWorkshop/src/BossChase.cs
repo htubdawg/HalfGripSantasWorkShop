@@ -131,7 +131,8 @@ namespace HalfGripSantasWorkshop
 				// A follower's barrel blasts are only seen: the host's blast reaches this car through its stand-in there.
 				chase.barrel.Blasts = role != Role.Follower;
 				chase.barrel.Taken = chase.AmmoTaken;
-				chase.barrel.StandIns = chase.CurrentStandIns;
+				// The host alone simulates the barrel; a follower plays the host's body back (Open World's traffic bodies).
+				chase.barrel.Echo = role == Role.Follower;
 				chase.props = encounter.AddComponent<WorkshopProps>();
 				chase.props.Build(path, shader);
 				chase.rescue = encounter.AddComponent<WorkshopRescue>();
@@ -331,6 +332,7 @@ namespace HalfGripSantasWorkshop
 					truckImpact = truck.Strike(player, vulnerablePlayer, brain.Attack, pitSide, playerSpeed - brain.Speed);
 				}
 				barrel.Tick(dt, player, vulnerablePlayer, playerDistance);
+				SendBarrel();
 				if (allies != null)
 				{
 					allies.CollectAmmo(HumansNearby());
@@ -620,13 +622,6 @@ namespace HalfGripSantasWorkshop
 			return BossBrain.PackLeader(pack);
 		}
 
-		/// <summary>The Multiplayer mod's stand-ins on this machine now (other players' cars, and on a follower the host's AI).</summary>
-		private List<EnemyController> CurrentStandIns()
-		{
-			SplitStandIns();
-			return standIns;
-		}
-
 		/// <summary>The Multiplayer mod's stand-ins (other players' cars) apart from this machine's own AI drivers.</summary>
 		private void SplitStandIns()
 		{
@@ -851,6 +846,19 @@ namespace HalfGripSantasWorkshop
 			Mod.Info("Workshop room: asked the host for the chase.");
 		}
 
+		private double nextBarrel;
+
+		/// <summary>The host's barrel body, 15 times a second and unreliably (a lost one is covered by the next and the playback).</summary>
+		private void SendBarrel()
+		{
+			if (role != Role.Host || Time.realtimeSinceStartupAsDouble < nextBarrel || !barrel.BodyState(out BodyState state))
+			{
+				return;
+			}
+			nextBarrel = Time.realtimeSinceStartupAsDouble + BossRoom.BarrelInterval;
+			Mod.Wire.Send(BossRoom.Write(attackSeq, state), Net.Everyone, false);
+		}
+
 		/// <summary>The host's state, ten times a second; at once and reliably when the phase, zone, road or field changes.</summary>
 		private void SendState()
 		{
@@ -896,6 +904,12 @@ namespace HalfGripSantasWorkshop
 							attackSeq = cue.Seq;
 							truckImpact = false;
 							WarnAttack(cue);
+						}
+						break;
+					case BossRoom.Msg.Barrel when role == Role.Follower && BossRoom.Read(data, out int barrelSeq, out BodyState body):
+						if (barrelSeq == attackSeq)
+						{
+							barrel.TakeState(body);
 						}
 						break;
 					case BossRoom.Msg.Car when role == Role.Host && BossRoom.Read(data, out CarPace car):

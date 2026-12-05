@@ -179,8 +179,8 @@ The owner tested the 0.95 km loop in-game and reported that it looked good.
 - [ ] Wreck on purpose (a solo run from the multiplayer map picker counts as a room). After about a second the reindeer lift the car
   and tow it to the back of the pack, healed. No RESPAWN IN countdown, no snap back to the wreck spot afterwards. If there is a
   second human: on their screen your car just follows the reindeer, with no WRECKED message.
-- [ ] Two humans, an ammo barrel aimed at the other player: the host's AI leave it for them, it isn't knocked away by cars that
-  aren't really there, and touching or shooting it refills their gun (and clears it on both screens).
+- [ ] (0.0.33-dev) Two humans: every barrel rolls the same way on both screens (the host's), the second player can touch or shoot a
+  blue one to refill (it vanishes on both screens), and the host's AI leave it to them when they can reach it.
 - [ ] The roads grip noticeably better than 0.0.31 (about 22%) in the corners; the snow beside the road still slides.
 - [ ] Hang back at the end of a phase (more than about 120 m behind the pack). REINDEER TO THE RESCUE: the reindeer lift you and drop
   you at the back of the pack, without healing. Not again for about 12 s.

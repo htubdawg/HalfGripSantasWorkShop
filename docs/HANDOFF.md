@@ -1,6 +1,16 @@
 # Handoff
 
-## Now (2026-12-05, 0.0.32-dev on `claude-branch-one`)
+## Now (2026-12-05, 0.0.33-dev on `claude-branch-one`)
+
+- **0.0.33-dev, room barrels the Open World way** (owner: "we literally have this problem solved in the open world"): the host holds the
+  barrel's body and sends it 15 a second (`BossRoom.Msg.Barrel`); followers play it back (`BodyPlayback`, copied from Open World's
+  `TrafficRoom.Playback`) as a kinematic copy with no collider (`ChaseBarrel.Echo`, `TakeState`, `PlayBack`; host side `BodyState`,
+  `BossChase.SendBarrel`). The 0.0.32 stand-in ghosting on barrels is gone. Checked: both compiles, `tools/bosssim` (new `CheckBarrelPlayback`),
+  `tools/routecheck` (both csproj files now compile `BodyPlayback.cs`). Not run in game, no two-human room yet. Rule for next time
+  (CLAUDE.md Game facts): look for Open World's room pattern before inventing one.
+- Next step: the owner's run of 0.0.33-dev (two humans for the barrels).
+
+## Earlier (0.0.32-dev)
 
 - **0.0.32-dev, the owner's six-point report** (respawns, barrels in rooms, slippery roads, fetch a straggler, start ram, glassy ice):
   built (CLAUDE.md Status "Owner report" for the causes, "Respawns, barrels, grip, start, ice sound" for the fixes). New

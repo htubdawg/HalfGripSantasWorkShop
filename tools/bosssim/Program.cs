@@ -14,6 +14,7 @@ CheckDebrisStun();
 CheckZoneAttacks();
 CheckHealthScale();
 CheckReindeerTow();
+CheckBarrelPlayback();
 CheckLaunch();
 CheckFrontRam();
 CheckRoomReplay();
@@ -702,6 +703,60 @@ static void Require(bool condition, string reason)
 	{
 		throw new Exception(reason);
 	}
+}
+
+// The room's barrel: the host's body rolling back and slowing (the rollout), its states sent 15 a second through the real messages,
+// 40-160 ms late, every fifth lost, and played back on a follower: the copy never strays far from the host's body (a little behind it)
+// and never jumps between steps.
+static void CheckBarrelPlayback()
+{
+	var playback = new BodyPlayback();
+	var rng = new Random(7);
+	var inFlight = new List<(double Arrive, byte[] Data)>();
+	double nextSend = 0.0;
+	float x = 0f, v = -32f, worst = 0f, step = 0f;
+	float? last = null;
+	int sent = 0, came = 0;
+	const double Dt = 1.0 / 50.0;
+	for (double t = 0.0; t < 3.0; t += Dt)
+	{
+		v -= v * (2f / 0.9f) * (float)Dt;
+		x += v * (float)Dt;
+		if (t >= nextSend)
+		{
+			nextSend = t + BossRoom.BarrelInterval;
+			var state = new BodyState { X = x, Y = 4f, Z = 0f, Qw = 1f, Vx = v, Stamp = t };
+			if (++sent % 5 != 0)
+			{
+				inFlight.Add((t + 0.04 + rng.NextDouble() * 0.12, BossRoom.Write(9, state)));
+			}
+		}
+		for (int i = inFlight.Count - 1; i >= 0; i--)
+		{
+			if (inFlight[i].Arrive <= t)
+			{
+				Require(BossRoom.Read(inFlight[i].Data, out int seq, out BodyState got) && seq == 9, "A barrel state didn't read back.");
+				playback.Add(got, t + 100.0); // the follower's own real clock, nowhere near the host's
+				came++;
+				inFlight.RemoveAt(i);
+			}
+		}
+		if (playback.Sample(t + 100.0, out BodyState at))
+		{
+			if (t > 0.5)
+			{
+				worst = Math.Max(worst, Math.Abs(at.X - x));
+			}
+			if (last is float before)
+			{
+				step = Math.Max(step, Math.Abs(at.X - before));
+			}
+			last = at.X;
+		}
+	}
+	Require(came > sent * 7 / 10 && worst < 8f && step < 1.5f,
+		$"({came} of {sent} states) The follower's barrel strayed {worst:0.0} units from the host's (or stepped {step:0.00} in one physics step).");
+	Console.WriteLine($"Barrel playback: {came} of {sent} states came, the follower's copy within {worst:0.0} units of the host's body, steps within {step:0.00}.");
 }
 
 static void CheckReindeerTow()

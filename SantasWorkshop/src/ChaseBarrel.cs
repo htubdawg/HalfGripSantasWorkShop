@@ -54,11 +54,14 @@ namespace HalfGripSantasWorkshop
 		internal bool Blasts = true;
 
 		/// <summary>
-		/// The room's stand-ins on this machine. Each machine rolls its own barrel, so a stand-in (kinematic, and only an echo of a car
-		/// driven elsewhere) passes through it rather than knocking it away from where that car really is.
+		/// A room's follower: the barrel's body is the host's (the authority on projectiles), and this machine only plays it back from the
+		/// host's states (<see cref="TakeState"/>), as Open World's traffic draws the bodies another machine holds. No collider here: this
+		/// machine's car meets the real barrel through its stand-in on the host, and touches or shots on the copy are claims to the host.
 		/// </summary>
-		internal System.Func<List<EnemyController>> StandIns;
-		private readonly List<Collider> standInColliders = new List<Collider>();
+		internal bool Echo;
+		private readonly BodyPlayback playback = new BodyPlayback();
+
+		private static double RealClock => Time.realtimeSinceStartupAsDouble;
 
 		/// <summary>Called when a car on this machine takes the ammo barrel, so the room can clear it everywhere.</summary>
 		internal System.Action Taken;
@@ -171,6 +174,7 @@ namespace HalfGripSantasWorkshop
 			}
 			live = true;
 			elapsed = 0f;
+			playback.Clear();
 		}
 
 		internal void Tick(float dt, CarControllerNew player, CarLink link, float playerDistance)
@@ -198,11 +202,15 @@ namespace HalfGripSantasWorkshop
 
 			// On the road every barrel is a rigidbody: cars shove it, it rolls where the road takes it, and the fuse, the ammo
 			// touch, the blast and the slick all follow where it really is.
-			if (barrelBody.isKinematic)
+			if (Echo)
+			{
+				PlayBack();
+			}
+			else if (barrelBody.isKinematic)
 			{
 				Release();
 			}
-			Vector3 at = barrelBody.position;
+			Vector3 at = Echo ? barrel.position : barrelBody.position;
 			if (IsHeavy)
 			{
 				if (elapsed >= RollDuration)
@@ -242,35 +250,46 @@ namespace HalfGripSantasWorkshop
 			barrelBody.linearDamping = IsHeavy ? 0.12f : RolloutDamping;
 			barrelBody.angularDamping = IsHeavy ? 0.12f : RolloutDamping;
 			barrelCollider.enabled = true;
-			IgnoreStandIns();
 			barrelBody.isKinematic = false;
 			barrelBody.collisionDetectionMode = CollisionDetectionMode.ContinuousDynamic;
 			barrelBody.linearVelocity = -track.Forward * speed;
 			barrelBody.angularVelocity = -Vector3.Cross(Vector3.up, track.Forward) * (speed / Height);
 		}
 
-		private void IgnoreStandIns()
+		/// <summary>The host's barrel body now, for the room (false while it is still scripted from the hand, or gone).</summary>
+		internal bool BodyState(out BodyState state)
 		{
-			List<EnemyController> cars = StandIns?.Invoke();
-			if (cars == null)
+			state = default;
+			if (!live || Echo || barrelBody.isKinematic)
+			{
+				return false;
+			}
+			Vector3 p = barrelBody.position, v = barrelBody.linearVelocity;
+			Quaternion q = barrelBody.rotation;
+			state = new BodyState
+			{
+				X = p.x, Y = p.y, Z = p.z, Qx = q.x, Qy = q.y, Qz = q.z, Qw = q.w, Vx = v.x, Vy = v.y, Vz = v.z, Stamp = RealClock,
+			};
+			return true;
+		}
+
+		/// <summary>A follower: the host's barrel body, for the copy's playback.</summary>
+		internal void TakeState(BodyState state)
+		{
+			if (live && Echo)
+			{
+				playback.Add(state, RealClock);
+			}
+		}
+
+		/// <summary>A follower's copy on the road: where the host's body is, played back a little behind; held at the drop until a state comes.</summary>
+		private void PlayBack()
+		{
+			if (!playback.Sample(RealClock, out BodyState at))
 			{
 				return;
 			}
-			foreach (EnemyController car in cars)
-			{
-				if (car == null)
-				{
-					continue;
-				}
-				car.GetComponentsInChildren(standInColliders);
-				foreach (Collider collider in standInColliders)
-				{
-					if (collider != null && !collider.isTrigger)
-					{
-						Physics.IgnoreCollision(barrelCollider, collider, true);
-					}
-				}
-			}
+			barrel.SetPositionAndRotation(new Vector3(at.X, at.Y, at.Z), new Quaternion(at.Qx, at.Qy, at.Qz, at.Qw));
 		}
 
 		private void TickFuse(CarControllerNew player, CarLink link, float playerDistance, Vector3 position)

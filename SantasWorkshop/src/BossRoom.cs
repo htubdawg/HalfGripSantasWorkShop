@@ -45,7 +45,7 @@ namespace HalfGripSantasWorkshop
 		internal const byte Tag = 0xB5;
 
 		/// <summary>The messages' layout. Raise it with any change to what they carry.</summary>
-		internal const byte Version = 1;
+		internal const byte Version = 2;
 
 		/// <summary>How often the host sends its state, in seconds.</summary>
 		internal const float StateInterval = 0.1f;
@@ -66,7 +66,15 @@ namespace HalfGripSantasWorkshop
 			Ammo = 6,
 			/// <summary>Follower to host: what this machine's car can do, for the truck's pace (loadouts aren't sent by the Multiplayer mod).</summary>
 			Car = 7,
+			/// <summary>
+			/// Host to all, unreliably: the barrel's physics body as the host has it (it alone simulates the barrel; the other machines
+			/// play it back, as Open World's traffic plays back the bodies another machine holds).
+			/// </summary>
+			Barrel = 8,
 		}
+
+		/// <summary>How often the host sends its barrel's state, in seconds (Open World's 15 a second for bodies).</summary>
+		internal const double BarrelInterval = 1.0 / 15.0;
 
 		internal static byte[] Hello() => new byte[] { Tag, Version, (byte)Msg.Hello };
 
@@ -220,6 +228,58 @@ namespace HalfGripSantasWorkshop
 		{
 			seq = Kind(data) == Msg.Ammo && data.Length >= 5 ? data[3] | data[4] << 8 : -1;
 			return seq >= 0;
+		}
+
+		/// <summary>The barrel of attack <paramref name="seq"/> as the host's body has it, stamped with the host's real clock.</summary>
+		internal static byte[] Write(int seq, BodyState b)
+		{
+			using MemoryStream m = new MemoryStream(56);
+			using BinaryWriter w = Start(m, Msg.Barrel);
+			w.Write((ushort)(seq & 0xFFFF));
+			w.Write(b.Stamp);
+			w.Write(b.X);
+			w.Write(b.Y);
+			w.Write(b.Z);
+			w.Write(b.Qx);
+			w.Write(b.Qy);
+			w.Write(b.Qz);
+			w.Write(b.Qw);
+			w.Write(b.Vx);
+			w.Write(b.Vy);
+			w.Write(b.Vz);
+			return m.ToArray();
+		}
+
+		internal static bool Read(byte[] data, out int seq, out BodyState b)
+		{
+			seq = -1;
+			b = default;
+			if (Kind(data) != Msg.Barrel)
+			{
+				return false;
+			}
+			try
+			{
+				using BinaryReader r = Body(data);
+				seq = r.ReadUInt16();
+				b.Stamp = r.ReadDouble();
+				b.X = r.ReadSingle();
+				b.Y = r.ReadSingle();
+				b.Z = r.ReadSingle();
+				b.Qx = r.ReadSingle();
+				b.Qy = r.ReadSingle();
+				b.Qz = r.ReadSingle();
+				b.Qw = r.ReadSingle();
+				b.Vx = r.ReadSingle();
+				b.Vy = r.ReadSingle();
+				b.Vz = r.ReadSingle();
+				return !double.IsNaN(b.Stamp) && !double.IsInfinity(b.Stamp) && Finite(b.X) && Finite(b.Y) && Finite(b.Z) &&
+					Finite(b.Qx) && Finite(b.Qy) && Finite(b.Qz) && Finite(b.Qw) && Finite(b.Vx) && Finite(b.Vy) && Finite(b.Vz);
+			}
+			catch (EndOfStreamException)
+			{
+				return false;
+			}
 		}
 
 		internal static byte[] Write(CarPace car)

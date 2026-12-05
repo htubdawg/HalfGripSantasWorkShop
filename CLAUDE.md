@@ -105,7 +105,8 @@ docs/trailer-preview.jpg   the assembled truck and open, empty and closed views 
 | `MiniMapCompatibility.cs` | Keeps the Workshop route open in the optional MiniMap GPS and screen map |
 | `BossBrain.cs` | Chase speed, attack schedule, shared health and zone gates without Unity dependencies |
 | `BossChase.cs` | Scene lifetime, pack sampling, gun and ram damage, stock HUD hooks; solo, room host or follower role |
-| `BossRoom.cs` | Room messages for the fight: host state ticks, attack cues, hit, gift and ammo claims, Hello (no Unity types) |
+| `BossRoom.cs` | Room messages for the fight: host state ticks, attack cues, the host's barrel body, hit, gift and ammo claims, Hello (no Unity types) |
+| `BodyPlayback.cs` | Open World's playback of a physics body another machine holds (its `TrafficRoom.Playback`): a follower's copy of the host's barrel (no Unity types) |
 | `TruckPace.cs` | The truck's combat speed and pull from the field's car figures: 90% of the slowest car through the road ahead (no Unity types) |
 | `BossTruck.cs` | Truck path pose, articulated collision bodies, rear door, hit volumes and skinned Yeti |
 | `WorkshopAllies.cs` | AI formation, traffic spacing, barrel avoidance, ammo collection and rear-bay shots |
@@ -128,7 +129,7 @@ docs/trailer-preview.jpg   the assembled truck and open, empty and closed views 
 | `BossModel.cs` | Generated truck meshes, Yeti skinning data and sampled throw clips |
 | `TruckAccessories.cs` | Generated stacks, roof horns, plow and trailer bulbs (`tools/livery/accessories.py`) |
 | `ChasePath.cs` | Unity view of `LoopCourse`: signed distance from the start and sampling along the driven road |
-| `ChaseBarrel.cs` | Physical attack barrels, timed ammo rollouts and blast warnings |
+| `ChaseBarrel.cs` | Physical attack barrels (the host's body; a follower's kinematic copy played back), timed ammo rollouts and blast warnings |
 | `BarrelAmmo.cs` | Partial refills in the equipped gun's stock rack |
 | `BarrelRules.cs` | Lane and blast dimensions, pickup reach and refill limits |
 | `ChaseEffects.cs` | Blast particles, snow visibility and temporary slicks |
@@ -222,6 +223,11 @@ an offline sim in `tools/` can compile and run it (as Open World's `deersim`, `r
 - The stock `PathManager` samples a closing segment and `LapManager` finishes on a sample-index wrap. Workshop hooks use open samples,
   signed distance from the grid stripe, and an in-road forward crossing at the separate Arctic exit. The stock results screen
   reads the completed duration from the leaderboard.
+
+- **Shared physics objects in a room** (owner, 2026-12-05: "we literally have this problem solved in the open world"): one machine holds
+  the body and sends its states about 15 a second unreliably; every other machine draws a kinematic copy played back a little behind
+  (Open World's `TrafficRoom.State`/`Playback`, `TrafficStandIns.cs`), and anything done to a copy goes to the machine with the body.
+  Look in Open World for the room pattern before inventing one (deer: `DeerRoom`, rails: `RailRoom`, bodies: `TrafficStandIns`).
 
 ## Owner's wishes
 
@@ -827,4 +833,21 @@ Checked: both 0.419 compiles (stand-in and the real HalfGripTools 1.0.6 from its
 regenerate byte for byte; [waveforms and spectra](docs/ice-wall-sounds.png) of old and new sounds looked at, not listened to.
 `WatchWreck` checked in the Multiplayer mod at `47d3bab`, `HandlingModifier`, the line's grip scale and convex car colliders in the
 0.419 decompile and Tokyo scene dump. Not run in game; never tried with two humans.
+
+**Owner report (2026-12-05, after 0.0.32-dev):** "we literally have this problem solved in the open world" (item 2, the barrels). Right:
+0.0.32 still had each machine roll its own barrel and only tried to keep them apart. Open World's rooms share a physics body by
+having one machine hold it and the others play back its states (`TrafficStandIns.cs`, `TrafficRoom.Playback`).
+
+**Room barrels the Open World way (0.0.33-dev, 2026-12-05):** the host alone simulates the barrel (it is the authority on projectiles)
+and sends its body 15 times a second, unreliably (`BossRoom.Msg.Barrel`, layout `Version` 2: attack number, the host's real-clock
+stamp, position, rotation, velocity). A follower's barrel (`ChaseBarrel.Echo`) is scripted from the Yeti's hand to the road as before,
+then a kinematic copy without a collider played back from those states by `BodyPlayback` (Open World's `Playback` copied from
+`008ce30`, unchanged but its name and the traffic's lying-still flag). Touches and shots on the copy are the follower's ammo claim to
+the host (already there: the host clears it everywhere); a follower's car moves the real barrel through its stand-in on the host, so
+0.0.32's "barrels ignore stand-ins" is taken out again. The host's AI still leave a barrel to a human who can reach it as soon. Follower
+fuse blasts stay visual (the host's blast reaches stand-ins). Checked: both 0.419 compiles (stand-in and real HalfGripTools 1.0.6) with
+zero errors and warnings; `tools/bosssim` with a new playback check (the host's rollout sent through the real messages, 40–160 ms late,
+every fifth lost: the follower's copy within 2.7 units of the host's body, steps within 0.61) and every other check; `tools/routecheck`.
+Not run in game; never tried with two humans. Watch for: a follower's car passing through the copy while the host's stand-in shoves
+the real one about 0.1–0.2 s later.
 
