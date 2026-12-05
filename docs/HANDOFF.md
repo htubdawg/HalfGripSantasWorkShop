@@ -2,8 +2,8 @@
 
 ## Next session (2026-12-05, `gpt-branch-two`)
 
-The current development build is 0.0.44-dev. The loaded trailer and pack tow are implemented and checked offline. The Yeti
-effects and final fight from the [playtest follow-up](PLAN.md#playtest-follow-up-2026-12-05) are queued.
+The current development build is 0.0.45-dev. The loaded trailer, pack tow, sleigh runner trail and roof Yeti's defeat are
+implemented and checked offline. The final truck fight from the [playtest follow-up](PLAN.md#playtest-follow-up-2026-12-05) is queued.
 
 1. **Loaded trailer implemented.** The Half Grip 0.419 Tokyo dump has the player and all five AI at mass 1,000. The old trailer
    was 12. It now scales to about 19,286 with that player mass, and uses Open World's explicit loaded-van inertia and tandem load
@@ -13,12 +13,9 @@ effects and final fight from the [playtest follow-up](PLAN.md#playtest-follow-up
    0.9 seconds run at 44 units/s before a 50 units/s release. The truck shows blue exhaust while its short speed boost fades.
    Both compiles, the boss sim and the route check passed. The [tow checklist](TESTING.md#pack-tow-and-nitro-0044-dev) covers the
    live driving handoff, clearance and follower playback.
-3. **Restore the visible effects and finish the roof Yeti's exit.** The Workshop ships `runner-spark.png` and `nose-halo.png`,
-   while `SleighRig` currently builds a red nose core without a runner emitter. Use
-   [SantaFlyover.cs at e3abf22](https://github.com/htubdawg/HalfGripOpenWorld/blob/e3abf22fee80d1deac9aeefc391f863dfa99f1fa/OpenWorld/src/SantaFlyover.cs)
-   for the world-space runner trail and check it from the cockpit. Reuse the `DeerShotPatch.Bloody` red hit puff in
-   [Open World's Patches.cs](https://github.com/htubdawg/HalfGripOpenWorld/blob/e3abf22fee80d1deac9aeefc391f863dfa99f1fa/OpenWorld/src/Patches.cs)
-   for accepted Yeti hits. Have the roof Yeti visibly fall when P5 HP is depleted, end his attacks and clear his hit target.
+3. **Sleigh trail and roof Yeti defeat implemented.** `SleighRig` uses the shipped `runner-spark.png` in world-space emitters
+   and accepted gun hits use the Open World red puff. The roof Yeti falls and loses his hit target at P5 completion.
+   See the [playtest checklist](TESTING.md#sleigh-trail-and-roof-yeti-0045-dev).
 4. **Add the final truck fight before the Arctic reward.** `BossBrain.Hit` currently advances straight from `Zone.Finale` to
    `Zone.ArcticExit` and `State.Cleared`. Extend the phase flow so the roof Yeti falls and the bay locks shut before the truck
    becomes the shared damage target. Santa flies in early and drops ammo presents for the drivers. Reuse the existing ammo-grant

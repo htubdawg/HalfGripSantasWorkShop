@@ -21,6 +21,7 @@ namespace HalfGripSantasWorkshop
 		private ReindeerTeam bucks;
 		private SleighHarness harness;
 		private Vector3[] hooks;
+		private readonly ParticleSystem[] runners = new ParticleSystem[2];
 		internal Transform Nose { get; private set; }
 		internal AudioClip Bells { get; private set; }
 
@@ -69,7 +70,53 @@ namespace HalfGripSantasWorkshop
 			renderer.sharedMaterial = SleighAssets.Lit(shader, owned, core.name, new Color(.85f, .024f, .014f), .24f);
 			SleighAssets.Emit(renderer.sharedMaterial, new Color(3.8f, .065f, .015f));
 			harness = new SleighHarness(transform, bones, shader, owned);
+			BuildRunnerTrail(modFolder);
 			Pose(0f);
+		}
+
+		// World-space trails and runner positions from OpenWorld/src/SantaFlyover.cs at e3abf22fee80d1deac9aeefc391f863dfa99f1fa.
+		private void BuildRunnerTrail(string modFolder)
+		{
+			Material material = SleighAssets.Sparkle(modFolder, owned);
+			if (material == null)
+			{
+				Mod.Log.LogWarning("Santa's runner sparkle shader is unavailable.");
+				return;
+			}
+			for (int i = 0; i < runners.Length; i++)
+			{
+				GameObject emitter = new GameObject("Runner sparkles");
+				emitter.transform.SetParent(transform, false);
+				emitter.transform.localPosition = new Vector3(i == 0 ? -0.76f : 0.76f, 0.18f, -1.63f) * 3.3f;
+				ParticleSystem particles = emitter.AddComponent<ParticleSystem>();
+				var main = particles.main;
+				main.playOnAwake = false;
+				main.simulationSpace = ParticleSystemSimulationSpace.World;
+				main.startColor = new Color(1f, 0.88f, 0.62f, 0.95f);
+				main.startSpeed = 0f;
+				main.startSize = new ParticleSystem.MinMaxCurve(0.58f, 1.12f);
+				main.startLifetime = new ParticleSystem.MinMaxCurve(0.8f, 1.5f);
+				main.gravityModifier = 0.08f;
+				main.maxParticles = 96;
+				var emission = particles.emission;
+				emission.rateOverTime = 0f;
+				emission.rateOverDistance = 0.48f;
+				var shape = particles.shape;
+				shape.enabled = false;
+				var fade = particles.colorOverLifetime;
+				fade.enabled = true;
+				var gradient = new Gradient();
+				gradient.SetKeys(new[] { new GradientColorKey(Color.white, 0f), new GradientColorKey(Color.white, 1f) },
+					new[] { new GradientAlphaKey(1f, 0f), new GradientAlphaKey(0f, 1f) });
+				fade.color = gradient;
+				var renderer = emitter.GetComponent<ParticleSystemRenderer>();
+				renderer.sharedMaterial = material;
+				renderer.renderMode = ParticleSystemRenderMode.Billboard;
+				renderer.alignment = ParticleSystemRenderSpace.View;
+				renderer.shadowCastingMode = ShadowCastingMode.Off;
+				renderer.receiveShadows = false;
+				runners[i] = particles;
+			}
 		}
 
 		internal void Pose(float flightTime)
@@ -79,6 +126,16 @@ namespace HalfGripSantasWorkshop
 				bucks.Gallop(bones[i], flightTime, Formation[i].Phase);
 			}
 			harness.Draw(transform, hooks, bones, flightTime);
+			if (flightTime > 0f)
+			{
+				foreach (ParticleSystem runner in runners)
+				{
+					if (runner != null && !runner.isPlaying)
+					{
+						runner.Play();
+					}
+				}
+			}
 		}
 
 		private void OnDestroy()

@@ -287,6 +287,11 @@ differs. It doesn't compile (no game DLLs there): run `tools/check.sh` before th
 
 ## Status (keep current)
 
+**Sleigh trail and roof Yeti defeat (0.0.45-dev, 2026-12-05).** The runner sparkles leave a world-space trail using the existing
+Open World sprite. Exposed gun hits use the Open World red puff on accepted damage. Room version 12 confirms follower shots
+before showing a red puff or crediting the shot. The roof Yeti tumbles clear when his phase ends. Both compiles, boss sim and route
+checks passed. Cockpit visibility, the fall and follower hit feedback still need the [in-game checks](docs/TESTING.md#sleigh-trail-and-roof-yeti-0045-dev).
+
 **Pack tow and nitro (0.0.44-dev, 2026-12-05).** Six fixed flight heights keep crossing routes apart during the merge. The cars
 descend once they have grid spacing, roll in at 44 game units/s and unhook at 50. The truck gets a brief blue exhaust boost at
 phase clear. Room version 11 shares the release clock and smooths the follower's truck correction during sudden speed changes.

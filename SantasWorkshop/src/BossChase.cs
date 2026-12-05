@@ -66,6 +66,16 @@ namespace HalfGripSantasWorkshop
 		private BossBrain.Zone sentZone;
 		private int sentForks, sentField;
 		private PhaseTow phaseTow;
+		private int shotId;
+		private readonly ShotPuff[] pendingShotPuffs = new ShotPuff[128];
+
+		private struct ShotPuff
+		{
+			internal int Id;
+			internal float Until;
+			internal GameObject Prefab;
+			internal Vector3 Point, Direction;
+		}
 		private BossBrain.Zone localTow, sentTow;
 		private float sentTowRelease, towStartedAt, localTowProgress;
 		/// <summary>The current attack's number: the host counts them, a follower keeps the last it was sent.</summary>
@@ -415,6 +425,10 @@ namespace HalfGripSantasWorkshop
 				LetCarsGo(player, dt);
 			}
 			stage?.Tick(dt, playerDistance, brain);
+			if (visible && brain.RoofDefeated)
+			{
+				truck.FallRoofYeti(brain.Speed, dt);
+			}
 			effects.Tick(dt);
 			magic.Tick(dt, player, vulnerablePlayer, follower ? null : realCars);
 			if (brain.Phase == BossBrain.State.Chasing)
@@ -1216,6 +1230,55 @@ namespace HalfGripSantasWorkshop
 			return true;
 		}
 
+		private void GunHit(Gun gun, Vector3 point, Vector3 direction, bool exposed)
+		{
+			float damage = Mathf.Min(gun.Damage * ShotDamageScale, 200f);
+			if (exposed && brain.CanDamage && damage > 0f && role == Role.Follower)
+			{
+				Transform frame = truck.HitFrame;
+				int id = ++shotId;
+				pendingShotPuffs[id & (pendingShotPuffs.Length - 1)] = new ShotPuff
+				{
+					Id = id, Until = Clock + 1f, Prefab = gun.bulletHitEffect,
+					Point = frame.InverseTransformPoint(point), Direction = frame.InverseTransformDirection(direction),
+				};
+				Mod.Wire.SendToHost(BossRoom.Shot(id, brain.CurrentZone, brain.Phase, damage));
+				return;
+			}
+
+			bool red = exposed && role != Role.Follower && ApplyHit(gun.Damage * ShotDamageScale, LocalHuman);
+			SpawnShotPuff(gun.bulletHitEffect, point, direction, red);
+		}
+
+		private void ConfirmGunHit(int id, float damage)
+		{
+			ref ShotPuff pending = ref pendingShotPuffs[id & (pendingShotPuffs.Length - 1)];
+			if (pending.Id != id || pending.Until <= 0f)
+			{
+				return;
+			}
+			stats.Get(LocalHuman, true).Damage += damage;
+			if (Clock <= pending.Until && truck.gameObject.activeSelf)
+			{
+				Transform frame = truck.HitFrame;
+				SpawnShotPuff(pending.Prefab, frame.TransformPoint(pending.Point), frame.TransformDirection(pending.Direction), red: true);
+			}
+			pending = default;
+		}
+
+		private static void SpawnShotPuff(GameObject prefab, Vector3 point, Vector3 direction, bool red)
+		{
+			if (prefab == null)
+			{
+				return;
+			}
+			GameObject puff = Object.Instantiate(prefab, point - direction * 0.05f, Quaternion.LookRotation(-direction));
+			if (red)
+			{
+				YetiHitPuff.Tint(puff);
+			}
+		}
+
 		/// <summary>A hit on the Yeti from <paramref name="who"/> (a human's room id, or <see cref="NoHuman"/> for the AI).</summary>
 		private bool ApplyHit(float damage, ulong who, bool wheelRam = false)
 		{
@@ -1678,6 +1741,16 @@ namespace HalfGripSantasWorkshop
 					case BossRoom.Msg.Hit when role == Role.Host && BossRoom.ReadHit(data, out float damage):
 						ApplyHit(damage, from);
 						break;
+					case BossRoom.Msg.Shot when BossRoom.ReadShot(data, out int id, out var shotZone, out var shotPhase, out float shotDamage):
+						if (role == Role.Host && shotZone == brain.CurrentZone && shotPhase == brain.Phase && ApplyHit(shotDamage, from))
+						{
+							Mod.Wire.Send(data, from);
+						}
+						else if (role == Role.Follower && from == Net.HostId)
+						{
+							ConfirmGunHit(id, shotDamage);
+						}
+						break;
 					case BossRoom.Msg.WheelRam when role == Role.Host && BossRoom.ReadWheelRam(data, out var ramZone, out float wheelDamage):
 						if (ramZone == brain.CurrentZone &&
 							(!peerWheelRams.TryGetValue(from, out float ready) || brain.Elapsed >= ready) &&
@@ -1926,14 +1999,7 @@ namespace HalfGripSantasWorkshop
 				}
 
 				__result = point;
-				if (exposed)
-				{
-					chase.ApplyHit(__instance.Damage * ShotDamageScale, LocalHuman);
-				}
-				if (__instance.bulletHitEffect != null)
-				{
-					Object.Instantiate(__instance.bulletHitEffect, point, Quaternion.LookRotation(-ray.direction));
-				}
+				chase.GunHit(__instance, point, ray.direction, exposed);
 			}
 		}
 

@@ -152,6 +152,7 @@ namespace HalfGripSantasWorkshop
 		}
 
 		internal LoopCourse Course => course;
+		internal bool RoofDefeated => Phase == State.Cleared;
 
 		/// <summary>
 		/// The field's cars, for the truck's combat pace (owner, 2026-12-05: a little worse than the slowest car on this track).

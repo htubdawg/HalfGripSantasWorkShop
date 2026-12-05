@@ -126,7 +126,7 @@ namespace HalfGripSantasWorkshop
 		internal const byte Tag = 0xB5;
 
 		/// <summary>The messages' layout and meaning. Raise it with any change to what they carry.</summary>
-		internal const byte Version = 11;
+		internal const byte Version = 12;
 
 		/// <summary>How often the host sends its state, in seconds.</summary>
 		internal const float StateInterval = 0.1f;
@@ -164,6 +164,36 @@ namespace HalfGripSantasWorkshop
 			Result = 13,
 			/// <summary>Follower to host: a wheel impact in the indicated combat zone.</summary>
 			WheelRam = 14,
+			/// <summary>A follower's exposed gun hit, echoed by the host only if the target accepted it.</summary>
+			Shot = 15,
+		}
+
+		internal static byte[] Shot(int id, BossBrain.Zone zone, BossBrain.State phase, float damage)
+		{
+			using MemoryStream m = new MemoryStream(13);
+			using BinaryWriter w = Start(m, Msg.Shot);
+			w.Write(id);
+			w.Write((byte)zone);
+			w.Write((byte)phase);
+			w.Write(damage);
+			return m.ToArray();
+		}
+
+		internal static bool ReadShot(byte[] data, out int id, out BossBrain.Zone zone, out BossBrain.State phase, out float damage)
+		{
+			id = 0;
+			zone = default;
+			phase = default;
+			damage = 0f;
+			if (Kind(data) != Msg.Shot || data.Length != 13)
+			{
+				return false;
+			}
+			id = BitConverter.ToInt32(data, 3);
+			zone = (BossBrain.Zone)data[7];
+			phase = (BossBrain.State)data[8];
+			damage = BitConverter.ToSingle(data, 9);
+			return damage > 0f && damage <= 200f;
 		}
 
 		/// <summary>How a barrel went off when a car touched it.</summary>

@@ -39,6 +39,9 @@ namespace HalfGripSantasWorkshop
 		// Owner (2026-12-05): a second Yeti, picked up at the Workshop, rides the trailer roof in the finale and casts the ice magic.
 		private Transform roofYeti;
 		private Transform[] roofBones;
+		private bool roofFell;
+		private Vector3 roofFallVelocity;
+		private float roofFallTime;
 		/// <summary>The roof Yeti is aboard (after the Workshop leap, or put there if a machine missed it).</summary>
 		internal bool RoofSeated { get; private set; }
 		/// <summary>Where the roof Yeti stands: on the trailer roof (4.11 m) a little in from the rear doors, facing back.</summary>
@@ -48,6 +51,7 @@ namespace HalfGripSantasWorkshop
 
 		internal Vector3 HitchAngles => hitch.Angles;
 		internal Transform Tractor => tractor;
+		internal Transform HitFrame => trailer;
 
 		internal static BossTruck Create(Transform course, Shader shader, string folder, int groundLayer, Rigidbody player, bool simulateTrailer)
 		{
@@ -446,7 +450,7 @@ namespace HalfGripSantasWorkshop
 		/// <summary>The Workshop's Yeti (the second one, who boards the roof): on the hall floor, grabbing or running with the present.</summary>
 		internal void PoseWorkshopYeti(Transform floor, Vector3 position, Quaternion rotation, float grabTime, float runTime)
 		{
-			if (RoofSeated)
+			if (RoofSeated || roofFell)
 			{
 				return;
 			}
@@ -473,7 +477,7 @@ namespace HalfGripSantasWorkshop
 		/// </summary>
 		internal void LeapYeti(Vector3 takeOff, Quaternion takeOffRotation, float s, float runTime)
 		{
-			if (RoofSeated)
+			if (RoofSeated || roofFell)
 			{
 				return;
 			}
@@ -512,11 +516,41 @@ namespace HalfGripSantasWorkshop
 		/// <summary>The roof Yeti stands on the roof from here on (after the leap; at once on a machine that missed it).</summary>
 		internal void SeatRoofYeti()
 		{
+			if (roofFell)
+			{
+				return;
+			}
 			roofYeti.gameObject.SetActive(true);
 			roofYeti.SetParent(trailer, false);
 			roofYeti.SetLocalPositionAndRotation(RoofStand, Quaternion.Euler(0f, 180f, 0f));
 			ApplyClip(roofBones, underhand, 0f);
 			RoofSeated = true;
+		}
+
+		/// <summary>The defeated Yeti keeps the truck's forward momentum as he tumbles away from the roof.</summary>
+		internal void FallRoofYeti(float speed, float dt)
+		{
+			if (!roofFell)
+			{
+				SeatRoofYeti();
+				roofFell = true;
+				RoofSeated = false;
+				roofYeti.SetParent(transform, true);
+				roofFallVelocity = tractor.forward * speed + tractor.right * 11f + Vector3.up * 3f;
+			}
+			if (!roofYeti.gameObject.activeSelf)
+			{
+				return;
+			}
+
+			roofFallTime += dt;
+			roofFallVelocity += Vector3.down * 32f * dt;
+			roofYeti.position += roofFallVelocity * dt;
+			roofYeti.Rotate(new Vector3(160f, 90f, -220f) * dt, Space.Self);
+			if (roofYeti.position.y < 0.45f || roofFallTime >= 1.5f)
+			{
+				roofYeti.gameObject.SetActive(false);
+			}
 		}
 
 		/// <summary>The roof Yeti's pose: the chest-beat for a frost bolt, the ground-pound for an ice wall, otherwise his stance.</summary>

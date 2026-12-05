@@ -6,6 +6,15 @@ the owner's results in `CLAUDE.md`'s Status. See the build sequence in [PLAN.md]
 Setup: HalfGripTools 1.0.6, `SantasWorkshop/` in `<game>\BepInEx\HalfGripMods\`, `Debug.VerboseLog=true` in the mod's cfg. The log is
 `BepInEx\LogOutput.log`.
 
+## Sleigh trail and roof Yeti (0.0.45-dev)
+
+- While driving at night, look for two golden sparkle trails from the sleigh's runners during the flyover. Watch them from
+  the cockpit as Santa passes overhead.
+- Shoot the bay Yeti when exposed and the roof Yeti during P5. Check for a red puff on accepted bullets and the stock puff on
+  the trailer. On the last roof hit, watch him tumble clear and check that roof attacks stop.
+- Use the same build on both machines and have the follower land the last roof shot. Check the red puff, cleared target and
+  tumble on the two views.
+
 ## Pack tow and nitro (0.0.44-dev)
 
 - Clear a gate with six cars close together, then clear another with the pack split across lanes and spread along the road.

@@ -96,6 +96,32 @@ namespace HalfGripSantasWorkshop
 			throw new InvalidDataException("Could not load " + name);
 		}
 
+		// Runner billboard material adapted from OpenWorld/src/SleighAssets.cs at e3abf22fee80d1deac9aeefc391f863dfa99f1fa.
+		internal static Material Sparkle(string folder, List<UnityEngine.Object> owned)
+		{
+			Shader shader = Shader.Find("Universal Render Pipeline/Particles/Unlit") ?? Shader.Find("Particles/Additive");
+			if (shader == null)
+			{
+				return null;
+			}
+			var texture = Texture("Sleigh runner spark", File.ReadAllBytes(PathTo(folder, "runner-spark.png")));
+			owned.Add(texture);
+			var material = new Material(shader) { name = "Sleigh runner spark", renderQueue = (int)RenderQueue.Transparent };
+			owned.Add(material);
+			SetTexture(material, texture);
+			material.SetOverrideTag("RenderType", "Transparent");
+			if (material.HasProperty("_Surface"))
+			{
+				material.SetFloat("_Surface", 1f);
+				material.SetFloat("_Blend", 2f);
+				material.SetFloat("_SrcBlend", (float)BlendMode.SrcAlpha);
+				material.SetFloat("_DstBlend", (float)BlendMode.One);
+				material.SetFloat("_ZWrite", 0f);
+				material.EnableKeyword("_SURFACE_TYPE_TRANSPARENT");
+			}
+			return material;
+		}
+
 		internal static AudioClip Bells(string modFolder, List<UnityEngine.Object> owned) =>
 			ReadPcm(PathTo(modFolder, "sleigh-bells.wav"), "Santa's sleigh bells", owned);
 
