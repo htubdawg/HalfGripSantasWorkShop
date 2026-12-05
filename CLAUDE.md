@@ -291,6 +291,12 @@ differs. It doesn't compile (no game DLLs there): run `tools/check.sh` before th
 
 ## Status (keep current)
 
+**Side rams and P6 swerves (0.0.62-dev, 2026-12-05).** The host uses along-road and lateral speed to predict who will be next
+to the truck after the warning. The truck sweeps toward that lane, holds through the strike, then returns smoothly. During P6 the
+truck also alternates sides about every five seconds, even if the pack stays behind. Both Half Grip 0.419 mod compiles, the boss sim
+and route check passed. Room protocol 22 carries the selected peer and sweep. The [live checks](docs/TESTING.md#side-rams-and-p6-swerves-0062-dev)
+are pending.
+
 **Targeted brake checks (0.0.61-dev, 2026-12-05).** In P3, P5 and P6 the host looks behind the articulated trailer for a
 human driver who is close, centered and likely to stay in reach through the 0.65 s warning. The selected peer is sent with
 the cue (room protocol 21). Lamps hold steady during the braking window and the scripted impact ends with that window.

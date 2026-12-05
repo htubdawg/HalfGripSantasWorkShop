@@ -334,7 +334,7 @@ namespace HalfGripSantasWorkshop
 		}
 
 		internal void Pose(ChasePath path, BossBrain brain, float pitSide = 0f, float targetLane = 0f, float dt = 0f,
-			bool initial = false, bool? ramming = null, Vector3 remoteHitch = default)
+			bool initial = false, bool? ramming = null, Vector3 remoteHitch = default, float cutoffSweep = 0f)
 		{
 			ToStep();
 			previousRearPosition = trailer.position;
@@ -349,9 +349,7 @@ namespace HalfGripSantasWorkshop
 			}
 			if (!frontRam && brain.Attack == BossBrain.Throw.Cutoff)
 			{
-				float outwards = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0.22f, 0.73f, brain.AttackTime));
-				float returnToCenter = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0.90f, 1.70f, brain.AttackTime));
-				maneuver += 6.5f * pitSide * (outwards - returnToCenter);
+				maneuver += BossBrain.CutoffOffset(brain.AttackTime, cutoffSweep);
 			}
 			if (brain.Phase == BossBrain.State.TruckCrash)
 			{
@@ -718,7 +716,7 @@ namespace HalfGripSantasWorkshop
 				Vector3 cab = tractor.InverseTransformPoint(player.transform.position);
 				bool besideTractor = CutoffReach(cab, side, -13f, TractorBumper);
 				bool besideTrailer = CutoffReach(relative, side, Rear + 6f, Rear + 43f);
-				if (attackTime > 0.90f || (!besideTractor && !besideTrailer))
+				if (attackTime < BossBrain.CutoffRelease + 0.17f || attackTime > BossBrain.CutoffHold || (!besideTractor && !besideTrailer))
 				{
 					return false;
 				}

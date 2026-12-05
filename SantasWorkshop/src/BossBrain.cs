@@ -23,6 +23,8 @@ namespace HalfGripSantasWorkshop
 		internal const float UnderhandRelease = 23f / 24f;
 		internal const float UnderhandDuration = 45f / 24f;
 		internal const float CutoffRelease = 0.55f;
+		internal const float CutoffHold = 1.18f;
+		private const float SwerveInterval = 5f;
 		internal const float BrakeRelease = 0.65f;
 		private const float BrakeEnd = 1.4f;
 		private const float FirstAttack = 3f;
@@ -139,7 +141,8 @@ namespace HalfGripSantasWorkshop
 		internal static bool IsRoofAttack(Throw kind) => kind is Throw.FrostBolt or Throw.IceWall;
 		internal static bool IsBarrel(Throw kind) => kind is Throw.AmmoRoll or Throw.Underhand or Throw.Explosive or Throw.IceBarrel;
 		private float nextAttack = FirstAttack;
-		private float nextCutoff;
+		private float nextCutoff, nextSwerve;
+		private float swerveSide;
 		private float nextBrake;
 		private float spillClearsAt;
 		private float doorReadyAt = 1f;
@@ -264,22 +267,62 @@ namespace HalfGripSantasWorkshop
 			frontImpactUntil = 0f;
 		}
 
-		/// <summary>React while a driver is gaining beside the rig, with time to read the warning and back out.</summary>
-		internal bool TryCutoff(float lead, float lateral, float closing)
+		private bool CanSweep => Fighting && !Launching && !FrontIceActive && Attack == Throw.None && Elapsed >= spillClearsAt;
+		internal bool CanCutoff => CanSweep && Elapsed >= nextCutoff && (!TruckTarget || Elapsed < nextSwerve);
+
+		/// <summary>Pick a driver who will still be beside the rig as it moves into the passing lane.</summary>
+		internal float CutoffScore(float lead, float lateral, float closing, float acrossSpeed, out float sweep)
 		{
-			float offset = Math.Abs(lateral);
-			if (!Fighting || Launching || FrontIceActive || Attack != Throw.None || Elapsed < nextCutoff ||
-				Elapsed < spillClearsAt || lead < -44f || lead > 10f || offset < (TruckTarget ? 4f : 8f) ||
-				offset > 18f || closing < (TruckTarget ? -12f : 5f))
+			float side = lateral < 0f ? -1f : 1f;
+			float projectedLead = lead + closing * 0.85f;
+			float projectedOffset = (lateral + acrossSpeed * 0.85f) * side;
+			sweep = side * Math.Clamp(projectedOffset - 7f, 4f, 10f);
+			if (lead < -65f || lead > 13f || Math.Abs(lateral) < 7f || Math.Abs(lateral) > 21f ||
+				projectedLead < -47f || projectedLead > 8f || projectedOffset < 7f || projectedOffset > 20f ||
+				closing < (TruckTarget ? -12f : 2f))
+			{
+				return float.PositiveInfinity;
+			}
+			return Math.Abs(projectedLead + 20f) * 0.25f + Math.Abs(projectedOffset - 13f);
+		}
+
+		internal bool TryCutoff(float score)
+		{
+			if (!CanCutoff || !float.IsFinite(score))
 			{
 				return false;
 			}
+			BeginCutoff();
+			return true;
+		}
+
+		/// <summary>The truck alternates sides during P6 even while the drivers hang back.</summary>
+		internal float TrySwerve()
+		{
+			if (!TruckTarget || !CanSweep || Elapsed < nextSwerve)
+			{
+				return 0f;
+			}
+			BeginCutoff();
+			nextSwerve = Elapsed + SwerveInterval;
+			swerveSide = -swerveSide;
+			return swerveSide * 7f;
+		}
+
+		private void BeginCutoff()
+		{
 			Attack = Throw.Cutoff;
 			AttackTime = 0f;
 			CloseAttack = false;
 			nextCutoff = Elapsed + (TruckTarget ? 2.6f : 5f);
 			nextAttack = Math.Max(nextAttack, Elapsed + UnderhandDuration + CloseEarly + 0.5f);
-			return true;
+		}
+
+		internal static float CutoffOffset(float time, float sweep)
+		{
+			float push = Math.Clamp((time - CutoffRelease) / 0.37f, 0f, 1f);
+			float recovery = Math.Clamp((time - CutoffHold) / (UnderhandDuration - CutoffHold), 0f, 1f);
+			return sweep * (push * push * (3f - 2f * push) - recovery * recovery * (3f - 2f * recovery));
 		}
 
 		internal bool CanBrakeCheck => Fighting && (CurrentZone == Zone.Village || TwoYeti || TruckTarget) &&
@@ -743,6 +786,8 @@ namespace HalfGripSantasWorkshop
 					spillClearsAt = 0f;
 					nextAttack = Elapsed + 3f;
 					nextCutoff = Elapsed + 2f;
+					nextSwerve = Elapsed + SwerveInterval;
+					swerveSide = 1f;
 				}
 				else
 				{

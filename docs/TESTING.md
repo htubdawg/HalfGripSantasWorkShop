@@ -6,6 +6,16 @@ the owner's results in `CLAUDE.md`'s Status. See the build sequence in [PLAN.md]
 Setup: HalfGripTools 1.0.6, `SantasWorkshop/` in `<game>\BepInEx\HalfGripMods\`, `Debug.VerboseLog=true` in the mod's cfg. The log is
 `BepInEx\LogOutput.log`.
 
+## Side rams and P6 swerves (0.0.62-dev)
+
+- Gain alongside the rig on both sides, including on a bend. Check that the directional warning comes before lateral movement
+  and that the truck follows through if you hold your lane. Repeat while lifting or moving away during the warning to check the dodge.
+- Stay behind the rig in P6. Watch for consecutive left and right swerves with enough room to stay clear. After a swerve, check
+  that the rig returns to its running line and the trailer follows.
+- In a room with matching builds, approach on opposite sides at different closing speeds. Check that both drivers see the same
+  direction and the truck hits each car at most once in a sweep.
+
+
 ## Targeted brake checks (0.0.61-dev)
 
 - [ ] In P3, P5 and P6, drive close behind the center of the trailer at chase speed. Watch for flashing brake lamps followed

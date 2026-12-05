@@ -111,13 +111,14 @@ sleigh sparkles were hard to notice. This pass is implemented in 0.0.43–0.0.46
 
 - **Brake checks (implemented in 0.0.61-dev).** In P3, P5 and P6, the host looks for a human driver who will be directly behind
   the trailer when braking starts. The truck flashes its brake lamps for 0.65 s, then brakes with the lamps lit through the maneuver.
-- **Truck rams.** The truck rarely looks like it is aiming for a driver. Improve side-ram targeting and follow-through.
+- **Truck rams (implemented in 0.0.62-dev).** The host ranks drivers by where they will be alongside the rig after the warning,
+  steers toward the best candidate's lane and holds through the strike window. Check follow-through on both sides and on bends.
 - **Ice wall road marker (implemented in 0.0.59-dev).** The host chooses the wall position at the start of the cue. The warning
   outlines every block's footprint in the same road frame as the wall. Check the alignment on straights and bends from the driver's seat.
 - **Ice bolt readability and dodge window (implemented in 0.0.59-dev).** The frost breath starts earlier and the warning stays
   visible through the 0.65 s flight. The bolt aims for the driver's predicted position at impact and checks the marked area when it lands.
-- **Final truck fight (P6) swerves.** Have the truck swerve left and right periodically during the fight. Check that
-  drivers can read the movement and still have room to react.
+- **Final truck fight (P6) swerves (implemented in 0.0.62-dev).** The truck warns and alternates left and right about every
+  five seconds, including when the pack hangs back. Check that drivers can read the warning and have room to react.
 - **Escape timer (implemented in 0.0.59-dev).** The limit is seven minutes of combat.
 - **AI loop completion.** Only one or two AI teammates were able to complete the loops in the playtest. Identify where the
   others lose the route or fall behind. Compare waypoint following and corner entry speed at the same problem spots to

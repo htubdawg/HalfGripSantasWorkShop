@@ -325,6 +325,18 @@ static void CheckTruckFinale()
 		rams += BossBrain.IsTruckAttack(release) ? 1 : 0;
 	}
 	Require(rams >= 2 && boss.Health == 100f, "The truck failed to attack on its own or lost health as it drove.");
+	var sweeps = new List<float>();
+	for (int i = 0; i < 600; i++)
+	{
+		float sweep = boss.TrySwerve();
+		if (sweep != 0f)
+		{
+			sweeps.Add(sweep);
+		}
+		boss.Tick(Tick, boss.Distance - 100f, boss.Distance - 100f, 90f);
+	}
+	Require(sweeps.Count >= 2 && sweeps[0] == -7f && sweeps[1] == 7f,
+		"The P6 swerves did not alternate with the pack hanging back.");
 	var spots = new HashSet<(float, float)>();
 	for (int i = 0; i < TruckFinaleRules.GiftCount; i++)
 	{
@@ -791,14 +803,20 @@ static void CheckTrailerGuide()
 static void CheckCutoff()
 {
 	BossBrain host = new BossBrain(new LoopCourse(), 42);
-	Require(!host.TryCutoff(-26f, 11f, 8f), "The truck swiped during the grid launch.");
+	Require(!TryCutoff(-26f, 11f, 8f), "The truck swiped during the grid launch.");
 	FinishLaunch(host);
-	Require(!host.TryCutoff(-60f, 11f, 8f) && !host.TryCutoff(-26f, 0f, 8f) && !host.TryCutoff(-26f, 11f, 0f),
-		"The truck swiped a trailing car, a centered car, or a driver who wasn't gaining.");
-	Require(host.TryCutoff(-26f, -11f, 8f) && !host.TryCutoff(-26f, 11f, 8f), "A pass failed to trigger one cutoff.");
-	var cue = new AttackCue { Seq = 1, Kind = host.Attack, Start = host.Elapsed, TargetDistance = host.Distance - 26f, TargetLateral = -11f };
+	Require(!TryCutoff(-60f, 11f, 8f) && !TryCutoff(-26f, 0f, 8f) && !TryCutoff(-26f, 11f, 0f) &&
+		!TryCutoff(-26f, 11f, 8f, 14f) && !TryCutoff(0f, 11f, 18f),
+		"The truck swiped at a driver who would miss the rig during the maneuver.");
+	float near = host.CutoffScore(-25f, 14f, 6f, 0f, out float sweep);
+	float far = host.CutoffScore(-42f, 11f, 6f, 0f, out _);
+	Require(near < far && sweep == 7f && BossBrain.CutoffOffset(0.54f, sweep) == 0f &&
+		BossBrain.CutoffOffset(1.1f, sweep) == sweep && BossBrain.CutoffOffset(BossBrain.UnderhandDuration, sweep) == 0f,
+		"The cutoff didn't prioritize overlap, hold its lane, or return after the warning and strike.");
+	Require(TryCutoff(-26f, -11f, 8f) && !TryCutoff(-26f, 11f, 8f), "A pass failed to trigger one cutoff.");
+	var cue = new AttackCue { Seq = 1, Kind = host.Attack, Start = host.Elapsed, TargetDistance = host.Distance - 26f, TargetLateral = -7f, TargetPeer = 99UL };
 	Require(BossRoom.Read(BossRoom.Write(cue), out AttackCue received) && received.Kind == BossBrain.Throw.Cutoff &&
-		received.Start == cue.Start && received.TargetLateral == -11f, "The room lost the cutoff's timing or side.");
+		received.Start == cue.Start && received.TargetLateral == -7f && received.TargetPeer == 99UL, "The room lost the cutoff's timing or side.");
 	var wall = new AttackCue { Seq = 2, Kind = BossBrain.Throw.IceWall, Start = host.Elapsed,
 		TargetDistance = host.Distance - 120f, TargetLateral = -11f, WallDistance = host.Distance - 20f };
 	byte[] wallPacket = BossRoom.Write(wall);
@@ -819,14 +837,17 @@ static void CheckCutoff()
 			strikes++;
 		}
 	}
-	Require(strikes == 1 && host.Attack == BossBrain.Throw.None && !host.TryCutoff(-26f, -11f, 8f),
+	Require(strikes == 1 && host.Attack == BossBrain.Throw.None && !TryCutoff(-26f, -11f, 8f),
 		"The cutoff repeated before it cooled down.");
 	for (int i = 0; i < 155; i++)
 	{
 		host.Tick(Tick, host.Distance - 26f, host.Distance - 26f, host.Speed + 8f);
 	}
-	Require(host.TryCutoff(-26f, 11f, 8f), "The truck couldn't respond to another pass after cooldown.");
+	Require(TryCutoff(-26f, 11f, 8f), "The truck couldn't respond to another pass after cooldown.");
 	Console.WriteLine("Truck cutoff: passing window, cooldown, and shared launch and strike timing passed.");
+
+	bool TryCutoff(float lead, float lateral, float closing, float lateralSpeed = 0f) =>
+		host.TryCutoff(host.CutoffScore(lead, lateral, closing, lateralSpeed, out _));
 }
 
 static void CheckRoomRam()
