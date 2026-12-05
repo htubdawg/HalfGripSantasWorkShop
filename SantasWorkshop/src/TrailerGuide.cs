@@ -3,6 +3,12 @@ namespace HalfGripSantasWorkshop
 	/// <summary>Finds the road point under the tandem while keeping the trailer's wheelbase fixed.</summary>
 	internal static class TrailerGuide
 	{
+		// Covers wheel rise at the roll and pitch limits even when the physical hitch stretches.
+		internal const float GroundProbe = 1.6f;
+
+		/// <summary>Return toward the resting tilt without locking out suspension travel through a bend.</summary>
+		internal static float RestoringAcceleration(float tilt, float angularSpeed) => -12f * tilt - 5f * angularSpeed;
+
 		internal static (float X, float Z) RoadAxle(LoopCourse course, float distance, float pinX, float pinZ,
 			float wheelbase, float lane)
 		{

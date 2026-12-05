@@ -96,9 +96,9 @@ sleigh sparkles were hard to notice. This pass is implemented in 0.0.43–0.0.46
   descent and touchdown. Keep changes in speed and direction gradual and preserve clearance between cars. Set each team's
   speed for its own route length so players starting in different parts of the track land and regain control together at the
   next phase. Allow enough time for the longest route to avoid a last-second speed burst.
-- **Trailer recovery after turns.** Investigate the reported lean that persists after the tractor straightens, with some
-  trailer wheels appearing buried in the road. Keep normal suspension movement through the turn and make the trailer settle
-  back onto the road after the turn, with the tandem tires resting at the road surface.
+- **Trailer recovery after turns (first fix in 0.0.66-dev).** The tandem probes reach the road at the allowed pitch and roll,
+  and the grounded suspension damps both axes toward level. Check that the trailer still leans into bends and the tandem
+  tires settle at the road surface afterward.
 - **Slower ending tow (implemented in 0.0.58-dev).** After the truck crashes, the Arctic tow spends 4.0 seconds reaching the
   landing approach and descends at 38 units/s versus 44 between phases. The host schedules the pack's common handoff.
 - **Quieter train and wall sounds (implemented in 0.0.57-dev).** The train and opening ice wall use 80% of their

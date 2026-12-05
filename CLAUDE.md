@@ -291,6 +291,11 @@ differs. It doesn't compile (no game DLLs there): run `tools/check.sh` before th
 
 ## Status (keep current)
 
+**Trailer suspension recovery (0.0.66-dev, 2026-12-05).** The tandem suspension rays cover the combined pitch and roll
+limits plus pin stretch. The grounded trailer gets a damped restoring torque in roll and pitch. Both mod compiles, the boss
+sim and the route check passed. The sim checked probe reach and the isolated settling response. The full Unity joint and
+tire contact still need the [live checks](docs/TESTING.md#trailer-suspension-recovery-0066-dev).
+
 **Santa's Arctic flyovers (0.0.65-dev, 2026-12-05).** Santa makes three low passes over each driver's exit run, then blends
 onto the rail line behind the moving train and follows it to the stop. The route check covered the three overhead crossings
 and train rendezvous. Both Half Grip 0.419 compiles and the boss sim passed. In-game framing, timing and audio remain in

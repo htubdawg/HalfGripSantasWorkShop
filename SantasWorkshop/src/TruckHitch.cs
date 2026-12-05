@@ -14,7 +14,7 @@ namespace HalfGripSantasWorkshop
 		private const float PitchLimit = 0.5f, YawLimit = 45f, RoadRoll = 8f, HallRoll = 2f;
 		private const float TyreRadius = 0.515f * BossTruck.Scale;
 		private const float Travel = 0.65f;
-		private const float RayLift = 2f * Travel;
+		private const float RayLift = TrailerGuide.GroundProbe;
 		private const float Sag = 0.45f, DampingRatio = 0.45f;
 		private const float CentreZ = -7f;
 		// BossModel.TrailerWheels lists the four dual-tyre pairs in contact order.
@@ -183,9 +183,22 @@ namespace HalfGripSantasWorkshop
 			float load = massPerContact * Mathf.Max(0f, -Physics.gravity.y);
 			float spring = load / Sag;
 			float damper = DampingRatio * 2f * Mathf.Sqrt(spring * massPerContact);
+			int grounded = 0;
 			foreach (Vector3 contact in Contacts)
 			{
-				Support(contact, load, spring, damper);
+				if (Support(contact, load, spring, damper))
+				{
+					grounded++;
+				}
+			}
+			if (grounded > 0)
+			{
+				// Pitch and roll belong to the suspension. Dampen them without adding to the heading joint's yaw correction.
+				Vector3 localSpin = Quaternion.Inverse(pivot.rotation) * trailer.angularVelocity;
+				Vector3 settle = new Vector3(
+					TrailerGuide.RestoringAcceleration(Signed(tilt.x) * Mathf.Deg2Rad, localSpin.x), 0f,
+					TrailerGuide.RestoringAcceleration(Signed(tilt.z) * Mathf.Deg2Rad, localSpin.z));
+				trailer.AddTorque(pivot.rotation * settle * (grounded / (float)Contacts.Length), ForceMode.Acceleration);
 			}
 		}
 
@@ -205,17 +218,18 @@ namespace HalfGripSantasWorkshop
 			}
 		}
 
-		private void Support(Vector3 contact, float load, float spring, float damper)
+		private bool Support(Vector3 contact, float load, float spring, float damper)
 		{
 			Vector3 top = trailer.position + trailer.rotation * contact + Vector3.up * RayLift;
-			if (!Physics.Raycast(top, Vector3.down, out RaycastHit ground, TyreRadius + RayLift + Travel, groundMask, QueryTriggerInteraction.Ignore))
+			if (!Physics.Raycast(top, Vector3.down, out RaycastHit ground, TyreRadius + RayLift + TrailerGuide.GroundProbe, groundMask, QueryTriggerInteraction.Ignore))
 			{
-				return;
+				return false;
 			}
 			Vector3 velocity = trailer.GetPointVelocity(ground.point);
 			float sag = Mathf.Clamp(ground.distance - RayLift - TyreRadius, -Travel, Travel);
 			float normal = Mathf.Clamp(load - spring * sag - damper * Vector3.Dot(velocity, ground.normal), 0f, 2f * load);
 			trailer.AddForceAtPosition(ground.normal * normal, ground.point);
+			return true;
 		}
 
 		private static Vector3 DualContact(int first) => (BossModel.TrailerWheels[first] + BossModel.TrailerWheels[first + 1]) * (0.5f * BossTruck.Scale);

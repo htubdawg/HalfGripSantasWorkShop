@@ -6,6 +6,13 @@ the owner's results in `CLAUDE.md`'s Status. See the build sequence in [PLAN.md]
 Setup: HalfGripTools 1.0.6, `SantasWorkshop/` in `<game>\BepInEx\HalfGripMods\`, `Debug.VerboseLog=true` in the mod's cfg. The log is
 `BepInEx\LogOutput.log`.
 
+## Trailer suspension recovery (0.0.66-dev)
+
+- Follow the trailer through fast left and right bends on Arctic Glacier and Frozen Lake, then watch all tandem tires
+  on the following straight. The body should move in the bend and settle toward level on the straight without burying a tire.
+- Repeat after a side contact and observe the follower view in a two-driver room.
+
+
 ## Santa's Arctic flyovers (0.0.65-dev)
 
 - Win the chase and drive out onto the Arctic road. Check that Santa approaches from ahead and passes low overhead three

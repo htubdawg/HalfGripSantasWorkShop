@@ -4,7 +4,11 @@
 
 For notes-only and documentation-only changes, review the diff and skip compilation, per the owner. See [AGENTS.md](../AGENTS.md).
 
-The development build is 0.0.65-dev on `gpt-branch-two`. The win ending gives the local driver three low Santa passes, then the
+The development build is 0.0.66-dev on `gpt-branch-two`. The tandem probes reach through the allowed roll, pitch and pin
+stretch, and the grounded trailer damps and recenters pitch and roll. Both mod compiles, the boss sim and route check passed.
+The complete physics response is still pending in [TESTING.md](TESTING.md#trailer-suspension-recovery-0066-dev).
+
+In 0.0.65-dev, the win ending gives the local driver three low Santa passes, then the
 sleigh joins the train before it stops. Both mod compiles, the boss sim and the route check passed. See
 [TESTING.md](TESTING.md#santas-arctic-flyovers-0065-dev) for the live sequence.
 
@@ -48,7 +52,7 @@ In 0.0.58-dev, the Arctic tow spends 4.0 s in flight before the 0.9 s landing at
 Both Half Grip 0.419 mod compiles, the boss sim
 and the route check passed. The train and opening ice wall use 80% of their previous gains since 0.0.57-dev.
 The cockpit mix and tow still need their [live checks](TESTING.md#pending-playtest-changes). Continue the
-[playtest plan](PLAN.md#pending-playtest-changes-2026-12-05) with the natural phase-transfer flights and trailer recovery. The phase-flight progress sampled today is paced by the truck and shares a single cross-map curve. Start by
+[playtest plan](PLAN.md#pending-playtest-changes-2026-12-05) with the natural phase-transfer flights. The phase-flight progress sampled today is paced by the truck and shares a single cross-map curve. Start by
 checking the pickup-to-cruise and cruise-to-landing speed transitions for the six slots and for widely scattered starts.
 
 In 0.0.56-dev, the phase-tow reindeer now face the horizontal direction of

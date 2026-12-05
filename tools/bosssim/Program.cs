@@ -815,6 +815,19 @@ static void CheckTrailerGuide()
 			}
 		}
 	}
+	float maxLift = (wheelbase + rearAxleOffset) * MathF.Sin(0.5f * MathF.PI / 180f) +
+		outerTyreEdge * MathF.Sin(8f * MathF.PI / 180f) + 0.35f;
+	Require(maxLift < TrailerGuide.GroundProbe, "A tandem tire can leave its road probe at the allowed tilt.");
+	foreach (float roll in new[] { -8f, 8f })
+	{
+		float tilt = roll * MathF.PI / 180f, velocity = MathF.Sign(roll) * 0.5f;
+		for (int i = 0; i < 100; i++)
+		{
+			velocity += Tick * TrailerGuide.RestoringAcceleration(tilt, velocity);
+			tilt += Tick * velocity;
+		}
+		Require(Math.Abs(tilt * 180f / MathF.PI) < 0.2f, "The trailer tilt correction did not settle after a turn.");
+	}
 	Console.WriteLine($"Trailer guide: both rear tyre edges stayed within {widest:0.0} of the road center (road half-width {roadHalfWidth:0}), yaw ≤ {largestYaw * 180f / MathF.PI:0.0}°.");
 }
 
