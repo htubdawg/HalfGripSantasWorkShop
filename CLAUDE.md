@@ -292,6 +292,12 @@ differs. It doesn't compile (no game DLLs there): run `tools/check.sh` before th
 
 ## Status (keep current)
 
+**Owner playtest report (0.0.72-dev, 2026-12-05).** The automatic exit tow still runs despite the owner's earlier
+instruction. Both the train and opening wall break remain too loud. In one tow, one buck was about 10 feet above the car
+and its partner was at the normal height. The bucks still climb and descend sharply, and the car does not rotate with them.
+The owner also asked to allow wheelspin during the tow if feasible, with wheel speed on the speedometer. Recorded as
+[pending work](docs/PLAN.md#ending-audio-and-tow-playtest-follow-up-0072-dev).
+
 **Reindeer clearance (0.0.72-dev, 2026-12-05).** The phase-flight planner covered the cars, while the bucks travel about
 16 units ahead. The renderer now samples the local cars and room stand-ins together, predicts crossings from the cars'
 and bucks' motion, and lifts each buck over the chassis when needed. The traces follow the raised harness and the check

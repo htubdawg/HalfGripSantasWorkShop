@@ -4,6 +4,12 @@
 
 For notes-only and documentation-only changes, review the diff and skip compilation, per the owner. See [AGENTS.md](../AGENTS.md).
 
+The owner reported five follow-ups for 0.0.72-dev. See the [plan](PLAN.md#ending-audio-and-tow-playtest-follow-up-0072-dev).
+The final truck fight must lead to a player-driven exit with no tow. Lower the train and ice-wall break further. Keep the
+two reindeer together, smooth their climbs and descents, and align the car's rotation with their movement. Investigate
+player-controlled wheelspin and a wheel-speed reading while towed. The plan now supersedes the older Arctic tow design.
+These items are pending implementation.
+
 The development build is 0.0.72-dev on `gpt-branch-two`. Phase-tow reindeer now clear the displayed local and remote cars.
 Each buck anticipates nearby chassis and adjusts its height while the car follows its synchronized path. Both Half Grip 0.419
 compiles, the boss sim and the route check passed. The route check reproduced the tight North Pole overlap and tested the

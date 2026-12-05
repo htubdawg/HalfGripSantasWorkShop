@@ -32,7 +32,9 @@ stand: don't reopen them.
 - **No turrets or catapults.** The only extra hazards are a few things you can shoot to break open, which dump debris.
 - **Threat targeting**: the Yeti aims mostly at whoever hurts him most, but spreads attacks around.
 - **Respawn**: a wrecked car is reset and **a few reindeer drag it back to the pack**, then unhook and fly away.
-- **Tire rams score during active combat.** Reindeer tow the pack between phases, and each fight starts at its normal health gate.
+- **Tire rams score during active combat.** Reindeer tow the pack on combat transfers, and each fight starts at its normal health gate.
+- **The Arctic exit is driven.** After the final truck fight, the drivers stay in control and drive to the finish. There is no
+  reindeer tow from P6 to the exit (owner).
 - **Lose condition**: the Yeti gets away with health left.
 - **The Yeti is beaten before the village exit.** The Arctic ending is a short reward: no fighting.
 - **The train is an original steam locomotive based on the real Pere Marquette 1225** (a 2-8-4 Berkshire), not the film's.
@@ -85,7 +87,7 @@ sleigh sparkles were hard to notice. This pass is implemented in 0.0.43–0.0.46
   behind it throughout the phase, spanning the truck's wheel width. Depleting the truck's HP triggers its crash and explosion,
   then the Arctic reward. P6 starts at zero roof HP. The new bar represents 24 base damage before the existing per-pack and
   configuration scales. Santa flies in for the first 7.8 seconds and drops three waves of presents across the three lanes. The
-  ice fades after 2.8 seconds. The truck's crash lasts 1.35 seconds before the reindeer begin the Arctic transfer.
+  ice fades after 2.8 seconds. The truck's crash lasts 1.35 seconds. Drivers stay in control on the way to the Arctic exit.
 
 ## Pending playtest changes (2026-12-05)
 
@@ -95,10 +97,8 @@ sleigh sparkles were hard to notice. This pass is implemented in 0.0.43–0.0.46
 - **Trailer recovery after turns (first fix in 0.0.66-dev).** The tandem probes reach the road at the allowed pitch and roll,
   and the grounded suspension damps both axes toward level. Check that the trailer still leans into bends and the tandem
   tires settle at the road surface afterward.
-- **Slower ending tow (implemented in 0.0.58-dev).** After the truck crashes, the Arctic tow spends 4.0 seconds reaching the
-  landing approach and descends at 38 units/s versus 44 between phases. The host schedules the pack's common handoff.
-- **Quieter train and wall sounds (implemented in 0.0.57-dev).** The train and opening ice wall use 80% of their
-  previous volumes. Check the mix from the cockpit at the wall break and the train arrival with engines and music audible.
+- **Train and wall sounds (first reduction in 0.0.57-dev).** The train and opening ice wall use 80% of their previous
+  volumes. The owner still finds both effects far too loud in 0.0.72-dev. See the current follow-up below.
 - **Santa's Arctic exit flyovers (implemented in 0.0.65-dev).** After the win, Santa makes three alternating low passes
   over the local driver, then joins the moving train and follows it to the station. The P6 resupply remains part of the fight.
 
@@ -143,6 +143,19 @@ sleigh sparkles were hard to notice. This pass is implemented in 0.0.43–0.0.46
 - **Previous ammo barrel blue (restored in 0.0.70-dev).** The base and emission values match the pre-0.0.64 material.
   Check the restored color in-game alongside the sky-blue ice barrel.
 
+## Ending, audio and tow playtest follow-up (0.0.72-dev)
+
+- **Remove the Arctic exit tow.** The owner reiterated the earlier instruction to keep drivers in control after the last
+  phase. The tow still starts in 0.0.72-dev. Remove the automatic pickup and let the pack drive directly to the exit.
+- **Turn down the train and opening ice-wall break.** Both are still far too loud after the earlier reduction. Lower both
+  in the cockpit mix and check them with the engine and music audible.
+- **Keep the two reindeer together.** In one tow, one deer flew roughly 10 feet above the car while the other stayed at
+  its normal height. Keep the pair visually aligned during clearance maneuvers.
+- **Smooth the tow and align the car with the team.** The deer still climb and descend sharply, and the car does not
+  rotate with their movement. Smooth the climbs and descents while keeping clearance, and have the car follow the team's turns.
+- **Allow wheelspin during tows if feasible.** Check whether players can spin the driven wheels while being carried. If
+  supported, have the speedometer show wheel speed during the tow.
+
 ## The run
 
 About 4 minutes. The track length is set by test drives at the speeds the cars actually reach. As a starting point, 6 to 8 km. Phases
@@ -156,7 +169,7 @@ include the final truck fight. The times are playtest targets.
 | P4 | Santa's Workshop | 2:25–3:10 | Thief | Inside. The Yeti vanishes from view. The cars drive the workshop floor (the indoor breather) and catch the tail end of him stealing presents and driving off. |
 | P5 | Workshop exit into the finale | 3:10–3:50 | Two Yetis | The roof Yeti throws frost bolts and raises ice walls and is the one to hit. The invulnerable bay Yeti cracks the door for each barrel drop and shuts it immediately. Truck attacks continue. The roof Yeti falls off when his phase HP runs out. |
 | P6 | Before the Arctic exit | TBD | Bay sealed | Santa drops ammo presents. The pack attacks the truck as it rams cars and lays a short-lived ice trail. At zero HP the truck crashes and explodes. |
-| P7 | Arctic exit | TBD | Beaten | The pack leaves the village and sees the train arriving at the North Pole. |
+| P7 | Arctic exit | TBD | Beaten | The pack drives out under its own control and sees the train arriving at the North Pole. |
 
 **Phase gates**: the earlier combat phases use shares of the Yeti's health. The new last fight targets the truck and ends at
 zero truck HP. Between combat zones, the truck shuts its doors and sprints on the road. Reindeer gather the drivers into a pack,
