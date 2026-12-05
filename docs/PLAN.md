@@ -112,13 +112,13 @@ sleigh sparkles were hard to notice. This pass is implemented in 0.0.43–0.0.46
 - **Truck rams and brake checks.** The truck rarely looks like it is aiming for a driver, and brake checks have little effect
   when nobody is directly behind it. Improve ram targeting and the truck's follow-through. Time brake checks for when a
   trailing driver is close enough for the maneuver to matter.
-- **Ice wall road marker.** Align the ground warning with the wall's actual position and footprint. Check it on straights
-  and bends from the driver's seat.
-- **Ice bolt readability and dodge window.** Make the wind-up and threatened lane easier to read. Tune the warning time,
-  bolt travel and hit window so a driver who reacts to the cue can dodge.
+- **Ice wall road marker (implemented in 0.0.59-dev).** The host chooses the wall position at the start of the cue. The warning
+  outlines every block's footprint in the same road frame as the wall. Check the alignment on straights and bends from the driver's seat.
+- **Ice bolt readability and dodge window (implemented in 0.0.59-dev).** The frost breath starts earlier and the warning stays
+  visible through the 0.65 s flight. The bolt aims for the driver's predicted position at impact and checks the marked area when it lands.
 - **Final truck fight (P6) swerves.** Have the truck swerve left and right periodically during the fight. Check that
   drivers can read the movement and still have room to react.
-- **Escape timer.** Add one minute of combat time, raising the limit from six minutes to seven.
+- **Escape timer (implemented in 0.0.59-dev).** The limit is seven minutes of combat.
 - **AI loop completion.** Only one or two AI teammates were able to complete the loops in the playtest. Identify where the
   others lose the route or fall behind. Compare waypoint following and corner entry speed at the same problem spots to
   determine whether the waypoints, the pace or both are responsible.
@@ -193,7 +193,7 @@ start of the wind-up. See the [playtest follow-up](#combat-and-ai-playtest-follo
 | Present grab | P4 | Seen through the workshop's openings | The set piece, no damage. Owner (2026-12-05): the truck sprints a lead on the pack after the Village gate, then crawls through the hall while the Yeti grabs a present, runs out past the hall's far end and leaps into the rear bay as the first car arrives. |
 
 Owner (2026-12-05): **every barrel is a physics body on the road**, **1.6 times the old size** (about 1.2 m across). The current escape
-clock is **six minutes of combat**. The [playtest follow-up](#combat-and-ai-playtest-follow-up-2026-12-05) raises it to seven.
+clock is **seven minutes of combat**.
 
 The dash lights are the only new cockpit part: **a column of 5 or 6 indicators just left of the shifter, under the pair already there**
 (the money and enemy-targeting lights, `CarInterior/DollarSign` and `CarInterior/EnemyTargetingLED`: built the same way, a socket

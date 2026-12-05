@@ -243,12 +243,21 @@ Console.WriteLine($"Stopped-pack gap {braking.Distance - player:0.0}, truck's sl
 Require(stoppedSlowest > 60f && braking.Distance - player > 1500f, "The truck waited for a stopped pack.");
 
 BossBrain timeout = new BossBrain(new LoopCourse(), 42);
-for (int i = 0; i < (int)((BossBrain.TimeLimit + 4f) / Tick); i++)
+Require(timeout.TimeLeft == 420f, "The chase did not start with seven minutes of combat.");
+for (int i = 0; i < (int)(364f / Tick) && timeout.CombatTime < 360f && timeout.Phase != BossBrain.State.Escaped; i++)
+{
+	timeout.Tick(Tick, -80f, -80f, 0f);
+}
+Require(timeout.Fighting && Math.Abs(timeout.TimeLeft - 60f) <= Tick,
+	"The truck escaped at the old six-minute limit or the clock lost the extra minute.");
+for (int i = 0; i < (int)(64f / Tick) && timeout.Phase != BossBrain.State.Escaped; i++)
 {
 	timeout.Tick(Tick, -80f, -80f, 0f);
 }
 Require(timeout.Phase == BossBrain.State.Escaped && timeout.Health == BossBrain.MaxHealth && !timeout.CanDamage,
 	"The timer did not close the encounter with health remaining.");
+Require(timeout.TimeLeft == 0f && timeout.CombatTime < 420f + Tick,
+	"The truck did not escape on the first step at the seven-minute limit.");
 float homeward = -80f;
 for (int i = 0; i < 40000 && !(homeward > timeout.Course.Finish); i++)
 {
@@ -767,6 +776,12 @@ static void CheckCutoff()
 	var cue = new AttackCue { Seq = 1, Kind = host.Attack, Start = host.Elapsed, TargetDistance = host.Distance - 26f, TargetLateral = -11f };
 	Require(BossRoom.Read(BossRoom.Write(cue), out AttackCue received) && received.Kind == BossBrain.Throw.Cutoff &&
 		received.Start == cue.Start && received.TargetLateral == -11f, "The room lost the cutoff's timing or side.");
+	var wall = new AttackCue { Seq = 2, Kind = BossBrain.Throw.IceWall, Start = host.Elapsed,
+		TargetDistance = host.Distance - 120f, TargetLateral = -11f, WallDistance = host.Distance - 20f };
+	byte[] wallPacket = BossRoom.Write(wall);
+	Require(BossRoom.Read(wallPacket, out AttackCue receivedWall) && receivedWall.Seq == wall.Seq &&
+		receivedWall.WallDistance == wall.WallDistance && receivedWall.TargetLateral == wall.TargetLateral &&
+		!BossRoom.Read(wallPacket[..^1], out AttackCue _), "The room did not preserve the host's ice wall placement.");
 	BossBrain follower = new BossBrain(new LoopCourse(), 42);
 	follower.Follow(host.Capture(cue.Start), 0f);
 	Require(follower.BeginAttack(received.Kind, 0f), "The follower didn't start the host's cutoff.");

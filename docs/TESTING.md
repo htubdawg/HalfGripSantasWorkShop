@@ -6,6 +6,15 @@ the owner's results in `CLAUDE.md`'s Status. See the build sequence in [PLAN.md]
 Setup: HalfGripTools 1.0.6, `SantasWorkshop/` in `<game>\BepInEx\HalfGripMods\`, `Debug.VerboseLog=true` in the mod's cfg. The log is
 `BepInEx\LogOutput.log`.
 
+## Roof Yeti ice attacks and escape timer (0.0.59-dev)
+
+- [ ] Enter P5 and watch ice walls spawn on a straight and a bend. Compare every block's base to its amber outline.
+  In a two-human room on matching builds, check that both drivers see the same one- or two-block layout.
+- [ ] Watch for the early frost breath and the amber frost-bolt outline. Stay in the marked area through one impact,
+  then dodge a second bolt after it leaves the Yeti's hand. The first should frost the car and the dodge should keep the view clear.
+- [ ] Keep the fight active past six minutes of combat. Verify that the clock starts at 7:00, pauses during transfers and the
+  Workshop drive, and triggers the escape when it reaches zero.
+
 ## Pending playtest changes
 
 Run each check when its change has landed in the [playtest plan](PLAN.md#pending-playtest-changes-2026-12-05).

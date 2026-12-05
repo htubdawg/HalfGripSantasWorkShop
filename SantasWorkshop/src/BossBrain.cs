@@ -17,10 +17,9 @@ namespace HalfGripSantasWorkshop
 		internal const float MinHealthScale = 0.25f;
 		internal const float MaxHealthScale = 4f;
 		/// <summary>
-		/// Owner (2026-12-05): the Yeti escapes after five minutes of fighting, raised to six the same day. Only combat counts, not
-		/// the leads between loops, the Workshop road or extra laps, so the six-car 4.0x health can still be cleared.
+		/// The seven-minute escape clock runs during combat, so transfers and the Workshop drive give the pack a breather.
 		/// </summary>
-		internal const float TimeLimit = 360f;
+		internal const float TimeLimit = 420f;
 		internal const float UnderhandRelease = 23f / 24f;
 		internal const float UnderhandDuration = 45f / 24f;
 		internal const float CutoffRelease = 0.55f;

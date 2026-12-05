@@ -450,9 +450,14 @@ namespace HalfGripSantasWorkshop
 			}
 			TickFinale(driving ? vulnerablePlayer : null, player);
 			effects.Tick(dt);
-			magic.Tick(dt, player, vulnerablePlayer, follower ? null : realCars);
 			if (brain.Fighting)
 			{
+				bool boltInFlight = magic.BoltInFlight;
+				magic.Tick(dt, player, driving ? vulnerablePlayer : null, follower ? null : realCars);
+				if (boltInFlight && !magic.BoltInFlight)
+				{
+					barrel.EndWarning();
+				}
 				// The Workshop Yeti rides the roof through the finale (seated at once on a machine that missed his leap).
 				if (brain.TwoYeti && !truck.RoofSeated && (stage == null || !stage.Playing))
 				{
@@ -462,9 +467,9 @@ namespace HalfGripSantasWorkshop
 				{
 					StartAttack(playerSpeed, lateral);
 				}
-				const float BreathCue = 0.62f;
+				float breathCue = brain.Attack == BossBrain.Throw.FrostBolt ? 0.35f : 0.62f;
 				if ((brain.Attack == BossBrain.Throw.Snow || brain.Attack == BossBrain.Throw.FrostBolt) &&
-					previousAttackTime < BreathCue && brain.AttackTime >= BreathCue)
+					previousAttackTime < breathCue && brain.AttackTime >= breathCue)
 				{
 					effects.FrostBreath(brain.Attack == BossBrain.Throw.FrostBolt ? truck.RoofMouth : truck.FrostBreath, truck.Rearward);
 				}
@@ -831,6 +836,12 @@ namespace HalfGripSantasWorkshop
 			if (threatCandidates.Count > 1 && chosen >= 0)
 			{
 				Mod.Info($"Workshop threat: attack {attackSeq} aimed at {threatCandidates[chosen]} of {threatCandidates.Count} in reach{(brain.CloseAttack ? " (tailgater)" : "")}.");
+			}
+			if (cue.Kind == BossBrain.Throw.IceWall)
+			{
+				float targetAtRelease = cue.TargetDistance + Mathf.Max(12f, cue.TargetSpeed * BossBrain.UnderhandRelease);
+				float truckAtRelease = brain.Distance + brain.Speed * BossBrain.UnderhandRelease;
+				cue.WallDistance = Mathf.Min(targetAtRelease + 25f, truckAtRelease - 75f);
 			}
 			BroadcastAttack(cue);
 		}
@@ -1321,8 +1332,28 @@ namespace HalfGripSantasWorkshop
 			if (attack == BossBrain.Throw.Ice || attack == BossBrain.Throw.Snow || BossBrain.IsRoofAttack(attack))
 			{
 				specialLane = Mathf.Clamp(Mathf.Round(lateral / BarrelRules.LaneWidth), -1f, 1f) * BarrelRules.LaneWidth;
-				specialTarget = cue.TargetDistance + Mathf.Max(12f, speed * (BossBrain.UnderhandRelease + 0.2f));
-				barrel.WarnSlick(specialTarget, specialLane);
+				float ahead = attack == BossBrain.Throw.FrostBolt ? RoofMagic.BoltFlight : 0.2f;
+				specialTarget = cue.TargetDistance + Mathf.Max(12f, speed * (BossBrain.UnderhandRelease + ahead));
+				if (attack == BossBrain.Throw.IceWall)
+				{
+					specialTarget = cue.WallDistance;
+					wallLanes.Clear();
+					wallLanes.Add(specialLane);
+					if ((cue.Seq & 1) == 0)
+					{
+						wallLanes.Add(specialLane == 0f ? pitSide * BarrelRules.LaneWidth : 0f);
+					}
+					barrel.WarnRoof(specialTarget, RoofMagic.BlockWidth, RoofMagic.BlockDepth, wallLanes);
+				}
+				else if (attack == BossBrain.Throw.FrostBolt)
+				{
+					boltLane[0] = specialLane;
+					barrel.WarnRoof(specialTarget, RoofMagic.BoltWidth, RoofMagic.BoltDepth, boltLane);
+				}
+				else
+				{
+					barrel.WarnSlick(specialTarget, specialLane);
+				}
 			}
 
 			string warning = attack switch
@@ -1353,23 +1384,13 @@ namespace HalfGripSantasWorkshop
 			}
 			else if (attack == BossBrain.Throw.FrostBolt)
 			{
-				barrel.EndWarning();
-				var target = path.Sample(specialTarget, specialLane);
-				bool caught = vulnerablePlayerNow && Mathf.Abs(lateral - specialLane) < 7f && Mathf.Abs(playerDistance - specialTarget) < 30f;
-				magic.Bolt(truck.RoofGrip, target.Point + Vector3.up * 2f, caught, manager.playerCarController.transform.position);
+				magic.Bolt(truck.RoofGrip, specialTarget, specialLane);
 			}
 			else if (attack == BossBrain.Throw.IceWall)
 			{
 				barrel.EndWarning();
 				effects.IcePound(truck.RoofDeck);
-				// One lane, or every other wall two side by side; behind the truck and ahead of the car it was aimed at.
-				wallLanes.Clear();
-				wallLanes.Add(specialLane);
-				if ((attackSeq & 1) == 0)
-				{
-					wallLanes.Add(specialLane == 0f ? (lateral < 0f ? -BarrelRules.LaneWidth : BarrelRules.LaneWidth) : 0f);
-				}
-				magic.Wall(Mathf.Min(specialTarget + 25f, brain.Distance - 75f), wallLanes);
+				magic.Wall(specialTarget, wallLanes);
 			}
 			else if (attack == BossBrain.Throw.Ice || attack == BossBrain.Throw.Snow)
 			{
@@ -1389,8 +1410,9 @@ namespace HalfGripSantasWorkshop
 		}
 
 		private readonly List<float> wallLanes = new List<float>(2);
+		private readonly float[] boltLane = new float[1];
 
-		/// <summary>This machine's driver can be caught by the roof Yeti's frost bolt (not in tow, not finished).</summary>
+		/// <summary>Whether this machine's driver is still participating in the fight.</summary>
 		private bool vulnerablePlayerNow => !rescue.PlayerInTow && !localDone;
 
 		private void CheckRam(CarControllerNew player)

@@ -50,6 +50,7 @@ namespace HalfGripSantasWorkshop
 		private float lane, rollStart, elapsed;
 		private float warningStart, warningEnd;
 		private float warningHalfWidth;
+		private float warningOtherLane = float.NaN;
 		private Vector3 origin, previous;
 		private bool live;
 
@@ -747,6 +748,7 @@ namespace HalfGripSantasWorkshop
 
 		private void MarkBlast(float distance)
 		{
+			warningOtherLane = float.NaN;
 			warningStart = distance - BlastRadius;
 			warningEnd = distance + BlastRadius;
 			warningHalfWidth = BlastRadius + 1.5f;
@@ -776,13 +778,44 @@ namespace HalfGripSantasWorkshop
 			Mark(target - 13f, target + 13f);
 		}
 
+		/// <summary>Draw the warning in the same local road frame as the roof hazard's footprint.</summary>
+		internal void WarnRoof(float distance, float width, float depth, IReadOnlyList<float> lanes)
+		{
+			lane = lanes[0];
+			warningOtherLane = lanes.Count > 1 ? lanes[1] : float.NaN;
+			warningStart = distance - depth * 0.5f;
+			warningEnd = distance + depth * 0.5f;
+			warningHalfWidth = width * 0.5f + 2.5f;
+			markerRenderer.sharedMaterial = paint;
+			TestRoute.Surface outline = new TestRoute.Surface();
+			foreach (float offset in lanes)
+			{
+				var road = path.Sample(distance, offset);
+				Vector3 center = road.Point + Vector3.up * 0.09f;
+				Vector3 right = Vector3.Cross(Vector3.up, road.Forward);
+				float x = width * 0.5f, z = depth * 0.5f;
+				const float edge = 0.75f;
+				Vector3 Corner(float across, float along) => center + right * across + road.Forward * along;
+				void Band(float left, float rightEdge, float back, float front) =>
+					outline.Quad(Corner(left, back), Corner(rightEdge, back), Corner(left, front), Corner(rightEdge, front));
+
+				Band(-x, -x + edge, -z, z);
+				Band(x - edge, x, -z, z);
+				Band(-x + edge, x - edge, -z, -z + edge);
+				Band(-x + edge, x - edge, z - edge, z);
+			}
+			SetMarker(outline);
+		}
+
 		internal void EndWarning() => marker.gameObject.SetActive(false);
 
 		internal bool WarnsLane(float start, float end, float offset) => marker.gameObject.activeSelf &&
-			end >= warningStart && start <= warningEnd && Mathf.Abs(offset - lane) < warningHalfWidth;
+			end >= warningStart && start <= warningEnd &&
+			(Mathf.Abs(offset - lane) < warningHalfWidth || Mathf.Abs(offset - warningOtherLane) < warningHalfWidth);
 
 		private void Mark(float start, float end)
 		{
+			warningOtherLane = float.NaN;
 			warningStart = start;
 			warningEnd = end;
 			warningHalfWidth = 7f;

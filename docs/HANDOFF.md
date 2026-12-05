@@ -4,14 +4,20 @@
 
 For notes-only and documentation-only changes, review the diff and skip compilation, per the owner. See [AGENTS.md](../AGENTS.md).
 
-The [combat and AI playtest follow-up](PLAN.md#combat-and-ai-playtest-follow-up-2026-12-05) is queued. It covers ram
-targeting and brake-check timing, the ice wall marker, a clearer and dodgeable ice bolt, P6 swerves, a seven-minute combat
-timer and an investigation into waypoint following and pace for AI that fail to complete the loops. It also covers
-contact and fuse triggers for timed offensive barrels, P5 AI shooting, sky-blue ice barrels, oversized crooked gift piles
-and dash alignment and timing if the owner keeps the indicators.
+The development build is 0.0.59-dev on `gpt-branch-two`. P5 ice walls now use the host's wall position for the blocks and every
+warning outline. Frost breath starts earlier, the bolt flies for 0.65 s with its lane marked, and the driver can dodge until impact.
+The escape clock now gives seven minutes of fighting. Both Half Grip 0.419 mod compiles, the boss sim and the route check passed.
+The sim checks the clock at six and seven minutes and verifies that room messages preserve the host's wall position.
+The route check still has an unused-variable warning. In-game verification is pending in
+[TESTING.md](TESTING.md#roof-yeti-ice-attacks-and-escape-timer-0059-dev). Use matching builds in rooms (protocol 19).
 
-The development build is 0.0.58-dev on `gpt-branch-two`. The Arctic tow now spends 4.0 s in flight before the 0.9 s
-landing at 38 units/s. The host schedules the common handoff (room protocol 18). Both Half Grip 0.419 mod compiles, the boss sim
+Continue the [combat and AI playtest follow-up](PLAN.md#combat-and-ai-playtest-follow-up-2026-12-05). For timed offensive barrels,
+trace the shared holder's fuse expiry and contact paths through room playback. The other queued items are ram targeting and
+brake-check timing, P6 swerves, AI loop completion and P5 shots, sky-blue ice barrels and the roadside gift piles.
+Dash alignment and timing depend on the owner's decision to keep the indicators.
+
+In 0.0.58-dev, the Arctic tow spends 4.0 s in flight before the 0.9 s landing at 38 units/s. The host schedules the common handoff.
+Both Half Grip 0.419 mod compiles, the boss sim
 and the route check passed. The train and opening ice wall use 80% of their previous gains since 0.0.57-dev.
 The cockpit mix and tow still need their [live checks](TESTING.md#pending-playtest-changes). Continue the
 [playtest plan](PLAN.md#pending-playtest-changes-2026-12-05) with the natural phase-transfer flights, trailer recovery and

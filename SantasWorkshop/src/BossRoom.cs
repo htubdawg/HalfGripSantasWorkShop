@@ -92,6 +92,7 @@ namespace HalfGripSantasWorkshop
 		public BossBrain.Throw Kind;
 		public bool Truck;
 		public float Start, TargetDistance, TargetSpeed, TargetLateral;
+		public float WallDistance;
 	}
 
 	/// <summary>
@@ -157,7 +158,7 @@ namespace HalfGripSantasWorkshop
 		internal const byte Tag = 0xB5;
 
 		/// <summary>The messages' layout and meaning. Raise it with any change to what they carry.</summary>
-		internal const byte Version = 18;
+		internal const byte Version = 19;
 
 		/// <summary>How often the host sends its state, in seconds.</summary>
 		internal const float StateInterval = 0.1f;
@@ -469,6 +470,10 @@ namespace HalfGripSantasWorkshop
 			w.Write(a.TargetSpeed);
 			w.Write(a.TargetLateral);
 			w.Write(a.Truck);
+			if (a.Kind == BossBrain.Throw.IceWall)
+			{
+				w.Write(a.WallDistance);
+			}
 			return m.ToArray();
 		}
 
@@ -490,9 +495,13 @@ namespace HalfGripSantasWorkshop
 				a.TargetLateral = r.ReadSingle();
 				a.Truck = r.ReadBoolean();
 				a.Kind = (BossBrain.Throw)kind;
+			if (a.Kind == BossBrain.Throw.IceWall)
+			{
+				a.WallDistance = r.ReadSingle();
+			}
 				return kind > (byte)BossBrain.Throw.None && kind <= (byte)BossBrain.Throw.Cutoff &&
 					(!a.Truck || BossBrain.IsTruckAttack(a.Kind)) &&
-					Finite(a.Start) && Finite(a.TargetDistance) && Finite(a.TargetSpeed) && Finite(a.TargetLateral);
+				Finite(a.Start) && Finite(a.TargetDistance) && Finite(a.TargetSpeed) && Finite(a.TargetLateral) && Finite(a.WallDistance);
 			}
 			catch (EndOfStreamException)
 			{

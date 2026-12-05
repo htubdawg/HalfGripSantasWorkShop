@@ -291,6 +291,13 @@ differs. It doesn't compile (no game DLLs there): run `tools/check.sh` before th
 
 ## Status (keep current)
 
+**Roof Yeti ice attacks and seven-minute escape clock (0.0.59-dev, 2026-12-05).** Ice wall warnings now outline the exact blocks
+at the host's chosen position, including both lanes for a double wall. Frost bolts give an earlier breath cue, hold the warning through
+the 0.65 s flight, and check the driver's position in the marked area on impact. Both mod compiles passed without warnings or errors.
+The boss sim verified the seven-minute limit and the wall cue round trip. The route check passed with its existing unused-variable
+warning. Nothing was run in Half Grip. The [in-game checks](docs/TESTING.md#roof-yeti-ice-attacks-and-escape-timer-0059-dev) cover
+alignment, dodging and the clock. Use matching builds in rooms (protocol 19).
+
 **Barrel, AI and presentation playtest report (2026-12-05).** The owner wants timed offensive barrels to activate on
 vehicle contact or fuse expiry, and the ice barrel recoloured sky blue so it reads separately from blue ammo. Bots struggle
 to hit the roof Yeti, and roadside gifts need a large, crooked storybook pile. Dash lights are misaligned and too brief.

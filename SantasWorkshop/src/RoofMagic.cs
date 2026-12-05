@@ -11,10 +11,12 @@ namespace HalfGripSantasWorkshop
 	/// </summary>
 	internal sealed class RoofMagic : MonoBehaviour
 	{
-		private const float BoltFlight = 0.45f;
+		internal const float BoltFlight = 0.65f;
+		internal const float BoltWidth = 9f, BoltDepth = 30f;
 		private const float FrostSeconds = 3f;
 		/// <summary>A wall block: most of a lane wide, a car's roof high and a car's width deep (game units).</summary>
-		private const float BlockWidth = 9f, BlockHeight = 7f, BlockDepth = 3f;
+		internal const float BlockWidth = 9f, BlockDepth = 3f;
+		private const float BlockHeight = 7f;
 		private const float WallRise = 0.25f, WallLife = 6f, WallSink = 0.5f;
 		private const float WallDamage = 10f;
 
@@ -23,10 +25,9 @@ namespace HalfGripSantasWorkshop
 		private ChaseEffects effects;
 		private ChasePath path;
 		private Transform bolt;
-		private Vector3 boltFrom, boltTo;
+		private Vector3 boltFrom, boltTo, boltForward;
 		private float boltAge = -1f;
-		private bool boltCaught;
-		private Vector3 boltDriver;
+		internal bool BoltInFlight => boltAge >= 0f;
 		private Mesh slab;
 		private Material ice;
 
@@ -50,14 +51,14 @@ namespace HalfGripSantasWorkshop
 			bolt.gameObject.SetActive(false);
 		}
 
-		/// <summary>The bolt leaves the roof Yeti's hand for a lane; <paramref name="caught"/>: this machine's driver is in it.</summary>
-		internal void Bolt(Vector3 from, Vector3 to, bool caught, Vector3 driver)
+		/// <summary>The bolt flies to the marked lane, where the driver's position is checked on impact.</summary>
+		internal void Bolt(Vector3 from, float distance, float lane)
 		{
 			boltFrom = from;
-			boltTo = to;
+			var target = path.Sample(distance, lane);
+			boltTo = target.Point + Vector3.up * 2f;
+			boltForward = target.Forward;
 			boltAge = 0f;
-			boltCaught = caught;
-			boltDriver = driver;
 			bolt.position = from;
 			bolt.gameObject.SetActive(true);
 		}
@@ -94,7 +95,7 @@ namespace HalfGripSantasWorkshop
 		/// <summary>Moves the bolt and walls; cars driven on this machine that meet a wall shatter it.</summary>
 		internal void Tick(float dt, CarControllerNew player, CarLink link, IReadOnlyList<EnemyController> ais)
 		{
-			if (boltAge >= 0f)
+			if (BoltInFlight)
 			{
 				boltAge += dt;
 				float s = Mathf.Clamp01(boltAge / BoltFlight);
@@ -105,10 +106,17 @@ namespace HalfGripSantasWorkshop
 					boltAge = -1f;
 					bolt.gameObject.SetActive(false);
 					effects.IcePound(boltTo);
-					if (boltCaught)
+					if (player != null && link != null && link.hp > 0f && player.rb != null && !player.rb.isKinematic)
 					{
-						effects.FrostHit(boltDriver, FrostSeconds);
-						TextController.EnqueueRandomText(0.7f, "FROZEN!");
+						Vector3 driver = player.rb.worldCenterOfMass;
+						Vector3 offset = driver - boltTo;
+						Vector3 right = Vector3.Cross(Vector3.up, boltForward);
+						if (Mathf.Abs(Vector3.Dot(offset, boltForward)) <= BoltDepth * 0.5f &&
+							Mathf.Abs(Vector3.Dot(offset, right)) <= BoltWidth * 0.5f && Mathf.Abs(offset.y) <= 4f)
+						{
+							effects.FrostHit(driver, FrostSeconds);
+							TextController.EnqueueRandomText(0.7f, "FROZEN!");
+						}
 					}
 				}
 			}
