@@ -936,3 +936,21 @@ margin, let a teammate below full go when no human is closer, steer it to the ba
 the truck swerves to the target's lane on every machine (`RamLane`), the target's own machine runs the frost, brakes (`IceBrakes` only
 when the local driver is the target) and the strike, and sends `RamDone`. Compiles; `tools/bosssim` room replay passes with the new layout.
 
+**Owner report (2026-12-05, answer to the AI ammo question):** "the barrel already barely does anything because the fuse is too long,
+the bots are avoiding the barrels and it seems like they just drive right through them when they don't." So: don't lengthen any fuse.
+Causes: the explosive's fuse was 2.35 s, so it went off well after the cars had passed; nothing but the physics contact made a barrel
+act on a car, and the AI cars (scale 1.5, a box collider riding on raycast suspension; the barrel lies about 4 units tall) evidently
+ride over or punt it with no consequence (the layer matrix couldn't be read here to rule out a missing contact). The bots dodging
+marked lanes is the plan's design (PLAN "AI teammates").
+
+**Barrels act on touch, AI take ammo (0.0.36-dev):** `ChaseBarrel.TouchCars`, on the machine holding the barrel, for the player's car
+and (alone or on the host) the AI's: a touch (the same segment test as the ammo touch, a longer body for the AI) sets the barrel off
+whatever the physics did. The explosive blows at once (real `AreaBlast`), its fuse is now 1 s like the ammo's; the sap splashes its
+slick under the car; the heavy roll does 14 crash damage and a 7 units/s jolt to each car it hits, once per car, and is knocked on;
+an AI teammate below full takes an ammo barrel. A blast or slick set off by a car goes to the room (`Msg.Burst`, holder to all,
+reliably) so every machine shows it and clears its copy. `WorkshopAllies.CollectAmmo`: the collector is picked during the wind-up
+from the expected stop (`ChaseBarrel.AmmoPickup` with the time to the throw), from every teammate below full (emptiest first, no more
+2-of-7 rule), kept once picked while it can make it, judged against the fuse with no margin, steered at the barrel's real place once it
+is on the road, and a human who can reach it as soon still goes first. Checked: the 0.419 compile (stand-in) with zero errors and
+warnings, `tools/bosssim`, `tools/routecheck`. Not run in game.
+

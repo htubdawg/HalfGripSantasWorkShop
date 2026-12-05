@@ -10,10 +10,13 @@ namespace HalfGripSantasWorkshop
 	{
 		private const float AmmoRollTime = 0.9f;
 		private const float AmmoRollSpeed = 16f;
-		// Owner (2026-12-04): the ammo barrel's 2.35 s fuse sat too long on the road; 1.5 s, then 1 s (2026-12-05). The explosive
-		// keeps its dodge time.
+		// Owner (2026-12-04): the ammo barrel's 2.35 s fuse sat too long on the road; 1.5 s, then 1 s (2026-12-05). Owner
+		// (2026-12-05): the explosive "barely does anything because the fuse is too long": 1 s as well, and it goes off when a car
+		// touches it (TouchCars).
 		private const float AmmoFuse = 1f;
-		private const float ExplosiveFuse = 2.35f;
+		private const float ExplosiveFuse = 1f;
+		/// <summary>What the heavy roll does to a car it hits (crash damage, and the jolt in units/s).</summary>
+		private const float HeavyDamage = 14f, HeavyJolt = 7f;
 		private float Fuse => IsAmmo ? AmmoFuse : ExplosiveFuse;
 		private const float BlastRadius = BarrelRules.BlastRadius;
 		/// <summary>
@@ -76,6 +79,13 @@ namespace HalfGripSantasWorkshop
 
 		/// <summary>Called when a car on this machine takes the ammo barrel, so the room can clear it everywhere.</summary>
 		internal System.Action Taken;
+		/// <summary>The holder's barrel was set off by a car (a blast or a slick at the point): the room shows it everywhere.</summary>
+		internal System.Action<BossRoom.BurstKind, Vector3> Burst;
+		/// <summary>An AI teammate's car touched the ammo barrel: true if that teammate took it (not full).</summary>
+		internal System.Func<CarControllerNew, bool> AllyTouchedAmmo;
+		private readonly List<CarControllerNew> struck = new List<CarControllerNew>(8);
+		// Where the next ammo barrel is expected to stop, from the wind-up, so a teammate can set off before the throw.
+		private float expectedStop = float.NaN;
 		private bool ammoFullShown;
 		private bool ammoRangeShown;
 		private bool touchingAmmo;
@@ -159,6 +169,8 @@ namespace HalfGripSantasWorkshop
 			float windup = BossBrain.UnderhandRelease;
 			float rearAtRelease = truckDistance + truckSpeed * windup - 65f;
 			markerRenderer.sharedMaterial = Warning;
+			struck.Clear();
+			expectedStop = IsAmmo ? rearAtRelease - 5f - 0.5f * RolloutSpeed * AmmoRollTime : float.NaN;
 			if (!IsHeavy)
 			{
 				Mark(rearAtRelease - 18f, rearAtRelease + 5f);
@@ -177,6 +189,7 @@ namespace HalfGripSantasWorkshop
 			released = false;
 			coastLeft = 0f;
 			rollStart = path.Project(release) - 5f;
+			expectedStop = float.NaN;
 			origin = previous = release;
 			fuseLit = false;
 			barrel.position = release;
@@ -504,18 +517,154 @@ namespace HalfGripSantasWorkshop
 			return reach < 1000f;
 		}
 
-		internal bool AmmoPickup(out float distance, out float targetLane, out float timeLeft)
+		/// <summary>
+		/// Where the ammo barrel is for a teammate going for it, and how long until it blows: the body's real place once it is on the
+		/// road (cars shove it), its expected stop during the drop, and during the wind-up (<paramref name="untilThrow"/> seconds before
+		/// the throw) the stop worked out from the warning, so a teammate can set off early.
+		/// </summary>
+		internal bool AmmoPickup(out float distance, out float targetLane, out float timeLeft, float untilThrow = float.NaN)
 		{
 			distance = StopDistance;
 			targetLane = lane;
 			timeLeft = AmmoFuse - elapsed;
-			return live && IsAmmo;
+			if (!live)
+			{
+				if (attack != BossBrain.Throw.AmmoRoll || float.IsNaN(expectedStop) || !(untilThrow >= 0f))
+				{
+					return false;
+				}
+				distance = expectedStop;
+				timeLeft = untilThrow + AmmoFuse;
+				return true;
+			}
+			if (!IsAmmo)
+			{
+				return false;
+			}
+			if (released)
+			{
+				Vector3 at = Holding && !barrelBody.isKinematic ? barrelBody.position : barrel.position;
+				distance = path.Project(at, StopDistance);
+				var road = path.Sample(distance);
+				targetLane = Vector3.Dot(at - road.Point, Vector3.Cross(Vector3.up, road.Forward));
+			}
+			return true;
+		}
+
+		/// <summary>
+		/// Owner (2026-12-05): the bots "just drive right through" the barrels. On the machine holding the barrel, every car driven
+		/// there that touches it (the player's, and on the host or alone the AI's) sets it off, whatever the physics contact did: the
+		/// explosive blows at once, the sap splashes under the car, the heavy roll hits the car (damage and a jolt) and is knocked
+		/// away, and a teammate takes an ammo barrel. The player's ammo touch stays in <see cref="TickFuse"/>.
+		/// </summary>
+		internal void TouchCars(CarControllerNew player, CarLink link, IReadOnlyList<EnemyController> ais)
+		{
+			if (!live || !released || !Holding || barrelBody.isKinematic || elapsed < RollEntryTime)
+			{
+				return;
+			}
+			Vector3 at = barrelBody.position;
+			if (player != null && player.rb != null && !player.rb.isKinematic && link != null && link.hp > 0f && Touches(player, false, at))
+			{
+				Struck(player, link, null, at);
+			}
+			if (ais == null)
+			{
+				return;
+			}
+			foreach (EnemyController ai in ais)
+			{
+				if (!live)
+				{
+					return;
+				}
+				CarControllerNew car = ai != null && ai.alive ? ai.carController : null;
+				if (car != null && car.rb != null && !car.rb.isKinematic && Touches(car, true, at))
+				{
+					Struck(car, null, ai, at);
+				}
+			}
+		}
+
+		private bool Touches(CarControllerNew car, bool ai, Vector3 at)
+		{
+			// The AI's cars are drawn half as big again as the player's (scale 1.5): a longer body to meet.
+			return TouchCar(car, previous, at, MeshRadius * Size, ai ? 7f : 4.5f);
+		}
+
+		private void Struck(CarControllerNew car, CarLink link, EnemyController ai, Vector3 at)
+		{
+			switch (attack)
+			{
+				case BossBrain.Throw.Explosive:
+					AreaBlast.Apply(at, BlastRadius, 26f, 4f, BlastSource.World);
+					effects.Explosion(at, Ground(at).Point);
+					Burst?.Invoke(BossRoom.BurstKind.Blast, at);
+					Clear();
+					return;
+				case BossBrain.Throw.Sap:
+				{
+					var (point, forward) = Ground(at);
+					effects.Slick(point, forward, false);
+					Burst?.Invoke(BossRoom.BurstKind.Slick, at);
+					Clear();
+					return;
+				}
+				case BossBrain.Throw.AmmoRoll:
+					if (ai != null && AllyTouchedAmmo != null && AllyTouchedAmmo(car))
+					{
+						Clear();
+						Taken?.Invoke();
+					}
+					return;
+				case BossBrain.Throw.Underhand:
+					if (struck.Contains(car))
+					{
+						return;
+					}
+					struck.Add(car);
+					Vector3 away = Vector3.ProjectOnPlane(car.rb.worldCenterOfMass - at, Vector3.up);
+					away = away.sqrMagnitude > 0.01f ? away.normalized : car.transform.right;
+					if (link != null)
+					{
+						link.TakeCrashDamage(HeavyDamage);
+					}
+					else
+					{
+						ai.TakeDamage(HeavyDamage, at, -away, DamageMarkKind.Impact, -1f, null, true);
+					}
+					Vector3 velocity = car.rb.linearVelocity;
+					car.rb.AddForce(away * HeavyJolt + Vector3.up * (HeavyJolt * 0.6f) - Vector3.ProjectOnPlane(velocity, Vector3.up) * 0.25f,
+						ForceMode.VelocityChange);
+					// Knocked on by the car rather than ridden over.
+					barrelBody.linearVelocity = Vector3.ProjectOnPlane(velocity, Vector3.up) * 0.9f - away * 6f + Vector3.up * 5f;
+					return;
+			}
+		}
+
+		/// <summary>Another machine's car set the barrel off there: show it here and take it away.</summary>
+		internal void BurstHere(BossRoom.BurstKind kind, Vector3 at)
+		{
+			if (!live)
+			{
+				return;
+			}
+			if (kind == BossRoom.BurstKind.Blast)
+			{
+				effects.Explosion(at, Ground(at).Point);
+			}
+			else if (kind == BossRoom.BurstKind.Slick)
+			{
+				var (point, forward) = Ground(at);
+				effects.Slick(point, forward, false);
+			}
+			Clear();
 		}
 
 		internal bool TryAllyPickup(CarControllerNew car, float distance)
 		{
 			if (!live || !IsAmmo || elapsed < RollEntryTime || car.rb == null ||
-				!BarrelRules.CanClaimAmmo(distance, rollStart) || !TouchCar(car, barrel.position, barrel.position, AmmoHitRadius))
+				!BarrelRules.CanClaimAmmo(distance, rollStart) || !TouchCar(car, previous, barrel.position, AmmoHitRadius, 7f))
 			{
 				return false;
 			}
@@ -555,10 +704,10 @@ namespace HalfGripSantasWorkshop
 			}
 		}
 
-		private static bool TouchCar(CarControllerNew player, Vector3 a, Vector3 b, float radius)
+		private static bool TouchCar(CarControllerNew player, Vector3 a, Vector3 b, float radius, float halfLength = 4.5f)
 		{
 			Vector3 center = player.rb.worldCenterOfMass;
-			Vector3 axle = player.transform.forward * 4.5f;
+			Vector3 axle = player.transform.forward * halfLength;
 			// Compare to the car's longitudinal segment so the same lane is hittable at the nose and tail.
 			Vector3 contact = center + axle * Mathf.Clamp(Vector3.Dot((a + b) * 0.5f - center, axle) / axle.sqrMagnitude, -1f, 1f);
 			Vector3 span = b - a;

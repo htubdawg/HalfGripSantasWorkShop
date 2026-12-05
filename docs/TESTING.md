@@ -181,6 +181,9 @@ The owner tested the 0.95 km loop in-game and reported that it looked good.
   and the scale.
 - [ ] Sit right behind the trailer (within about five car lengths) for two seconds: a barrel comes off the back with the dash light and
   lane mark; in the Village and on the Frozen Lake every other one is a brake-check. Hanging back further gets the ordinary attacks.
+- [ ] Barrels and the AI: an AI car that drives into a red barrel sets it off at once; into a green one, a sap splash; the heavy
+  rolling barrel knocks it about and damages it. Hang back from a blue barrel: an AI teammate goes for it and takes it (the verbose log
+  says `collected an ammo barrel` or `drove into an ammo barrel`). A red barrel nobody touches blows after about a second.
 - [ ] Follow the truck closely at speed and through bends: it moves smoothly, no shimmer or stutter against the road and scenery.
 
 ## Respawns, barrels, grip, start, ice sound (0.0.32-dev)

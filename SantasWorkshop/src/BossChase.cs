@@ -182,6 +182,9 @@ namespace HalfGripSantasWorkshop
 				chase.rescue = encounter.AddComponent<WorkshopRescue>();
 				chase.rescue.Setup(manager, path, shader);
 				chase.allies = role == Role.Follower ? null : new WorkshopAllies(chase.path, chase.brain, chase.truck, chase.barrel, chase.effects);
+				chase.barrel.Burst = chase.SendBurst;
+				WorkshopAllies allies = chase.allies;
+				chase.barrel.AllyTouchedAmmo = car => allies != null && allies.TouchedAmmo(car);
 				chase.truck.Pose(chase.path, chase.brain, initial: true);
 				chase.stage = PlaceStage(encounter.transform, path, chase.truck, shader);
 				encounter.AddComponent<DashLights>().Setup(manager, chase.brain, folder);
@@ -401,11 +404,14 @@ namespace HalfGripSantasWorkshop
 					truckImpact = truck.Strike(player, vulnerablePlayer, brain.Attack, pitSide, playerSpeed - brain.Speed);
 				}
 				barrel.Tick(dt, player, vulnerablePlayer, playerDistance);
+				barrel.TouchCars(player, vulnerablePlayer, follower ? null : realCars);
 				TakeBarrelIfTouching();
 				SendBarrel();
 				if (allies != null)
 				{
-					allies.CollectAmmo(HumansNearby());
+					float untilThrow = brain.Attack == BossBrain.Throw.AmmoRoll && brain.AttackTime < BossBrain.UnderhandRelease
+						? BossBrain.UnderhandRelease - brain.AttackTime : float.NaN;
+					allies.CollectAmmo(HumansNearby(), untilThrow);
 				}
 				if (vulnerablePlayer != null)
 				{
@@ -1138,6 +1144,12 @@ namespace HalfGripSantasWorkshop
 							Mod.Wire.Send(data);
 						}
 						break;
+					case BossRoom.Msg.Burst when BossRoom.ReadBurst(data, out int burstSeq, out BossRoom.BurstKind burstKind, out float bx, out float by, out float bz):
+						if (burstSeq == barrel.Seq)
+						{
+							barrel.BurstHere(burstKind, new Vector3(bx, by, bz));
+						}
+						break;
 					case BossRoom.Msg.Ammo when BossRoom.ReadAmmo(data, out int seq):
 						if (seq == attackSeq)
 						{
@@ -1200,6 +1212,15 @@ namespace HalfGripSantasWorkshop
 		}
 
 		/// <summary>This machine's driver (or, on the host, an AI teammate) took the ammo barrel: it goes on every machine.</summary>
+		/// <summary>A car on this machine set the held barrel off: every other machine shows the same blast or slick and clears its copy.</summary>
+		private void SendBurst(BossRoom.BurstKind kind, Vector3 at)
+		{
+			if (role != Role.Solo)
+			{
+				Mod.Wire.Send(BossRoom.Burst(barrel.Seq, kind, at.x, at.y, at.z), Net.Everyone, true);
+			}
+		}
+
 		private void AmmoTaken()
 		{
 			if (role == Role.Follower)

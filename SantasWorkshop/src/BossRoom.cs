@@ -130,7 +130,12 @@ namespace HalfGripSantasWorkshop
 			Holder = 10,
 			/// <summary>The ram's target to host, reliably: ram N is over on its machine (it struck, or the car slipped out).</summary>
 			RamDone = 11,
+			/// <summary>The barrel's holder to all, reliably: a car set barrel N off (a blast or a slick at a point).</summary>
+			Burst = 12,
 		}
+
+		/// <summary>How a barrel went off when a car touched it.</summary>
+		internal enum BurstKind : byte { Blast = 1, Slick = 2 }
 
 		/// <summary>How often the host sends its barrel's state, in seconds (Open World's 15 a second for bodies).</summary>
 		internal const double BarrelInterval = 1.0 / 15.0;
@@ -279,6 +284,35 @@ namespace HalfGripSantasWorkshop
 			damage = BitConverter.ToSingle(data, 3);
 			// One claim is one shot or ram: nothing in the fight does more than this.
 			return Finite(damage) && damage > 0f && damage <= 200f;
+		}
+
+		internal static byte[] Burst(int seq, BurstKind kind, float x, float y, float z)
+		{
+			using MemoryStream m = new MemoryStream(20);
+			using BinaryWriter w = Start(m, Msg.Burst);
+			w.Write((ushort)(seq & 0xFFFF));
+			w.Write((byte)kind);
+			w.Write(x);
+			w.Write(y);
+			w.Write(z);
+			return m.ToArray();
+		}
+
+		internal static bool ReadBurst(byte[] data, out int seq, out BurstKind kind, out float x, out float y, out float z)
+		{
+			seq = 0;
+			kind = 0;
+			x = y = z = 0f;
+			if (Kind(data) != Msg.Burst || data.Length < 18)
+			{
+				return false;
+			}
+			seq = BitConverter.ToUInt16(data, 3);
+			kind = (BurstKind)data[5];
+			x = BitConverter.ToSingle(data, 6);
+			y = BitConverter.ToSingle(data, 10);
+			z = BitConverter.ToSingle(data, 14);
+			return (kind == BurstKind.Blast || kind == BurstKind.Slick) && Finite(x) && Finite(y) && Finite(z);
 		}
 
 		internal static byte[] RamDone(int seq, bool hit) => new byte[] { Tag, Version, (byte)Msg.RamDone, (byte)(seq & 0xFF), (byte)(hit ? 1 : 0) };

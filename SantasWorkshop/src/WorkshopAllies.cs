@@ -13,7 +13,6 @@ namespace HalfGripSantasWorkshop
 		private const float LaunchPace = 44f;
 		private const float FinishCruise = 90f;
 		private const int AmmoCapacity = 7;
-		private const int LowAmmo = 2;
 		private static readonly float[] Lanes = { -2.2f, -BarrelRules.LaneWidth, BarrelRules.LaneWidth };
 		private readonly List<Driver> drivers = new List<Driver>(TestRoute.GridSize - 1);
 		private readonly RaycastHit[] sight = new RaycastHit[24];
@@ -25,6 +24,8 @@ namespace HalfGripSantasWorkshop
 		private float rearDistance, nextShot;
 		private int firingSlot;
 		private Driver collector;
+		// Where the collector is heading: the ammo barrel's place, or its expected stop during the wind-up (CollectAmmo).
+		private float pickupDistance, pickupLane;
 		private Traffic player;
 
 		private struct Traffic
@@ -142,7 +143,8 @@ namespace HalfGripSantasWorkshop
 			bool exposed = brain.CanDamage;
 			float standOff = (exposed ? 36f : 67f) + 25f * (index / Lanes.Length);
 			float lane = Lanes[index % Lanes.Length];
-			bool collecting = barrel.AmmoPickup(out float pickup, out float pickupLane, out _) && collector == teammate;
+			bool collecting = collector == teammate;
+			float pickup = pickupDistance;
 			if (collecting)
 			{
 				lane = pickupLane;
@@ -209,39 +211,59 @@ namespace HalfGripSantasWorkshop
 		/// The other players' cars in a room (distance, lane, speed): they get first chance too. The host's AI taking the barrel
 		/// clears it on every machine, so an AI must not beat a human the host can't see reaching for it on their own screen.
 		/// </param>
-		internal void CollectAmmo(IReadOnlyList<(float Distance, float Lane, float Speed)> humans = null)
+		/// <summary>
+		/// Owner (2026-12-05): the AI couldn't claim the ammo barrels. It used to send only a nearly empty teammate (2 of 7), only after
+		/// the throw, only one that could get there 0.35 s before the 1 s fuse (re-checked every step, so the window shut almost at once),
+		/// and only to the barrel's old scripted stop. Now the teammate is picked during the wind-up (<paramref name="untilThrow"/> seconds
+		/// before the throw, NaN otherwise) from those below full, the emptiest first, kept once picked while it can still make it,
+		/// steered at the barrel's real place, and every teammate that touches it takes it (<see cref="TouchedAmmo"/>). A human who can
+		/// reach it as soon still gets it first (the 0.0.32 manners).
+		/// </summary>
+		internal void CollectAmmo(IReadOnlyList<(float Distance, float Lane, float Speed)> humans = null, float untilThrow = float.NaN)
 		{
-			collector = null;
-			if (!barrel.AmmoPickup(out float distance, out float lane, out float timeLeft))
+			if (!barrel.AmmoPickup(out float distance, out float lane, out float timeLeft, untilThrow))
 			{
+				collector = null;
 				return;
 			}
 
-			float earliest = BarrelRules.ApproachTime(player.Distance, player.Lane, player.Speed, distance, lane);
+			// Before the throw everybody keeps driving: arrivals are judged from where each car will be at the throw.
+			float wait = float.IsNaN(untilThrow) ? 0f : untilThrow;
+			pickupDistance = distance;
+			pickupLane = lane;
+			float human = wait + BarrelRules.ApproachTime(player.Distance + player.Speed * wait, player.Lane, player.Speed, distance, lane);
 			if (humans != null)
 			{
 				foreach (var (at, carLane, speed) in humans)
 				{
-					earliest = Mathf.Min(earliest, BarrelRules.ApproachTime(at, carLane, speed, distance, lane));
+					human = Mathf.Min(human, wait + BarrelRules.ApproachTime(at + speed * wait, carLane, speed, distance, lane));
 				}
 			}
-			if (earliest > 0.7f)
+			if (collector != null && !Able(collector, distance, lane, timeLeft, wait, out _))
 			{
-				earliest = timeLeft - 0.35f;
+				collector = null;
+			}
+			if (collector == null)
+			{
+				float best = float.PositiveInfinity;
+				int fewest = int.MaxValue;
 				foreach (Driver driver in drivers)
 				{
-					if (driver.Ammo > LowAmmo || driver.Enemy == null || !driver.Enemy.alive || !driver.Enemy.canMove)
+					if (!Able(driver, distance, lane, timeLeft, wait, out float arrival))
 					{
 						continue;
 					}
-					Traffic car = driver.Position;
-					float arrival = BarrelRules.ApproachTime(car.Distance, car.Lane, car.Speed, distance, lane);
-					if (arrival < earliest)
+					if (driver.Ammo < fewest || (driver.Ammo == fewest && arrival < best))
 					{
 						collector = driver;
-						earliest = arrival;
+						fewest = driver.Ammo;
+						best = arrival;
 					}
 				}
+			}
+			if (collector != null && Able(collector, distance, lane, timeLeft, wait, out float mine) && human <= mine + 0.1f)
+			{
+				collector = null;
 			}
 			if (collector != null && barrel.TryAllyPickup(collector.Enemy.carController, collector.Position.Distance))
 			{
@@ -249,6 +271,45 @@ namespace HalfGripSantasWorkshop
 				collector = null;
 				Mod.Info("A Workshop AI teammate collected an ammo barrel.");
 			}
+		}
+
+		/// <summary>
+		/// Can this teammate (below full, driving) reach the barrel before it blows? <paramref name="arrival"/> is seconds from now,
+		/// judged from where it will be at the throw, <paramref name="wait"/> seconds away (it keeps driving through the wind-up).
+		/// </summary>
+		private static bool Able(Driver driver, float distance, float lane, float timeLeft, float wait, out float arrival)
+		{
+			arrival = float.PositiveInfinity;
+			if (driver.Ammo >= AmmoCapacity || driver.Enemy == null || !driver.Enemy.alive || !driver.Enemy.canMove)
+			{
+				return false;
+			}
+			Traffic car = driver.Position;
+			arrival = wait + BarrelRules.ApproachTime(car.Distance + car.Speed * wait, car.Lane, car.Speed, distance, lane);
+			return arrival < timeLeft;
+		}
+
+		/// <summary>A teammate's car touched the ammo barrel (<see cref="ChaseBarrel.TouchCars"/>): it takes it if it isn't full.</summary>
+		internal bool TouchedAmmo(CarControllerNew car)
+		{
+			foreach (Driver driver in drivers)
+			{
+				if (driver.Enemy != null && driver.Enemy.carController == car)
+				{
+					if (driver.Ammo >= AmmoCapacity)
+					{
+						return false;
+					}
+					driver.Ammo = AmmoCapacity;
+					if (collector == driver)
+					{
+						collector = null;
+					}
+					Mod.Info("A Workshop AI teammate drove into an ammo barrel and took it.");
+					return true;
+				}
+			}
+			return false;
 		}
 
 		private static float TrafficLimit(float target, Traffic car, Traffic lead, float lane)
