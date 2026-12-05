@@ -1,6 +1,14 @@
 # Handoff
 
-## Now (2026-12-05, 0.0.30-dev on `claude-branch-one`)
+## Now (2026-12-05, 0.0.31-dev on `claude-branch-one`)
+
+- **0.0.31-dev, North Pole Crossing redrawn** (owner: "exactly what I don't want, it's just a basic circle"): built (CLAUDE.md Status
+  "North Pole Crossing redrawn"). Only `CourseLayout.PoleCorners` (and the merge lookup) changed; dressing, lamps and gift stacks
+  follow the new road by themselves. Checked: stand-in compile (0/0), `tools/routecheck`, `tools/bosssim` (transfer deadline 80 s),
+  layout and dressing renders ([layout](chase-layout.png), [sheet](pole-crossing.jpg) from `tools/dressing/views-pole.json`, rendered
+  with the lamp file as in the street-lamp command). Checklist in
+  [TESTING.md](TESTING.md#north-pole-crossing-redrawn-0031-dev). If the owner wants more, the other loops may get the same
+  complaint: the Arctic Glacier is mostly one direction of turn too.
 
 - **0.0.30-dev, ice wall sounds** (owner: continue the plan, stay on `claude-branch-one`): built (CLAUDE.md Status "Ice wall
   sounds"). `tools/arctic/effects.py` (`ice_crack`, `ice_thud`, `fade_ends`) writes `SantasWorkshop/arctic/ice-crack.wav` and

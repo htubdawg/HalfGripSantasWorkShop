@@ -44,15 +44,19 @@ namespace HalfGripSantasWorkshop
 			(450f, 630f, 250f), (100f, 250f, 250f), (100f, StartZ, 250f),
 		};
 
-		// North Pole Crossing: a figure eight around the Pole. The diagonals cross at grade in the plaza.
+		// North Pole Crossing (redrawn 2026-12-05: the owner found the old twin square lobes "just a basic circle"): a lopsided
+		// figure eight whose diagonals still cross at grade at the Pole, with two halves of different character. East of the
+		// Pole: a dogleg, right off the fork and then left against the grain, a fast run south and a long bottom straight back
+		// onto the diagonal. West: a long narrow paperclip, a climb north beside the plaza, a tight hairpin and a drag strip home.
 		private const float PoleX = 3900f, PoleZ = -150f, Lobe = 560f;
 		private static readonly (float X, float Z) PoleFork = (PoleX + Lobe * 0.5f + 160f, PoleZ + Lobe * 0.5f);
+		/// <summary>Where the Pole road turns off the loop's straight past the fork.</summary>
+		private const float PoleRoadTurn = 4510f;
 		private static readonly (float X, float Z, float S)[] PoleCorners =
 		{
-			(PoleX + Lobe * 1.5f, PoleZ + Lobe * 0.5f, 250f), (PoleX + Lobe * 1.5f, PoleZ - Lobe * 0.5f, 250f),
-			(PoleX + Lobe * 0.5f, PoleZ - Lobe * 0.5f, 110f), (PoleX - Lobe * 0.5f, PoleZ + Lobe * 0.5f, 110f),
-			(PoleX - Lobe * 1.5f, PoleZ + Lobe * 0.5f, 250f), (PoleX - Lobe * 1.5f, PoleZ - Lobe * 0.5f, 250f),
-			(PoleX - Lobe * 0.5f, PoleZ - Lobe * 0.5f, 110f), (PoleX + Lobe * 0.5f, PoleZ + Lobe * 0.5f, 110f),
+			(4680f, 130f, 150f), (4680f, -160f, 140f), (4960f, -160f, 140f), (4960f, -550f, 150f), (4300f, -550f, 100f),
+			(3620f, 130f, 110f), (3620f, 420f, 150f), (3320f, 420f, 150f), (3320f, -430f, 140f),
+			(3620f, -430f, 110f), (4180f, 130f, 110f),
 		};
 
 		// Village Streets: square town blocks, a stair-step through the houses and a chicane past the square.
@@ -79,7 +83,9 @@ namespace HalfGripSantasWorkshop
 			CourseLeg lake = Loop("Frozen Lake", LakeFork, LakeCorners);
 
 			var arcticMerge = (700f, StartZ);
-			var poleMerge = Along(PoleCorners[6], PoleCorners[7], 230f);
+			// The Glacier road joins the diagonal into the fork: the loop's last two corners.
+			var (poleDiagonalFrom, poleDiagonalTo) = (PoleCorners[PoleCorners.Length - 2], PoleCorners[PoleCorners.Length - 1]);
+			var poleMerge = Along(poleDiagonalFrom, poleDiagonalTo, 230f);
 			var villageMerge = (5900f, 650f);
 			var lakeMerge = (10300f, -300f);
 
@@ -88,12 +94,12 @@ namespace HalfGripSantasWorkshop
 			legs[ArcticLoop] = arctic;
 			legs[ArcticToPole] = Open("Glacier road", ArcticFork, new[]
 			{
-				(1550f, StartZ, 200f), (2300f, -800f, 300f), Back(PoleCorners[6], PoleCorners[7], 420f, 200f),
+				(1550f, StartZ, 200f), (2300f, -800f, 300f), Back(poleDiagonalFrom, poleDiagonalTo, 420f, 200f),
 			}, poleMerge);
 			legs[PoleLoop] = pole;
 			legs[PoleToVillage] = Open("Pole road", PoleFork, new[]
 			{
-				(PoleCorners[0].X - 230f, PoleFork.Z, 120f), (5200f, 650f, 260f),
+				(PoleRoadTurn, PoleFork.Z, 120f), (5200f, 650f, 260f),
 			}, villageMerge);
 			legs[VillageLoop] = village;
 			legs[VillageToLake] = Open("Toy Works road", VillageFork, new[]

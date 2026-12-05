@@ -762,3 +762,22 @@ facades and cottages already carry eaves bulbs. Checked: the 0.419 compile (stan
 `tools/routecheck` (new: each fragment is in the air 0.05 s before its thud and down at it, landings 0.37–1.23 s); `tools/bosssim`;
 waveforms and spectrograms plotted and looked at ([plot](docs/ice-wall-sounds.png)); not listened to (no audio in the cloud
 session). Not run in game: loudness against the engines and music.
+
+**Owner report (2026-12-05, North Pole Crossing):** "North Pole Crossing loop is exactly what I don't want, it's just a basic
+circle." Cause (layout, no log needed): the figure eight is two 560-unit squares with 250-unit corner setbacks
+(`CourseLayout.PoleCorners`), so each lobe has only about 60 units of straight between corners and drives as one constant-radius
+circle, twice; the two lobes are mirror images. The owner's 2026-12-04 wish ("a loop per zone, each a unique mini track with its own
+personality, never a basic circle") stands: the loop is being redrawn.
+
+**North Pole Crossing redrawn (0.0.31-dev, 2026-12-05):** `CourseLayout.PoleCorners` is now a lopsided figure eight with two halves
+of different character, still crossing at 90° at the Pole and keeping the fork, the Glacier road's merge onto the diagonal and the
+Pole road: east of the Pole a **dogleg** (right off the fork, then a left against the grain at radius 138, a fast run south, a long
+bottom straight and a 45° turn onto the diagonal); west of it a narrow **paperclip** (a climb north beside the plaza, a tight hairpin
+of radius about 150 and a 930-unit drag strip home). Lap 5,131 (was 4,469; the Lake is 4,992). The merge now names the loop's last two
+corners instead of fixed indices (a corner added broke it once). Checked: the 0.419 compile (stand-in) with zero errors and warnings;
+`tools/routecheck` (radius ≥ 138, 64-unit clearance, 90° crossing, round trip 0.11, 70 lamps, the Pole and market tree still in the
+plaza, dressing 3.6 units clear); `tools/bosssim` (the phase-transfer test's deadline 65 → 80 s, since a gate cleared just after the
+commit now costs a 5,131-unit quiet lap; full runs 330–342 s, about 8 s longer; six-car runs 381–384 s); the [layout](docs/chase-layout.png)
+and dressing renders from above and the driver's seat ([sheet](docs/pole-crossing.jpg)) looked at. Not run in game: whether it still
+reads as circles, AI at the hairpin and the left-hander.
+

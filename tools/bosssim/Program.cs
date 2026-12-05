@@ -548,7 +548,8 @@ static void CheckZoneAttacks()
 	void MoveTo(BossBrain.Zone next)
 	{
 		float regroup = boss.ZoneStart(next) + 30f;
-		float deadline = boss.Elapsed + 65f;
+		// A gate cleared just after the commit point costs one more quiet lap (the Pole lap is 5,131 units since 0.0.31-dev).
+		float deadline = boss.Elapsed + 80f;
 		while (boss.CurrentZone != next && boss.Elapsed < deadline)
 		{
 			float previous = boss.Distance;
@@ -558,7 +559,7 @@ static void CheckZoneAttacks()
 			Require(!boss.TruckGone && boss.Distance - previous is >= 0f and <= BossBrain.TransferSpeed * Tick + 0.06f,
 				"The truck vanished or skipped forward during a phase transfer.");
 		}
-		Require(boss.CurrentZone == next, "The truck did not arrive at the next phase.");
+		Require(boss.CurrentZone == next, $"The truck did not arrive at {next} (at {boss.Distance:0}, zone start {boss.ZoneStart(next):0}, {boss.CurrentZone}).");
 	}
 
 	void CheckAttacks(params BossBrain.Throw[] expected)

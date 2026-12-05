@@ -1,0 +1,8 @@
+[
+ {"name": "a-pole-overview", "eye": [3950, 1300, -1500], "target": [3950, 0, -50], "fov": 55},
+ {"name": "b-crossing-approach", "eye": [3726.07, 5, -323.93], "target": [3768.49, 4, -281.51], "fov": 65},
+ {"name": "c-dogleg-left", "eye": [4680, 5, 40], "target": [4680, 4, -20], "fov": 65},
+ {"name": "d-bottom-straight", "eye": [4850, 5, -550], "target": [4790, 4, -550], "fov": 65},
+ {"name": "e-hairpin-climb", "eye": [3620, 5, 230], "target": [3620, 4, 290], "fov": 65},
+ {"name": "f-drag-strip", "eye": [3320, 5, 200], "target": [3320, 4, 140], "fov": 65}
+]

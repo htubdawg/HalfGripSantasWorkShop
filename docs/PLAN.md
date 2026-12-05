@@ -152,7 +152,7 @@ The [current layout](chase-layout.png) (0.0.19-dev) is a loop per zone, in `Cour
 | Road | Zone | Character | Lap |
 |---|---|---|---|
 | Arctic Glacier | P1 | Fast opener: long straight, wide carousel, a quick flick and a broad sweep home | 4,455 |
-| North Pole Crossing | P2 | Figure eight round the Pole; the diagonals cross at grade in the plaza | 4,469 |
+| North Pole Crossing | P2 | Lopsided figure eight crossing at grade at the Pole (redrawn 0.0.31-dev): a dogleg east of the Pole, right off the fork and left against the grain; a narrow paperclip west of it, a climb, a tight hairpin and a drag strip home | 5,131 |
 | Village Streets | P3 | Square town blocks, a stair-step through the houses and a chicane past the square | 4,542 |
 | Toy Works road | P4 | Drive-through: the long straight through the factory hall, no lap | 4,649 long |
 | Frozen Lake | P5 | Long shore run, a tight hairpin at the far end and fast esses over the ice | 4,992 |

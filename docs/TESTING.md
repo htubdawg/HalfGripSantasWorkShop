@@ -174,6 +174,13 @@ The owner tested the 0.95 km loop in-game and reported that it looked good.
       portal clears the truck, the drivable shoulders and the existing interior geometry.
 - [ ] Restart and leave the course. Check that scenery rebuilds once and clears with the course.
 
+## North Pole Crossing redrawn (0.0.31-dev)
+
+- [ ] Drive a few laps of the North Pole loop ([layout](chase-layout.png), [renders](pole-crossing.jpg)). East of the Pole: a right off
+  the fork, then a left the other way, a fast run south and a long straight back to the crossing. West: a climb north, a tight
+  hairpin and a long straight home. Say whether it still feels like driving in circles, and whether the AI take the hairpin and the
+  left-hander without piling up.
+
 ## Ice wall sounds (0.0.30-dev)
 
 - [ ] From the grid at green: a sharp crack with ringing shards as the truck bursts the wall behind you, then a few low thuds
