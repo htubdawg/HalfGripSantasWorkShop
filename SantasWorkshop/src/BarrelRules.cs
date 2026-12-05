@@ -31,5 +31,51 @@ namespace HalfGripSantasWorkshop
 			}
 			return Math.Max(Math.Max(0f, gap - 5f) / Math.Max(25f, speed), sideways / 16f);
 		}
+
+		/// <summary>How far ahead a car is swept for a touch (seconds, and units more), Open World's contact physics' figures.</summary>
+		internal const double TouchAhead = 0.3, TouchExtra = 2.0, TouchMargin = 0.2;
+
+		/// <summary>The game's car's half length and width (units), as Open World's contact physics takes them.</summary>
+		internal const double CarHalfLength = 7.5, CarHalfWidth = 2.7;
+
+		// Copied from Open World (htubdawg/HalfGripOpenWorld, OpenWorld/src/TrafficPhysics.cs, Sweeps, at
+		// 008ce305da0c8991e85a5bee0bd0cc6b51bfc48e), unchanged: the test its contact physics makes a drawn car real by, a moment before
+		// the player's car would touch it.
+		/// <summary>
+		/// Whether the player's box (middle <paramref name="px"/>, <paramref name="pz"/>, facing unit <paramref name="fx"/>, <paramref name="fz"/>,
+		/// half length and width <paramref name="pl"/>, <paramref name="pw"/>) swept along its velocity for <paramref name="ahead"/> seconds and
+		/// <paramref name="extra"/> units more meets the other box (middle <paramref name="ox"/>, <paramref name="oz"/>, facing <paramref name="hx"/>,
+		/// <paramref name="hz"/>, half <paramref name="ol"/> by <paramref name="ow"/>), each grown by <paramref name="margin"/>: the separating axis
+		/// test of the two rectangles, the player's grown to cover its sweep (the old traffic's <c>TrafficDrive.Sweeps</c>).
+		/// </summary>
+		internal static bool Sweeps(double px, double pz, double fx, double fz, double pl, double pw, double vx, double vz, double ahead, double extra,
+			double ox, double oz, double hx, double hz, double ol, double ow, double margin = 0.0)
+		{
+			double speed = Math.Sqrt(vx * vx + vz * vz);
+			double sx = vx * ahead, sz = vz * ahead;
+			if (speed > 0.1)
+			{
+				sx += vx / speed * extra;
+				sz += vz / speed * extra;
+			}
+			// The sweep's middle, and the player's box grown by half the sweep along its length and its width.
+			double cx = px + sx * 0.5, cz = pz + sz * 0.5;
+			double rx = fz, rz = -fx;
+			double l = pl + Math.Abs(sx * fx + sz * fz) * 0.5 + margin, w = pw + Math.Abs(sx * rx + sz * rz) * 0.5 + margin;
+			double hrx = hz, hrz = -hx;
+			double l2 = ol + margin, w2 = ow + margin;
+			double dx = ox - cx, dz = oz - cz;
+			if (dx * dx + dz * dz > (l + w + l2 + w2) * (l + w + l2 + w2))
+			{
+				return false;
+			}
+			// Each box's reach along an axis: its half length times the cosine to it plus its half width times the sine.
+			double ff = Math.Abs(fx * hx + fz * hz), fr = Math.Abs(fx * hrx + fz * hrz);
+			double rf = Math.Abs(rx * hx + rz * hz), rr = Math.Abs(rx * hrx + rz * hrz);
+			return Math.Abs(dx * fx + dz * fz) <= l + l2 * ff + w2 * fr
+				&& Math.Abs(dx * rx + dz * rz) <= w + l2 * rf + w2 * rr
+				&& Math.Abs(dx * hx + dz * hz) <= l2 + l * ff + w * rf
+				&& Math.Abs(dx * hrx + dz * hrz) <= w2 + l * fr + w * rr;
+		}
 	}
 }

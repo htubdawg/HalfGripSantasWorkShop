@@ -50,16 +50,27 @@ namespace HalfGripSantasWorkshop
 		private Vector3 origin, previous;
 		private bool live;
 
-		/// <summary>Whether this machine's fuse blasts hurt cars. A room's follower only shows its blast (the host's reaches its car).</summary>
-		internal bool Blasts = true;
-
 		/// <summary>
-		/// A room's follower: the barrel's body is the host's (the authority on projectiles), and this machine only plays it back from the
-		/// host's states (<see cref="TakeState"/>), as Open World's traffic draws the bodies another machine holds. No collider here: this
-		/// machine's car meets the real barrel through its stand-in on the host, and touches or shots on the copy are claims to the host.
+		/// In a room the barrel is one physics body on one machine, as Open World's physics cars are: the machine holding it simulates it
+		/// and sends its states (<see cref="BodyState"/>); every other machine draws a kinematic copy played back from them
+		/// (<see cref="TakeState"/>), solid, so it pushes and is met as another player's car is. A machine whose car is about to touch the
+		/// copy takes the body a moment before (<see cref="AboutToTouch"/>, Open World's contact physics), so every car meets a real barrel.
+		/// The host holds it from the throw and settles the takes (<see cref="BossRoom.BarrelHold"/>). The holder's fuse blast is the real one.
 		/// </summary>
-		internal bool Echo;
+		internal bool Room;
+		/// <summary>This machine's and the room host's ids (<c>Net.LocalId</c>, <c>Net.HostId</c>).</summary>
+		internal ulong Local, Host;
+		private readonly BossRoom.BarrelHold hold = new BossRoom.BarrelHold();
 		private readonly BodyPlayback playback = new BodyPlayback();
+		private bool released;
+		private Vector3 coastVelocity;
+		private float coastLeft;
+
+		/// <summary>This machine simulates the barrel (alone always).</summary>
+		internal bool Holding => !Room || hold.Holder == Local;
+		internal int Seq => hold.Seq;
+		internal int Takes => hold.Takes;
+		internal ulong Holder => hold.Holder;
 
 		private static double RealClock => Time.realtimeSinceStartupAsDouble;
 
@@ -160,8 +171,11 @@ namespace HalfGripSantasWorkshop
 			Mark(target - 20f, target + 20f);
 		}
 
-		internal void Launch(Vector3 release)
+		internal void Launch(Vector3 release, int seq)
 		{
+			hold.Begin(seq, Room ? Host : Local);
+			released = false;
+			coastLeft = 0f;
 			rollStart = path.Project(release) - 5f;
 			origin = previous = release;
 			fuseLit = false;
@@ -202,15 +216,12 @@ namespace HalfGripSantasWorkshop
 
 			// On the road every barrel is a rigidbody: cars shove it, it rolls where the road takes it, and the fuse, the ammo
 			// touch, the blast and the slick all follow where it really is.
-			if (Echo)
+			SyncHolding();
+			if (!Holding)
 			{
-				PlayBack();
+				PlayBack(dt);
 			}
-			else if (barrelBody.isKinematic)
-			{
-				Release();
-			}
-			Vector3 at = Echo ? barrel.position : barrelBody.position;
+			Vector3 at = Holding ? barrelBody.position : barrel.position;
 			if (IsHeavy)
 			{
 				if (elapsed >= RollDuration)
@@ -256,11 +267,144 @@ namespace HalfGripSantasWorkshop
 			barrelBody.angularVelocity = -Vector3.Cross(Vector3.up, track.Forward) * (speed / Height);
 		}
 
-		/// <summary>The host's barrel body now, for the room (false while it is still scripted from the hand, or gone).</summary>
+		/// <summary>
+		/// The body on the machine holding it, a solid kinematic copy elsewhere: the body made from the copy where it is (at the newest
+		/// state's velocity, or still coasting) when the barrel is taken here, and the copy from the body when another machine takes it
+		/// (Open World's <c>TrafficBody.FromRemote</c> and <c>ToRemote</c>).
+		/// </summary>
+		private void SyncHolding()
+		{
+			if (Holding)
+			{
+				if (!released)
+				{
+					released = true;
+					Release();
+				}
+				else if (barrelBody.isKinematic)
+				{
+					FromRemote();
+				}
+				return;
+			}
+			if (!released)
+			{
+				// The drop is over: a solid copy on the road, waiting for the holder's states.
+				released = true;
+				var track = path.Sample(rollStart, lane);
+				coastVelocity = -track.Forward * (IsHeavy ? RollSpeed : RolloutSpeed);
+				coastLeft = (float)BodyPlayback.Coast;
+				barrelCollider.enabled = true;
+			}
+			else if (!barrelBody.isKinematic)
+			{
+				ToRemote();
+			}
+		}
+
+		private void FromRemote()
+		{
+			Vector3 velocity = coastLeft > 0f ? coastVelocity : Vector3.zero;
+			if (playback.Count > 0)
+			{
+				BodyState newest = playback.Newest;
+				velocity = new Vector3(newest.Vx, newest.Vy, newest.Vz);
+			}
+			barrelBody.position = barrel.position;
+			barrelBody.rotation = barrel.rotation;
+			barrelBody.mass = IsHeavy ? AttackBarrelMass : RolloutMass;
+			barrelBody.linearDamping = IsHeavy ? 0.12f : RolloutDamping;
+			barrelBody.angularDamping = IsHeavy ? 0.12f : RolloutDamping;
+			barrelCollider.enabled = true;
+			barrelBody.isKinematic = false;
+			barrelBody.collisionDetectionMode = CollisionDetectionMode.ContinuousDynamic;
+			barrelBody.linearVelocity = velocity;
+			Vector3 flat = Vector3.ProjectOnPlane(velocity, Vector3.up);
+			barrelBody.angularVelocity = flat.sqrMagnitude > 0.01f ? Vector3.Cross(Vector3.up, flat) * (1f / Height) : Vector3.zero;
+			playback.Clear();
+			coastLeft = 0f;
+		}
+
+		private void ToRemote()
+		{
+			coastVelocity = barrelBody.linearVelocity;
+			coastLeft = (float)BodyPlayback.Coast;
+			barrelBody.collisionDetectionMode = CollisionDetectionMode.Discrete;
+			barrelBody.isKinematic = true;
+			playback.Clear();
+		}
+
+		/// <summary>
+		/// Is this machine's car <paramref name="car"/>, swept along its velocity for a moment, about to touch the copy? Open World's
+		/// contact test (<see cref="BarrelRules.Sweeps"/>) against the barrel's box: its length along its axis, its width across.
+		/// </summary>
+		internal bool AboutToTouch(CarControllerNew car)
+		{
+			if (!Room || Holding || !live || !released || car == null || car.rb == null || car.rb.isKinematic)
+			{
+				return false;
+			}
+			Vector3 p = car.rb.position, v = car.rb.linearVelocity, f = car.transform.forward;
+			Vector3 at = barrel.position;
+			if (Mathf.Abs(at.y - p.y) > 8f)
+			{
+				return false;
+			}
+			float fl = Mathf.Sqrt(f.x * f.x + f.z * f.z);
+			Vector3 axis = barrel.up;
+			float al = Mathf.Sqrt(axis.x * axis.x + axis.z * axis.z);
+			if (fl < 1e-3f)
+			{
+				return false;
+			}
+			double hx = al > 1e-3f ? axis.x / al : 1.0, hz = al > 1e-3f ? axis.z / al : 0.0;
+			double radius = MeshRadius * Size, half = Mathf.Max(1.5f * Size * al, MeshRadius * Size);
+			return BarrelRules.Sweeps(p.x, p.z, f.x / fl, f.z / fl, BarrelRules.CarHalfLength, BarrelRules.CarHalfWidth, v.x, v.z,
+				BarrelRules.TouchAhead, BarrelRules.TouchExtra, at.x, at.z, hx, hz, half, radius, BarrelRules.TouchMargin);
+		}
+
+		/// <summary>This machine takes the body now (provisional until the host's word, which a follower that lost the race follows).</summary>
+		internal void TakeHere()
+		{
+			hold.Holder = Local;
+			SyncHolding();
+		}
+
+		/// <summary>The host: machine <paramref name="who"/> claims take <paramref name="take"/>; true if it won (then tell the room).</summary>
+		internal bool SettleTake(int seq, int take, ulong who)
+		{
+			if (!live || !hold.Settle(seq, take, who))
+			{
+				return false;
+			}
+			SyncHolding();
+			return true;
+		}
+
+		/// <summary>The host's word on who holds the barrel of attack <paramref name="seq"/>.</summary>
+		internal void SetHolder(int seq, int take, ulong who)
+		{
+			ulong before = hold.Holder;
+			if (!live || !hold.Apply(seq, take, who))
+			{
+				return;
+			}
+			if (who != before && who != Local && before != Local && playback.Count > 0)
+			{
+				// Another machine took it from a third: carry on from the last holder's newest state until the new one's come.
+				BodyState newest = playback.Newest;
+				coastVelocity = new Vector3(newest.Vx, newest.Vy, newest.Vz);
+				coastLeft = (float)BodyPlayback.Coast;
+				playback.Clear();
+			}
+			SyncHolding();
+		}
+
+		/// <summary>The holder's barrel body now, for the room (false while it is still scripted from the hand, held elsewhere, or gone).</summary>
 		internal bool BodyState(out BodyState state)
 		{
 			state = default;
-			if (!live || Echo || barrelBody.isKinematic)
+			if (!live || !Holding || barrelBody.isKinematic)
 			{
 				return false;
 			}
@@ -273,30 +417,48 @@ namespace HalfGripSantasWorkshop
 			return true;
 		}
 
-		/// <summary>A follower: the host's barrel body, for the copy's playback.</summary>
-		internal void TakeState(BodyState state)
+		/// <summary>The holder's barrel body (from machine <paramref name="from"/>), for the copy's playback.</summary>
+		internal void TakeState(ulong from, BodyState state)
 		{
-			if (live && Echo)
+			if (live && !Holding && from == hold.Holder)
 			{
 				playback.Add(state, RealClock);
 			}
 		}
 
-		/// <summary>A follower's copy on the road: where the host's body is, played back a little behind; held at the drop until a state comes.</summary>
-		private void PlayBack()
+		/// <summary>
+		/// The copy on the road (kinematic, so it pushes and is met as a stand-in car is): where the holder's body is, played back a little
+		/// behind; before any state, carried on along its last velocity for a moment, then held.
+		/// </summary>
+		private void PlayBack(float dt)
 		{
-			if (!playback.Sample(RealClock, out BodyState at))
+			Vector3 position;
+			Quaternion rotation;
+			if (playback.Sample(RealClock, out BodyState at))
+			{
+				position = new Vector3(at.X, at.Y, at.Z);
+				rotation = new Quaternion(at.Qx, at.Qy, at.Qz, at.Qw);
+			}
+			else if (coastLeft > 0f)
+			{
+				coastLeft -= dt;
+				position = barrel.position + coastVelocity * dt;
+				rotation = barrel.rotation;
+			}
+			else
 			{
 				return;
 			}
-			barrel.SetPositionAndRotation(new Vector3(at.X, at.Y, at.Z), new Quaternion(at.Qx, at.Qy, at.Qz, at.Qw));
+			barrelBody.MovePosition(position);
+			barrelBody.MoveRotation(rotation);
+			barrel.SetPositionAndRotation(position, rotation);
 		}
 
 		private void TickFuse(CarControllerNew player, CarLink link, float playerDistance, Vector3 position)
 		{
 			if (elapsed >= Fuse)
 			{
-				if (Blasts)
+				if (Holding)
 				{
 					AreaBlast.Apply(position, BlastRadius, IsAmmo ? 18f : 26f, 4f, BlastSource.World);
 				}

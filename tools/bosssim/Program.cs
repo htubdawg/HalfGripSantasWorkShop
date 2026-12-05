@@ -756,6 +756,33 @@ static void CheckBarrelPlayback()
 	}
 	Require(came > sent * 7 / 10 && worst < 8f && step < 1.5f,
 		$"({came} of {sent} states) The follower's barrel strayed {worst:0.0} units from the host's (or stepped {step:0.00} in one physics step).");
+	// Takes: two machines claim the same take at once; the host settles the first, the second gets the holder back and follows it.
+	const ulong HostId = 1, A = 2, B = 3;
+	var host = new BossRoom.BarrelHold();
+	var onA = new BossRoom.BarrelHold();
+	var onB = new BossRoom.BarrelHold();
+	host.Begin(9, HostId);
+	onA.Begin(9, HostId);
+	onB.Begin(9, HostId);
+	int claimA = onA.Takes, claimB = onB.Takes;
+	onA.Holder = A; // each takes it at once, provisionally
+	onB.Holder = B;
+	Require(BossRoom.ReadTake(BossRoom.Take(9, claimA), out int ts, out int tn) && ts == 9 && tn == claimA, "A take claim didn't read back.");
+	Require(host.Settle(9, claimA, A) && !host.Settle(9, claimB, B), "The host didn't settle a take race first come.");
+	Require(BossRoom.ReadHolder(BossRoom.Holder(9, host.Takes, host.Holder), out int hs, out int hn, out ulong who) && hs == 9 && who == A,
+		"A holder message didn't read back.");
+	onA.Apply(hs, hn, who);
+	onB.Apply(hs, hn, who);
+	Require(onA.Holder == A && onB.Holder == A && onB.Takes == host.Takes, "A machine that lost a take race didn't follow the winner.");
+	Require(host.Settle(9, onB.Takes, B) && host.Holder == B && !host.Settle(8, host.Takes, A), "A later take, or another barrel's, was settled wrong.");
+	// The touch: a car 20 units behind a barrel at 30 units/s closing meets it within the sweep; one in the next lane, or slow, doesn't.
+	Require(BarrelRules.Sweeps(0, 0, 1, 0, BarrelRules.CarHalfLength, BarrelRules.CarHalfWidth, 30, 0, BarrelRules.TouchAhead, BarrelRules.TouchExtra,
+		20, 0, 0, 1, 2.4, 2.0, BarrelRules.TouchMargin), "A car about to hit a barrel wasn't swept into it.");
+	Require(!BarrelRules.Sweeps(0, 0, 1, 0, BarrelRules.CarHalfLength, BarrelRules.CarHalfWidth, 30, 0, BarrelRules.TouchAhead, BarrelRules.TouchExtra,
+		20, 11, 0, 1, 2.4, 2.0, BarrelRules.TouchMargin), "A car in the next lane was swept into the barrel.");
+	Require(!BarrelRules.Sweeps(0, 0, 1, 0, BarrelRules.CarHalfLength, BarrelRules.CarHalfWidth, 5, 0, BarrelRules.TouchAhead, BarrelRules.TouchExtra,
+		30, 0, 0, 1, 2.4, 2.0, BarrelRules.TouchMargin), "A slow car 30 units back took the barrel.");
+	Console.WriteLine("Barrel takes: a race of two claims settled first come and followed by the loser; touch sweeps in, beside and short.");
 	Console.WriteLine($"Barrel playback: {came} of {sent} states came, the follower's copy within {worst:0.0} units of the host's body, steps within {step:0.00}.");
 }
 

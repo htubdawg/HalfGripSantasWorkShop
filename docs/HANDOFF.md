@@ -1,6 +1,14 @@
 # Handoff
 
-## Now (2026-12-05, 0.0.33-dev on `claude-branch-one`)
+## Now (2026-12-05, 0.0.34-dev on `claude-branch-one`)
+
+- **0.0.34-dev, barrel taken on contact** (owner: the copy must collide, "the parked cars have collision detectors"): Open World's whole
+  pattern now. `BossRoom.BarrelHold` (holder, takes, first-come `Settle`), `Msg.Take`/`Msg.Holder`, `ChaseBarrel` `Room`/`Holding`/
+  `SyncHolding`/`FromRemote`/`ToRemote`/`AboutToTouch`/`TakeHere`/`SettleTake`/`SetHolder`, `BossChase.TakeBarrelIfTouching`, `SendBarrel`
+  from the holder, `BarrelRules.Sweeps` (copied). Checked: both compiles, `tools/bosssim` (take race, sweeps, playback), `tools/routecheck`.
+- Next step: the owner's two-human run of 0.0.34-dev.
+
+## Earlier (0.0.33-dev)
 
 - **0.0.33-dev, room barrels the Open World way** (owner: "we literally have this problem solved in the open world"): the host holds the
   barrel's body and sends it 15 a second (`BossRoom.Msg.Barrel`); followers play it back (`BodyPlayback`, copied from Open World's

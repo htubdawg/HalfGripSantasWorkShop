@@ -105,8 +105,8 @@ docs/trailer-preview.jpg   the assembled truck and open, empty and closed views 
 | `MiniMapCompatibility.cs` | Keeps the Workshop route open in the optional MiniMap GPS and screen map |
 | `BossBrain.cs` | Chase speed, attack schedule, shared health and zone gates without Unity dependencies |
 | `BossChase.cs` | Scene lifetime, pack sampling, gun and ram damage, stock HUD hooks; solo, room host or follower role |
-| `BossRoom.cs` | Room messages for the fight: host state ticks, attack cues, the host's barrel body, hit, gift and ammo claims, Hello (no Unity types) |
-| `BodyPlayback.cs` | Open World's playback of a physics body another machine holds (its `TrafficRoom.Playback`): a follower's copy of the host's barrel (no Unity types) |
+| `BossRoom.cs` | Room messages for the fight: host state ticks, attack cues, the barrel's body, its takes and holder (`BarrelHold`), hit, gift and ammo claims, Hello (no Unity types) |
+| `BodyPlayback.cs` | Open World's playback of a physics body another machine holds (its `TrafficRoom.Playback`): the barrel's copy where it isn't held (no Unity types) |
 | `TruckPace.cs` | The truck's combat speed and pull from the field's car figures: 90% of the slowest car through the road ahead (no Unity types) |
 | `BossTruck.cs` | Truck path pose, articulated collision bodies, rear door, hit volumes and skinned Yeti |
 | `WorkshopAllies.cs` | AI formation, traffic spacing, barrel avoidance, ammo collection and rear-bay shots |
@@ -129,9 +129,9 @@ docs/trailer-preview.jpg   the assembled truck and open, empty and closed views 
 | `BossModel.cs` | Generated truck meshes, Yeti skinning data and sampled throw clips |
 | `TruckAccessories.cs` | Generated stacks, roof horns, plow and trailer bulbs (`tools/livery/accessories.py`) |
 | `ChasePath.cs` | Unity view of `LoopCourse`: signed distance from the start and sampling along the driven road |
-| `ChaseBarrel.cs` | Physical attack barrels (the host's body; a follower's kinematic copy played back), timed ammo rollouts and blast warnings |
+| `ChaseBarrel.cs` | Physical attack barrels (one body in a room, taken by the machine about to touch it; solid kinematic copies elsewhere), timed ammo rollouts and blast warnings |
 | `BarrelAmmo.cs` | Partial refills in the equipped gun's stock rack |
-| `BarrelRules.cs` | Lane and blast dimensions, pickup reach and refill limits |
+| `BarrelRules.cs` | Lane and blast dimensions, pickup reach and refill limits, Open World's contact sweep (`Sweeps`) |
 | `ChaseEffects.cs` | Blast particles, snow visibility and temporary slicks |
 | `DashLights.cs` | Local cockpit attack indicators timed to the boss wind-up |
 | `Rng.cs` | Seeded barrel selection |
@@ -226,7 +226,9 @@ an offline sim in `tools/` can compile and run it (as Open World's `deersim`, `r
 
 - **Shared physics objects in a room** (owner, 2026-12-05: "we literally have this problem solved in the open world"): one machine holds
   the body and sends its states about 15 a second unreliably; every other machine draws a kinematic copy played back a little behind
-  (Open World's `TrafficRoom.State`/`Playback`, `TrafficStandIns.cs`), and anything done to a copy goes to the machine with the body.
+  (Open World's `TrafficRoom.State`/`Playback`, `TrafficStandIns.cs`), **solid** (kinematic: it pushes and is met as a stand-in car is),
+  and a machine whose car, swept 0.3 s along its velocity, is about to touch a copy takes the body a moment before (Open World's contact
+  physics, `TrafficPhysics.Contact`/`Sweeps`: the owner, "the parked cars have collision detectors"), so every car meets a real body.
   Look in Open World for the room pattern before inventing one (deer: `DeerRoom`, rails: `RailRoom`, bodies: `TrafficStandIns`).
 
 ## Owner's wishes
@@ -850,4 +852,20 @@ zero errors and warnings; `tools/bosssim` with a new playback check (the host's 
 every fifth lost: the follower's copy within 2.7 units of the host's body, steps within 0.61) and every other check; `tools/routecheck`.
 Not run in game; never tried with two humans. Watch for: a follower's car passing through the copy while the host's stand-in shoves
 the real one about 0.1–0.2 s later.
+
+**Owner report (2026-12-05, after 0.0.33-dev):** "Why would you [give the copy no collision] when, again, we solved this in open world"
+and "the parked cars have collision detectors". Cause: 0.0.33 copied only half of Open World's pattern (the holder and the playback) and
+left the copy without a collider. Open World keeps the copy solid and kinematic, and its contact physics turns a drawn car into a
+real body on the machine whose car is about to touch it (`TrafficPhysics.Contact`, `Sweeps`, 0.3 s ahead and 2 units more).
+
+**Barrel taken on contact (0.0.34-dev, 2026-12-05):** built that. In a room the barrel is one physics body on one machine
+(`BossRoom.BarrelHold`): the host holds it from the throw; every other machine draws a solid kinematic copy played back from the
+holder's states (`BodyPlayback`, sent by whoever holds it, 15 a second). A machine whose driver (on the host, an AI car too) is about to
+touch the copy (`ChaseBarrel.AboutToTouch`, Open World's `Sweeps` copied into `BarrelRules`) takes the body at once
+(`TakeHere`/`FromRemote`, at the newest state's velocity) and claims the take from the host (`Msg.Take`); the host settles first come
+(`Msg.Holder` to all, layout `Version` 3) and answers a losing claim with the holder, so that machine lets go (`ToRemote`). The
+holder's fuse blast is the real one (the others' visual); touches and shots still claim ammo through the host. Checked: both 0.419
+compiles (stand-in and real HalfGripTools 1.0.6) with zero errors and warnings; `tools/bosssim` (new: a take race of two claims settled
+first come and followed by the loser, later takes and another barrel's, touch sweeps in, beside and short; the playback check);
+`tools/routecheck`. Not run in game; never tried with two humans.
 

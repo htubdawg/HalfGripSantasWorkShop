@@ -41,11 +41,55 @@ namespace HalfGripSantasWorkshop
 	/// </summary>
 	internal static class BossRoom
 	{
+		/// <summary>
+		/// Who holds the room's barrel (simulates its body and sends its states), the pattern of Open World's physics cars in a room: the
+		/// host holds it from the throw, and a machine whose car is about to touch it takes it a moment before (Open World's contact
+		/// physics), so every car meets a real body. Takes are claims the host settles, first come (Open World's <c>DeerRoom</c>): a claim
+		/// on take number N wins if the host has seen N takes; a claim that came second is dropped and its machine follows the winner.
+		/// </summary>
+		internal sealed class BarrelHold
+		{
+			internal int Seq = -1, Takes;
+			internal ulong Holder;
+
+			/// <summary>A new barrel, held by the host.</summary>
+			internal void Begin(int seq, ulong host)
+			{
+				Seq = seq;
+				Takes = 0;
+				Holder = host;
+			}
+
+			/// <summary>The host: machine <paramref name="who"/> claims take <paramref name="take"/>. True if it wins (then send <see cref="Holder(int, int, ulong)"/>).</summary>
+			internal bool Settle(int seq, int take, ulong who)
+			{
+				if (seq != Seq || take != Takes)
+				{
+					return false;
+				}
+				Takes = (take + 1) & 0xFF;
+				Holder = who;
+				return true;
+			}
+
+			/// <summary>The host's word on who holds it (newer than what this machine has, or its own provisional take, is replaced).</summary>
+			internal bool Apply(int seq, int take, ulong who)
+			{
+				if (seq != Seq)
+				{
+					return false;
+				}
+				Takes = take;
+				Holder = who;
+				return true;
+			}
+		}
+
 		/// <summary>The first byte of every Workshop message (the mod's own channel, so only for telling a stray packet apart).</summary>
 		internal const byte Tag = 0xB5;
 
 		/// <summary>The messages' layout. Raise it with any change to what they carry.</summary>
-		internal const byte Version = 2;
+		internal const byte Version = 3;
 
 		/// <summary>How often the host sends its state, in seconds.</summary>
 		internal const float StateInterval = 0.1f;
@@ -67,10 +111,14 @@ namespace HalfGripSantasWorkshop
 			/// <summary>Follower to host: what this machine's car can do, for the truck's pace (loadouts aren't sent by the Multiplayer mod).</summary>
 			Car = 7,
 			/// <summary>
-			/// Host to all, unreliably: the barrel's physics body as the host has it (it alone simulates the barrel; the other machines
-			/// play it back, as Open World's traffic plays back the bodies another machine holds).
+			/// Holder to all, unreliably: the barrel's physics body as the machine holding it has it (the others play it back, as Open
+			/// World's traffic plays back the bodies another machine holds).
 			/// </summary>
 			Barrel = 8,
+			/// <summary>Follower to host: its car is about to touch the barrel, it takes the body (a claim on take number N).</summary>
+			Take = 9,
+			/// <summary>Host to all, reliably: who holds the barrel of attack N from take number M (the host settles takes, first come).</summary>
+			Holder = 10,
 		}
 
 		/// <summary>How often the host sends its barrel's state, in seconds (Open World's 15 a second for bodies).</summary>
@@ -230,7 +278,44 @@ namespace HalfGripSantasWorkshop
 			return seq >= 0;
 		}
 
-		/// <summary>The barrel of attack <paramref name="seq"/> as the host's body has it, stamped with the host's real clock.</summary>
+		/// <summary>A claim on the barrel's take number <paramref name="take"/> (the takes this machine has seen).</summary>
+		internal static byte[] Take(int seq, int take) =>
+			new byte[] { Tag, Version, (byte)Msg.Take, (byte)(seq & 0xFF), (byte)((seq >> 8) & 0xFF), (byte)(take & 0xFF) };
+
+		internal static bool ReadTake(byte[] data, out int seq, out int take)
+		{
+			bool ok = Kind(data) == Msg.Take && data.Length >= 6;
+			seq = ok ? data[3] | data[4] << 8 : -1;
+			take = ok ? data[5] : -1;
+			return ok;
+		}
+
+		/// <summary>The barrel of attack <paramref name="seq"/> is held by <paramref name="who"/> from take <paramref name="take"/>.</summary>
+		internal static byte[] Holder(int seq, int take, ulong who)
+		{
+			using MemoryStream m = new MemoryStream(16);
+			using BinaryWriter w = Start(m, Msg.Holder);
+			w.Write((ushort)(seq & 0xFFFF));
+			w.Write((byte)(take & 0xFF));
+			w.Write(who);
+			return m.ToArray();
+		}
+
+		internal static bool ReadHolder(byte[] data, out int seq, out int take, out ulong who)
+		{
+			seq = take = -1;
+			who = 0UL;
+			if (Kind(data) != Msg.Holder || data.Length < 3 + 2 + 1 + 8)
+			{
+				return false;
+			}
+			seq = BitConverter.ToUInt16(data, 3);
+			take = data[5];
+			who = BitConverter.ToUInt64(data, 6);
+			return true;
+		}
+
+		/// <summary>The barrel of attack <paramref name="seq"/> as the holder's body has it, stamped with the host's real clock.</summary>
 		internal static byte[] Write(int seq, BodyState b)
 		{
 			using MemoryStream m = new MemoryStream(56);

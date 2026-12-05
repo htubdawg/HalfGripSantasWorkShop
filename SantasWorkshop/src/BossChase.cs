@@ -128,11 +128,11 @@ namespace HalfGripSantasWorkshop
 				chase.effects.Build(shader, manager);
 				chase.barrel = encounter.AddComponent<ChaseBarrel>();
 				chase.barrel.Build(chase.path, shader, floorLayer, chase.effects);
-				// A follower's barrel blasts are only seen: the host's blast reaches this car through its stand-in there.
-				chase.barrel.Blasts = role != Role.Follower;
 				chase.barrel.Taken = chase.AmmoTaken;
-				// The host alone simulates the barrel; a follower plays the host's body back (Open World's traffic bodies).
-				chase.barrel.Echo = role == Role.Follower;
+				// In a room the barrel is one body on one machine, handed to whoever is about to touch it (Open World's physics cars).
+				chase.barrel.Room = role != Role.Solo;
+				chase.barrel.Local = Net.LocalId;
+				chase.barrel.Host = Net.HostId;
 				chase.props = encounter.AddComponent<WorkshopProps>();
 				chase.props.Build(path, shader);
 				chase.rescue = encounter.AddComponent<WorkshopRescue>();
@@ -332,6 +332,7 @@ namespace HalfGripSantasWorkshop
 					truckImpact = truck.Strike(player, vulnerablePlayer, brain.Attack, pitSide, playerSpeed - brain.Speed);
 				}
 				barrel.Tick(dt, player, vulnerablePlayer, playerDistance);
+				TakeBarrelIfTouching();
 				SendBarrel();
 				if (allies != null)
 				{
@@ -511,7 +512,7 @@ namespace HalfGripSantasWorkshop
 		{
 			if (BossBrain.IsBarrel(attack))
 			{
-				barrel.Launch(truck.ReleasePoint());
+				barrel.Launch(truck.ReleasePoint(), attackSeq);
 			}
 			else if (attack == BossBrain.Throw.Ice || attack == BossBrain.Throw.Snow)
 			{
@@ -848,15 +849,57 @@ namespace HalfGripSantasWorkshop
 
 		private double nextBarrel;
 
-		/// <summary>The host's barrel body, 15 times a second and unreliably (a lost one is covered by the next and the playback).</summary>
+		/// <summary>The barrel's body, from whichever machine holds it, 15 times a second and unreliably (the playback covers a lost one).</summary>
 		private void SendBarrel()
 		{
-			if (role != Role.Host || Time.realtimeSinceStartupAsDouble < nextBarrel || !barrel.BodyState(out BodyState state))
+			if (role == Role.Solo || !barrel.Holding || Time.realtimeSinceStartupAsDouble < nextBarrel || !barrel.BodyState(out BodyState state))
 			{
 				return;
 			}
 			nextBarrel = Time.realtimeSinceStartupAsDouble + BossRoom.BarrelInterval;
-			Mod.Wire.Send(BossRoom.Write(attackSeq, state), Net.Everyone, false);
+			Mod.Wire.Send(BossRoom.Write(barrel.Seq, state), Net.Everyone, false);
+		}
+
+		/// <summary>
+		/// This machine's cars (its driver; on the host its AI too) about to touch the barrel another machine holds take its body a moment
+		/// before (Open World's contact physics): the host settles at once, a follower takes it here and claims it from the host.
+		/// </summary>
+		private void TakeBarrelIfTouching()
+		{
+			if (role == Role.Solo || barrel.Holding)
+			{
+				return;
+			}
+			bool touching = barrel.AboutToTouch(manager.playerCarController);
+			if (!touching && role == Role.Host)
+			{
+				foreach (EnemyController enemy in manager.Enemies)
+				{
+					if (enemy != null && enemy.alive && !IsStandIn(enemy) && barrel.AboutToTouch(enemy.carController))
+					{
+						touching = true;
+						break;
+					}
+				}
+			}
+			if (!touching)
+			{
+				return;
+			}
+			int seq = barrel.Seq, take = barrel.Takes;
+			if (role == Role.Host)
+			{
+				if (barrel.SettleTake(seq, take, Net.LocalId))
+				{
+					Mod.Wire.Send(BossRoom.Holder(seq, barrel.Takes, Net.LocalId));
+				}
+			}
+			else
+			{
+				barrel.TakeHere();
+				Mod.Wire.SendToHost(BossRoom.Take(seq, take));
+			}
+			Mod.Info($"Workshop room: took the barrel's body here (take {take}).");
 		}
 
 		/// <summary>The host's state, ten times a second; at once and reliably when the phase, zone, road or field changes.</summary>
@@ -906,11 +949,25 @@ namespace HalfGripSantasWorkshop
 							WarnAttack(cue);
 						}
 						break;
-					case BossRoom.Msg.Barrel when role == Role.Follower && BossRoom.Read(data, out int barrelSeq, out BodyState body):
-						if (barrelSeq == attackSeq)
+					case BossRoom.Msg.Barrel when BossRoom.Read(data, out int barrelSeq, out BodyState body):
+						if (barrelSeq == barrel.Seq)
 						{
-							barrel.TakeState(body);
+							barrel.TakeState(from, body);
 						}
+						break;
+					case BossRoom.Msg.Take when role == Role.Host && BossRoom.ReadTake(data, out int takeSeq, out int take):
+						// First come: the winner goes to everybody; a claim that came second gets the holder back, so it lets go.
+						if (barrel.SettleTake(takeSeq, take, from))
+						{
+							Mod.Wire.Send(BossRoom.Holder(takeSeq, barrel.Takes, from));
+						}
+						else if (takeSeq == barrel.Seq)
+						{
+							Mod.Wire.Send(BossRoom.Holder(takeSeq, barrel.Takes, barrel.Holder), from);
+						}
+						break;
+					case BossRoom.Msg.Holder when role == Role.Follower && BossRoom.ReadHolder(data, out int holdSeq, out int holdTake, out ulong holder):
+						barrel.SetHolder(holdSeq, holdTake, holder);
 						break;
 					case BossRoom.Msg.Car when role == Role.Host && BossRoom.Read(data, out CarPace car):
 						paces.RemoveAll(p => p.Player == from && from != 0UL);
