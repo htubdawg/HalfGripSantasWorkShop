@@ -289,6 +289,13 @@ differs. It doesn't compile (no game DLLs there): run `tools/check.sh` before th
 
 ## Status (keep current)
 
+**Owner playtest report (2026-12-05).** The next agent has nine new items to investigate and implement. The owner reported
+that the towed driver's view shows only the reindeer's feet, shots seem to strike empty space around the trailer, and some AI
+take another lap after the final phase. The owner also asked for larger offensive barrels, a smaller ammo barrel with a larger
+blast, much taller gift piles, stronger roof attacks and slightly higher boss damage, Workshop columns on the existing
+results screen, and logging of the truck's chosen speed. See [the playtest list](docs/PLAN.md#latest-playtest-follow-up-2026-12-05)
+and [handoff](docs/HANDOFF.md). This update records the findings.
+
 **Cockpit attack lights removed (0.0.74-dev, 2026-12-05).** The owner chose to drop the lights. Removed the indicator
 column, sprite atlas and generator. The Yeti and truck still telegraph attacks through their wind-ups, effects and road
 warnings. Both Half Grip 0.419 compiles, the boss sim and the route check passed. The cockpit and warning readability

@@ -157,6 +157,24 @@ sleigh sparkles were hard to notice. This pass is implemented in 0.0.43–0.0.46
 - **Allow wheelspin during tows if feasible.** Check whether players can spin the driven wheels while being carried. If
   supported, have the speedometer show wheel speed during the tow.
 
+## Latest playtest follow-up (2026-12-05)
+
+The owner asked to record these nine items for the next agent.
+
+1. **Reindeer placement.** During a tow, the reindeer still appear roughly ten feet above the car. The driver can only see
+   their feet. Keep the pair in front of the car and visible from the cockpit.
+2. **Barrel sizes and ammo blast.** Make offensive barrels larger. Make the ammo barrel slightly smaller and give its explosion
+   a slightly larger radius.
+3. **Roadside present hazards.** Make the piles three to four times as tall.
+4. **Roof Yeti difficulty.** Make the second Yeti's roof attacks bigger. A burst of ice bolts is one option the owner suggested.
+5. **Boss damage.** Raise the damage of boss attacks slightly overall.
+6. **Yeti and trailer-door hitboxes.** Shots frequently stop where there appears to be empty space. Find what intercepts the
+   shots and make the hittable Yeti and the trailer opening match what the player sees.
+7. **Results.** Use the race's existing results screen and replace its columns with the Workshop stats. Remove the separate
+   Workshop results card.
+8. **Truck pace logging.** Log the speed the truck actually selects from the field's pace estimates so the owner can tune it.
+9. **AI final exit.** Some AI took another lap after the final phase. Make them take the Arctic exit to the finish.
+
 ## The run
 
 About 4 minutes. The track length is set by test drives at the speeds the cars actually reach. As a starting point, 6 to 8 km. Phases

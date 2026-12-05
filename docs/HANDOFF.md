@@ -4,6 +4,15 @@
 
 For notes-only and documentation-only changes, review the diff and skip compilation, per the owner. See [AGENTS.md](../AGENTS.md).
 
+The owner asked to queue the [nine latest playtest findings](PLAN.md#latest-playtest-follow-up-2026-12-05) for the next agent.
+They cover cockpit visibility during tows, barrel and present sizes, roof attacks and damage, trailer shot occlusion, the
+stock results screen, truck pace logging, and the AI's final exit.
+
+For the results work, HalfGripMods' Multiplayer `LobbyScreen.RefreshResults` populates the existing results rows and columns
+(verified at `47d3bab`). Check the results path used by the playtest before wiring up the replacement. For the doorway, inspect
+both the stock ray's physical obstruction and the synthetic rear-plane checks in `BossTruck.Shot`. The intercept reported in
+the playtest has yet to be reproduced.
+
 In 0.0.74-dev, the mod's cockpit attack indicator column is gone by owner decision. Both Half Grip 0.419 compiles, the boss
 sim and the route check passed. Check the cockpit, Yeti wind-ups, truck lamps and road warnings in the
 [playtest](TESTING.md#attack-warnings-0074-dev).
