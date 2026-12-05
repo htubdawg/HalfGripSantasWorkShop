@@ -13,8 +13,12 @@ namespace HalfGripSantasWorkshop
 
 		/// <summary>A common countdown gives all machines time to receive the release before it happens.</summary>
 		internal const float ReleaseLead = 0.9f;
-		internal const float TransferRolloutSpeed = 36f;
+		internal const float TransferRolloutSpeed = 50f;
 		internal const int TransferSlots = 6;
+		private const float Lifted = 0.10f, Joined = 0.76f, FinalApproach = 0.90f;
+		private const float ApproachSpeed = 44f;
+		private const float JoinBehind = 72f;
+		private const float ReleaseHeight = 1.2f;
 
 		internal static float Destination(float tail, float wreck, float finish)
 		{
@@ -56,10 +60,39 @@ namespace HalfGripSantasWorkshop
 		internal static (float Distance, float Lane) TransferSlot(float start, int slot) =>
 			(start - 34f * (slot / 2), slot % 2 == 0 ? -11f : 11f);
 
+		/// <summary>Lift in place, fly in one layer per slot, then descend only after the pack has its grid spacing.</summary>
+		internal static (float Distance, float Lane, float Height) TransferPose(
+			float from, float fromLane, float fromHeight, float goal, float goalLane, int slot, float progress)
+		{
+			float altitude = 10f + 7f * slot;
+			if (progress <= Lifted)
+			{
+				return (from, fromLane, Blend(fromHeight, altitude, progress / Lifted));
+			}
+
+			float join = goal - JoinBehind;
+			if (progress <= Joined)
+			{
+				float fly = (progress - Lifted) / (Joined - Lifted);
+				return (Blend(from, join, fly), Blend(fromLane, goalLane, fly), altitude);
+			}
+
+			float approach = goal - ApproachSpeed * ReleaseLead;
+			if (progress <= FinalApproach)
+			{
+				float settle = (progress - Joined) / (FinalApproach - Joined);
+				return (Blend(join, approach, settle), goalLane, Blend(altitude, 2.4f, settle));
+			}
+
+			float land = (progress - FinalApproach) / (1f - FinalApproach);
+			return (approach + (goal - approach) * land, goalLane, Blend(2.4f, ReleaseHeight, land));
+		}
+
+		private static float Blend(float from, float to, float t) => from + (to - from) * t * t * (3f - 2f * t);
+
 		/// <summary>Each team covers its own distance over the same truck progress and final countdown.</summary>
 		internal static float TransferProgress(float truckStart, float truckReady, float truck, float release, float clock)
 		{
-			const float FinalApproach = 0.98f;
 			return release > 0f
 				? FinalApproach + (1f - FinalApproach) * Math.Clamp(1f - (release - clock) / ReleaseLead, 0f, 1f)
 				: FinalApproach * Math.Clamp((truck - truckStart) / Math.Max(1f, truckReady - truckStart), 0f, 1f);

@@ -2,19 +2,17 @@
 
 ## Next session (2026-12-05, `gpt-branch-two`)
 
-The current development build is 0.0.43-dev. The loaded trailer is implemented and checked offline. The other gameplay changes
-from the [playtest follow-up](PLAN.md#playtest-follow-up-2026-12-05) are queued.
+The current development build is 0.0.44-dev. The loaded trailer and pack tow are implemented and checked offline. The Yeti
+effects and final fight from the [playtest follow-up](PLAN.md#playtest-follow-up-2026-12-05) are queued.
 
 1. **Loaded trailer implemented.** The Half Grip 0.419 Tokyo dump has the player and all five AI at mass 1,000. The old trailer
    was 12. It now scales to about 19,286 with that player mass, and uses Open World's explicit loaded-van inertia and tandem load
    model. Both compiles, the boss sim and the route check passed. Run the
    [loaded trailer checks](TESTING.md#loaded-trailer-0043-dev) in the next full playthrough.
-2. **Bring the pack through the tow at speed.** `WorkshopRescue.MoveTransfer` currently interpolates each car from its own start to
-   its assigned slot independently, which can make paths cross. It calls `Unhook` with a configured 36 units/s forward roll-out
-   (`TowRules.TransferRolloutSpeed`), although the owner experienced a standstill. Check the velocity and stock driving handoff in
-   game. Give the truck a short blue-flame nitro boost for a slightly larger gap, speed up the reindeer a little and hand drivers a
-   small forward launch. Use shared formation slots with clearance and an over/around path for crossing cars. Check six cars
-   starting bunched or spread out, with one- and two-human setups on the host's release clock.
+2. **Pack tow implemented.** `TowRules.TransferPose` separates crossing routes by altitude, then lowers the formed grid. The last
+   0.9 seconds run at 44 units/s before a 50 units/s release. The truck shows blue exhaust while its short speed boost fades.
+   Both compiles, the boss sim and the route check passed. The [tow checklist](TESTING.md#pack-tow-and-nitro-0044-dev) covers the
+   live driving handoff, clearance and follower playback.
 3. **Restore the visible effects and finish the roof Yeti's exit.** The Workshop ships `runner-spark.png` and `nose-halo.png`,
    while `SleighRig` currently builds a red nose core without a runner emitter. Use
    [SantaFlyover.cs at e3abf22](https://github.com/htubdawg/HalfGripOpenWorld/blob/e3abf22fee80d1deac9aeefc391f863dfa99f1fa/OpenWorld/src/SantaFlyover.cs)

@@ -39,10 +39,14 @@ namespace HalfGripSantasWorkshop
 		private const float ChaseAcceleration = 85f;
 		private const float ChaseBraking = 180f;
 		internal const float TransferSpeed = 165f;
+		internal const float TransferBoostDistance = 160f;
+		internal const float TransferBoostSpeed = 13f;
+		private const float TransferBoostPull = 24f;
 		private const float TransferAcceleration = 72f;
 		private const float TransferBraking = 96f;
 		private const float ExitDistance = 120f;
 		private const int MaxAttackBarrelsWithoutAmmo = 2;
+		private float transferStartedAt;
 		/// <summary>
 		/// Owner (2026-12-05): tailgating was safe, since attacks only came 72–240 units behind the tractor. A car closer than
 		/// <see cref="CloseGap"/> (five car lengths, 70 units, past the trailer's rear about 55 behind) but not alongside (<see cref="CloseMinGap"/>)
@@ -274,7 +278,7 @@ namespace HalfGripSantasWorkshop
 				if (Phase == State.Cleared && !(Distance >= ZoneStart(Zone.ArcticExit) + ExitDistance))
 				{
 					// Beaten, the Yeti flees ahead of the pack to the Arctic exit, where the truck pulls away for good.
-					DriveOn(dt, TransferSpeed);
+					DriveOn(dt, TransferSpeed, TransferBoost(transferStartedAt));
 					return Throw.None;
 				}
 				if (!sprintGoalSet)
@@ -538,7 +542,8 @@ namespace HalfGripSantasWorkshop
 			{
 				return Throw.None;
 			}
-			float ease = correction * Math.Min(1f, 6f * dt);
+			// A delayed state after nitro or braking can carry a larger position error. Spread it across multiple steps.
+			float ease = Math.Clamp(correction * Math.Min(1f, 6f * dt), -24f * dt, 24f * dt);
 			correction -= ease;
 			float before = Speed;
 			if (accelAge < FollowAccelHold)
@@ -583,13 +588,14 @@ namespace HalfGripSantasWorkshop
 		private void AdvanceZone(float dt, float leaderDistance, bool transferReady)
 		{
 			Zone nextZone = CurrentZone + 1;
+			float boost = TransferBoost(transferStartedAt);
 			if (HeadingForWorkshop && Distance < BoardPoint)
 			{
-				DriveToWorkshop(dt);
+				DriveToWorkshop(dt, boost);
 			}
 			else
 			{
-				DriveOn(dt, Cruise());
+				DriveOn(dt, Cruise(), boost);
 			}
 			float start = ZoneStart(nextZone);
 			// Let the first driver out of the hall trigger the finale once the roof Yeti is aboard.
@@ -624,6 +630,7 @@ namespace HalfGripSantasWorkshop
 			Health = Math.Max(floor, Health - damage / HealthScale);
 			if (Health == floor)
 			{
+				transferStartedAt = Distance;
 				Attack = Throw.None;
 				CancelFrontIce();
 				debrisSlowUntil = 0f;
@@ -691,21 +698,33 @@ namespace HalfGripSantasWorkshop
 		/// Owner (2026-12-05): build a bigger gap before the Workshop. From the Village gate the truck sprints, then brakes to arrive
 		/// at the crawl just as the scene starts and crawls until the Yeti lands. It still never stops.
 		/// </summary>
-		private void DriveToWorkshop(float dt)
+		internal float TransferBoost(float start)
+		{
+			if (Phase is not (State.Sprinting or State.Cleared))
+			{
+				return 0f;
+			}
+			return Math.Clamp(1f - (Distance - start) / TransferBoostDistance, 0f, 1f);
+		}
+
+		private void DriveToWorkshop(float dt, float boost)
 		{
 			Door = Math.Max(0f, Door - 3f * dt);
 			float crawl = WorkshopStageLayout.BoardSpeed;
 			float before = BoardStart - Distance;
-			float targetSpeed = before > 0f ? Math.Min(TransferSpeed, (float)Math.Sqrt(crawl * crawl + 2f * TransferBraking * before)) : crawl;
-			Speed = MoveToward(Speed, targetSpeed, (Speed > targetSpeed ? TransferBraking : TransferAcceleration) * dt);
+			float targetSpeed = before > 0f ? Math.Min(TransferSpeed + TransferBoostSpeed * boost,
+				(float)Math.Sqrt(crawl * crawl + 2f * TransferBraking * before)) : crawl;
+			Speed = MoveToward(Speed, targetSpeed, (Speed > targetSpeed ? TransferBraking : TransferAcceleration + TransferBoostPull * boost) * dt);
 			Distance += Speed * dt;
 		}
 
 		/// <summary>Out of combat: drive on at <paramref name="targetSpeed"/> with the doors shut, whatever the cars behind do.</summary>
-		private void DriveOn(float dt, float targetSpeed)
+		private void DriveOn(float dt, float targetSpeed, float boost)
 		{
 			Door = Math.Max(0f, Door - 3f * dt);
 			float pull = Pace != null && Pace.Cars > 0 ? Math.Min(TransferAcceleration, Pace.Accel(Speed)) : TransferAcceleration;
+			targetSpeed += TransferBoostSpeed * boost;
+			pull += TransferBoostPull * boost;
 			Speed = MoveToward(Speed, targetSpeed, (Speed > targetSpeed ? TransferBraking : pull) * dt);
 			Distance += Speed * dt;
 		}

@@ -6,6 +6,15 @@ the owner's results in `CLAUDE.md`'s Status. See the build sequence in [PLAN.md]
 Setup: HalfGripTools 1.0.6, `SantasWorkshop/` in `<game>\BepInEx\HalfGripMods\`, `Debug.VerboseLog=true` in the mod's cfg. The log is
 `BepInEx\LogOutput.log`.
 
+## Pack tow and nitro (0.0.44-dev)
+
+- Clear a gate with six cars close together, then clear another with the pack split across lanes and spread along the road.
+  Watch the truck's brief blue exhaust and the reindeer rising before crossing paths. Check clearance as the cars descend.
+- Hold throttle through release. Check that the initial rollout is moving and steering responds immediately after the reindeer
+  leave. Repeat with an AI car that was wrecked as the gate cleared.
+- Use 0.0.44-dev or later on both machines. Check the same truck boost and common release from host and follower views, including
+  the Toy Works approach and the Arctic exit.
+
 ## Loaded trailer (0.0.43-dev)
 
 - Watch the trailer through a tight bend and both directions of the truck's cutoff. Hit its side at speed and watch how much

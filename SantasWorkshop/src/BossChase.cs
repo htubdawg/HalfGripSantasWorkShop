@@ -184,7 +184,7 @@ namespace HalfGripSantasWorkshop
 					simulateTrailer: role != Role.Follower);
 				chase.truck.WheelContact = chase.OnWheelContact;
 				chase.effects = encounter.AddComponent<ChaseEffects>();
-				chase.effects.Build(shader, manager);
+				chase.effects.Build(shader, manager, chase.truck.Tractor);
 				chase.magic = encounter.AddComponent<RoofMagic>();
 				chase.magic.Build(shader, chase.effects, chase.path);
 				chase.barrel = encounter.AddComponent<ChaseBarrel>();
@@ -409,6 +409,7 @@ namespace HalfGripSantasWorkshop
 			{
 				truck.gameObject.SetActive(visible);
 			}
+			effects.Nitro(visible && phaseTow.Drivers != null ? brain.TransferBoost(phaseTow.TruckStart) : 0f);
 			if (visible)
 			{
 				LetCarsGo(player, dt);

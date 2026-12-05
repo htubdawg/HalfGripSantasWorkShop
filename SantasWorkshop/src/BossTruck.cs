@@ -47,6 +47,7 @@ namespace HalfGripSantasWorkshop
 		private readonly Dictionary<BossBrain.Throw, Quaternion[]> attackClips = new Dictionary<BossBrain.Throw, Quaternion[]>();
 
 		internal Vector3 HitchAngles => hitch.Angles;
+		internal Transform Tractor => tractor;
 
 		internal static BossTruck Create(Transform course, Shader shader, string folder, int groundLayer, Rigidbody player, bool simulateTrailer)
 		{

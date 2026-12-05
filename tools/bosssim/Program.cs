@@ -326,7 +326,7 @@ static void CheckCompleteRun(float speed)
 			Require(starts || boss.Distance >= boss.BoardPoint - 0.5f && boss.Distance - player > 60f, "The Yeti landed before the bay arrived, or a car caught the truck.");
 			Console.WriteLine($"  {speed}: Workshop scene {(starts ? "starts" : "lands")} at {boss.Elapsed:0.0}s, truck {boss.Speed:0} units/s, {boss.Distance - player:0} ahead of the car.");
 		}
-		Require(boss.Distance >= lastDistance && boss.Distance - lastDistance <= BossBrain.TransferSpeed * Tick + 0.06f,
+		Require(boss.Distance >= lastDistance && boss.Distance - lastDistance <= (BossBrain.TransferSpeed + BossBrain.TransferBoostSpeed) * Tick + 0.06f,
 			"The truck reversed or jumped at a phase boundary.");
 		Require(!boss.TruckGone || boss.Phase == BossBrain.State.Cleared, "The truck disappeared before the chase ended.");
 		if (boss.CurrentZone != previous)
@@ -802,7 +802,7 @@ static void CheckZoneAttacks()
 			float player = boss.Distance - 130f;
 			Require(boss.Tick(Tick, regroup, player, 0f) == BossBrain.Throw.None,
 				"An attack released during a phase transfer.");
-			Require(!boss.TruckGone && boss.Distance - previous is >= 0f and <= BossBrain.TransferSpeed * Tick + 0.06f,
+			Require(!boss.TruckGone && boss.Distance - previous is >= 0f and <= (BossBrain.TransferSpeed + BossBrain.TransferBoostSpeed) * Tick + 0.06f,
 				"The truck vanished or skipped forward during a phase transfer.");
 		}
 		Require(boss.CurrentZone == next, $"The truck did not arrive at {next} (at {boss.Distance:0}, zone start {boss.ZoneStart(next):0}, {boss.CurrentZone}).");
@@ -1181,12 +1181,14 @@ static void CheckReindeerTow()
 		Destination = BossBrain.Zone.NorthPole, Drivers = new[] { 42UL, 99UL },
 		TruckStart = boss.Distance, TruckReady = start + 60f,
 	};
+	Require(boss.TransferBoost(plan.TruckStart) == 1f, "The transfer did not start with a boost.");
 	while (boss.Distance < plan.TruckReady)
 	{
 		boss.Tick(Tick, start + 300f, start, 0f, transferReady: false);
 		Require(boss.Phase == BossBrain.State.Sprinting, "The boss started fighting while the pack was in tow.");
 	}
 	plan.Release = boss.Elapsed + TowRules.ReleaseLead;
+	Require(boss.TransferBoost(plan.TruckStart) == 0f, "The truck was still boosting at the release grid.");
 	var snapshot = boss.Capture(boss.Elapsed);
 	snapshot.Tow = plan;
 	Require(BossRoom.Read(BossRoom.Write(snapshot), out BossSnapshot replay) && replay.Tow.Destination == plan.Destination &&
@@ -1199,12 +1201,37 @@ static void CheckReindeerTow()
 		var spot = TowRules.TransferSlot(start, slot);
 		Require(grid.Add(spot) && Math.Abs(spot.Lane) == 11f, "The tow grid has an occupied spot or a car off the road.");
 		float from = spot.Distance - 80f - slot * 400f;
-		float middle = TowRules.TransferProgress(plan.TruckStart, plan.TruckReady, (plan.TruckStart + plan.TruckReady) / 2f, 0f, 0f);
-		float midDistance = from + (spot.Distance - from) * middle;
-		Require(midDistance > from && midDistance < spot.Distance, "A tow car reached the grid before the release countdown.");
+		float beforeRelease = TowRules.TransferProgress(plan.TruckStart, plan.TruckReady, boss.Distance, plan.Release, plan.Release - Tick);
+		var moving = TowRules.TransferPose(from, -spot.Lane, 0.2f, spot.Distance, spot.Lane, slot, beforeRelease);
+		var released = TowRules.TransferPose(from, -spot.Lane, 0.2f, spot.Distance, spot.Lane, slot, 1f);
+		float approachSpeed = (released.Distance - moving.Distance) / Tick;
+		Require(Math.Abs(released.Distance - spot.Distance) < 0.01f && released.Lane == spot.Lane &&
+			approachSpeed > 35f && approachSpeed < TowRules.TransferRolloutSpeed,
+			"A car missed its spot or stopped moving before the launch.");
 		Require(TowRules.TransferProgress(plan.TruckStart, plan.TruckReady, boss.Distance, plan.Release, plan.Release - Tick) < 1f &&
 			TowRules.TransferProgress(replay.Tow.TruckStart, replay.Tow.TruckReady, boss.Distance - 40f, replay.Tow.Release, plan.Release) == 1f &&
 			!replay.Tow.Active(plan.Release), "A driver missed the shared release time.");
+	}
+	foreach (float packSpread in new[] { 18f, 400f })
+	{
+		for (int sample = 0; sample <= 100; sample++)
+		{
+			float progress = sample / 100f;
+			var poses = Enumerable.Range(0, TowRules.TransferSlots).Select(slot =>
+			{
+				var goal = TowRules.TransferSlot(start, slot);
+				return TowRules.TransferPose(start - 180f - (5 - slot) * packSpread, -goal.Lane, 0.2f,
+					goal.Distance, goal.Lane, slot, progress);
+			}).ToArray();
+			for (int i = 0; i < poses.Length; i++)
+			{
+				for (int j = i + 1; j < poses.Length; j++)
+				{
+					Require(Math.Abs(poses[i].Distance - poses[j].Distance) >= 16f || Math.Abs(poses[i].Lane - poses[j].Lane) >= 8f ||
+						Math.Abs(poses[i].Height - poses[j].Height) >= 6f, "Two cars overlapped while swapping formation slots.");
+				}
+			}
+		}
 	}
 	while (plan.Active(boss.Elapsed + Tick))
 	{

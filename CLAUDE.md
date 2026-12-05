@@ -287,6 +287,11 @@ differs. It doesn't compile (no game DLLs there): run `tools/check.sh` before th
 
 ## Status (keep current)
 
+**Pack tow and nitro (0.0.44-dev, 2026-12-05).** Six fixed flight heights keep crossing routes apart during the merge. The cars
+descend once they have grid spacing, roll in at 44 game units/s and unhook at 50. The truck gets a brief blue exhaust boost at
+phase clear. Room version 11 shares the release clock and smooths the follower's truck correction during sudden speed changes.
+Both compiles, the boss sim and route checks passed. See the [in-game checks](docs/TESTING.md#pack-tow-and-nitro-0044-dev).
+
 **Loaded trailer (0.0.43-dev, 2026-12-05).** The old trailer mass was 12 against the 0.419 Tokyo scene's player and AI bodies at
 1,000 each. The host now scales a 27-tonne loaded van against the player's Rigidbody using Open World's 1,400 kg reference car.
 The van has explicit box inertia and four raycast contacts. The tandem supports about 54% of the load and the fifth wheel carries

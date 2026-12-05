@@ -16,6 +16,7 @@ namespace HalfGripSantasWorkshop
 		private const float WreckPause = 1.2f;
 		private const float MaximumTowDistance = 310f;
 		private const float DepartureTime = 2.2f;
+		private const float DepartureSpeed = 52f;
 		private static readonly float[] TowLanes = { -BarrelRules.LaneWidth, BarrelRules.LaneWidth, 0f };
 		private static WorkshopRescue current;
 
@@ -35,6 +36,7 @@ namespace HalfGripSantasWorkshop
 			internal ReindeerTeam.Flight Team;
 			internal float Wait, WreckDistance, Distance, Lane, Stride;
 			internal bool Transfer;
+			internal int Slot;
 			internal float StartLane, Goal, GoalLane, StartHeight;
 			/// <summary>Wreck recovery repairs damage. A healthy car keeps its condition during a phase tow.</summary>
 			internal bool Wrecked = true;
@@ -215,6 +217,7 @@ namespace HalfGripSantasWorkshop
 				rescues.Add(rescue);
 			}
 			rescue.Transfer = true;
+			rescue.Slot = slot;
 			rescue.WreckDistance = distance;
 			var road = path.Sample(distance);
 			Vector3 offset = car.transform.position - road.Point;
@@ -236,13 +239,12 @@ namespace HalfGripSantasWorkshop
 				{
 					continue;
 				}
-				float distance = Mathf.Lerp(rescue.WreckDistance, rescue.Goal, progress);
-				float align = Mathf.Clamp01(progress * 6f);
-				float lane = Mathf.Lerp(rescue.StartLane, rescue.GoalLane, align);
+				var (distance, lane, height) = TowRules.TransferPose(rescue.WreckDistance, rescue.StartLane,
+					rescue.StartHeight, rescue.Goal, rescue.GoalLane, rescue.Slot, progress);
 				var road = path.Sample(distance, lane);
-				Vector3 position = road.Point + Vector3.up * Mathf.Lerp(rescue.StartHeight, 1.9f, align);
+				Vector3 position = road.Point + Vector3.up * height;
 				Quaternion heading = Quaternion.LookRotation(road.Forward, Vector3.up);
-				rescue.Stride += Mathf.Clamp(Vector3.Distance(position, rescue.Car.rb.position) / 80f, dt * 0.5f, dt * 2.5f);
+				rescue.Stride += Mathf.Clamp(Vector3.Distance(position, rescue.Car.rb.position) / 72f, dt * 0.6f, dt * 2.5f);
 				SetPose(rescue.Car.rb, position, heading);
 				rescue.Team.Draw(position + Vector3.up * 1.1f, heading, rescue.Stride, true);
 				if (progress >= 1f)
@@ -462,8 +464,8 @@ namespace HalfGripSantasWorkshop
 			for (float time = 0f; time < DepartureTime; time += Time.deltaTime)
 			{
 				Vector3 rise = Vector3.up * (2f + time * 11f);
-				Vector3 velocity = forward * 45f + rise;
-				team.Draw(start + time * (forward * 45f + Vector3.up * (2f + time * 5.5f)),
+				Vector3 velocity = forward * DepartureSpeed + rise;
+				team.Draw(start + time * (forward * DepartureSpeed + Vector3.up * (2f + time * 5.5f)),
 					Quaternion.LookRotation(velocity), stride + time, false);
 				yield return null;
 			}

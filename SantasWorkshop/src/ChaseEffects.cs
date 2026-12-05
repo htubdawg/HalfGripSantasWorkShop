@@ -12,6 +12,7 @@ namespace HalfGripSantasWorkshop
 		private static readonly Color WaveColor = new Color(0.76f, 0.94f, 1f);
 		private readonly List<Object> assets = new List<Object>();
 		private ParticleSystem flame, sparks, smoke, frost, breath;
+		private readonly ParticleSystem[] nitro = new ParticleSystem[2];
 		private Mesh chip, slickMesh;
 		private MeshRenderer slickRenderer;
 		private Transform iceSpill;
@@ -73,7 +74,7 @@ namespace HalfGripSantasWorkshop
 				Mathf.Abs(Vector3.Dot(offset, Vector3.Cross(Vector3.up, slickForward))) <= 5f;
 		}
 
-		internal void Build(Shader shader, TrackManager trackManager)
+		internal void Build(Shader shader, TrackManager trackManager, Transform tractor)
 		{
 			manager = trackManager;
 			chip = new Mesh { name = "Workshop particle" };
@@ -90,6 +91,22 @@ namespace HalfGripSantasWorkshop
 			breathShape.shapeType = ParticleSystemShapeType.Cone;
 			breathShape.radius = 0.18f;
 			breathShape.angle = 17f;
+			Material blueFlame = MakeMaterial(shader, new Color(0.18f, 0.58f, 1f), 3.5f);
+			for (int i = 0; i < nitro.Length; i++)
+			{
+				ParticleSystem jet = Emitter("Nitro exhaust", blueFlame, 15f, 0.23f, 0.62f, 0f);
+				jet.transform.SetParent(tractor, false);
+				jet.transform.localPosition = new Vector3(i == 0 ? -1.30f : 1.30f, 4.55f, 0.95f) * BossTruck.Scale;
+				jet.transform.localRotation = Quaternion.Euler(-67f, 180f, 0f);
+				var main = jet.main;
+				main.loop = true;
+				main.simulationSpace = ParticleSystemSimulationSpace.Local;
+				var shape = jet.shape;
+				shape.shapeType = ParticleSystemShapeType.Cone;
+				shape.radius = 0.15f;
+				shape.angle = 12f;
+				nitro[i] = jet;
+			}
 			ice = MakeMaterial(shader, new Color(0.26f, 0.71f, 0.9f), 0.45f);
 			allyTracer = MakeMaterial(shader, new Color(0.55f, 0.86f, 1f), 2f);
 
@@ -415,6 +432,20 @@ namespace HalfGripSantasWorkshop
 				if (fogLeft == 0f)
 				{
 					UpdateFog();
+				}
+			}
+		}
+
+		internal void Nitro(float boost)
+		{
+			foreach (ParticleSystem jet in nitro)
+			{
+				var emission = jet.emission;
+				emission.enabled = boost > 0f;
+				emission.rateOverTime = 140f * boost;
+				if (boost > 0f && !jet.isPlaying)
+				{
+					jet.Play();
 				}
 			}
 		}
