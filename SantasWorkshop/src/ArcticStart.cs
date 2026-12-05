@@ -122,12 +122,12 @@ namespace HalfGripSantasWorkshop
 			var middle = new GameObject("Ice wall crack");
 			middle.transform.SetParent(wall, false);
 			middle.transform.localPosition = Vector3.up * (IceWallPlan.Height * 0.5f);
-			crack = Speaker(middle, crackClip, 1f, 60f, 1400f);
+			crack = Speaker(middle, crackClip, 0.8f, 60f, 1400f);
 			thuds = new AudioSource[pieces.Length];
 			landTimes = new float[pieces.Length];
 			for (int i = 0; i < pieces.Length; i++)
 			{
-				thuds[i] = Speaker(pieces[i].gameObject, thudClip, 0.75f, 30f, 900f);
+				thuds[i] = Speaker(pieces[i].gameObject, thudClip, 0.6f, 30f, 900f);
 				thuds[i].pitch = 0.82f + 0.07f * (i % 5);
 				landTimes[i] = IceWallPlan.LandTime(i);
 			}

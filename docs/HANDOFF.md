@@ -4,12 +4,12 @@
 
 For notes-only and documentation-only changes, review the diff and skip compilation, per the owner. See [AGENTS.md](../AGENTS.md).
 
-The [pending playtest changes](PLAN.md#pending-playtest-changes-2026-12-05) cover smooth phase flights with a shared arrival,
-the trailer staying tilted with wheels appearing below the road after a turn, a slightly slower Arctic tow, quieter train and
-ice wall effects, and several low Santa flyovers before he joins the train. Implementation and the [live checks](TESTING.md#pending-playtest-changes)
-are pending.
+The development build is 0.0.57-dev on `gpt-branch-two`. The train and opening ice wall use 80% of their previous gains.
+Both Half Grip 0.419 mod compiles passed with zero warnings or errors. The cockpit mix still needs its
+[live check](TESTING.md#pending-playtest-changes). Continue the [playtest plan](PLAN.md#pending-playtest-changes-2026-12-05)
+with the phase-transfer flights, trailer recovery, slower Arctic tow and Santa flyovers.
 
-The current development build is 0.0.56-dev on `gpt-branch-two`. The phase-tow reindeer now face the horizontal direction of
+In 0.0.56-dev, the phase-tow reindeer now face the horizontal direction of
 their slot's flight path. The route check sweeps all six slots across the three outdoor transfers and checks spacing and facing.
 Both mod compiles and the boss sim passed. Live checks in Half Grip 0.419 are pending for the
 [reindeer facing](TESTING.md#phase-tow-facing-0056-dev) and rear trailer wheels.

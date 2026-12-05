@@ -14,6 +14,7 @@ namespace HalfGripSantasWorkshop
 	internal sealed class ArcticFinale : MonoBehaviour
 	{
 		private const float CheckInterval = 0.2f;
+		private const float ChuffVolume = 0.64f;
 		private readonly List<Object> owned = new List<Object>();
 		private TrackManager manager;
 		private Transform course;
@@ -55,9 +56,9 @@ namespace HalfGripSantasWorkshop
 
 			string arctic = Path.Combine(folder, "arctic");
 			Transform engine = train.Cars[0];
-			chuff = Speaker(engine, SleighAssets.ReadPcm(Path.Combine(arctic, "train-chuff.wav"), "Train chuff", owned), true, .8f);
-			bell = Speaker(engine, SleighAssets.ReadPcm(Path.Combine(arctic, "train-bell.wav"), "Train bell", owned), true, .6f);
-			whistle = Speaker(engine, SleighAssets.ReadPcm(Path.Combine(arctic, "train-whistle.wav"), "Train whistle", owned), false, 1f);
+			chuff = Speaker(engine, SleighAssets.ReadPcm(Path.Combine(arctic, "train-chuff.wav"), "Train chuff", owned), true, ChuffVolume);
+			bell = Speaker(engine, SleighAssets.ReadPcm(Path.Combine(arctic, "train-bell.wav"), "Train bell", owned), true, 0.48f);
+			whistle = Speaker(engine, SleighAssets.ReadPcm(Path.Combine(arctic, "train-whistle.wav"), "Train whistle", owned), false, 0.8f);
 			steam = Steam(train.SteamOutlet, Path.Combine(arctic, "steam.png"), shader);
 		}
 
@@ -207,7 +208,7 @@ namespace HalfGripSantasWorkshop
 			train.TurnWheels(approach - remaining);
 			// The recorded cycle is one driver turn at a walk; following the wheels exactly would chirp, so it only quickens.
 			chuff.pitch = Mathf.Lerp(.55f, 1.5f, speed / FinaleTimeline.CruiseSpeed);
-			chuff.volume = Mathf.Lerp(chuff.volume, speed > 1f ? .8f : 0f, dt * 2f);
+			chuff.volume = Mathf.Lerp(chuff.volume, speed > 1f ? ChuffVolume : 0f, dt * 2f);
 			var emission = steam.emission;
 			emission.rateOverTime = speed > 1f ? 8f + speed * 0.2f : 3f;
 			if (speed < 25f && speed > 0f && !bell.isPlaying)

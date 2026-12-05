@@ -101,8 +101,8 @@ sleigh sparkles were hard to notice. This pass is implemented in 0.0.43–0.0.46
   back onto the road after the turn, with the tandem tires resting at the road surface.
 - **Slower ending tow.** After the truck crashes, fly the reindeer tow into the Arctic exit at a slightly slower pace than
   the between-phase tows. Keep the pack's arrival and handoff synchronized.
-- **Quieter train and wall sounds.** Bring down the train and ice wall sound effects a little. Check the mix from the cockpit
-  at the wall break and the train arrival with engines and music audible.
+- **Quieter train and wall sounds (implemented in 0.0.57-dev).** The train and opening ice wall use 80% of their
+  previous volumes. Check the mix from the cockpit at the wall break and the train arrival with engines and music audible.
 - **Santa's Arctic exit flyovers.** As players exit the track after the win, have Santa make several low passes directly
   overhead. After the last pass, have the sleigh join and follow the incoming train to the station. Keep the P6 resupply flyover
   as part of the truck fight.

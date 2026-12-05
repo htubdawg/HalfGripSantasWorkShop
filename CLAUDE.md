@@ -291,13 +291,17 @@ differs. It doesn't compile (no game DLLs there): run `tools/check.sh` before th
 
 ## Status (keep current)
 
+**Quieter Arctic effects (0.0.57-dev, 2026-12-05).** The train chuff, bell and whistle and the opening wall crack and fragment
+thuds use 80% of their former source volumes. The moving chuff uses the same lower gain as startup. Both Half Grip 0.419
+mod compiles passed with zero warnings or errors. The cockpit mix still needs the [live check](docs/TESTING.md#pending-playtest-changes).
+
 **Notes-only checks (2026-12-05).** The owner asked to skip compilation when only adding repo notes. The agent instructions and
 plan now call for a diff review on documentation-only changes. This update was checked with `git diff --check` and a diff review.
 
 **Owner playtest follow-up (2026-12-05).** The owner reported abrupt, fast motion during phase tows, a trailer that stays tilted
 after turns with tires appearing buried, and loud train and wall effects. The owner also asked for a slightly slower ending tow
 and several low passes over the exiting players before Santa joins the train. The [plan](docs/PLAN.md#pending-playtest-changes-2026-12-05)
-and [live checks](docs/TESTING.md#pending-playtest-changes) capture the requests. Implementation and diagnosis are pending.
+and [live checks](docs/TESTING.md#pending-playtest-changes) capture the requests.
 
 **Phase tow facing (0.0.56-dev, 2026-12-05).** The owner reported reindeer facing away from their direction of flight between phases.
 The over-map tow calculated the curved position and the heading separately, so the direction between the zones could disagree
