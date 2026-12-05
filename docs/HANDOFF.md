@@ -1,6 +1,11 @@
 # Handoff
 
-## Now (2026-12-05, 0.0.37-dev on `gpt-branch-two`)
+## Now (2026-12-05, 0.0.38-dev on `gpt-branch-two`)
+
+- Green ice barrels and two-lane red blasts are built. The spill mesh and grip use the same irregular outline. Grip inside is 24%,
+  with four seconds of life. The holder sends the spill position to the room. Red barrels aimed down the middle land between
+  lanes to leave a way out. Both compiles, boss sim and route check passed, and the [plan view](ice-barrel-preview.png) was checked.
+  Both players should use 0.0.38-dev because the message version changed.
 
 - Reindeer now tow the whole pack after each combat clear. Each car travels from its own position to its slot at the next start,
   with one host-scheduled release for players and AI. The Arctic exit gets a tow after victory. Drivers still play the Workshop
@@ -10,8 +15,7 @@
 - The two-Yeti fight now starts at the Workshop interior exit (once the roof Yeti is aboard). The roof remains exposed during truck
   rams and the bay door starts closing on each barrel drop. Both compiles, the boss sim and route check passed. In-game checks are
   in TESTING.md.
-- Remaining gameplay priorities include larger areas of effect and replacement of sap with
-  a very slippery ice spill. Ram wheels in combat, with slightly more damage toward the cab. The earlier transfer ram bonus needs timing
+- Next, implement wheel rams in combat with slightly more damage toward the cab. The earlier transfer ram bonus needs timing
   that works with the new tow. Use a constrained physical trailer, stronger cutoff and sideswipe reactions, and consider a bay Yeti knockback swipe. Spilled gifts
   become physics obstacles for up to 15 seconds and break when the truck hits them. See [PLAN.md](PLAN.md#next-gameplay-pass).
   The owner confirmed ordinary bumper hits count, with stronger plow/spike hits, and trailer physics runs throughout the race.
@@ -22,8 +26,7 @@
   to the scripted tractor and use the solved trailer pose for the collision body, visuals, bay and roof attack origins. In a room,
   keep the host authoritative and carry the trailer pose through the existing `BossRoom` snapshots so followers see the same swing.
   Check both turn directions, hard side hits, grid launch, transfers, the Workshop exit and two-human synchronization in game.
-- Current behavior: the green barrel leaves a four-second sap patch on contact or at the end of its roll. It applies a `0.55` grip
-  multiplier with up to 2.5 seconds of carryover after leaving the patch. The barrel has no direct damage. The existing plow/spike ram only damages an exposed bay Yeti, with `RAM HIT` feedback during combat.
+- The existing plow/spike ram only damages an exposed bay Yeti, with `RAM HIT` feedback during combat.
 - Results audit at `eaa81df`, queued behind the gameplay priorities: a follower credits its hit claim before the host accepts it;
   the dodge check uses proximity to the target distance rather than the target's identity, so a nearby driver can be credited.
   The mod compiled against Half Grip 0.419 and HalfGripTools 1.0.6 with zero warnings and errors. Boss sim and route checks passed

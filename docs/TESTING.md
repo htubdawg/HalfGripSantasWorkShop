@@ -6,6 +6,14 @@ the owner's results in `CLAUDE.md`'s Status. See the build sequence in [PLAN.md]
 Setup: HalfGripTools 1.0.6, `SantasWorkshop/` in `<game>\BepInEx\HalfGripMods\`, `Debug.VerboseLog=true` in the mod's cfg. The log is
 `BepInEx\LogOutput.log`.
 
+## Ice barrels and larger red blasts (0.0.38-dev)
+
+- In the North Pole and Village, let a green barrel finish rolling, then hit another on contact. Check that each leaves irregular
+  ice, that the car slides inside the visible edge, and that normal grip returns promptly when it leaves.
+- Follow a red barrel aimed at the middle and dodge through the clear outer lane. Compare the warning ring with the blast and
+  try a red barrel near either edge. When a roof wall follows green ice, verify the spill clears in time.
+- Repeat with both clients on 0.0.38-dev and compare where the ice forms when either driver hits a green barrel.
+
 ## Phase tows (0.0.37-dev)
 
 - Clear a gate with cars spread across the loop. Check that reindeer take each car, including the tail of the pack. Watch for

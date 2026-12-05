@@ -18,7 +18,6 @@ namespace HalfGripSantasWorkshop
 		/// <summary>What the heavy roll does to a car it hits (crash damage, and the jolt in units/s).</summary>
 		private const float HeavyDamage = 14f, HeavyJolt = 7f;
 		private float Fuse => IsAmmo ? AmmoFuse : ExplosiveFuse;
-		private const float BlastRadius = BarrelRules.BlastRadius;
 		/// <summary>
 		/// Owner (2026-12-05): larger barrels. The mesh is built at a 0.75 m drum and shown 1.6 times that: about 1.2 m across and
 		/// 1.45 m long, a car's bonnet high when it lies on its side.
@@ -31,7 +30,7 @@ namespace HalfGripSantasWorkshop
 		/// <summary>Owner (2026-12-05): every barrel is a physics body on the road. The heavy roll stays the heaviest.</summary>
 		private const float AttackBarrelMass = 650f;
 		private const float RolloutMass = 260f;
-		/// <summary>The ammo, explosive and sap rollouts slow to a stop near where the old scripted roll stopped (v0 / damping).</summary>
+		/// <summary>The ammo, explosive and ice rollouts slow to a stop near where the old scripted roll stopped (v0 / damping).</summary>
 		private const float RolloutDamping = 2f / AmmoRollTime;
 		/// <summary>The rolling radius in game units (the mesh's 1.24 at <see cref="Size"/>).</summary>
 		private const float Height = 1.24f * Size;
@@ -40,9 +39,9 @@ namespace HalfGripSantasWorkshop
 
 		private ChasePath path;
 		private ChaseEffects effects;
-		private Material wood, hoops, paint, ammoPaint, explosivePaint, sapPaint;
+		private Material wood, hoops, paint, ammoPaint, explosivePaint, iceBarrelPaint;
 		private MeshRenderer barrelRenderer, markerRenderer;
-		private Material[] attackMaterials, ammoMaterials, fuseMaterials, explosiveMaterials, sapMaterials;
+		private Material[] attackMaterials, ammoMaterials, fuseMaterials, explosiveMaterials, iceBarrelMaterials;
 		private Mesh model, strip;
 		private Rigidbody barrelBody;
 		private CapsuleCollider barrelCollider;
@@ -50,6 +49,7 @@ namespace HalfGripSantasWorkshop
 		private BossBrain.Throw attack;
 		private float lane, rollStart, elapsed;
 		private float warningStart, warningEnd;
+		private float warningHalfWidth;
 		private Vector3 origin, previous;
 		private bool live;
 
@@ -92,6 +92,7 @@ namespace HalfGripSantasWorkshop
 		private bool fuseLit;
 		private bool IsAmmo => attack == BossBrain.Throw.AmmoRoll;
 		private bool HasFuse => IsAmmo || attack == BossBrain.Throw.Explosive;
+		private float BlastRadius => IsAmmo ? BarrelRules.AmmoBlastRadius : BarrelRules.RedBlastRadius;
 		private bool IsHeavy => attack == BossBrain.Throw.Underhand;
 		private float RolloutSpeed => IsAmmo ? AmmoRollSpeed : 32f;
 		private float StopDistance => rollStart - 0.5f * RolloutSpeed * AmmoRollTime;
@@ -100,7 +101,7 @@ namespace HalfGripSantasWorkshop
 		{
 			BossBrain.Throw.AmmoRoll => ammoPaint,
 			BossBrain.Throw.Explosive => explosivePaint,
-			BossBrain.Throw.Sap => sapPaint,
+			BossBrain.Throw.IceBarrel => iceBarrelPaint,
 			_ => paint
 		};
 
@@ -108,7 +109,7 @@ namespace HalfGripSantasWorkshop
 		{
 			BossBrain.Throw.AmmoRoll => ammoMaterials,
 			BossBrain.Throw.Explosive => explosiveMaterials,
-			BossBrain.Throw.Sap => sapMaterials,
+			BossBrain.Throw.IceBarrel => iceBarrelMaterials,
 			_ => attackMaterials
 		};
 
@@ -131,9 +132,9 @@ namespace HalfGripSantasWorkshop
 			ammoMaterials = new[] { wood, ammoPaint };
 			fuseMaterials = new[] { wood, paint };
 			explosivePaint = Glow(shader, new Color(1f, 0.19f, 0.12f));
-			sapPaint = Glow(shader, new Color(0.43f, 0.93f, 0.20f));
+			iceBarrelPaint = Glow(shader, new Color(0.43f, 0.93f, 0.20f));
 			explosiveMaterials = new[] { wood, explosivePaint };
-			sapMaterials = new[] { wood, sapPaint };
+			iceBarrelMaterials = new[] { wood, iceBarrelPaint };
 			barrel = Display("Barrel", model, attackMaterials);
 			barrelRenderer = barrel.GetComponent<MeshRenderer>();
 			int hazardLayer = LayerMask.NameToLayer("DestructibleObject");
@@ -166,11 +167,20 @@ namespace HalfGripSantasWorkshop
 			ammoRangeShown = false;
 			touchingAmmo = false;
 			lane = Mathf.Clamp(Mathf.Round(lateral / LaneWidth), -1f, 1f) * LaneWidth;
+			if (kind == BossBrain.Throw.Explosive)
+			{
+				lane = BarrelRules.RedBlastLane(lane, lateral);
+			}
 			float windup = BossBrain.UnderhandRelease;
 			float rearAtRelease = truckDistance + truckSpeed * windup - 65f;
 			markerRenderer.sharedMaterial = Warning;
 			struck.Clear();
 			expectedStop = IsAmmo ? rearAtRelease - 5f - 0.5f * RolloutSpeed * AmmoRollTime : float.NaN;
+			if (kind == BossBrain.Throw.Explosive)
+			{
+				MarkBlast(rearAtRelease - 5f - 0.5f * RolloutSpeed * AmmoRollTime);
+				return;
+			}
 			if (!IsHeavy)
 			{
 				Mark(rearAtRelease - 18f, rearAtRelease + 5f);
@@ -197,7 +207,7 @@ namespace HalfGripSantasWorkshop
 			barrel.gameObject.SetActive(true);
 			if (HasFuse)
 			{
-				MarkBlast();
+				MarkBlast(StopDistance);
 			}
 			live = true;
 			elapsed = 0f;
@@ -246,11 +256,9 @@ namespace HalfGripSantasWorkshop
 			{
 				TickFuse(player, link, playerDistance, at);
 			}
-			else if (attack == BossBrain.Throw.Sap && elapsed >= RollEntryTime + AmmoRollTime)
+			else if (attack == BossBrain.Throw.IceBarrel && Holding && elapsed >= IceSpill.RollTime)
 			{
-				var (point, forward) = Ground(at);
-				Clear();
-				effects.Slick(point, forward, false);
+				Spill(at);
 			}
 			previous = at;
 		}
@@ -475,7 +483,7 @@ namespace HalfGripSantasWorkshop
 				{
 					AreaBlast.Apply(position, BlastRadius, IsAmmo ? 18f : 26f, 4f, BlastSource.World);
 				}
-				effects.Explosion(position, Ground(position).Point);
+				effects.Explosion(position, Ground(position).Point, BlastRadius);
 				Clear();
 				return;
 			}
@@ -598,18 +606,13 @@ namespace HalfGripSantasWorkshop
 			{
 				case BossBrain.Throw.Explosive:
 					AreaBlast.Apply(at, BlastRadius, 26f, 4f, BlastSource.World);
-					effects.Explosion(at, Ground(at).Point);
+					effects.Explosion(at, Ground(at).Point, BlastRadius);
 					Burst?.Invoke(BossRoom.BurstKind.Blast, at);
 					Clear();
 					return;
-				case BossBrain.Throw.Sap:
-				{
-					var (point, forward) = Ground(at);
-					effects.Slick(point, forward, false);
-					Burst?.Invoke(BossRoom.BurstKind.Slick, at);
-					Clear();
+				case BossBrain.Throw.IceBarrel:
+					Spill(at);
 					return;
-				}
 				case BossBrain.Throw.AmmoRoll:
 					if (ai != null && AllyTouchedAmmo != null && AllyTouchedAmmo(car))
 					{
@@ -642,6 +645,20 @@ namespace HalfGripSantasWorkshop
 			}
 		}
 
+		private void Spill(Vector3 at)
+		{
+			DrawIceSpill(at);
+			Burst?.Invoke(BossRoom.BurstKind.Slick, at);
+			Clear();
+		}
+
+		private void DrawIceSpill(Vector3 at)
+		{
+			float distance = path.Project(at);
+			var road = path.Sample(distance);
+			effects.FreezeSpill(new Vector3(at.x, road.Point.y, at.z), road.Forward, distance);
+		}
+
 		/// <summary>Another machine's car set the barrel off there: show it here and take it away.</summary>
 		internal void BurstHere(BossRoom.BurstKind kind, Vector3 at)
 		{
@@ -651,12 +668,11 @@ namespace HalfGripSantasWorkshop
 			}
 			if (kind == BossRoom.BurstKind.Blast)
 			{
-				effects.Explosion(at, Ground(at).Point);
+				effects.Explosion(at, Ground(at).Point, BlastRadius);
 			}
 			else if (kind == BossRoom.BurstKind.Slick)
 			{
-				var (point, forward) = Ground(at);
-				effects.Slick(point, forward, false);
+				DrawIceSpill(at);
 			}
 			Clear();
 		}
@@ -729,11 +745,12 @@ namespace HalfGripSantasWorkshop
 			marker.gameObject.SetActive(false);
 		}
 
-		private void MarkBlast()
+		private void MarkBlast(float distance)
 		{
-			warningStart = StopDistance - BlastRadius;
-			warningEnd = StopDistance + BlastRadius;
-			var rest = path.Sample(StopDistance, lane);
+			warningStart = distance - BlastRadius;
+			warningEnd = distance + BlastRadius;
+			warningHalfWidth = BlastRadius + 1.5f;
+			var rest = path.Sample(distance, lane);
 			Vector3 center = rest.Point + Vector3.up * 0.09f;
 			Vector3 right = Vector3.Cross(Vector3.up, rest.Forward);
 			TestRoute.Surface circle = new TestRoute.Surface();
@@ -762,12 +779,13 @@ namespace HalfGripSantasWorkshop
 		internal void EndWarning() => marker.gameObject.SetActive(false);
 
 		internal bool WarnsLane(float start, float end, float offset) => marker.gameObject.activeSelf &&
-			end >= warningStart && start <= warningEnd && Mathf.Abs(offset - lane) < 7f;
+			end >= warningStart && start <= warningEnd && Mathf.Abs(offset - lane) < warningHalfWidth;
 
 		private void Mark(float start, float end)
 		{
 			warningStart = start;
 			warningEnd = end;
+			warningHalfWidth = 7f;
 			TestRoute.Surface outline = new TestRoute.Surface();
 			for (int i = 0; i < 8; i++)
 			{
@@ -879,7 +897,7 @@ namespace HalfGripSantasWorkshop
 			Object.Destroy(paint);
 			Object.Destroy(ammoPaint);
 			Object.Destroy(explosivePaint);
-			Object.Destroy(sapPaint);
+			Object.Destroy(iceBarrelPaint);
 		}
 	}
 }

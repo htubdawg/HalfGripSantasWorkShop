@@ -203,7 +203,8 @@ namespace HalfGripSantasWorkshop
 		internal RoofMagic Magic;
 
 		private bool Hazard(float start, float end, float lane) =>
-			barrel.WarnsLane(start, end, lane) || (Magic != null && Magic.Blocks(start, end, lane));
+			barrel.WarnsLane(start, end, lane) || effects.IceInLane(path, start, end, lane) ||
+			(Magic != null && Magic.Blocks(start, end, lane));
 
 		private float OpenLane(float start, float end, float preferred)
 		{

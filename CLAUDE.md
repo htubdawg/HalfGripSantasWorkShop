@@ -286,6 +286,12 @@ differs. It doesn't compile (no game DLLs there): run `tools/check.sh` before th
 
 ## Status (keep current)
 
+**Ice barrels and wider red blasts (0.0.38-dev, 2026-12-05):** Green barrels spill irregular ice on contact or when the rollout
+ends. The mesh and grip check use the same outline. The patch lasts four seconds and reduces tyre grip to 24% while inside it.
+The barrel's room holder publishes the spill position. Red blasts are two lanes across, with an offset from the middle lane to
+leave an escape lane. Ammo blasts stay 1.5 lanes across. Both compiles, boss sim, and route check passed. The plan view was rendered
+and inspected ([preview](docs/ice-barrel-preview.png)). In-game handling and readability need a drive.
+
 **Whole-pack phase tows (0.0.37-dev, 2026-12-05):** The truck commits to its exit after a combat gate clears, and reindeer tow each
 car to a slot on a two-wide starting grid. Speed varies with distance to the slot. The host sends a common release time after the
 truck has cleared the grid. The tow runs into the North Pole, Village, Workshop approach and Arctic exit. The hall remains a drive

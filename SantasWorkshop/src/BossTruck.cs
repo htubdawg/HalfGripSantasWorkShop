@@ -271,7 +271,7 @@ namespace HalfGripSantasWorkshop
 			underhand = ReadClip(BossModel.Underhand, BossBrain.UnderhandDuration);
 			attackClips.Add(BossBrain.Throw.AmmoRoll, ReadClip(BossModel.AmmoRoll, BossBrain.UnderhandDuration));
 			attackClips.Add(BossBrain.Throw.Explosive, ReadClip(BossModel.Explosive, BossBrain.UnderhandDuration));
-			attackClips.Add(BossBrain.Throw.Sap, ReadClip(BossModel.Sap, BossBrain.UnderhandDuration));
+			attackClips.Add(BossBrain.Throw.IceBarrel, ReadClip(BossModel.Sap, BossBrain.UnderhandDuration));
 			attackClips.Add(BossBrain.Throw.Snow, ReadClip(BossModel.Snow, BossBrain.UnderhandDuration));
 			attackClips.Add(BossBrain.Throw.Ice, ReadClip(BossModel.Ice, BossBrain.UnderhandDuration));
 			presentGrab = ReadClip(BossModel.PresentGrab, WorkshopStageLayout.GrabDuration);
@@ -336,7 +336,7 @@ namespace HalfGripSantasWorkshop
 			brakeLamp.enabled = BossBrain.IsTruckAttack(brain.Attack) && (int)(brain.AttackTime * 9f) % 2 == 0;
 			PoseYeti(BossBrain.IsRoofAttack(brain.Attack) ? BossBrain.Throw.None : brain.Attack, brain.AttackTime);
 			PoseRoofYeti(brain.Attack, brain.AttackTime);
-			barrelLamp.enabled = (brain.Attack is BossBrain.Throw.Explosive or BossBrain.Throw.Sap) &&
+			barrelLamp.enabled = (brain.Attack is BossBrain.Throw.Explosive or BossBrain.Throw.IceBarrel) &&
 				brain.AttackTime < BossBrain.UnderhandRelease;
 			if (barrelLamp.enabled)
 			{

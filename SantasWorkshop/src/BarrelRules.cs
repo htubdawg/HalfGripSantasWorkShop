@@ -6,7 +6,12 @@ namespace HalfGripSantasWorkshop
 	internal static class BarrelRules
 	{
 		internal const float LaneWidth = 11f;
-		internal const float BlastRadius = LaneWidth * 1.5f * 0.5f;
+		internal const float AmmoBlastRadius = LaneWidth * 0.75f;
+		internal const float RedBlastRadius = LaneWidth;
+
+		/// <summary>Offset a middle-lane red barrel so at least one outer lane has room to escape.</summary>
+		internal static float RedBlastLane(float lane, float targetLateral) =>
+			lane == 0f ? (targetLateral < 0f ? -0.5f : 0.5f) * LaneWidth : lane;
 
 		internal static bool CanClaimAmmo(float carDistance, float rolloutDistance)
 		{

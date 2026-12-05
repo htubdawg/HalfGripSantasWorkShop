@@ -46,15 +46,15 @@ stand: don't reopen them.
 
 ## Next gameplay pass
 
-Owner priorities from 2026-12-05. Gameplay changes are pending.
+Owner priorities from 2026-12-05. The Workshop exit and barrel changes are implemented.
 
 - **Two Yetis at the Workshop exit.** Start the phase immediately after the pack starts emerging from the Workshop interior.
   Both Yetis attack. Keep the roof Yeti's frost bolts and ice walls and make him the direct Yeti damage target. The Yeti in the bay stays
   invulnerable, cracks the door to drop barrels and shuts it immediately after each drop. Consider a small lean and recovery on
   bends, with a bracing pose in sharper turns. Keep the aim and the tell readable through turns.
-- **Larger areas of effect and an ice barrel.** Replace the green sap barrel's slick with a very slippery ice patch. Use an irregular
-  puddle or paint-spill silhouette for the patch and match the grip loss to that visible shape. The rectangular barrel warning can
-  stay. Start by testing a red blast around two lanes across (currently 1.5). Leave an escape lane for combined attacks.
+- **Larger areas of effect and an ice barrel (0.0.38-dev).** The green barrel leaves four seconds of very slippery ice with an
+  irregular outline. Grip is 24% inside it and returns at the edge. The red blast is two lanes across. Its warning shifts off the
+  middle lane just enough to leave drivers a clear lane, and the attack schedule lets the green spill melt before a wall.
 - **Ram the wheels.** Ordinary clean bumper hits count. A plow or spike does more damage, and wheels closer to the cab take a little
   more. Confirm qualifying hits immediately. The earlier plan to bank capped damage during transfers needs a driving window that
   fits the synchronized reindeer tow. The host would settle the bank and apply it once on phase entry.

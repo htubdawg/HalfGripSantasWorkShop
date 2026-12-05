@@ -14,23 +14,56 @@ namespace HalfGripSantasWorkshop
 		private ParticleSystem flame, sparks, smoke, frost, breath;
 		private Mesh chip, slickMesh;
 		private MeshRenderer slickRenderer;
-		private Material ice, sap, allyTracer, waveMaterial;
+		private Transform iceSpill;
+		private Material ice, allyTracer, waveMaterial;
 		private TrackManager manager;
 		private GameObject stockBlast;
 		private AudioClip stockBoom;
 		private Transform wave;
 		private Light flash;
-		private float blastAge;
+		private float blastAge, blastRadius;
 		private Vector3 slickCenter, slickForward;
-		private float slickLeft, sapLeft, fogLeft, frostLeft;
+		private Vector3 spillCenter, spillForward, spillRight;
+		private float spillDistance;
+		private float slickLeft, spillLeft, fogLeft, frostLeft;
 		private bool frontIced, fogApplied;
-		private bool sapPatch;
 		private bool previousFog;
 		private Color previousFogColor;
 		private float previousFogStart, previousFogEnd;
 		private FogMode previousFogMode;
 
-		internal float Grip(Vector3 position) => frontIced || frostLeft > 0f || sapLeft > 0f || OnSlick(position) ? 0.55f : 1f;
+		internal float Grip(Vector3 position, bool localDriver)
+		{
+			if (OnIceSpill(position))
+			{
+				return IceSpill.Grip;
+			}
+			return localDriver && (frontIced || frostLeft > 0f || OnSlick(position)) ? 0.55f : 1f;
+		}
+
+		private bool OnIceSpill(Vector3 position)
+		{
+			Vector3 offset = position - spillCenter;
+			return spillLeft > 0f && Mathf.Abs(offset.y) < 3f &&
+				IceSpill.Contains(Vector3.Dot(offset, spillRight), Vector3.Dot(offset, spillForward));
+		}
+
+		internal bool IceInLane(ChasePath path, float start, float end, float lane)
+		{
+			if (spillLeft <= 0f)
+			{
+				return false;
+			}
+			float from = Mathf.Max(start, spillDistance - 18f), to = Mathf.Min(end, spillDistance + 18f);
+			for (float distance = from; distance <= to; distance += 3f)
+			{
+				if (OnIceSpill(path.Sample(distance, lane).Point))
+				{
+					return true;
+				}
+			}
+			return from <= to && OnIceSpill(path.Sample(to, lane).Point);
+		}
 
 		private bool OnSlick(Vector3 position)
 		{
@@ -58,7 +91,6 @@ namespace HalfGripSantasWorkshop
 			breathShape.radius = 0.18f;
 			breathShape.angle = 17f;
 			ice = MakeMaterial(shader, new Color(0.26f, 0.71f, 0.9f), 0.45f);
-			sap = MakeMaterial(shader, new Color(0.37f, 0.75f, 0.18f), 0.55f);
 			allyTracer = MakeMaterial(shader, new Color(0.55f, 0.86f, 1f), 2f);
 
 			GameObject slick = new GameObject("Workshop slick");
@@ -67,7 +99,16 @@ namespace HalfGripSantasWorkshop
 			assets.Add(slickMesh);
 			slick.AddComponent<MeshFilter>().sharedMesh = slickMesh;
 			slickRenderer = slick.AddComponent<MeshRenderer>();
+			slickRenderer.sharedMaterial = ice;
 			slick.SetActive(false);
+
+			iceSpill = new GameObject("Barrel ice spill").transform;
+			iceSpill.SetParent(transform, false);
+			iceSpill.gameObject.AddComponent<MeshFilter>().sharedMesh = SpillMesh();
+			var spillRenderer = iceSpill.gameObject.AddComponent<MeshRenderer>();
+			spillRenderer.sharedMaterial = MakeMaterial(shader, new Color(0.48f, 0.77f, 0.93f), 0.55f);
+			spillRenderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+			iceSpill.gameObject.SetActive(false);
 
 			wave = new GameObject("Barrel shock ring").transform;
 			wave.SetParent(transform, false);
@@ -82,7 +123,6 @@ namespace HalfGripSantasWorkshop
 			flash.transform.SetParent(transform, false);
 			flash.type = LightType.Point;
 			flash.color = new Color(1f, 0.62f, 0.27f);
-			flash.range = BarrelRules.BlastRadius * 4f;
 			flash.enabled = false;
 		}
 
@@ -99,7 +139,7 @@ namespace HalfGripSantasWorkshop
 			Object.Destroy(tracer, 0.18f);
 		}
 
-		internal void Explosion(Vector3 center, Vector3 road)
+		internal void Explosion(Vector3 center, Vector3 road, float radius)
 		{
 			FindStockBlast();
 			if (stockBlast == null)
@@ -136,6 +176,8 @@ namespace HalfGripSantasWorkshop
 
 			wave.position = road + Vector3.up * 0.11f;
 			flash.transform.position = center + Vector3.up * 0.65f;
+			flash.range = radius * 4f;
+			blastRadius = radius;
 			blastAge = 0f;
 			wave.gameObject.SetActive(true);
 			UpdateBlast();
@@ -187,7 +229,7 @@ namespace HalfGripSantasWorkshop
 		{
 			float t = Mathf.Clamp01(blastAge / WaveDuration);
 			float travel = 1f - t;
-			float radius = BarrelRules.BlastRadius * (1f - 0.82f * travel * travel);
+			float radius = blastRadius * (1f - 0.82f * travel * travel);
 			float fade = 1f - Mathf.SmoothStep(0f, 1f, (t - 0.3f) / 0.7f);
 			wave.localScale = new Vector3(radius, 1f, radius);
 			waveMaterial.color = Color.Lerp(new Color(0.16f, 0.20f, 0.27f), WaveColor, fade);
@@ -223,12 +265,11 @@ namespace HalfGripSantasWorkshop
 			return mesh;
 		}
 
-		internal void Slick(Vector3 center, Vector3 forward, bool frozen)
+		internal void Slick(Vector3 center, Vector3 forward)
 		{
 			slickCenter = center;
 			slickForward = forward;
 			slickLeft = 4f;
-			sapPatch = !frozen;
 			Vector3 right = Vector3.Cross(Vector3.up, forward);
 			Vector3 lift = center + Vector3.up * 0.075f;
 			TestRoute.Surface patch = new TestRoute.Surface();
@@ -237,9 +278,38 @@ namespace HalfGripSantasWorkshop
 			slickMesh.SetVertices(patch.Vertices);
 			slickMesh.SetTriangles(patch.Triangles, 0);
 			slickMesh.RecalculateNormals();
-			slickRenderer.sharedMaterial = frozen ? ice : sap;
 			slickRenderer.gameObject.SetActive(true);
-			Burst(frost, lift + Vector3.up, frozen ? 24 : 9);
+			Burst(frost, lift + Vector3.up, 24);
+		}
+
+		private Mesh SpillMesh()
+		{
+			int count = IceSpill.Rim.Length;
+			var vertices = new Vector3[count + 1];
+			var triangles = new int[count * 3];
+			for (int i = 0; i < count; i++)
+			{
+				var (x, z) = IceSpill.Rim[i];
+				vertices[i + 1] = new Vector3(x, 0f, z);
+				triangles[i * 3 + 1] = i + 1;
+				triangles[i * 3 + 2] = (i + 1) % count + 1;
+			}
+			var mesh = new Mesh { name = "Ice spill outline", vertices = vertices, triangles = triangles };
+			mesh.RecalculateNormals();
+			assets.Add(mesh);
+			return mesh;
+		}
+
+		internal void FreezeSpill(Vector3 center, Vector3 forward, float distance)
+		{
+			spillCenter = center;
+			spillForward = forward;
+			spillRight = Vector3.Cross(Vector3.up, forward);
+			spillDistance = distance;
+			spillLeft = IceSpill.Life;
+			iceSpill.SetPositionAndRotation(center + Vector3.up * 0.085f, Quaternion.LookRotation(forward));
+			iceSpill.gameObject.SetActive(true);
+			Burst(frost, center + Vector3.up, 18);
 		}
 
 		internal void FrostBreath(Vector3 mouth, Vector3 direction)
@@ -313,9 +383,16 @@ namespace HalfGripSantasWorkshop
 			RenderSettings.fogEndDistance = frontIced || frostLeft > 0f ? 72f : 104f;
 		}
 
-		internal void Tick(float dt, Vector3 player)
+		internal void Tick(float dt)
 		{
-			sapLeft = sapPatch && OnSlick(player) ? 2.5f : Mathf.Max(0f, sapLeft - dt);
+			if (spillLeft > 0f)
+			{
+				spillLeft -= dt;
+				if (spillLeft <= 0f)
+				{
+					iceSpill.gameObject.SetActive(false);
+				}
+			}
 			if (slickLeft > 0f)
 			{
 				slickLeft -= dt;
@@ -392,11 +469,12 @@ namespace HalfGripSantasWorkshop
 
 		internal void Clear()
 		{
-			slickLeft = sapLeft = frostLeft = 0f;
+			slickLeft = spillLeft = frostLeft = 0f;
 			ClearDriverIce();
 			fogLeft = 0f;
 			breath.Clear();
 			slickRenderer.gameObject.SetActive(false);
+			iceSpill.gameObject.SetActive(false);
 			RestoreFog();
 		}
 

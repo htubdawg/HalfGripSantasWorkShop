@@ -9,7 +9,7 @@ namespace HalfGripSantasWorkshop
 		internal enum State { Chasing, Sprinting, Regrouping, Workshop, Cleared, Escaped }
 		internal enum Zone { ArcticStart, NorthPole, Village, Workshop, Finale, ArcticExit }
 		/// <summary>The attacks. <see cref="FrostBolt"/> and <see cref="IceWall"/> are the roof Yeti's ice magic (the finale).</summary>
-		internal enum Throw { None, AmmoRoll, Underhand, Explosive, Sap, Snow, Ice, BrakeCheck, Pit, FrostBolt, IceWall }
+		internal enum Throw { None, AmmoRoll, Underhand, Explosive, IceBarrel, Snow, Ice, BrakeCheck, Pit, FrostBolt, IceWall }
 
 		internal const float MaxHealth = 100f;
 		internal const float MinHealthScale = 0.25f;
@@ -54,18 +54,18 @@ namespace HalfGripSantasWorkshop
 
 		// The workshop is a breather. Its health floor matches the preceding combat zone.
 		private static readonly float[] HealthFloors = { 80f, 55f, 30f, 30f, 0f };
-		private static readonly Throw[] NorthPoleAttacks = { Throw.Explosive, Throw.Sap, Throw.Underhand };
+		private static readonly Throw[] NorthPoleAttacks = { Throw.Explosive, Throw.IceBarrel, Throw.Underhand };
 		/// <summary>
 		/// Owner (2026-12-05): in the two-Yeti phase the roof Yeti casts and the trailer's Yeti only drops a barrel now and then
 		/// (<see cref="Throw.None"/> marks a barrel slot: ammo and a hazard by turns). Two barrels in eight attacks, was every one.
 		/// </summary>
 		private static readonly Throw[] TwoYetiAttacks = { Throw.FrostBolt, Throw.None, Throw.IceWall, Throw.BrakeCheck,
 			Throw.FrostBolt, Throw.None, Throw.IceWall, Throw.Pit };
-		private static readonly Throw[] TwoYetiHazards = { Throw.Explosive, Throw.Sap, Throw.Underhand };
+		private static readonly Throw[] TwoYetiHazards = { Throw.Explosive, Throw.IceBarrel, Throw.Underhand };
 		/// <summary>How far the trailer's doors open in the two-Yeti phase, to drop a barrel: a crack.</summary>
 		internal const float DoorAjar = 0.4f;
 		private static readonly Throw[] WinterAttacks = { Throw.Snow, Throw.Ice, Throw.BrakeCheck, Throw.Pit,
-			Throw.Explosive, Throw.Sap, Throw.Underhand };
+			Throw.Explosive, Throw.IceBarrel, Throw.Underhand };
 		private readonly LoopCourse course;
 		private readonly Rng rng;
 		/// <summary>The host's CFG scale, read once when the chase starts.</summary>
@@ -112,7 +112,7 @@ namespace HalfGripSantasWorkshop
 		internal bool TwoYeti => CurrentZone == Zone.Finale;
 		internal static bool IsTruckAttack(Throw kind) => kind is Throw.BrakeCheck or Throw.Pit;
 		internal static bool IsRoofAttack(Throw kind) => kind is Throw.FrostBolt or Throw.IceWall;
-		internal static bool IsBarrel(Throw kind) => kind is Throw.AmmoRoll or Throw.Underhand or Throw.Explosive or Throw.Sap;
+		internal static bool IsBarrel(Throw kind) => kind is Throw.AmmoRoll or Throw.Underhand or Throw.Explosive or Throw.IceBarrel;
 		private float nextAttack = FirstAttack;
 		private float doorReadyAt = 1f;
 		private float debrisSlowUntil;
@@ -382,6 +382,11 @@ namespace HalfGripSantasWorkshop
 				CloseTarget = playerDistance;
 				AttackTime = 0f;
 				nextAttack = Elapsed + (TwoYeti ? FinaleAttackInterval : AttackInterval);
+				if (Attack == Throw.IceBarrel)
+				{
+					// Give the spill time to melt before a wall or another hazard can claim its escape lane.
+					nextAttack = Elapsed + IceSpill.RollTime + IceSpill.Life + (TwoYeti ? 0.1f : CloseEarly + 0.1f);
+				}
 			}
 			return Throw.None;
 		}

@@ -661,7 +661,7 @@ static void CheckZoneAttacks()
 	}
 	Require(boss.Hit(30f), "Could not open the phase test.");
 	MoveTo(BossBrain.Zone.NorthPole);
-	CheckAttacks(BossBrain.Throw.Explosive, BossBrain.Throw.Sap);
+	CheckAttacks(BossBrain.Throw.Explosive, BossBrain.Throw.IceBarrel);
 	Require(boss.Hit(50f), "Could not advance the phase test to the village.");
 	MoveTo(BossBrain.Zone.Village);
 	CheckAttacks(BossBrain.Throw.Snow, BossBrain.Throw.Ice, BossBrain.Throw.BrakeCheck, BossBrain.Throw.Pit);
@@ -687,8 +687,24 @@ static void CheckZoneAttacks()
 	CheckAttacks(BossBrain.Throw.FrostBolt, BossBrain.Throw.IceWall, BossBrain.Throw.BrakeCheck, BossBrain.Throw.Pit,
 		BossBrain.Throw.AmmoRoll, BossBrain.Throw.Explosive);
 	CheckTwoYeti();
-	Require(BarrelRules.BlastRadius * 2f == 1.5f * BarrelRules.LaneWidth,
-		"The damage circle is not one and a half lanes across.");
+	Require(BarrelRules.RedBlastRadius * 2f == 2f * BarrelRules.LaneWidth &&
+		BarrelRules.AmmoBlastRadius * 2f == 1.5f * BarrelRules.LaneWidth,
+		"The red or ammo barrel damage circle has the wrong width.");
+	foreach (float target in new[] { -11f, -1f, 0f, 1f, 11f })
+	{
+		float rounded = MathF.Round(target / BarrelRules.LaneWidth) * BarrelRules.LaneWidth;
+		float lane = BarrelRules.RedBlastLane(rounded, target);
+		Require(new[] { -11f, 0f, 11f }.Any(candidate => MathF.Abs(candidate - lane) > BarrelRules.RedBlastRadius + 3f),
+			"The red blast left no lane with room for a full car.");
+	}
+	Require(IceSpill.Contains(0f, 0f) && IceSpill.Contains(5f, 1f) &&
+		!IceSpill.Contains(5f, -3f) && !IceSpill.Contains(-11f, 0f),
+		"Spill grip did not follow its irregular outline or left no adjacent lane.");
+	foreach (var (x, z) in IceSpill.Rim)
+	{
+		Require(IceSpill.Contains(x, z) && IceSpill.Contains(x * 0.9f, z * 0.9f) &&
+			!IceSpill.Contains(x * 1.1f, z * 1.1f), "The ice vertices and grip boundary disagree.");
+	}
 	Console.WriteLine("Phase attack sets, ram immunity, continuous transfers and blast width passed.");
 
 	void MoveTo(BossBrain.Zone next)

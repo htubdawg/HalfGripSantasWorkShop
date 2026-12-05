@@ -108,8 +108,8 @@ namespace HalfGripSantasWorkshop
 		/// <summary>The first byte of every Workshop message (the mod's own channel, so only for telling a stray packet apart).</summary>
 		internal const byte Tag = 0xB5;
 
-		/// <summary>The messages' layout. Raise it with any change to what they carry.</summary>
-		internal const byte Version = 5;
+		/// <summary>The messages' layout and meaning. Raise it with any change to what they carry.</summary>
+		internal const byte Version = 6;
 
 		/// <summary>How often the host sends its state, in seconds.</summary>
 		internal const float StateInterval = 0.1f;

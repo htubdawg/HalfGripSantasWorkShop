@@ -405,7 +405,7 @@ namespace HalfGripSantasWorkshop
 				LetCarsGo(player, dt);
 			}
 			stage?.Tick(dt, playerDistance, brain);
-			effects.Tick(dt, position);
+			effects.Tick(dt);
 			magic.Tick(dt, player, vulnerablePlayer, follower ? null : realCars);
 			if (brain.Phase == BossBrain.State.Chasing)
 			{
@@ -1089,7 +1089,7 @@ namespace HalfGripSantasWorkshop
 				if (attack == BossBrain.Throw.Ice)
 				{
 					effects.IcePound(truck.IcePound);
-					effects.Slick(target.Point, target.Forward, true);
+					effects.Slick(target.Point, target.Forward);
 				}
 				else
 				{
@@ -1860,9 +1860,9 @@ namespace HalfGripSantasWorkshop
 			private static void Postfix(CarControllerNew __instance, ref float __result)
 			{
 				BossChase chase = current;
-				if (chase != null && __instance == chase.manager.playerCarController)
+				if (chase != null && __instance != null && __instance.rb != null && !__instance.rb.isKinematic)
 				{
-					__result *= chase.effects.Grip(__instance.transform.position);
+					__result *= chase.effects.Grip(__instance.transform.position, __instance == chase.manager.playerCarController);
 				}
 			}
 		}
