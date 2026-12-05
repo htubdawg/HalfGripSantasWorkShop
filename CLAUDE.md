@@ -289,8 +289,9 @@ differs. It doesn't compile (no game DLLs there): run `tools/check.sh` before th
 **Owner follow-up and results audit (2026-12-05, `gpt-branch-two`):** Start the two-Yeti fight at the Workshop interior exit.
 Keep the roof Yeti's ice attacks and discuss turn-responsive movement. The bay Yeti stays immune and shuts the door immediately
 after each barrel. Increase attack areas and replace the green barrel's sap slick with an irregular, very slippery ice spill. Make
-the wheels vulnerable to rams, with a small damage bonus closer to the cab. Prompt rams during transfers and bank capped damage against
-next-phase HP. Explore a constrained physical trailer, stronger reactions to passing drivers, and a close-range bay Yeti knockback swipe.
+the wheels vulnerable to ordinary bumper hits, with stronger plow/spike hits and a small damage bonus closer to the cab. Prompt rams
+during transfers and bank capped damage against next-phase HP. Use trailer physics throughout the race, with tight roll and generous
+hitch yaw limited before it wraps around the tractor. Add stronger reactions to passing drivers and consider a bay Yeti knockback swipe.
 Make the leaning roadside gift piles spill physics obstacles for up to 15 seconds. The truck breaks the gifts it hits. See `docs/PLAN.md`
 for the pending design and `docs/HANDOFF.md` for current behavior. No gameplay implementation in this notes pass.
 

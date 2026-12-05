@@ -4,9 +4,17 @@
 
 - Owner's next priorities are the two-Yeti start at the Workshop interior exit, larger areas of effect, and replacement of sap with
   a very slippery ice spill. Ram wheels in combat and between phases, with slightly more damage toward the cab and a capped transfer
-  bonus. Explore a constrained physical trailer, stronger cutoff and sideswipe reactions, and a bay Yeti knockback swipe. Spilled gifts
+  bonus. Use a constrained physical trailer, stronger cutoff and sideswipe reactions, and consider a bay Yeti knockback swipe. Spilled gifts
   become physics obstacles for up to 15 seconds and break when the truck hits them. See [PLAN.md](PLAN.md#next-gameplay-pass).
-  Qualifying ram equipment and when to enable trailer physics are open. This pass recorded the discussion only.
+  The owner confirmed ordinary bumper hits count, with stronger plow/spike hits, and trailer physics runs throughout the race.
+  This pass recorded the decisions for the next agent. Gameplay implementation is pending.
+- Trailer reference: Open World's [`TruckBody.cs` at `008ce305`](https://github.com/htubdawg/HalfGripOpenWorld/blob/008ce305da0c8991e85a5bee0bd0cc6b51bfc48e/OpenWorld/src/TruckBody.cs)
+  has a fifth-wheel `ConfigurableJoint` with locked translation, ±12° pitch, ±80° yaw and ±3° roll, plus raycast tyre grip and a
+  correction when the kingpin stretches. Use those limits as a starting point and check actual tractor/trailer shell clearance at
+  full articulation. The Workshop's `BossTruck.Pose` currently poses both bodies kinematically. Adapt the hitch and tyre behavior
+  to the scripted tractor and use the solved trailer pose for the collision body, visuals, bay and roof attack origins. In a room,
+  keep the host authoritative and carry the trailer pose through the existing `BossRoom` snapshots so followers see the same swing.
+  Check both turn directions, hard side hits, grid launch, transfers, the Workshop exit and two-human synchronization in game.
 - Current behavior: the green barrel leaves a four-second sap patch on contact or at the end of its roll. It applies a `0.55` grip
   multiplier with up to 2.5 seconds of carryover after leaving the patch. The barrel has no direct damage. The between-phase board
   says `FOLLOW THE TRUCK OUT`. The existing plow/spike ram only damages an exposed bay Yeti, with `RAM HIT` feedback during combat.

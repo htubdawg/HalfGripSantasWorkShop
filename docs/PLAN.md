@@ -15,8 +15,8 @@ stand: don't reopen them.
 - **The Yeti is sculpted** the way the Open World deer and Claudeinoid's human are.
 - **Direct attacks on the bay Yeti come from behind.** Only one rear door opens at a time, and the Yeti peeks around the closed leaf.
   Behind the doors is a blacked-out box with a platform he stands on. Wheel rams can hit from the side.
-- **The truck follows a scripted path.** Explore a physics-driven trailer with limits to prevent flipping and jackknifing. Decide
-  whether it runs during transfers first or throughout the chase.
+- **The truck follows a scripted path with a physics-driven trailer throughout the race.** Keep trailer roll tightly limited to
+  prevent tipping. Allow wide hitch yaw for normal cornering and limit it before the trailer can wrap around the tractor.
 - **Phases are tied to zones.** When a phase's health is gone, the Yeti goes immune and the truck **drives off fast** to the next zone,
   staying out of range until the pack catches up there.
 - **A loop per zone** (owner, 2026-12-04). Each combat zone is its own mini track with a personality, not a basic circle, joined to
@@ -55,13 +55,13 @@ Owner priorities from 2026-12-05. Gameplay changes are pending.
 - **Larger areas of effect and an ice barrel.** Replace the green sap barrel's slick with a very slippery ice patch. Use an irregular
   puddle or paint-spill silhouette for the patch and match the grip loss to that visible shape. The rectangular barrel warning can
   stay. Start by testing a red blast around two lanes across (currently 1.5). Leave an escape lane for combined attacks.
-- **Ram the wheels.** Wheels closer to the cab take a little more damage. During transfers, prompt drivers to ram the wheels and bank
-  capped shared damage against the next phase's starting HP. Wheels remain vulnerable during combat. Confirm qualifying hits immediately
-  and show when the transfer cap is reached. The host settles the bank and applies it once on phase entry. The cap and qualifying
-  equipment are open.
-- **Reactive truck and constrained trailer.** Explore a trailer that responds to impacts while staying upright and within a limited
-  hitch angle. In combat, the truck reacts strongly to overtaking attempts with cutoffs or sideswipes. Consider a close-range bay Yeti
-  swipe that launches cars back, with a readable wind-up. Agree on trailer physics scope before implementation.
+- **Ram the wheels.** Ordinary clean bumper hits count. A plow or spike does more damage, and wheels closer to the cab take a little
+  more. During transfers, prompt drivers to ram the wheels and bank capped shared damage against the next phase's starting HP.
+  Wheels remain vulnerable during combat. Confirm qualifying hits immediately and show when the transfer cap is reached. The host
+  settles the bank and applies it once on phase entry. Tune the cap and damage values in the playable build.
+- **Reactive truck and constrained trailer.** Run trailer physics throughout the race. Keep roll tightly bounded and give the hitch
+  generous yaw up to an anti-jackknife stop. In combat, the truck reacts strongly to overtaking attempts with cutoffs or sideswipes.
+  Consider a close-range bay Yeti swipe that launches cars back, with a readable wind-up.
 - **Readable gift hazards.** A visibly leaning stack of oversized gifts sits on a roadside loading ramp with a bright brace. Shooting
   the brace topples the pile into the truck's lane. The spilled gifts are temporary physics obstacles for the pack, for at most 15 seconds.
   Gifts break when the truck hits them, clearing those pieces for the drivers behind it. Keep the spill to part of the road.
