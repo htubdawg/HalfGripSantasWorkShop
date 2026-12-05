@@ -30,36 +30,25 @@ namespace HalfGripSantasWorkshop
 			return (new Vector3(x, 0f, z) + Vector3.Cross(Vector3.up, forward) * lane, forward);
 		}
 
-		/// <summary>Fly directly from the pickup with a road-aligned approach to each driver's landing spot.</summary>
-		internal Vector3 SampleTowFlight(Vector3 pickup, Vector3 velocity, float age, float grid, int slot, float across)
+		internal PhaseFlight[] PlanFlights(TowRules.FlightPickup?[] pickups, float grid, float duration)
+		{
+			var flights = new PhaseFlight[TowRules.TransferSlots];
+			for (int slot = 0; slot < pickups.Length; slot++)
+			{
+				if (pickups[slot] is { } pickup)
+				{
+					flights[slot] = PlanFlight(pickup, grid, slot, duration);
+				}
+			}
+			PhaseFlight.Separate(flights, duration);
+			return flights;
+		}
+
+		internal PhaseFlight PlanFlight(TowRules.FlightPickup pickup, float grid, int slot, float duration)
 		{
 			var spot = TowRules.TransferSlot(TowRules.AirApproach(grid), slot);
-			var (road, forward) = Sample(spot.Distance, spot.Lane);
-			float span = Vector3.Distance(pickup, road);
-			float t = TowRules.AirCurveParameter(across);
-			Vector3 first = Vector3.Lerp(pickup, road, 0.28f);
-			Vector3 last = road - forward * Mathf.Min(105f, span * 0.24f);
-			Vector3 a = Vector3.Lerp(pickup, first, t);
-			Vector3 b = Vector3.Lerp(first, last, t);
-			Vector3 c = Vector3.Lerp(last, road, t);
-			Vector3 point = Vector3.Lerp(Vector3.Lerp(a, b, t), Vector3.Lerp(b, c, t), t);
-
-			// Retain the driver's momentum as the team takes over, including a slide or a jump at pickup.
-			const float coastDuration = 0.4f;
-			float coastAge = Mathf.Min(age, coastDuration);
-			float drift = coastAge * (1f - 0.5f * coastAge / coastDuration)
-				* (1f - Mathf.SmoothStep(0f, 1f, across / 0.32f));
-			float lift = Mathf.SmoothStep(0f, 1f, age / 0.39f);
-			float land = Mathf.SmoothStep(0f, 1f, (across - 0.82f) / 0.18f);
-			float cruise = Mathf.Lerp(TowRules.CruiseHeight, TowRules.AirClearance, Mathf.Clamp01(span / 450f));
-			point += velocity * drift;
-			float poleX = point.x - DressingPlan.NorthPoleX;
-			float poleZ = point.z - DressingPlan.NorthPoleZ;
-			float poleDistance = Mathf.Sqrt(poleX * poleX + poleZ * poleZ);
-			// The monument is taller than the usual crossing. Add clearance only as the flight passes over it.
-			float poleLift = 11f * Mathf.SmoothStep(0f, 1f, (95f - poleDistance) / 65f);
-			point.y = Mathf.Lerp(Mathf.Lerp(pickup.y, cruise + poleLift, lift), TowRules.ReleaseHeight, land) + velocity.y * drift;
-			return point;
+			var (point, forward) = Sample(spot.Distance, spot.Lane);
+			return new PhaseFlight(pickup, point, forward, duration);
 		}
 
 		internal float Project(Vector3 position) => Course.Project(position.x, position.z, Reference);

@@ -39,9 +39,10 @@ namespace HalfGripSantasWorkshop
 			internal float Wait, WreckDistance, Distance, Lane, Stride;
 			internal bool Transfer;
 			internal int Slot;
-			internal float TransferAge, FlightStart;
+			internal float TransferAge;
+			internal PhaseFlight Flight;
 			internal TowRules.Pickup Pickup;
-			internal Vector3 TowVelocity, FlightOrigin, FlightVelocity;
+			internal Vector3 TowVelocity, FlightCorrection;
 			internal Quaternion PickupHeading;
 			/// <summary>Wreck recovery repairs damage. A healthy car keeps its condition during a phase tow.</summary>
 			internal bool Wrecked = true;
@@ -209,8 +210,23 @@ namespace HalfGripSantasWorkshop
 			BeginTow(rescue);
 		}
 
+		internal TowRules.FlightPickup? CaptureFlightPickup(CarControllerNew car, Vector3? remoteVelocity = null)
+		{
+			if (car == null || car.rb == null)
+			{
+				return null;
+			}
+			var rescue = FindRescue(car);
+			Vector3 position = car.rb.position;
+			Vector3 velocity = remoteVelocity ?? (rescue?.Team != null ? rescue.TowVelocity : car.rb.linearVelocity);
+			velocity.y = 0f;
+			float speed = velocity.magnitude;
+			Vector3 direction = speed >= 2f ? velocity / speed : car.transform.forward;
+			return new TowRules.FlightPickup(position.x, position.y, position.z, direction.x, direction.z, Mathf.Min(speed, 220f));
+		}
+
 		/// <summary>Pick up a car at its current position and reserve its grid spot for the common release.</summary>
-		internal void BeginTransfer(CarControllerNew car, EnemyController ally, float distance, int slot, float frontLimit, float? flightProgress)
+		internal void BeginTransfer(CarControllerNew car, EnemyController ally, float distance, int slot, float frontLimit, PhaseFlight flight, float flightAge)
 		{
 			if (!Running || car == null || car.rb == null)
 			{
@@ -231,11 +247,10 @@ namespace HalfGripSantasWorkshop
 			rescue.Slot = slot;
 			rescue.TransferAge = 0f;
 			Vector3 velocity = rescue.Team != null ? rescue.TowVelocity : car.rb.linearVelocity;
-			if (flightProgress.HasValue)
+			rescue.Flight = flight;
+			if (flight != null)
 			{
-				rescue.FlightOrigin = car.rb.position;
-				rescue.FlightVelocity = velocity;
-				rescue.FlightStart = flightProgress.Value;
+				rescue.FlightCorrection = car.rb.position - flight.Sample(flightAge).Point;
 			}
 			else
 			{
@@ -266,7 +281,7 @@ namespace HalfGripSantasWorkshop
 			rescue.PickupHeading = ahead ? Quaternion.LookRotation(path.Sample(pickupDistance).Forward, Vector3.up) : car.rb.rotation;
 		}
 
-		internal void MoveTransfer(float progress, float dt, float frontLimit, float formationFront, int lifts, float? flightGrid)
+		internal void MoveTransfer(float progress, float dt, float frontLimit, float formationFront, int lifts, float? flightGrid, float flightAge)
 		{
 			var landing = flightGrid.HasValue ? TowRules.AirLandingFront(flightGrid.Value, progress) : 0f;
 			for (int i = rescues.Count - 1; i >= 0; i--)
@@ -279,41 +294,34 @@ namespace HalfGripSantasWorkshop
 				Rigidbody body = rescue.Car.rb;
 				var slot = flightGrid.HasValue ? TowRules.TransferSlot(landing, rescue.Slot) : default;
 				var (distance, lane, height) = flightGrid.HasValue
-					? (slot.Distance, slot.Lane, TowRules.ReleaseHeight)
+					? (slot.Distance, slot.Lane, TowRules.AirLandingHeight(progress))
 					: TowRules.TransferPose(rescue.Pickup, formationFront,
 						rescue.Slot, TowRules.LiftLevel(lifts, rescue.Slot), progress, rescue.TransferAge, frontLimit);
 				var road = path.Sample(distance, lane);
 				Vector3 position = road.Point + Vector3.up * height;
-				bool flying = flightGrid.HasValue && progress < TowRules.AirLandingStart;
-				bool latePickup = flightGrid.HasValue && rescue.FlightStart >= TowRules.AirLandingStart && progress < 1f;
-				if (flying)
+				Vector3 forward = road.Forward;
+				if (rescue.Flight != null && progress <= TowRules.AirLandingStart)
 				{
-					float across = Mathf.InverseLerp(rescue.FlightStart, TowRules.AirLandingStart, progress);
-					position = path.SampleTowFlight(rescue.FlightOrigin, rescue.FlightVelocity, rescue.TransferAge,
-						flightGrid.Value, rescue.Slot, across);
+					(position, forward) = rescue.Flight.Sample(flightAge);
 				}
-				else if (latePickup)
+				if (rescue.Flight != null && progress < 1f)
 				{
-					float joined = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(rescue.FlightStart, 1f, progress));
-					position = Vector3.Lerp(rescue.FlightOrigin, position, joined);
+					// The host sees remote pickups a little late. Blend from the owner's actual body pose.
+					float settled = Mathf.SmoothStep(0f, 1f, rescue.TransferAge / 0.8f);
+					position += rescue.FlightCorrection * (1f - settled);
 				}
 				Vector3 step = position - body.position;
-				Quaternion heading = Quaternion.LookRotation(road.Forward);
-				if (flying || latePickup || (!flightGrid.HasValue && progress < 1f))
+				Quaternion heading = Quaternion.LookRotation(forward);
+				if (flightGrid.HasValue)
+				{
+					// Use the same steering limit through pickup, turn, runway alignment and release.
+					heading = Quaternion.RotateTowards(body.rotation, heading, PhaseFlight.TurnRate * dt);
+				}
+				else if (progress < 1f)
 				{
 					Vector3 travel = new Vector3(step.x, 0f, step.z);
 					Quaternion moving = travel.sqrMagnitude > dt * dt ? Quaternion.LookRotation(travel) : body.rotation;
-					if (flightGrid.HasValue)
-					{
-						float approach = latePickup ? Mathf.InverseLerp(rescue.FlightStart, 1f, progress)
-							: Mathf.InverseLerp(TowRules.AirLandingStart * 0.9f, TowRules.AirLandingStart, progress);
-						Quaternion turn = Quaternion.RotateTowards(body.rotation, moving, 260f * dt);
-						heading = Quaternion.Slerp(turn, heading, Mathf.SmoothStep(0f, 1f, approach));
-					}
-					else
-					{
-						heading = Quaternion.Slerp(rescue.PickupHeading, moving, TowRules.PickupBlend(rescue.TransferAge));
-					}
+					heading = Quaternion.Slerp(rescue.PickupHeading, moving, TowRules.PickupBlend(rescue.TransferAge));
 				}
 				rescue.Stride += Mathf.Clamp(step.magnitude / 72f, dt * 0.6f, dt * 2.5f);
 				rescue.TransferAge += dt;

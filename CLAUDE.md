@@ -291,6 +291,14 @@ differs. It doesn't compile (no game DLLs there): run `tools/check.sh` before th
 
 ## Status (keep current)
 
+**Phase tow direction and clearance (0.0.69-dev, 2026-12-05).** The owner reported intersecting cars, abrupt rotation
+and cars landing in front of the truck. The host sends pickup positions, world-space headings and speeds so each machine
+can build the same individual routes. Tow speed follows the path length and common arrival clock. Cars turn out of their
+pickup heading before accelerating through the crossing. Steering is capped at 55 degrees/s. The planner checks swept
+crossings and uses a wider arc or a brief lift for clearance. The rollout checks the physical rear of the trailer and
+its road position. Matching rooms use protocol 25. Both mod compiles, the boss sim and route checks passed.
+[Live checks](docs/TESTING.md#phase-tow-direction-and-clearance-0069-dev) are pending.
+
 **Low phase tows (0.0.68-dev, 2026-12-05).** The owner reported late pickups, excessive altitude and messy midair
 formation. The old plan waited for the longest merge, staged every car in rows and added a 2.8-second descent. Each
 car now carries its pickup momentum into its own low arc, with a brief rise over the North Pole monument where needed.

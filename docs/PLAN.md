@@ -89,9 +89,9 @@ sleigh sparkles were hard to notice. This pass is implemented in 0.0.43–0.0.46
 
 ## Pending playtest changes (2026-12-05)
 
-- **Low phase-transfer flights (implemented in 0.0.68-dev).** Pick up each car in place and carry its current motion into
-  the crossing. Timing follows the truck sprint with a minimum crossing time for the distance. The grid is on the road
-  and the final rollout lasts 1.1 seconds. Check tight pickups, scattered cars and the common release in a room.
+- **Phase tow direction and clearance (implemented in 0.0.69-dev).** Take off along each car's current motion, turn
+  gradually, then build the speed needed for the common arrival. Reserve room where paths cross and form up on the road.
+  The rollout waits for clearance behind the trailer. Check scattered drivers, a driver facing away and a tight pack.
 - **Trailer recovery after turns (first fix in 0.0.66-dev).** The tandem probes reach the road at the allowed pitch and roll,
   and the grounded suspension damps both axes toward level. Check that the trailer still leans into bends and the tandem
   tires settle at the road surface afterward.

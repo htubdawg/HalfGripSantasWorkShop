@@ -15,8 +15,7 @@ namespace HalfGripSantasWorkshop
 		internal const float ReleaseLead = 0.9f;
 		internal const float AirReleaseLead = 1.1f;
 		internal const float AirLandingStart = 0.90f;
-		internal const float AirClearance = 36f;
-		private const float MinimumAirTime = 2.2f;
+		internal const float AirClearance = 36f, AirApproachHeight = 7f;
 		private const float AirApproachSpeed = 44f;
 		internal const float TransferRolloutSpeed = 50f;
 		internal const int TransferSlots = 6;
@@ -38,6 +37,11 @@ namespace HalfGripSantasWorkshop
 
 		/// <summary>Keep clearance from the physical trailer and use a cab-relative floor through turns and room corrections.</summary>
 		internal static float TrailingLimit(float tractor, float rear) => Math.Min(tractor - TractorGap, rear - RearGap);
+
+		/// <summary>Reject nearby spots on an intersecting leg that are beside or ahead of the physical trailer.</summary>
+		internal static bool ClearOfRear(float offsetX, float offsetZ, float rearForwardX, float rearForwardZ) =>
+			offsetX * offsetX + offsetZ * offsetZ >= 135f * 135f ||
+			offsetX * rearForwardX + offsetZ * rearForwardZ <= -30f;
 
 		internal static float LimitTransferDistance(float distance, float frontLimit, int slot, float spacing = 1f) =>
 			Math.Min(distance, frontLimit - RowSpacing * (slot / 2) * spacing);
@@ -76,6 +80,16 @@ namespace HalfGripSantasWorkshop
 			(start - RowSpacing * (slot / 2), slot % 2 == 0 ? -11f : 11f);
 
 		internal static float RewardApproach(float grid) => grid - RewardApproachSpeed * ReleaseLead;
+
+		internal readonly struct FlightPickup
+		{
+			internal readonly float X, Y, Z, ForwardX, ForwardZ, Speed;
+
+			internal FlightPickup(float x, float y, float z, float forwardX, float forwardZ, float speed)
+			{
+				(X, Y, Z, ForwardX, ForwardZ, Speed) = (x, y, z, forwardX, forwardZ, speed);
+			}
+		}
 
 		internal readonly struct Pickup
 		{
@@ -188,6 +202,9 @@ namespace HalfGripSantasWorkshop
 			return t * t * (3f - 2f * t);
 		}
 
+		// Integral of smoothstep, so acceleration eases in and out of cruise.
+		internal static float SmoothRampDistance(float t) => t * t * t * (1f - 0.5f * t);
+
 		internal static float PickupBlend(float age) => Ease(age / LiftTime);
 
 		private static float CoastTime(float age, float duration)
@@ -196,36 +213,20 @@ namespace HalfGripSantasWorkshop
 			return time * (1f - 0.5f * time / duration);
 		}
 
-		/// <summary>Start the crossing at pickup and budget the flight over the truck's sprint.</summary>
-		internal static float AirCruiseTime(float flightSpan) => Math.Max(MinimumAirTime, flightSpan / 270f);
+		/// <summary>Time for a car to accelerate, cross and flare on the common room clock.</summary>
+		internal static float AirCruiseTime(float flightSpan) => Math.Max(2.8f, 1.4f + flightSpan / 285f);
 
-		internal static float AirProgress(float truckStart, float truckReady, float truck, float release, float clock, float begin,
-			float cruiseTime = MinimumAirTime)
+		internal static float AirProgress(float release, float clock, float begin, float cruiseTime)
 		{
-			if (release > 0f)
+			if (release > 0f && clock >= release - AirReleaseLead)
 			{
 				return Mix(AirLandingStart, 1f, Math.Clamp(1f - (release - clock) / AirReleaseLead, 0f, 1f));
 			}
-			float across = Math.Min((clock - begin) / cruiseTime, (truck - truckStart) / Math.Max(1f, truckReady - truckStart));
-			return AirLandingStart * Math.Clamp(across, 0f, 1f);
+			return AirLandingStart * Math.Clamp((clock - begin) / cruiseTime, 0f, 1f);
 		}
 
-		/// <summary>Ease out of pickup and onto the road with a steady crossing in between.</summary>
-		internal static float AirCurveParameter(float across)
-		{
-			const float ramp = 0.12f;
-			float distance = across - 0.5f * ramp;
-			if (across < ramp)
-			{
-				distance = 0.5f * across * across / ramp;
-			}
-			else if (across > 1f - ramp)
-			{
-				float remaining = 1f - across;
-				distance = 1f - ramp - 0.5f * remaining * remaining / ramp;
-			}
-			return distance / (1f - ramp);
-		}
+		internal static float AirLandingHeight(float progress) => Mix(AirApproachHeight, ReleaseHeight,
+			Ease((progress - AirLandingStart) / (1f - AirLandingStart) * 1.7f));
 
 		internal static float AirApproach(float grid) => grid - AirApproachSpeed * AirReleaseLead;
 
@@ -235,7 +236,7 @@ namespace HalfGripSantasWorkshop
 			float t = Math.Clamp((progress - AirLandingStart) / (1f - AirLandingStart), 0f, 1f);
 			float time = AirReleaseLead * t;
 			float ramp = 2f * AirReleaseLead * (1f - AirApproachSpeed / TransferRolloutSpeed);
-			float distance = time < ramp ? 0.5f * TransferRolloutSpeed * time * time / ramp
+			float distance = time < ramp ? TransferRolloutSpeed * ramp * SmoothRampDistance(time / ramp)
 				: TransferRolloutSpeed * (time - ramp * 0.5f);
 			return AirApproach(grid) + distance;
 		}

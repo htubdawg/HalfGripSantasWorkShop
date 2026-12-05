@@ -6,6 +6,13 @@ the owner's results in `CLAUDE.md`'s Status. See the build sequence in [PLAN.md]
 Setup: HalfGripTools 1.0.6, `SantasWorkshop/` in `<game>\BepInEx\HalfGripMods\`, `Debug.VerboseLog=true` in the mod's cfg. The log is
 `BepInEx\LogOutput.log`.
 
+## Phase tow direction and clearance (0.0.69-dev)
+
+- Clear a phase with the cars bunched and one car sliding or facing away. Check that the team lifts along each car's motion,
+  turns gradually and accelerates after the turn. Watch the paths where cars cross.
+- In a two-human room on matching builds, repeat with one driver far behind and one near the trailer. Check that both arrive
+  together and gain control rolling behind the trailer. Repeat at North Pole Crossing and on the approach to Toy Works.
+
 ## Low phase tows (0.0.68-dev)
 
 - Clear a phase under throttle, then repeat with a car far back and another beside or ahead of the truck. Watch the pickup

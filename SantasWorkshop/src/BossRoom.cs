@@ -70,18 +70,19 @@ namespace HalfGripSantasWorkshop
 		internal float TruckStart, TruckReady, Release, Begin, PackStart, CruiseTime;
 		internal int Lifts;
 		internal ulong[] Drivers;
+		internal TowRules.FlightPickup?[] Pickups;
 
 		internal bool Active(float clock) => Drivers != null && (Release == 0f || clock < Release);
 
-		internal float AirProgress(float truck, float clock) =>
-			TowRules.AirProgress(TruckStart, TruckReady, truck, Release, clock, Begin,
-				Math.Max(TowRules.AirCruiseTime(0f), CruiseTime));
+		internal float FlightTime => Math.Max(TowRules.AirCruiseTime(0f), CruiseTime);
+
+		internal float AirProgress(float clock) => TowRules.AirProgress(Release, clock, Begin, FlightTime);
 
 		internal void ScheduleLanding(float truck, float clock, bool gridClear)
 		{
-			if (Release == 0f && gridClear && AirProgress(truck, clock) >= TowRules.AirLandingStart)
+			if (Release == 0f && truck >= TruckReady && gridClear)
 			{
-				Release = clock + TowRules.AirReleaseLead;
+				Release = Math.Max(clock, Begin + FlightTime) + TowRules.AirReleaseLead;
 			}
 		}
 	}
@@ -173,7 +174,7 @@ namespace HalfGripSantasWorkshop
 		internal const byte Tag = 0xB5;
 
 		/// <summary>The messages' layout and meaning. Raise it with any change to what they carry.</summary>
-		internal const byte Version = 24;
+		internal const byte Version = 25;
 
 		/// <summary>How often the host sends its state, in seconds.</summary>
 		internal const float StateInterval = 0.1f;
@@ -334,6 +335,23 @@ namespace HalfGripSantasWorkshop
 				{
 					w.Write(driver);
 				}
+				w.Write(s.Tow.Pickups != null);
+				if (s.Tow.Pickups != null)
+				{
+					foreach (var pickup in s.Tow.Pickups)
+					{
+						w.Write(pickup.HasValue);
+						if (pickup is { } p)
+						{
+							w.Write(p.X);
+							w.Write(p.Y);
+							w.Write(p.Z);
+							w.Write(p.ForwardX);
+							w.Write(p.ForwardZ);
+							w.Write(p.Speed);
+						}
+					}
+				}
 			}
 			w.Write((byte)(s.Gifts?.Length ?? 0));
 			if (s.Gifts != null)
@@ -426,7 +444,7 @@ namespace HalfGripSantasWorkshop
 					if (s.Tow.Destination is not (BossBrain.Zone.NorthPole or BossBrain.Zone.Village or BossBrain.Zone.Workshop or BossBrain.Zone.ArcticExit) ||
 						!Finite(s.Tow.TruckStart) || !Finite(s.Tow.TruckReady) || !Finite(s.Tow.Release) ||
 						!Finite(s.Tow.Begin) || s.Tow.Begin < 0f || !Finite(s.Tow.PackStart) ||
-						!Finite(s.Tow.CruiseTime) || s.Tow.CruiseTime < 0f ||
+						!Finite(s.Tow.CruiseTime) || s.Tow.CruiseTime < 0f || s.Tow.CruiseTime > 100f ||
 						s.Tow.Lifts < 0 || s.Tow.Lifts >= (1 << (3 * TowRules.TransferSlots)) ||
 						s.Tow.TruckReady <= s.Tow.TruckStart || s.Tow.Release < 0f)
 					{
@@ -439,6 +457,24 @@ namespace HalfGripSantasWorkshop
 						if (Array.IndexOf(s.Tow.Drivers, s.Tow.Drivers[i], 0, i) >= 0)
 						{
 							return false;
+						}
+					}
+					if (r.ReadBoolean())
+					{
+						s.Tow.Pickups = new TowRules.FlightPickup?[TowRules.TransferSlots];
+						for (int slot = 0; slot < s.Tow.Pickups.Length; slot++)
+						{
+							if (r.ReadBoolean())
+							{
+								var p = new TowRules.FlightPickup(r.ReadSingle(), r.ReadSingle(), r.ReadSingle(),
+									r.ReadSingle(), r.ReadSingle(), r.ReadSingle());
+								if (!Finite(p.X) || !Finite(p.Y) || !Finite(p.Z) || !Finite(p.ForwardX) || !Finite(p.ForwardZ) ||
+									!Finite(p.Speed) || p.Speed < 0f || p.Speed > 220f)
+								{
+									return false;
+								}
+								s.Tow.Pickups[slot] = p;
+							}
 						}
 					}
 				}

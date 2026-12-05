@@ -1083,14 +1083,20 @@ static void CheckZoneAttacks()
 		Require(boss.Course.Decide(true), "The phase tow could not reserve the next exit.");
 		float grid = boss.ZoneStart(next), begin = boss.Elapsed, truckStart = boss.Distance;
 		float truckReady = grid + (next == BossBrain.Zone.Workshop ? 130f : TowRules.TruckReadyGap);
+		float flightTime = boss.TowArrivalTime(truckReady, Tick) + 0.45f;
 		float releaseAt = 0f;
+		float reachedGrid = float.PositiveInfinity;
 		float previousProgress = 0f;
 		while (boss.CurrentZone != next && boss.Elapsed < begin + 35f)
 		{
 			float now = boss.Elapsed + Tick;
-			float progress = TowRules.AirProgress(truckStart, truckReady, boss.Distance, releaseAt, now, begin);
+			if (boss.Distance >= truckReady)
+			{
+				reachedGrid = Math.Min(reachedGrid, boss.Elapsed);
+			}
+			float progress = TowRules.AirProgress(releaseAt, now, begin, flightTime);
 			Require(progress >= previousProgress, "The air tow moved backwards.");
-			if (releaseAt == 0f && progress >= TowRules.AirLandingStart)
+			if (releaseAt == 0f && boss.Distance >= truckReady && progress >= TowRules.AirLandingStart)
 			{
 				Require(boss.Distance >= truckReady && now - begin >= TowRules.AirCruiseTime(0f),
 					"The cars reached the landing before the truck cleared the grid.");
@@ -1105,6 +1111,8 @@ static void CheckZoneAttacks()
 				"The truck vanished or skipped forward during a phase transfer.");
 			previousProgress = progress;
 		}
+		Require(Math.Abs(reachedGrid - begin - (flightTime - 0.45f)) < 0.75f,
+			$"The flight forecast into {next} differed from the truck's arrival.");
 		Require(boss.CurrentZone == next && previousProgress == 1f,
 			$"The tow did not release the pack into {next} within 35 seconds.");
 		Require(boss.Elapsed - begin < (truckReady - truckStart) / 85f,
@@ -1539,6 +1547,8 @@ static void CheckReindeerTow()
 		PackStart = boss.Distance - 150f, Lifts = 8,
 		CruiseTime = TowRules.AirCruiseTime(1700f),
 	};
+	plan.Pickups = new TowRules.FlightPickup?[TowRules.TransferSlots];
+	plan.Pickups[0] = new TowRules.FlightPickup(1280f, 1.2f, -370f, 1f, 0f, 74f);
 	Require(boss.TransferBoost(plan.TruckStart) == 1f, "The transfer did not start with a boost.");
 	while (boss.Distance < plan.TruckReady)
 	{
@@ -1553,14 +1563,14 @@ static void CheckReindeerTow()
 		replay.Tow.Drivers.SequenceEqual(plan.Drivers) && replay.Tow.TruckStart == plan.TruckStart &&
 		replay.Tow.TruckReady == plan.TruckReady && replay.Tow.Release == plan.Release &&
 		replay.Tow.PackStart == plan.PackStart && replay.Tow.Lifts == plan.Lifts &&
-		replay.Tow.CruiseTime == plan.CruiseTime,
+		replay.Tow.CruiseTime == plan.CruiseTime && replay.Tow.Pickups.SequenceEqual(plan.Pickups),
 		"The host's grid and shared release did not survive the room message.");
 	var grid = new HashSet<(float Distance, float Lane)>();
 	for (int slot = 0; slot < TowRules.TransferSlots; slot++)
 	{
 		var spot = TowRules.TransferSlot(start, slot);
 		Require(grid.Add(spot) && Math.Abs(spot.Lane) == 11f, "The tow grid has an occupied spot or a car off the road.");
-		float beforeRelease = plan.AirProgress(boss.Distance, plan.Release - Tick);
+		float beforeRelease = plan.AirProgress(plan.Release - Tick);
 		var moving = TowRules.TransferSlot(TowRules.AirLandingFront(start, beforeRelease), slot);
 		var released = TowRules.TransferSlot(TowRules.AirLandingFront(start, 1f), slot);
 		float approachSpeed = (released.Distance - moving.Distance) / Tick;
@@ -1568,7 +1578,7 @@ static void CheckReindeerTow()
 			Math.Abs(approachSpeed - TowRules.TransferRolloutSpeed) < 0.3f,
 			"A car missed its spot or stopped moving before the launch.");
 		Require(beforeRelease < 1f &&
-			replay.Tow.AirProgress(boss.Distance - 40f, plan.Release) == 1f &&
+			replay.Tow.AirProgress(plan.Release) == 1f &&
 			!replay.Tow.Active(plan.Release), "A driver missed the shared release time.");
 	}
 	foreach (float speed in new[] { -12f, 0f, 55f, 100f, 145f })
@@ -1585,13 +1595,21 @@ static void CheckReindeerTow()
 			merging.Height > 9f && merging.Distance > first.Distance,
 			$"A pickup at {speed:0} units/s lost its incoming momentum or waited for the truck before lifting.");
 	}
+	Require(TowRules.ClearOfRear(10f, -50f, 0f, 1f) &&
+		!TowRules.ClearOfRear(0f, 50f, 0f, 1f) && !TowRules.ClearOfRear(44f, 0f, 0f, 1f),
+		"World-space landing clearance accepted a spot in front of or alongside the trailer.");
 	float cruise = TowRules.AirCruiseTime(1450f);
 	Require(cruise > TowRules.AirCruiseTime(60f), "The transfer clock ignored the length of the flight.");
 	var shortTow = new PhaseTow { TruckStart = 100f, TruckReady = 101f, Begin = 8f, CruiseTime = cruise };
-	Require(shortTow.AirProgress(105f, 8.1f) is > 0f and < 0.05f,
+	Require(shortTow.AirProgress(8.1f) is > 0f and < 0.05f,
 		"A truck at the grid cut short the pickup, or the flight waited for a formation.");
-	shortTow.ScheduleLanding(105f, 8.1f, true);
-	Require(shortTow.Release == 0f, "The landing was scheduled before the crossing.");
+	shortTow.ScheduleLanding(100f, 8.1f, true);
+	Require(shortTow.Release == 0f, "The landing was scheduled before the truck cleared the grid.");
+	var earlyClearance = shortTow;
+	earlyClearance.ScheduleLanding(105f, 8.2f, true);
+	Require(Math.Abs(earlyClearance.Release - (8f + cruise + TowRules.AirReleaseLead)) < 0.001f &&
+		earlyClearance.AirProgress(8.2f) < TowRules.AirLandingStart,
+		"Early truck clearance changed the flight pacing or cut short the turn.");
 	shortTow.ScheduleLanding(105f, 8f + cruise + Tick, false);
 	Require(shortTow.Release == 0f, "The landing was scheduled without room behind the trailer.");
 	shortTow.ScheduleLanding(105f, 8f + cruise + Tick, true);

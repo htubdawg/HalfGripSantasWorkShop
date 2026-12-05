@@ -72,6 +72,7 @@ namespace HalfGripSantasWorkshop
 		private BossBrain.Zone sentZone;
 		private int sentForks, sentField;
 		private PhaseTow phaseTow;
+		private PhaseFlight[] phaseFlights;
 		private int shotId;
 		private readonly ShotPuff[] pendingShotPuffs = new ShotPuff[128];
 		private readonly HashSet<(ulong Peer, int Id)> peerShots = new HashSet<(ulong, int)>();
@@ -100,6 +101,7 @@ namespace HalfGripSantasWorkshop
 		{
 			internal EnemyController Car;
 			internal float Distance, Speed, Lateral, SideSpeed;
+			internal Vector3 Position, WorldVelocity;
 			internal bool Seen, OnRoad, InPhaseFlight;
 			/// <summary>The player's room id (<c>RemoteCar.PeerId</c>), the sender of their hit claims: the Yeti's threat names them by it.</summary>
 			internal ulong Peer;
@@ -403,9 +405,10 @@ namespace HalfGripSantasWorkshop
 			else
 			{
 				float leader = SamplePack(dt);
-				PlanPhaseTow(leader);
+				PlanPhaseTow(leader, dt);
 				MovePhaseTow(dt);
-				bool towing = phaseTow.Active(Clock);
+				bool finishingTow = phaseTow.Drivers != null && localTow == phaseTow.Destination && localTowProgress < 1f;
+				bool towing = phaseTow.Active(Clock) || finishingTow;
 				if (!towing && phaseTow.Drivers != null && brain.Phase == BossBrain.State.Sprinting)
 				{
 					// This tick sampled the drivers before they were placed in their grid slots.
@@ -654,7 +657,7 @@ namespace HalfGripSantasWorkshop
 			: TowRules.TrailingLimit(brain.Distance, path.Project(truck.RearPoint, brain.Distance - BossBrain.TrailerClearance));
 
 		/// <summary>Reserve the next exit on the host and give everyone a predictable grid and release clock.</summary>
-		private void PlanPhaseTow(float leader)
+		private void PlanPhaseTow(float leader, float dt)
 		{
 			BossBrain.Zone destination = brain.Phase switch
 			{
@@ -700,13 +703,70 @@ namespace HalfGripSantasWorkshop
 				else
 				{
 					float span = Vector3.Distance(path.Sample(phaseTow.PackStart).Point, path.Sample(TowRules.AirApproach(start)).Point);
-					phaseTow.CruiseTime = TowRules.AirCruiseTime(span);
+					phaseTow.CruiseTime = Mathf.Max(TowRules.AirCruiseTime(span), brain.TowArrivalTime(phaseTow.TruckReady, dt) + 0.45f);
+					phaseTow.Pickups = PlanFlightPickups();
 				}
 			}
 			if (phaseTow.Release == 0f && brain.Distance >= phaseTow.TruckReady)
 			{
-				phaseTow.ScheduleLanding(brain.Distance, Clock, TowLimit() >= brain.ZoneStart(destination));
+				phaseTow.ScheduleLanding(brain.Distance, Clock, AirLandingClear(brain.ZoneStart(destination)));
 			}
+		}
+
+		private TowRules.FlightPickup?[] PlanFlightPickups()
+		{
+			var pickups = new TowRules.FlightPickup?[TowRules.TransferSlots];
+			if (!localDone)
+			{
+				pickups[0] = rescue.CaptureFlightPickup(manager.playerCarController);
+			}
+			for (int slot = 1; slot < phaseTow.Drivers.Length; slot++)
+			{
+				foreach (Human human in humans)
+				{
+					if (human.Peer == phaseTow.Drivers[slot] && human.Car != null)
+					{
+						pickups[slot] = rescue.CaptureFlightPickup(human.Car.carController, human.WorldVelocity);
+						break;
+					}
+				}
+			}
+			int ai = phaseTow.Drivers.Length;
+			foreach (EnemyController ally in realCars)
+			{
+				if (ai >= pickups.Length)
+				{
+					break;
+				}
+				if (ally.alive || role == Role.Solo)
+				{
+					pickups[ai++] = rescue.CaptureFlightPickup(ally.carController);
+				}
+			}
+			return pickups;
+		}
+
+		private bool AirLandingClear(float grid)
+		{
+			float frontLimit = TowLimit();
+			if (frontLimit < grid)
+			{
+				return false;
+			}
+			Vector3 rear = truck.RearPoint;
+			Vector3 forward = truck.RearForward;
+			for (int slot = 0; slot < TowRules.TransferSlots; slot++)
+			{
+				var spot = TowRules.TransferSlot(grid, slot);
+				Vector3 finish = path.Sample(spot.Distance, spot.Lane).Point - rear;
+				Vector3 approach = path.Sample(spot.Distance - (grid - TowRules.AirApproach(grid)), spot.Lane).Point - rear;
+				if (!TowRules.ClearOfRear(finish.x, finish.z, forward.x, forward.z) ||
+					!TowRules.ClearOfRear(approach.x, approach.z, forward.x, forward.z))
+				{
+					return false;
+				}
+			}
+			return true;
 		}
 
 		private void PlanRewardFormation(float frontLimit)
@@ -760,6 +820,16 @@ namespace HalfGripSantasWorkshop
 				: (along, Vector3.Dot(offset, right), speed, sideSpeed);
 		}
 
+		private PhaseFlight GetPhaseFlight(CarControllerNew car, float grid, int slot, bool reward)
+		{
+			if (reward)
+			{
+				return null;
+			}
+			PhaseFlight flight = phaseFlights?[slot];
+			return flight ?? (rescue.CaptureFlightPickup(car) is { } pickup ? path.PlanFlight(pickup, grid, slot, phaseTow.FlightTime) : null);
+		}
+
 		private void MovePhaseTow(float dt)
 		{
 			if (phaseTow.Drivers == null)
@@ -770,17 +840,21 @@ namespace HalfGripSantasWorkshop
 			bool activeTow = phaseTow.Active(clock);
 			float frontLimit = TowLimit();
 			bool reward = phaseTow.Destination == BossBrain.Zone.ArcticExit && brain.TruckGone;
+			float grid = brain.ZoneStart(phaseTow.Destination);
 			float progress = reward ? TowRules.RewardProgress(phaseTow.Begin, phaseTow.Release, clock)
-				: phaseTow.AirProgress(brain.Distance, clock);
+				: phaseTow.AirProgress(clock);
 			if (localTow != phaseTow.Destination && activeTow)
 			{
 				localTow = phaseTow.Destination;
 				localTowProgress = 0f;
+				phaseFlights = reward || phaseTow.Pickups == null ? null : path.PlanFlights(phaseTow.Pickups, grid, phaseTow.FlightTime);
 				EndRam();
 				int slot = Array.IndexOf(phaseTow.Drivers, Net.LocalId);
 				if (slot >= 0 && !localDone)
 				{
-					rescue.BeginTransfer(manager.playerCarController, null, playerDistance, slot, frontLimit, reward ? null : progress);
+					var car = manager.playerCarController;
+					rescue.BeginTransfer(car, null, playerDistance, slot, frontLimit,
+						GetPhaseFlight(car, grid, slot, reward), clock - phaseTow.Begin);
 					TextController.EnqueueRandomText(1.2f, "REINDEER TOW TO THE NEXT PHASE");
 				}
 				if (role != Role.Follower)
@@ -794,18 +868,27 @@ namespace HalfGripSantasWorkshop
 						}
 						if (ally.alive || role == Role.Solo)
 						{
-							rescue.BeginTransfer(ally.carController, ally, allies.DistanceOf(ally), slot++, frontLimit, reward ? null : progress);
+							var car = ally.carController;
+							rescue.BeginTransfer(car, ally, allies.DistanceOf(ally), slot, frontLimit,
+								GetPhaseFlight(car, grid, slot, reward), clock - phaseTow.Begin);
+							slot++;
 						}
 					}
 				}
 			}
+			if (!reward && progress > TowRules.AirLandingStart)
+			{
+				float rollout = (1f - TowRules.AirLandingStart) * dt / TowRules.AirReleaseLead;
+				progress = AirLandingClear(grid) ?
+					Mathf.Min(progress, Mathf.Max(TowRules.AirLandingStart, localTowProgress) + rollout + 0.00001f)
+					: TowRules.AirLandingStart;
+			}
 			localTowProgress = Mathf.Max(localTowProgress, progress);
-			float grid = brain.ZoneStart(phaseTow.Destination);
 			float formationFront = reward ? TowRules.RewardFormationFront(phaseTow.PackStart, grid, localTowProgress) : 0f;
-			rescue.MoveTransfer(localTowProgress, dt, frontLimit, formationFront, phaseTow.Lifts, reward ? null : grid);
+			rescue.MoveTransfer(localTowProgress, dt, frontLimit, formationFront, phaseTow.Lifts, reward ? null : grid, clock - phaseTow.Begin);
 			if (role != Role.Solo)
 			{
-				rescue.ShowRemoteTeams(activeTow && localTowProgress < 1f, role == Role.Follower,
+				rescue.ShowRemoteTeams(localTow == phaseTow.Destination && localTowProgress < 1f, role == Role.Follower,
 					reward ? frontLimit : float.PositiveInfinity);
 			}
 		}
@@ -1732,6 +1815,9 @@ namespace HalfGripSantasWorkshop
 					Track.RouteFor(manager.lapManager)?.Relocated(car.carController.gameObject, distance);
 				}
 				float speed = human.Seen && !wasInFlight && dt > 0f ? (distance - human.Distance) / dt : 0f;
+				human.WorldVelocity = human.Seen && !wasInFlight && dt > 0f
+					? Vector3.Lerp(human.WorldVelocity, (position - human.Position) / dt, 0.25f) : Vector3.zero;
+				human.Position = position;
 				var axis = path.Sample(distance);
 				float lateral = Vector3.Dot(position - axis.Point, Vector3.Cross(Vector3.up, axis.Forward));
 				human.SideSpeed = human.Seen && !wasInFlight && dt > 0f ? Mathf.Lerp(human.SideSpeed, (lateral - human.Lateral) / dt, 0.25f) : 0f;

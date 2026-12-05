@@ -857,14 +857,37 @@ namespace HalfGripSantasWorkshop
 			return Math.Clamp(1f - (Distance - start) / TransferBoostDistance, 0f, 1f);
 		}
 
+		/// <summary>Forecast the trailer's arrival using the same acceleration and braking as the live sprint.</summary>
+		internal float TowArrivalTime(float ready, float step)
+		{
+			bool workshop = HeadingForWorkshop;
+			float brakeAt = workshop ? BoardStart : ZoneStart(CurrentZone + 1) + TowRules.TruckReadyGap;
+			float distance = Distance, speed = Speed, time = 0f;
+			while (distance < ready && time < 90f)
+			{
+				float exitSpeed = workshop ? WorkshopStageLayout.BoardSpeed :
+					Pace != null && Pace.Cars > 0 ? Pace.Limit(course, distance) : CombatSpeedLimit;
+				float boost = Math.Clamp(1f - (distance - transferStartedAt) / TransferBoostDistance, 0f, 1f);
+				speed = SprintVelocity(distance, speed, step, brakeAt, exitSpeed, boost);
+				distance += speed * step;
+				time += step;
+			}
+			return time;
+		}
+
 		private void DriveSprint(float dt, float brakeAt, float exitSpeed, float boost)
 		{
 			Door = Math.Max(0f, Door - 3f * dt);
-			float before = Math.Max(0f, brakeAt - Distance - Speed * dt);
+			Speed = SprintVelocity(Distance, Speed, dt, brakeAt, exitSpeed, boost);
+			Distance += Speed * dt;
+		}
+
+		private static float SprintVelocity(float distance, float speed, float dt, float brakeAt, float exitSpeed, float boost)
+		{
+			float before = Math.Max(0f, brakeAt - distance - speed * dt);
 			float targetSpeed = Math.Min(SprintSpeed + TransferBoostSpeed * boost,
 				(float)Math.Sqrt(exitSpeed * exitSpeed + 2f * SprintBraking * before));
-			Speed = MoveToward(Speed, targetSpeed, (Speed > targetSpeed ? SprintBraking : SprintPull + TransferBoostPull * boost) * dt);
-			Distance += Speed * dt;
+			return MoveToward(speed, targetSpeed, (speed > targetSpeed ? SprintBraking : SprintPull + TransferBoostPull * boost) * dt);
 		}
 
 		/// <summary>Out of combat: drive on at <paramref name="targetSpeed"/> with the doors shut, whatever the cars behind do.</summary>

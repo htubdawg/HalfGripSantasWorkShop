@@ -662,6 +662,7 @@ namespace HalfGripSantasWorkshop
 		internal Vector3 Rearward => -trailer.forward;
 
 		internal Vector3 RearPoint => trailer.TransformPoint(0f, 0f, Rear);
+		internal Vector3 RearForward => trailer.forward;
 		internal Vector3 TruckAimPoint => trailer.TransformPoint(0f, 6f, Rear);
 		internal bool OwnsBody(Rigidbody body) => body != null && (body == tractorBody || body == trailerBody);
 
