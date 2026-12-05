@@ -23,6 +23,8 @@ namespace HalfGripSantasWorkshop
 		internal const float UnderhandRelease = 23f / 24f;
 		internal const float UnderhandDuration = 45f / 24f;
 		internal const float CutoffRelease = 0.55f;
+		internal const float BrakeRelease = 0.65f;
+		private const float BrakeEnd = 1.4f;
 		private const float FirstAttack = 3f;
 		private const float AttackInterval = 4.8f;
 		private const float FinaleAttackInterval = 4.15f;
@@ -52,26 +54,27 @@ namespace HalfGripSantasWorkshop
 		/// <summary>
 		/// Owner (2026-12-05): tailgating was safe, since attacks only came 72–240 units behind the tractor. A car closer than
 		/// <see cref="CloseGap"/> (five car lengths, 70 units, past the trailer's rear about 55 behind) but not alongside (<see cref="CloseMinGap"/>)
-		/// for <see cref="CloseHold"/> seconds gets one of the existing attacks up close: a heavy barrel dropped off the back, or a
-		/// brake-check where the zone has them.
+		/// for <see cref="CloseHold"/> seconds gets a heavy barrel dropped off the back.
 		/// </summary>
 		internal const float CloseGap = 125f, CloseMinGap = 58f, CloseHold = 2f;
 		/// <summary>A close attack may come this much sooner than the next ordinary one, so sitting close never buys a rest.</summary>
 		private const float CloseEarly = 1.5f;
+		// Check for an aligned driver before the early heavy-barrel drop claims the same attack window.
+		private const float BrakeEarly = CloseEarly + 0.25f;
 
 		// The workshop is a breather. Its health floor matches the preceding combat zone.
 		private static readonly float[] HealthFloors = { 80f, 55f, 30f, 30f, 0f };
 		private static readonly Throw[] NorthPoleAttacks = { Throw.Explosive, Throw.IceBarrel, Throw.Underhand };
 		/// <summary>
 		/// Owner (2026-12-05): in the two-Yeti phase the roof Yeti casts and the trailer's Yeti only drops a barrel now and then
-		/// (<see cref="Throw.None"/> marks a barrel slot: ammo and a hazard by turns). Two barrels in eight attacks, was every one.
+		/// (<see cref="Throw.None"/> marks a barrel slot: ammo and a hazard by turns). Brake checks depend on the pack's position.
 		/// </summary>
-		private static readonly Throw[] TwoYetiAttacks = { Throw.FrostBolt, Throw.None, Throw.IceWall, Throw.BrakeCheck,
+		private static readonly Throw[] TwoYetiAttacks = { Throw.FrostBolt, Throw.None, Throw.IceWall,
 			Throw.FrostBolt, Throw.None, Throw.IceWall, Throw.Pit };
 		private static readonly Throw[] TwoYetiHazards = { Throw.Explosive, Throw.IceBarrel, Throw.Underhand };
 		/// <summary>How far the trailer's doors open in the two-Yeti phase, to drop a barrel: a crack.</summary>
 		internal const float DoorAjar = 0.4f;
-		private static readonly Throw[] WinterAttacks = { Throw.Snow, Throw.Ice, Throw.BrakeCheck, Throw.Pit,
+		private static readonly Throw[] WinterAttacks = { Throw.Snow, Throw.Ice, Throw.Pit,
 			Throw.Explosive, Throw.IceBarrel, Throw.Underhand };
 		private readonly LoopCourse course;
 		private readonly Rng rng;
@@ -126,11 +129,18 @@ namespace HalfGripSantasWorkshop
 		/// </summary>
 		internal bool TwoYeti => CurrentZone == Zone.Finale;
 		internal static bool IsTruckAttack(Throw kind) => kind is Throw.BrakeCheck or Throw.Pit or Throw.Cutoff;
-		internal static float ReleaseTime(Throw kind) => kind == Throw.Cutoff ? CutoffRelease : UnderhandRelease;
+		internal static float ReleaseTime(Throw kind) => kind switch
+		{
+			Throw.Cutoff => CutoffRelease,
+			Throw.BrakeCheck => BrakeRelease,
+			_ => UnderhandRelease,
+		};
+		internal static bool Braking(float time) => time >= BrakeRelease && time < BrakeEnd;
 		internal static bool IsRoofAttack(Throw kind) => kind is Throw.FrostBolt or Throw.IceWall;
 		internal static bool IsBarrel(Throw kind) => kind is Throw.AmmoRoll or Throw.Underhand or Throw.Explosive or Throw.IceBarrel;
 		private float nextAttack = FirstAttack;
 		private float nextCutoff;
+		private float nextBrake;
 		private float spillClearsAt;
 		private float doorReadyAt = 1f;
 		private float debrisSlowUntil;
@@ -144,7 +154,6 @@ namespace HalfGripSantasWorkshop
 		private int specialIndex;
 		private float tailgateTime;
 		private int twoYetiIndex, twoYetiBarrels;
-		private int closeAttacks;
 
 		/// <summary>The current attack answers a tailgater (aimed at the car close behind, not spread by threat).</summary>
 		internal bool CloseAttack { get; private set; }
@@ -273,6 +282,33 @@ namespace HalfGripSantasWorkshop
 			return true;
 		}
 
+		internal bool CanBrakeCheck => Fighting && (CurrentZone == Zone.Village || TwoYeti || TruckTarget) &&
+			!FrontIceActive && Attack == Throw.None && Speed >= 42f && Elapsed >= nextBrake &&
+			Elapsed >= nextAttack - BrakeEarly && Elapsed >= spillClearsAt;
+
+		/// <summary>Prefer the driver projected to be just behind the trailer when braking starts.</summary>
+		internal static float BrakeCheckScore(float rearGap, float offset, float closing)
+		{
+			float atRelease = rearGap - closing * BrakeRelease;
+			return rearGap >= 4f && rearGap <= 42f && Math.Abs(offset) <= 6.5f && closing >= -8f &&
+				atRelease >= 4f && atRelease <= 28f ? atRelease : float.PositiveInfinity;
+		}
+
+		internal bool TryBrakeCheck(float score)
+		{
+			if (!CanBrakeCheck || !float.IsFinite(score))
+			{
+				return false;
+			}
+			Attack = Throw.BrakeCheck;
+			AttackTime = 0f;
+			CloseAttack = false;
+			tailgateTime = 0f;
+			nextBrake = Elapsed + (TruckTarget ? 4f : 8f);
+			nextAttack = Elapsed + (TruckTarget ? 4f : TwoYeti ? FinaleAttackInterval : AttackInterval);
+			return true;
+		}
+
 		/// <summary>Return the attack released during this tick exactly once.</summary>
 		internal Throw Tick(float dt, float leaderDistance, float playerDistance, float playerSpeed, bool transferReady = true)
 		{
@@ -337,7 +373,7 @@ namespace HalfGripSantasWorkshop
 
 			if (TruckTarget)
 			{
-				return TickTruckFight(dt, playerDistance);
+				return TickTruckFight(dt);
 			}
 			if (Phase != State.Chasing)
 			{
@@ -374,7 +410,7 @@ namespace HalfGripSantasWorkshop
 					? (FrontRamLunging ? FrontRamSpeed : Math.Clamp(playerSpeed, 0f, FrontRamSpeed))
 					: FrontPassSpeed;
 			}
-			else if (Attack == Throw.BrakeCheck && AttackTime >= UnderhandRelease - dt)
+			else if (Attack == Throw.BrakeCheck && Braking(AttackTime + dt))
 			{
 				targetSpeed = Math.Min(targetSpeed, 26f);
 			}
@@ -409,12 +445,7 @@ namespace HalfGripSantasWorkshop
 
 			if (!TwoYeti && tailgateTime >= CloseHold && Elapsed >= nextAttack - CloseEarly)
 			{
-				// Brake-checks only where the zone already uses them (the Village); elsewhere, and every other time,
-				// the heavy barrel straight off the back.
-				bool brake = Array.IndexOf(CurrentZone == Zone.NorthPole ? NorthPoleAttacks : CurrentZone == Zone.ArcticStart ? Array.Empty<Throw>() : WinterAttacks,
-					Throw.BrakeCheck) >= 0 && (closeAttacks & 1) == 1;
-				Attack = brake ? Throw.BrakeCheck : Throw.Underhand;
-				closeAttacks++;
+				Attack = Throw.Underhand;
 				CloseAttack = true;
 				CloseTarget = playerDistance;
 				tailgateTime = 0f;
@@ -456,10 +487,13 @@ namespace HalfGripSantasWorkshop
 			return Throw.None;
 		}
 
-		private Throw TickTruckFight(float dt, float target)
+		private Throw TickTruckFight(float dt)
 		{
-			float gap = Distance - target;
-			float speed = Attack == Throw.BrakeCheck && AttackTime >= UnderhandRelease - dt ? 32f : Cruise();
+			float speed = Cruise();
+			if (Attack == Throw.BrakeCheck && Braking(AttackTime + dt))
+			{
+				speed = Math.Min(speed, 32f);
+			}
 			if (Elapsed < debrisSlowUntil)
 			{
 				speed = Math.Min(speed, 35f);
@@ -476,12 +510,6 @@ namespace HalfGripSantasWorkshop
 					Attack = Throw.None;
 				}
 				return previous < releaseAt && AttackTime >= releaseAt ? Attack : Throw.None;
-			}
-			if (Elapsed >= nextAttack && gap >= 56f && gap <= 135f)
-			{
-				Attack = Throw.BrakeCheck;
-				AttackTime = 0f;
-				nextAttack = Elapsed + 4f;
 			}
 			return Throw.None;
 		}
@@ -677,6 +705,10 @@ namespace HalfGripSantasWorkshop
 			Phase = State.Chasing;
 			doorReadyAt = Elapsed;
 			nextAttack = Elapsed + (TwoYeti ? 0f : FirstAttack);
+			if (TwoYeti)
+			{
+				nextBrake = Math.Max(nextBrake, Elapsed + UnderhandDuration);
+			}
 		}
 
 		internal bool Hit(float damage, bool wheelRam = false)

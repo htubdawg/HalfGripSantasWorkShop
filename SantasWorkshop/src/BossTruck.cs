@@ -414,7 +414,10 @@ namespace HalfGripSantasWorkshop
 			{
 				wheel.localRotation = Quaternion.Euler(wheelAngle, 0f, 0f);
 			}
-			brakeLamp.enabled = BossBrain.IsTruckAttack(brain.Attack) && (int)(brain.AttackTime * 9f) % 2 == 0;
+			bool flashBrakes = (int)(brain.AttackTime * 9f) % 2 == 0;
+			brakeLamp.enabled = brain.Attack == BossBrain.Throw.BrakeCheck
+				? BossBrain.Braking(brain.AttackTime) || (brain.AttackTime < BossBrain.BrakeRelease && flashBrakes)
+				: BossBrain.IsTruckAttack(brain.Attack) && flashBrakes;
 			PoseYeti(BossBrain.IsRoofAttack(brain.Attack) ? BossBrain.Throw.None : brain.Attack, brain.AttackTime);
 			PoseRoofYeti(brain.Attack, brain.AttackTime);
 			barrelLamp.enabled = (brain.Attack is BossBrain.Throw.Explosive or BossBrain.Throw.IceBarrel) &&
@@ -680,6 +683,14 @@ namespace HalfGripSantasWorkshop
 			return true;
 		}
 
+		internal float BrakeCheckScore(Vector3 position, float closing)
+		{
+			Vector3 relative = Quaternion.Inverse(trailerBody.rotation) * (position - trailerBody.position);
+			return Mathf.Abs(relative.y) <= 4.5f
+				? BossBrain.BrakeCheckScore(Rear - relative.z, relative.x, closing)
+				: float.PositiveInfinity;
+		}
+
 		internal bool Strike(CarControllerNew player, CarLink link, BossBrain.Throw kind, float side, float closing, float attackTime, bool heavy)
 		{
 			if (player.rb == null || player.rb.isKinematic || link == null || link.hp <= 0f)
@@ -722,7 +733,7 @@ namespace HalfGripSantasWorkshop
 			float back = relative.z - Rear;
 			if (kind == BossBrain.Throw.BrakeCheck)
 			{
-				if (back < -28f || back > 4f || Mathf.Abs(relative.x) > 7.5f || closing < 6f)
+				if (!BossBrain.Braking(attackTime) || back < -28f || back > 4f || Mathf.Abs(relative.x) > 7.5f || closing < 6f)
 				{
 					return false;
 				}

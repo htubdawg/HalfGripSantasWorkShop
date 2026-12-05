@@ -294,11 +294,34 @@ static void CheckTruckFinale()
 		!boss.BayExposed && boss.Door == 0f && boss.Health == BossBrain.MaxHealth && !boss.TruckGone,
 		"Roof damage did not seal the bay and hand off to a fresh truck target.");
 	float start = boss.FinaleDistance;
+	float close = BossBrain.BrakeCheckScore(22f, 2f, 0f);
+	Require(float.IsFinite(close) && BossBrain.BrakeCheckScore(30f, 0f, 14f) < close &&
+		!float.IsFinite(BossBrain.BrakeCheckScore(60f, 0f, 20f)) &&
+		!float.IsFinite(BossBrain.BrakeCheckScore(18f, 11f, 0f)) &&
+		!float.IsFinite(BossBrain.BrakeCheckScore(18f, 0f, -20f)) &&
+		!float.IsFinite(BossBrain.BrakeCheckScore(10f, 0f, 20f)),
+		"The brake check accepted a far, offset, falling-back or already-passing car, or ignored closing speed.");
+	var brakeCue = new AttackCue { Kind = BossBrain.Throw.BrakeCheck, Truck = true, Seq = 15, TargetPeer = 99UL, Start = boss.Elapsed };
+	byte[] brakePacket = BossRoom.Write(brakeCue);
+	Require(BossRoom.Read(brakePacket, out AttackCue copiedBrake) && copiedBrake.TargetPeer == brakeCue.TargetPeer &&
+		copiedBrake.Kind == brakeCue.Kind && copiedBrake.Start == brakeCue.Start &&
+		!BossRoom.Read(brakePacket[..^1], out AttackCue _), "The room lost the brake check's chosen driver or clock.");
 	int rams = 0;
 	for (int i = 0; i < 600; i++)
 	{
+		if (i >= 160)
+		{
+			boss.TryBrakeCheck(close);
+		}
+		float before = boss.Speed;
 		var release = boss.Tick(Tick, boss.Distance - 100f, boss.Distance - 100f, 90f);
 		Require(release == BossBrain.Throw.None || BossBrain.IsTruckAttack(release), "A Yeti attack leaked into the truck fight.");
+		Require(i >= 160 || boss.Attack == BossBrain.Throw.None, "The final truck checked its brakes with nobody lined up.");
+		if (release == BossBrain.Throw.BrakeCheck)
+		{
+			Require(BossBrain.Braking(boss.AttackTime) && boss.Speed < before,
+				"The brake lights' wind-up ended without the truck braking.");
+		}
 		rams += BossBrain.IsTruckAttack(release) ? 1 : 0;
 	}
 	Require(rams >= 2 && boss.Health == 100f, "The truck failed to attack on its own or lost health as it drove.");
@@ -863,7 +886,7 @@ static void CheckTailgate()
 	FinishLaunch(trailing);
 	Require(Close(trailing, 115f, 24f).Count >= 4, "A car four car lengths off the rear got no close attacks.");
 
-	// The Village has brake-checks: close attacks alternate the drop and the brake-check.
+	// The Village can add a brake check when a car is centered behind its trailer.
 	Require(boss.Hit(30f), "Could not open the tailgate test's phase.");
 	Arrive(boss, BossBrain.Zone.NorthPole);
 	var pole = Close(boss, 60f, 16f);
@@ -883,7 +906,12 @@ static void CheckTailgate()
 		{
 			BossBrain.Throw before = boss.Attack;
 			float player = boss.Distance - gap;
+			boss.TryBrakeCheck(BossBrain.BrakeCheckScore(gap - 50.5f, 0f, 0f));
 			boss.Tick(Tick, player, player, boss.Speed);
+			if (before == BossBrain.Throw.None && boss.Attack == BossBrain.Throw.BrakeCheck)
+			{
+				list.Add(boss.Attack);
+			}
 			if (before == BossBrain.Throw.None && boss.Attack != BossBrain.Throw.None && boss.CloseAttack)
 			{
 				Require(Math.Abs(boss.CloseTarget - (boss.Distance - gap)) < 5f, "The close attack lost its tailgater.");
@@ -955,7 +983,7 @@ static void CheckZoneAttacks()
 	CheckAttacks(BossBrain.Throw.Explosive, BossBrain.Throw.IceBarrel);
 	Require(boss.Hit(50f), "Could not advance the phase test to the village.");
 	MoveTo(BossBrain.Zone.Village);
-	CheckAttacks(BossBrain.Throw.Snow, BossBrain.Throw.Ice, BossBrain.Throw.BrakeCheck, BossBrain.Throw.Pit);
+	CheckAttacks(BossBrain.Throw.Snow, BossBrain.Throw.Ice, BossBrain.Throw.Pit);
 	Require(boss.Hit(50f), "Could not advance the phase test to the workshop.");
 	MoveTo(BossBrain.Zone.Workshop);
 	float hallExit = boss.HallAnchor + WorkshopStageLayout.Exit;
@@ -975,7 +1003,7 @@ static void CheckZoneAttacks()
 	Require(boss.Attack == BossBrain.Throw.FrostBolt, "The roof Yeti did not wind up as soon as a driver was in range.");
 	// Owner (2026-12-05): two Yetis. The roof Yeti's frost bolts and ice walls, the truck's rams, and the bay Yeti's barrels at a
 	// slower rate through a door only ajar; only the roof Yeti can be hurt.
-	CheckAttacks(BossBrain.Throw.FrostBolt, BossBrain.Throw.IceWall, BossBrain.Throw.BrakeCheck, BossBrain.Throw.Pit,
+	CheckAttacks(BossBrain.Throw.FrostBolt, BossBrain.Throw.IceWall, BossBrain.Throw.Pit,
 		BossBrain.Throw.AmmoRoll, BossBrain.Throw.Explosive);
 	CheckTwoYeti();
 	Require(BarrelRules.RedBlastRadius * 2f == 2f * BarrelRules.LaneWidth &&
@@ -1062,8 +1090,8 @@ static void CheckZoneAttacks()
 			}
 			Require(boss.RoofExposed, "The roof Yeti wasn't open to fire in the finale.");
 		}
-		Require(attacks >= 12 && barrels * 4 <= attacks + 1 && barrels * 5 >= attacks - 2,
-			$"The finale's bay Yeti dropped {barrels} barrels in {attacks} attacks (about one in four wanted).");
+		Require(attacks >= 12 && Math.Abs(barrels * 7 - attacks * 2) <= 7,
+			$"The finale's bay Yeti dropped {barrels} barrels in {attacks} attacks (two of seven scheduled attacks wanted).");
 		Require(boss.BeginFrontPass() && boss.RoofExposed && !boss.BayExposed, "A truck ram changed which Yeti could be hit.");
 		Console.WriteLine($"Two Yetis: {attacks} finale attacks in 90 s, {barrels} barrels through the ajar door, the bay never exposed.");
 	}

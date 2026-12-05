@@ -6,6 +6,15 @@ the owner's results in `CLAUDE.md`'s Status. See the build sequence in [PLAN.md]
 Setup: HalfGripTools 1.0.6, `SantasWorkshop/` in `<game>\BepInEx\HalfGripMods\`, `Debug.VerboseLog=true` in the mod's cfg. The log is
 `BepInEx\LogOutput.log`.
 
+## Targeted brake checks (0.0.61-dev)
+
+- [ ] In P3, P5 and P6, drive close behind the center of the trailer at chase speed. Watch for flashing brake lamps followed
+  by a short, sustained brake check. Repeat from a full lane to the side, from farther back and while falling behind.
+- [ ] On one check, steer out from behind the trailer as the lamps start flashing. Compare it with staying in the trailer's
+  path and closing during braking. Check that the truck pulls away after the braking window.
+- [ ] In a two-human room on matching builds, place one driver ahead and one directly behind the trailer. Compare brake lamps
+  and truck motion on both machines. Swap driver roles and check that the driver behind is the one who sees the brake-check text.
+
 ## Timed offensive barrels (0.0.60-dev)
 
 - [ ] In solo P2, hit a red explosive barrel before its fuse expires and let another expire untouched. Repeat for the ice

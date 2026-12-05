@@ -109,9 +109,9 @@ sleigh sparkles were hard to notice. This pass is implemented in 0.0.43–0.0.46
 
 ## Combat and AI playtest follow-up (2026-12-05)
 
-- **Truck rams and brake checks.** The truck rarely looks like it is aiming for a driver, and brake checks have little effect
-  when nobody is directly behind it. Improve ram targeting and the truck's follow-through. Time brake checks for when a
-  trailing driver is close enough for the maneuver to matter.
+- **Brake checks (implemented in 0.0.61-dev).** In P3, P5 and P6, the host looks for a human driver who will be directly behind
+  the trailer when braking starts. The truck flashes its brake lamps for 0.65 s, then brakes with the lamps lit through the maneuver.
+- **Truck rams.** The truck rarely looks like it is aiming for a driver. Improve side-ram targeting and follow-through.
 - **Ice wall road marker (implemented in 0.0.59-dev).** The host chooses the wall position at the start of the cue. The warning
   outlines every block's footprint in the same road frame as the wall. Check the alignment on straights and bends from the driver's seat.
 - **Ice bolt readability and dodge window (implemented in 0.0.59-dev).** The frost breath starts earlier and the warning stays

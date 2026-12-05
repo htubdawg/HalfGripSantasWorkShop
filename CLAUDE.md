@@ -291,6 +291,12 @@ differs. It doesn't compile (no game DLLs there): run `tools/check.sh` before th
 
 ## Status (keep current)
 
+**Targeted brake checks (0.0.61-dev, 2026-12-05).** In P3, P5 and P6 the host looks behind the articulated trailer for a
+human driver who is close, centered and likely to stay in reach through the 0.65 s warning. The selected peer is sent with
+the cue (room protocol 21). Lamps hold steady during the braking window and the scripted impact ends with that window.
+Both mod compiles, the boss sim and the route check passed. Nothing was run in Half Grip. The
+[playtest checks](docs/TESTING.md#targeted-brake-checks-0061-dev) cover the warning, dodging and the two-driver case.
+
 **Timed offensive barrels (0.0.60-dev, 2026-12-05).** The vehicle contact sweep now runs before the barrel's previous position
 is overwritten and before its fuse expires. A room's physics holder reports its first trigger to the host after a take is confirmed.
 The host settles one burst, applies blast damage once and sends the effect position to everyone. The host gives a silent remote

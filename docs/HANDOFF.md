@@ -4,7 +4,12 @@
 
 For notes-only and documentation-only changes, review the diff and skip compilation, per the owner. See [AGENTS.md](../AGENTS.md).
 
-The development build is 0.0.60-dev on `gpt-branch-two`. Red explosive and ice barrels use the first contact or fuse expiry.
+The development build is 0.0.61-dev on `gpt-branch-two`. Brake checks in P3, P5 and P6 look for a human close behind the
+articulated trailer. The host projects that driver's closing gap to the end of the 0.65 s warning, sends the selected peer
+with the cue and sets the braking window. Both mod compiles, the boss sim and the route check passed. In-game verification
+is pending in [TESTING.md](TESTING.md#targeted-brake-checks-0061-dev). Use matching room builds (protocol 21).
+
+In 0.0.60-dev, red explosive and ice barrels use the first contact or fuse expiry.
 In rooms the host settles the current holder's first report once and publishes the position (protocol 20). The host uses its playback
 position if the remote holder is silent for 0.6 s after the fuse. Both mod compiles, the boss sim and the route check passed.
 The sim exercised a contact claim, a fuse settlement, and duplicate and stale reports. The route check still has its existing
@@ -17,9 +22,8 @@ The sim checks the clock at six and seven minutes and verifies that room message
 The route check still has an unused-variable warning. In-game verification is pending in
 [TESTING.md](TESTING.md#roof-yeti-ice-attacks-and-escape-timer-0059-dev). Use matching builds in rooms (protocol 19).
 
-Continue the [combat and AI playtest follow-up](PLAN.md#combat-and-ai-playtest-follow-up-2026-12-05). Next, trace the truck's
-brake-check targeting and timing for a close trailing driver. P6 swerves, AI loop completion and P5 shots, sky-blue ice barrels
-and the roadside gift piles remain queued.
+Continue the [combat and AI playtest follow-up](PLAN.md#combat-and-ai-playtest-follow-up-2026-12-05). Next, trace the side-ram
+targeting and follow-through. P6 swerves, AI loop completion and P5 shots, sky-blue ice barrels and the roadside gift piles remain queued.
 Dash alignment and timing depend on the owner's decision to keep the indicators.
 
 In 0.0.58-dev, the Arctic tow spends 4.0 s in flight before the 0.9 s landing at 38 units/s. The host schedules the common handoff.

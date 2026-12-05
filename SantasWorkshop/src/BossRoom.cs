@@ -93,6 +93,7 @@ namespace HalfGripSantasWorkshop
 		public bool Truck;
 		public float Start, TargetDistance, TargetSpeed, TargetLateral;
 		public float WallDistance;
+		public ulong TargetPeer;
 	}
 
 	/// <summary>
@@ -171,7 +172,7 @@ namespace HalfGripSantasWorkshop
 		internal const byte Tag = 0xB5;
 
 		/// <summary>The messages' layout and meaning. Raise it with any change to what they carry.</summary>
-		internal const byte Version = 20;
+		internal const byte Version = 21;
 
 		/// <summary>How often the host sends its state, in seconds.</summary>
 		internal const float StateInterval = 0.1f;
@@ -487,6 +488,10 @@ namespace HalfGripSantasWorkshop
 			{
 				w.Write(a.WallDistance);
 			}
+			else if (a.Kind == BossBrain.Throw.BrakeCheck)
+			{
+				w.Write(a.TargetPeer);
+			}
 			return m.ToArray();
 		}
 
@@ -511,6 +516,10 @@ namespace HalfGripSantasWorkshop
 			if (a.Kind == BossBrain.Throw.IceWall)
 			{
 				a.WallDistance = r.ReadSingle();
+			}
+			else if (a.Kind == BossBrain.Throw.BrakeCheck)
+			{
+				a.TargetPeer = r.ReadUInt64();
 			}
 				return kind > (byte)BossBrain.Throw.None && kind <= (byte)BossBrain.Throw.Cutoff &&
 					(!a.Truck || BossBrain.IsTruckAttack(a.Kind)) &&
