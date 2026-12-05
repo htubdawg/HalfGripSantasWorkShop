@@ -8,7 +8,8 @@ namespace HalfGripSantasWorkshop
 		// Fifth wheel, pin stretch correction and raycast tyre grip adapted from htubdawg/HalfGripOpenWorld,
 		// OpenWorld/src/TruckBody.cs at 008ce305da0c8991e85a5bee0bd0cc6b51bfc48e.
 		// TrafficTrucks.cs at the same commit uses a 1,400 kg reference car for the game's mass scale.
-		private const float ReferenceCarKg = 1400f, LoadedTrailerKg = 27000f;
+		// Two loaded-van equivalents make the chase trailer harder for a car to knock sideways.
+		private const float ReferenceCarKg = 1400f, LoadedTrailerKg = 54000f;
 		private const float StockCarMass = 1000f;
 		private const float PitchLimit = 0.5f, YawLimit = 45f, RollLimit = 2f;
 		private const float Stretch = 0.05f;
@@ -80,7 +81,7 @@ namespace HalfGripSantasWorkshop
 
 		internal void Place(Vector3 cabPosition, Quaternion cabRotation, Vector3 initialAngles, float speed, bool parked)
 		{
-			angles = Limit(initialAngles);
+			angles = LimitTilt(initialAngles);
 			Quaternion relative = Quaternion.Euler(angles);
 			trailer.position = cabPosition + cabRotation * Origin(relative);
 			trailer.rotation = cabRotation * relative;
@@ -95,7 +96,7 @@ namespace HalfGripSantasWorkshop
 
 		internal void Follow(Vector3 cabPosition, Quaternion cabRotation, Vector3 remoteAngles, float dt)
 		{
-			angles = Vector3.Lerp(angles, Limit(remoteAngles), 14f * dt);
+			angles = Vector3.Lerp(angles, LimitTilt(remoteAngles), 14f * dt);
 			Quaternion relative = Quaternion.Euler(angles);
 			trailer.MovePosition(cabPosition + cabRotation * Origin(relative));
 			trailer.MoveRotation(cabRotation * relative);
@@ -108,13 +109,13 @@ namespace HalfGripSantasWorkshop
 			Quaternion invCab = Quaternion.Inverse(tractor.rotation);
 			Vector3 raw = (invCab * trailer.rotation).eulerAngles;
 			raw = new Vector3(Signed(raw.x), Signed(raw.y), Signed(raw.z));
-			angles = Limit(raw);
+			angles = LimitTilt(raw);
 			if ((raw - angles).sqrMagnitude > 0.0001f)
 			{
 				trailer.rotation = tractor.rotation * Quaternion.Euler(angles);
 				Vector3 spin = invCab * trailer.angularVelocity;
 				trailer.angularVelocity = tractor.rotation * new Vector3(
-					StopOutward(spin.x, raw.x, angles.x), StopOutward(spin.y, raw.y, angles.y), StopOutward(spin.z, raw.z, angles.z));
+					StopOutward(spin.x, raw.x, angles.x), spin.y, StopOutward(spin.z, raw.z, angles.z));
 			}
 
 			Vector3 deck = tractor.position + tractor.rotation * Deck;
@@ -143,16 +144,7 @@ namespace HalfGripSantasWorkshop
 			float guideRate = lastGuide.sqrMagnitude > 0f
 				? Vector3.SignedAngle(lastGuide, guide, Vector3.up) * Mathf.Deg2Rad / dt : 0f;
 			lastGuide = guide;
-			float limited = TrailerGuide.LimitError(error);
-			Vector3 spin = trailer.angularVelocity;
-			if (error != limited)
-			{
-				// Keep the rear on the road after a hard hit while allowing it to swing back under the damper.
-				trailer.rotation = Quaternion.AngleAxis((limited - error) * Mathf.Rad2Deg, Vector3.up) * trailer.rotation;
-				spin.y = TrailerGuide.LimitRate(error, limited, spin.y, guideRate);
-				trailer.angularVelocity = spin;
-			}
-			float acceleration = TrailerGuide.YawAcceleration(limited, spin.y, guideRate);
+			float acceleration = TrailerGuide.YawAcceleration(error, trailer.angularVelocity.y, guideRate);
 			trailer.AddTorque(Vector3.up * (yawInertia * acceleration), ForceMode.Force);
 		}
 
@@ -184,8 +176,8 @@ namespace HalfGripSantasWorkshop
 		private static Vector3 DualContact(int first) => (BossModel.TrailerWheels[first] + BossModel.TrailerWheels[first + 1]) * (0.5f * BossTruck.Scale);
 
 		private static float Signed(float degrees) => degrees > 180f ? degrees - 360f : degrees;
-		private static Vector3 Limit(Vector3 value) => new Vector3(Mathf.Clamp(value.x, -PitchLimit, PitchLimit),
-			Mathf.Clamp(value.y, -YawLimit, YawLimit), Mathf.Clamp(value.z, -RollLimit, RollLimit));
+		private static Vector3 LimitTilt(Vector3 value) => new Vector3(Mathf.Clamp(value.x, -PitchLimit, PitchLimit),
+			value.y, Mathf.Clamp(value.z, -RollLimit, RollLimit));
 		private static float StopOutward(float speed, float raw, float limit) => speed * (raw - limit) > 0f ? 0f : speed;
 	}
 }

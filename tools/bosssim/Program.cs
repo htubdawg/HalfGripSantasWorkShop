@@ -648,12 +648,9 @@ static void CheckTrailerGuide()
 
 	foreach (float side in new[] { -1f, 1f })
 	{
-		float error = side * 42f * Deg;
-		float limited = TrailerGuide.LimitError(error);
-		Require(Math.Abs(limited - side * 18f * Deg) < 0.001f &&
-			TrailerGuide.LimitRate(error, limited, side * 1.5f, side * 0.25f) == side * 0.25f &&
-			TrailerGuide.LimitRate(error, limited, -side, side * 0.25f) == -side,
-			"The yaw stop let the trailer swing farther out or blocked recovery.");
+		float wideError = side * 13f * Deg;
+		Require(Math.Abs(TrailerGuide.YawAcceleration(wideError, 0f, 0f)) >
+			Math.Abs(wideError) * 34f, "The guide did not apply extra restoring torque when the trailer swung wide.");
 		float yaw = side * 9f * Deg, spin = 0f;
 		float guide = yaw;
 		for (int i = 0; i < 70; i++)

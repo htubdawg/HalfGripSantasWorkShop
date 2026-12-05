@@ -2,9 +2,9 @@
 
 ## Next session (2026-12-05, `gpt-branch-two`)
 
-The current development build is 0.0.50-dev. Phase tows use brief crossing lifts while the pack forms, then carry all cars at a
-common low height behind the trailer. The trailer's road guide and mechanical hitch have tighter swing limits. Both compiles,
-boss sim and route checks passed. Use the [level pack tow and trailer checks](TESTING.md#level-pack-tow-and-trailer-0050-dev)
+The current development build is 0.0.51-dev. The trailer has twice the loaded mass and the road guide brings it back with
+continuous torque. Both compiles, boss sim and route checks passed. Use the
+[heavier-trailer checks](TESTING.md#heavier-trailer-0051-dev) and the [level pack tow checks](TESTING.md#level-pack-tow-and-trailer-0050-dev)
 in the next solo and two-human runs.
 
 1. **Loaded trailer implemented.** The Half Grip 0.419 Tokyo dump has the player and all five AI at mass 1,000. The old trailer

@@ -6,6 +6,13 @@ the owner's results in `CLAUDE.md`'s Status. See the build sequence in [PLAN.md]
 Setup: HalfGripTools 1.0.6, `SantasWorkshop/` in `<game>\BepInEx\HalfGripMods\`, `Debug.VerboseLog=true` in the mod's cfg. The log is
 `BepInEx\LogOutput.log`.
 
+## Heavier trailer (0.0.51-dev)
+
+- Ram the trailer from either side on a straight and then near a bend exit. Check how far the rear swings and watch it settle
+  behind the cab.
+- Follow the truck through consecutive turns, a cutoff and Toy Works. Check whether the trailer recovers smoothly after contact
+  and stays clear of the hall.
+
 ## Level pack tow and trailer (0.0.50-dev)
 
 - Clear a phase with cars switching lanes. Watch a crossing car lift briefly and settle back into the two-wide pack. Follow the

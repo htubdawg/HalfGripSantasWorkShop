@@ -289,6 +289,12 @@ differs. It doesn't compile (no game DLLs there): run `tools/check.sh` before th
 
 ## Status (keep current)
 
+**Heavier trailer (0.0.51-dev, 2026-12-05).** The owner reported that the 0.0.50-dev yaw limit made trailer handling feel worse
+and asked for more weight. The loaded trailer mass doubled from about 19,286 to 38,571 against a stock car's 1,000. Inertia
+and suspension forces scale with that mass. The yaw guide now applies restoring torque continuously, with extra spring force
+past 10° of error. The physical hitch limits articulation to 45°. Both compiles, boss sim and route checks passed. See the
+[in-game checks](docs/TESTING.md#heavier-trailer-0051-dev).
+
 **Level pack tow and tighter trailer swing (0.0.50-dev, 2026-12-05).** The owner clarified that vertical clearance is for crossing
 into formation. The host shares the initial pack position and picks brief lifts for intersecting routes. After the 2.2-second
 assembly the two-wide pack cruises at a common low height behind the truck. Room version 16 shares the formation plan. The
