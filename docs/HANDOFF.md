@@ -4,7 +4,14 @@
 
 For notes-only and documentation-only changes, review the diff and skip compilation, per the owner. See [AGENTS.md](../AGENTS.md).
 
-The development build is 0.0.71-dev on `gpt-branch-two`. At the North Pole, tailgate drops now count toward the two-hazard
+The development build is 0.0.72-dev on `gpt-branch-two`. Phase-tow reindeer now clear the displayed local and remote cars.
+Each buck anticipates nearby chassis and adjusts its height while the car follows its synchronized path. Both Half Grip 0.419
+compiles, the boss sim and the route check passed. The route check reproduced the tight North Pole overlap and tested the
+adjusted poses through fly-off, both with and without simulated stand-in lag. The largest immediate correction in that
+proxy run was 5.28 game units in one step. Check that climb visually in the [live checklist](TESTING.md#reindeer-clearance-0072-dev)
+in a solo run and a room on matching builds.
+
+In 0.0.71-dev at the North Pole, tailgate drops count toward the two-hazard
 limit before an ammo drop. The boss sim reproduced 65 seconds without ammo before the fix and recorded a longest interval
 of 10.0 s at close range afterward. Both Half Grip 0.419 compiles, the boss sim and route check passed.
 The [in-game check](TESTING.md#north-pole-ammo-cadence-0071-dev) is pending.
@@ -14,12 +21,6 @@ now gives human drivers priority on ammo barrels, reserves any spare barrel for 
 allies change lanes and restores the original ammo blue. Both Half Grip 0.419 compiles, the boss sim and route check passed.
 The [material preview](restored-ammo-blue.jpg) was inspected. [In-game checks](TESTING.md#ally-spacing-and-ammo-barrels-0070-dev)
 remain pending.
-
-Continue with phase-tow clearance. `PhaseFlight.RequiredClearance` sweeps car centers. `ReindeerTeam.Flight.Draw` places the
-bucks about 16 units ahead and rotates them with the car. An offline probe using the route check's North Pole departure at 70,
-the deer root offsets and an approximate car footprint found overlap between slots 0 and 1 at 11.62 s using the planned
-tangent headings. The reward formation and release use separate paths, and remote teams follow the stand-ins' observed poses.
-Check both directions through pickup, flight, landing and release with actual playback headings in solo and in rooms.
 
 In 0.0.69-dev, phase flights start at the car's position and along its current
 motion. Each path slows its turning portion and eases into the crossing speed needed for the common arrival. The host's

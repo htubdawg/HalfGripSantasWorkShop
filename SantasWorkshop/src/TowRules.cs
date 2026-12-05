@@ -7,6 +7,10 @@ namespace HalfGripSantasWorkshop
 	internal static class TowRules
 	{
 		internal const float MinimumTime = 2.2f;
+		internal const float DepartureTime = 2.2f;
+		internal const float DepartureSpeed = 52f;
+
+		internal static (float Height, float Speed) DepartureRise(float time) => (time * (2f + time * 5.5f), 2f + time * 11f);
 
 		/// <summary>Cars within this distance behind the leader are the pack (about 75 m): a straggler further back isn't its tail.</summary>
 		internal const float PackSpan = 250f;

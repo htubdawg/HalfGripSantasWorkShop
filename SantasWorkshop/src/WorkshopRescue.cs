@@ -15,8 +15,6 @@ namespace HalfGripSantasWorkshop
 	{
 		private const float WreckPause = 1.2f;
 		private const float MaximumTowDistance = 310f;
-		private const float DepartureTime = 2.2f;
-		private const float DepartureSpeed = 52f;
 		private static readonly float[] TowLanes = { -BarrelRules.LaneWidth, BarrelRules.LaneWidth, 0f };
 		private static WorkshopRescue current;
 
@@ -30,6 +28,15 @@ namespace HalfGripSantasWorkshop
 		private readonly List<float> tail = new List<float>(TestRoute.GridSize);
 		private readonly List<float> tailSpeeds = new List<float>(TestRoute.GridSize);
 		private readonly Dictionary<EnemyController, ReindeerTeam.Flight> remoteTeams = new Dictionary<EnemyController, ReindeerTeam.Flight>();
+		private readonly List<TowClearance.Vehicle> vehiclePoses = new List<TowClearance.Vehicle>(TestRoute.GridSize);
+		private readonly Dictionary<CarControllerNew, VehicleSample> vehicleSamples = new Dictionary<CarControllerNew, VehicleSample>();
+
+		private struct VehicleSample
+		{
+			internal BoxCollider Collider;
+			internal Vector3 Center;
+			internal float Time;
+		}
 
 		private sealed class Rescue
 		{
@@ -97,6 +104,91 @@ namespace HalfGripSantasWorkshop
 				enabled = false;
 			}
 		}
+
+		private void LateUpdate()
+		{
+			if (manager == null || (rescues.Count == 0 && remoteTeams.Count == 0 && flights.Count == 0))
+			{
+				return;
+			}
+			try
+			{
+				DrawTows(Time.deltaTime);
+			}
+			catch (Exception error)
+			{
+				Mod.Log.LogWarning("Workshop reindeer playback stopped: " + error);
+				enabled = false;
+			}
+		}
+
+		private void DrawTows(float dt)
+		{
+			// Read all the displayed poses together after the local tows and the room stand-ins have moved.
+			vehiclePoses.Clear();
+			SampleVehicle(manager.playerCarController);
+			foreach (EnemyController enemy in manager.Enemies)
+			{
+				if (enemy != null)
+				{
+					SampleVehicle(enemy.carController);
+				}
+			}
+			foreach (Rescue rescue in rescues)
+			{
+				if (rescue.Car != null && rescue.Team != null)
+				{
+					DrawAttached(rescue.Team, rescue.Car.transform, rescue.Stride, dt);
+				}
+			}
+			foreach (var pair in remoteTeams)
+			{
+				if (pair.Key != null)
+				{
+					DrawAttached(pair.Value, pair.Key.transform, Time.time, dt);
+				}
+			}
+			foreach (ReindeerTeam.Flight team in flights)
+			{
+				team.DrawDeparture(vehiclePoses, dt);
+			}
+		}
+
+		private void SampleVehicle(CarControllerNew car)
+		{
+			if (car == null || !car.gameObject.activeInHierarchy)
+			{
+				return;
+			}
+			bool seen = vehicleSamples.TryGetValue(car, out VehicleSample sample);
+			if (!seen)
+			{
+				sample.Collider = car.GetComponent<BoxCollider>();
+				if (sample.Collider == null && car.rb != null)
+				{
+					sample.Collider = car.rb.GetComponent<BoxCollider>();
+				}
+			}
+			BoxCollider box = sample.Collider;
+			Transform frame = box != null ? box.transform : car.transform;
+			Vector3 center = frame.TransformPoint(box != null ? box.center : Vector3.up);
+			Vector3 half = box != null ? box.size * 0.5f : new Vector3(3.1f, 2f, 7.8f);
+			half.y += 0.55f; // Allow for tires, attachments and suspension movement around the chassis box.
+			var bounds = new TowClearance.Box(center, frame.TransformVector(Vector3.right * half.x),
+				frame.TransformVector(Vector3.up * half.y), frame.TransformVector(Vector3.forward * half.z));
+			float time = Time.time;
+			float elapsed = time - sample.Time;
+			Vector3 velocity = seen && elapsed > 0f && elapsed < 0.15f
+				? Vector3.ClampMagnitude((center - sample.Center) / elapsed, 500f)
+				: car.rb != null && !car.rb.isKinematic ? car.rb.linearVelocity : Vector3.zero;
+			vehiclePoses.Add(new TowClearance.Vehicle(bounds, car.transform.forward, velocity));
+			sample.Center = center;
+			sample.Time = time;
+			vehicleSamples[car] = sample;
+		}
+
+		private void DrawAttached(ReindeerTeam.Flight team, Transform car, float stride, float dt) =>
+			team.Draw(car.position + Vector3.up * 1.1f, car.rotation, stride, true, vehiclePoses, dt);
 
 		private void Step(float dt)
 		{
@@ -188,7 +280,6 @@ namespace HalfGripSantasWorkshop
 			Quaternion heading = Quaternion.LookRotation(road.Forward, Vector3.up);
 			rescue.TowVelocity = (road.Point - path.Sample(previousDistance, previousLane).Point) / dt;
 			SetPose(rescue.Car.rb, position, heading);
-			rescue.Team.Draw(position + Vector3.up * 1.1f, heading, rescue.Stride, true);
 
 			if (!atTail || rescue.Stride < TowRules.MinimumTime || !LaneClear(rescue, rescue.Distance, rescue.Lane))
 			{
@@ -326,7 +417,6 @@ namespace HalfGripSantasWorkshop
 				rescue.Stride += Mathf.Clamp(step.magnitude / 72f, dt * 0.6f, dt * 2.5f);
 				rescue.TransferAge += dt;
 				SetPose(body, position, heading);
-				rescue.Team.Draw(position + Vector3.up * 1.1f, heading, rescue.Stride, true);
 				if (progress >= 1f)
 				{
 					Unhook(rescue, position, road.Forward, TowRules.TransferRolloutSpeed, distance);
@@ -371,13 +461,10 @@ namespace HalfGripSantasWorkshop
 					}
 					continue;
 				}
-				if (!remoteTeams.TryGetValue(enemy, out var team))
+				if (!remoteTeams.ContainsKey(enemy))
 				{
-					team = reindeer.Launch(transform);
-					remoteTeams.Add(enemy, team);
+					remoteTeams.Add(enemy, reindeer.Launch(transform));
 				}
-				Transform car = enemy.transform;
-				team.Draw(car.position + Vector3.up * 1.1f, car.rotation, Time.time, true);
 			}
 		}
 
@@ -551,12 +638,12 @@ namespace HalfGripSantasWorkshop
 
 		private IEnumerator FlyAway(ReindeerTeam.Flight team, Vector3 start, Vector3 forward, float stride)
 		{
-			for (float time = 0f; time < DepartureTime; time += Time.deltaTime)
+			for (float time = 0f; time < TowRules.DepartureTime; time += Time.deltaTime)
 			{
-				Vector3 rise = Vector3.up * (2f + time * 11f);
-				Vector3 velocity = forward * DepartureSpeed + rise;
-				team.Draw(start + time * (forward * DepartureSpeed + Vector3.up * (2f + time * 5.5f)),
-					Quaternion.LookRotation(velocity), stride + time, false);
+				var (height, rise) = TowRules.DepartureRise(time);
+				Vector3 velocity = forward * TowRules.DepartureSpeed + Vector3.up * rise;
+				team.SetDeparturePose(start + forward * (TowRules.DepartureSpeed * time) + Vector3.up * height,
+					Quaternion.LookRotation(velocity), stride + time);
 				yield return null;
 			}
 			team.Destroy();
@@ -588,6 +675,7 @@ namespace HalfGripSantasWorkshop
 				team.Destroy();
 			}
 			remoteTeams.Clear();
+			vehicleSamples.Clear();
 		}
 
 		private void OnDisable()

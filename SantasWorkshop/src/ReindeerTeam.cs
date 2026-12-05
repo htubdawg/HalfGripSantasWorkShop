@@ -208,6 +208,12 @@ namespace HalfGripSantasWorkshop
 			private readonly Transform root;
 			private readonly Transform[][] bones = new Transform[2][];
 			private readonly LineRenderer[] traces = new LineRenderer[2];
+			private readonly Vector3[] previousBucks = new Vector3[2];
+			private readonly float[] clearanceOffsets = new float[2];
+			private bool drawn;
+			private Vector3 departurePosition;
+			private Quaternion departureHeading;
+			private float departureStride;
 
 			internal Flight(ReindeerTeam model, Transform parent)
 			{
@@ -217,8 +223,7 @@ namespace HalfGripSantasWorkshop
 				{
 					for (int i = 0; i < bones.Length; i++)
 					{
-						float side = i == 0 ? -1f : 1f;
-						bones[i] = model.AddBuck(root, new Vector3(side * 2.65f, 0.15f + i * 0.24f, 16f + i * 0.4f), 1.06f);
+						bones[i] = model.AddBuck(root, TowClearance.BuckOffset(i), 1.06f);
 
 						var rope = traces[i] = Child("Leather trace", root).gameObject.AddComponent<LineRenderer>();
 						rope.sharedMaterial = model.leather;
@@ -235,12 +240,30 @@ namespace HalfGripSantasWorkshop
 				}
 			}
 
-			internal void Draw(Vector3 position, Quaternion heading, float strideTime, bool attached)
+			internal void SetDeparturePose(Vector3 position, Quaternion heading, float stride)
+			{
+				departurePosition = position;
+				departureHeading = heading;
+				departureStride = stride;
+			}
+
+			internal void DrawDeparture(IReadOnlyList<TowClearance.Vehicle> vehicles, float dt) =>
+				Draw(departurePosition, departureHeading, departureStride, false, vehicles, dt);
+
+			internal void Draw(Vector3 position, Quaternion heading, float strideTime, bool attached,
+				IReadOnlyList<TowClearance.Vehicle> vehicles, float dt)
 			{
 				root.SetPositionAndRotation(position, heading);
+				Vector3 right = heading * Vector3.right, up = heading * Vector3.up, forward = heading * Vector3.forward;
 				for (int i = 0; i < bones.Length; i++)
 				{
 					Transform[] rig = bones[i];
+					Vector3 nominal = position + heading * TowClearance.BuckOffset(i);
+					Vector3 velocity = drawn && dt > 0f ? Vector3.ClampMagnitude((nominal - previousBucks[i]) / dt, 500f) : Vector3.zero;
+					previousBucks[i] = nominal;
+					var bounds = TowClearance.Buck(nominal, right, up, forward);
+					clearanceOffsets[i] = TowClearance.VerticalOffset(bounds, velocity, vehicles, clearanceOffsets[i], dt);
+					rig[0].parent.position = nominal + Vector3.up * clearanceOffsets[i];
 					model.Gallop(rig, strideTime, i == 0 ? 0.32f : 2.71f);
 
 					var rope = traces[i];
@@ -254,6 +277,7 @@ namespace HalfGripSantasWorkshop
 						rope.SetPosition(2, collar);
 					}
 				}
+				drawn = true;
 			}
 
 			internal void Destroy() => Object.Destroy(root.gameObject);

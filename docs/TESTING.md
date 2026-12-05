@@ -6,6 +6,13 @@ the owner's results in `CLAUDE.md`'s Status. See the build sequence in [PLAN.md]
 Setup: HalfGripTools 1.0.6, `SantasWorkshop/` in `<game>\BepInEx\HalfGripMods\`, `Debug.VerboseLog=true` in the mod's cfg. The log is
 `BepInEx\LogOutput.log`.
 
+## Reindeer clearance (0.0.72-dev)
+
+- Clear a phase with cars bunched and one facing away. Watch both when a buck moves toward a car and when a car closes
+  on a buck. The buck should climb clear and settle back into position with its harness still attached.
+- Repeat into North Pole Crossing in a matching two-human room. Check both views during pickup, crossing, touchdown and
+  fly-off. Include a driver approaching the departing team and check that both drivers regain control behind the trailer.
+
 ## North Pole ammo cadence (0.0.71-dev)
 
 - In Phase 2, follow just behind the trailer for 45–60 seconds and watch the barrel releases. An ammo barrel should follow

@@ -553,6 +553,11 @@ foreach (var destination in new[] { BossBrain.Zone.NorthPole, BossBrain.Zone.Vil
 		}
 		float duration = TowRules.AirCruiseTime(Vector3.Distance(path.Sample(departure).Point, path.Sample(grid).Point)) + 3f;
 		var paths = path.PlanFlights(pickups, grid, duration);
+		if (destination == BossBrain.Zone.NorthPole && departure == course.ZoneStart(destination - 1) + 70f)
+		{
+			CheckTowVehicleClearance(path, paths, grid, duration, 0f);
+			CheckTowVehicleClearance(path, paths, grid, duration, 0.14f);
+		}
 		for (int slot = 0; slot < paths.Length; slot++)
 		{
 			var start = pickups[slot].Value;
@@ -621,6 +626,7 @@ Console.WriteLine($"Phase tow direction and synchronized approaches checked. Cro
 
 Require(maxError <= 5f && maxYaw <= 105f, $"Tow pickup speed changed by {maxError:0.0}; curve turned at {maxYaw:0} degrees/s, {yawLocation}.");
 Console.WriteLine($"Max speed error {maxError:0.0}, peak instantaneous curve tangent yaw {maxYaw:0} degrees/s, {yawLocation}");
+CheckCrossingDirections();
 var (flight, flightArc) = FinaleTimeline.SleighFlight();
 float lowest = float.PositiveInfinity, headroom = float.PositiveInfinity;
 for (int i = 0; i < flight.Length; i++)
@@ -803,6 +809,139 @@ float CrossingAngle()
 		best = Math.Max(best, angle);
 	}
 	return best;
+}
+
+static void CheckTowVehicleClearance(ChasePath path, PhaseFlight[] flights, float grid, float duration, float roomDelay)
+{
+	const float Step = 0.02f;
+	float landingEnd = duration + TowRules.AirReleaseLead;
+	int slots = flights.Length;
+	var cars = new TowClearance.Vehicle[slots];
+	var headings = new Vector3[slots];
+	var previousCars = new Vector3[slots];
+	var previousBucks = new Vector3[slots, 2];
+	var lifts = new float[slots, 2];
+	int uncorrected = 0;
+	float highestLift = 0f, sharpestRise = 0f;
+	string riseAt = "";
+	int frames = (int)((landingEnd + TowRules.DepartureTime) / Step);
+	for (int frame = 0; frame <= frames; frame++)
+	{
+		float clock = frame * Step;
+		for (int slot = 0; slot < slots; slot++)
+		{
+			float time = SlotTime(slot, clock);
+			var (position, forward) = time <= duration ? flights[slot].Sample(time) : RoadPose(slot, time);
+			if (frame == 0 || time >= landingEnd)
+			{
+				headings[slot] = forward;
+			}
+			else
+			{
+				// Apply the same yaw limit as playback to the level aircraft poses without native Quaternion calls.
+				float current = MathF.Atan2(headings[slot].x, headings[slot].z) * Mathf.Rad2Deg;
+				float target = MathF.Atan2(forward.x, forward.z) * Mathf.Rad2Deg;
+				float yaw = (current + Math.Clamp(Mathf.DeltaAngle(current, target), -PhaseFlight.TurnRate * Step, PhaseFlight.TurnRate * Step)) * Mathf.Deg2Rad;
+				headings[slot] = new Vector3(MathF.Sin(yaw), 0f, MathF.Cos(yaw));
+			}
+			cars[slot] = CarAt(position, headings[slot], frame == 0 ? Vector3.zero : (position - previousCars[slot]) / Step, slot == 0 ? 1f : 1.5f);
+			previousCars[slot] = position;
+		}
+
+		for (int slot = 0; slot < slots; slot++)
+		{
+			float time = SlotTime(slot, clock);
+			float departedFor = time - landingEnd;
+			if (departedFor >= TowRules.DepartureTime) continue;
+			Vector3 root = previousCars[slot] + Vector3.up * 1.1f;
+			Vector3 forward = headings[slot];
+			Vector3 right = Vector3.Cross(Vector3.up, forward);
+			if (departedFor >= 0f)
+			{
+				var (position, tangent) = RoadPose(slot, landingEnd);
+				var (height, rise) = TowRules.DepartureRise(departedFor);
+				root = position + tangent * (TowRules.DepartureSpeed * departedFor) + Vector3.up * (1.1f + height);
+				right = Vector3.Cross(Vector3.up, tangent);
+				forward = (tangent * TowRules.DepartureSpeed + Vector3.up * rise).normalized;
+			}
+			Vector3 up = Vector3.Cross(forward, right);
+			for (int buck = 0; buck < 2; buck++)
+			{
+				Vector3 offset = TowClearance.BuckOffset(buck);
+				Vector3 nominal = root + right * offset.x + up * offset.y + forward * offset.z;
+				TowClearance.Box bounds = TowClearance.Buck(nominal, right, up, forward);
+				Vector3 velocity = frame == 0 ? Vector3.zero : Vector3.ClampMagnitude((nominal - previousBucks[slot, buck]) / Step, 500f);
+				float lift = TowClearance.VerticalOffset(bounds, velocity, cars, lifts[slot, buck], Step);
+				highestLift = Math.Max(highestLift, lift);
+				if (frame > 0 && lift - lifts[slot, buck] > sharpestRise)
+				{
+					sharpestRise = lift - lifts[slot, buck];
+					riseAt = $"{clock:0.00}s slot {slot}/{buck} ({lifts[slot, buck]:0.00} -> {lift:0.00})";
+				}
+				foreach (var car in cars)
+				{
+					if (BuckTouchesCar(bounds, car, 0f)) uncorrected++;
+					Require(!BuckTouchesCar(bounds, car, lift), $"The North Pole tow buck crossed a car at {clock:0.00}s, slot {slot}, delay {roomDelay}.");
+				}
+				lifts[slot, buck] = lift;
+				previousBucks[slot, buck] = nominal;
+			}
+		}
+	}
+	Require(uncorrected > 0, "The tight North Pole tow did not reproduce the previous deer/car overlap.");
+	Console.WriteLine($"North Pole reindeer clearance through departure at {roomDelay * 1000:0} ms car playback delay: " +
+		$"corrected {uncorrected} overlap samples, lift up to {highestLift:0.0} units and rise up to {sharpestRise:0.00} per step at {riseAt}.");
+
+	float SlotTime(int slot, float clock) => Math.Max(0f, clock - (slot == 1 ? roomDelay : 0f));
+
+	(Vector3 Point, Vector3 Forward) RoadPose(int slot, float time)
+	{
+		float progress = Math.Clamp((time - duration) / TowRules.AirReleaseLead, 0f, 1f);
+		progress = Mathf.Lerp(TowRules.AirLandingStart, 1f, progress);
+		var spot = TowRules.TransferSlot(TowRules.AirLandingFront(grid, progress), slot);
+		float rollout = Math.Max(0f, time - landingEnd) * TowRules.TransferRolloutSpeed;
+		var road = path.Sample(spot.Distance + rollout, spot.Lane);
+		return (road.Point + Vector3.up * TowRules.AirLandingHeight(progress), road.Forward);
+	}
+}
+
+static void CheckCrossingDirections()
+{
+	const float Step = 0.02f;
+	var vehicles = new TowClearance.Vehicle[1];
+	foreach (bool movingBuck in new[] { true, false })
+	{
+		float lift = 0f;
+		bool anticipated = false;
+		for (int frame = 0; frame < 100; frame++)
+		{
+			Vector3 moving = Vector3.right * (frame * Step * 48f - 28f);
+			Vector3 velocity = Vector3.right * 48f;
+			vehicles[0] = CarAt(movingBuck ? Vector3.zero : moving, Vector3.forward, movingBuck ? Vector3.zero : velocity, 1.5f);
+			var buck = TowClearance.Buck(movingBuck ? moving : Vector3.zero, Vector3.right, Vector3.up, Vector3.forward);
+			lift = TowClearance.VerticalOffset(buck, movingBuck ? velocity : Vector3.zero, vehicles, lift, Step);
+			bool needsLift = BuckTouchesCar(buck, vehicles[0], 0f);
+			anticipated |= !needsLift && lift > 0f && frame < 29;
+			Require(!BuckTouchesCar(buck, vehicles[0], lift), "A moving buck and car overlapped during a perpendicular crossing.");
+		}
+		Require(anticipated && lift == 0f, "The buck failed to climb ahead of traffic or settle after it passed.");
+	}
+	Console.WriteLine("Relative-motion clearance passed with a moving car or a moving buck.");
+}
+
+static TowClearance.Vehicle CarAt(Vector3 position, Vector3 forward, Vector3 velocity, float scale)
+{
+	Vector3 right = Vector3.Cross(Vector3.up, forward);
+	var body = new TowClearance.Box(position + Vector3.up * scale, right * (3.1f * scale), Vector3.up * (2.55f * scale), forward * (7.8f * scale));
+	return new TowClearance.Vehicle(body, forward, velocity);
+}
+
+static bool BuckTouchesCar(TowClearance.Box buck, TowClearance.Vehicle car, float lift)
+{
+	Vector3 delta = buck.Center + Vector3.up * lift - car.Body.Center;
+	return Touches(car.Forward) && Touches(car.Side) && Touches(Vector3.up);
+
+	bool Touches(Vector3 axis) => Math.Abs(Vector3.Dot(delta, axis)) < buck.Radius(axis) + car.Body.Radius(axis);
 }
 
 static float Circumradius((float X, float Z) a, (float X, float Z) b, (float X, float Z) c)

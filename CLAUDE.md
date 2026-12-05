@@ -130,6 +130,7 @@ docs/results-card.png      a mock of the per-car results card (tools/dressing/re
 | `WorkshopStage.cs`, `WorkshopStageLayout.cs`, `WorkshopDressingModels.cs` | Drive-through factory, scenery, conveyor and the Yeti's present grab |
 | `WorkshopHall.cs` | The Toy Works hall's shell as boxes: timber gable roof, walls, windows, garlands, bunting, lanterns (no Unity types) |
 | `WorkshopRescue.cs`, `TowRules.cs` | Player and AI wreck recovery, whole-pack phase tows and synchronized driving handoff |
+| `TowClearance.cs` | Fits the visible bucks over nearby cars using chassis bounds and relative motion |
 | `RoomWrecks.cs` | In a room, hands this machine's wrecked driver from the Multiplayer mod's wreck rule to the reindeer |
 | `ReindeerTeam.cs`, `DeerModel.cs` | Winter buck rig, traces, gallop and fly-off |
 | `BossModel.cs` | Generated truck meshes, Yeti skinning data and sampled throw clips |
@@ -290,6 +291,14 @@ differs. It doesn't compile (no game DLLs there): run `tools/check.sh` before th
 - Discussion first when the owner says "discussion only": no code, no commits.
 
 ## Status (keep current)
+
+**Reindeer clearance (0.0.72-dev, 2026-12-05).** The phase-flight planner covered the cars, while the bucks travel about
+16 units ahead. The renderer now samples the local cars and room stand-ins together, predicts crossings from the cars'
+and bucks' motion, and lifts each buck over the chassis when needed. The traces follow the raised harness and the check
+continues through fly-off. The flight and driving handoff still use the existing synchronized positions. Both 0.419 compiles,
+the boss sim and route check passed. The offline check reproduced the North Pole overlap with stock-sized chassis proxies,
+and verified clearance through release at 0 and 140 ms proxy delay. The [in-game check](docs/TESTING.md#reindeer-clearance-0072-dev)
+covers actual room playback and the appearance of the climb and descent.
 
 **North Pole ammo cadence (0.0.71-dev, 2026-12-05).** The owner saw Phase 2 go 30 seconds or more without an ammo barrel.
 Early tailgate drops bypassed the ordinary ammo counter. The boss sim reproduced 65 seconds with 19 hazard drops and zero

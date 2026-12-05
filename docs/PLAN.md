@@ -134,9 +134,8 @@ sleigh sparkles were hard to notice. This pass is implemented in 0.0.43–0.0.46
 
 - **North Pole ammo cadence (fixed in 0.0.71-dev).** Early drops at close range count toward the two-hazard limit before ammo.
   Check a sustained close chase and a chase at regular attack range.
-- **Deer phase through cars during phase transitions.** Check the full path from pickup through release. Include the reindeer
-  and the cars in clearance checks so a moving deer cannot pass through a car and a moving car cannot pass through a deer.
-  Verify both directions in solo and multiplayer.
+- **Deer phase through cars during phase transitions (first fix in 0.0.72-dev).** Bucks steer above nearby chassis based on
+  their relative motion. Check both directions from pickup through release in solo and multiplayer.
 - **Bots hog ammo (first fix in 0.0.70-dev).** Give reachable humans priority and allow one low-ammo bot to collect
   an unreserved barrel. Check a contested pickup and a pack with several low-ammo bots.
 - **Bots appear to ram players (first fix in 0.0.70-dev).** Bots account for local and room drivers alongside or closing
