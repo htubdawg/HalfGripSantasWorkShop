@@ -32,6 +32,7 @@ namespace HalfGripSantasWorkshop
 		private struct Traffic
 		{
 			internal float Distance, Lane, Speed;
+			internal bool OnRoad;
 		}
 
 		private sealed class Driver
@@ -41,6 +42,7 @@ namespace HalfGripSantasWorkshop
 			internal Traffic Position;
 			internal float HoldUntil;
 			internal float GridLane;
+			internal CarPace? Pace;
 			internal int Ammo = AmmoCapacity;
 		}
 
@@ -75,10 +77,19 @@ namespace HalfGripSantasWorkshop
 				if (index < 0)
 				{
 					index = drivers.Count;
-				drivers.Add(new Driver { Enemy = enemy, Gun = enemy.GetComponent<EnemyGun>(), GridLane = Mathf.Sign(position.Lane) * TestRoute.GridLaneOffset });
+					drivers.Add(new Driver { Enemy = enemy, Gun = enemy.GetComponent<EnemyGun>(), GridLane = Mathf.Sign(position.Lane) * TestRoute.GridLaneOffset });
 				}
 				drivers[index].Position = position;
 				pack.Add(distance);
+			}
+		}
+
+		internal void SetPace(EnemyController enemy, CarPace pace)
+		{
+			int index = DriverIndex(enemy);
+			if (index >= 0)
+			{
+				drivers[index].Pace = pace;
 			}
 		}
 
@@ -120,10 +131,13 @@ namespace HalfGripSantasWorkshop
 		private Traffic Measure(CarControllerNew car, float distance)
 		{
 			var (point, forward) = path.Sample(distance);
+			Vector3 offset = car.transform.position - point;
+			float lane = Vector3.Dot(offset, Vector3.Cross(Vector3.up, forward));
 			return new Traffic
 			{
 				Distance = distance,
-				Lane = Vector3.Dot(car.transform.position - point, Vector3.Cross(Vector3.up, forward)),
+				Lane = lane,
+				OnRoad = Mathf.Abs(lane) < TestRoute.HalfWidth + 2f && Mathf.Abs(offset.y) < 5f,
 				Speed = car.rb == null ? 0f : Vector3.Dot(car.rb.linearVelocity, forward),
 			};
 		}
@@ -138,7 +152,7 @@ namespace HalfGripSantasWorkshop
 
 			Driver teammate = drivers[index];
 			Traffic car = teammate.Position;
-			float lookAhead = 26f + Mathf.Max(0f, car.Speed) * 0.27f;
+			float lookAhead = 23f + Mathf.Max(0f, car.Speed) * 0.23f;
 			if (brain.Phase is BossBrain.State.Cleared or BossBrain.State.Escaped)
 			{
 				// Stock driving follows the racing line, which only reads one way on the final exit road. Until then the
@@ -158,8 +172,9 @@ namespace HalfGripSantasWorkshop
 				return true;
 			}
 			bool exposed = brain.CanDamage;
-			float standOff = (exposed ? 36f : 67f) + 25f * (index / Lanes.Length);
-			float lane = Lanes[index % Lanes.Length];
+			bool roof = brain.RoofExposed;
+			float standOff = (roof ? 30f : exposed ? 36f : 67f) + (roof ? 21f : 25f) * (index / Lanes.Length);
+			float lane = roof && index % Lanes.Length == 0 ? (index == 0 ? -15f : 15f) : Lanes[index % Lanes.Length];
 			bool collecting = collector == teammate;
 			float pickup = pickupDistance;
 			if (collecting)
@@ -199,13 +214,31 @@ namespace HalfGripSantasWorkshop
 					target = TrafficLimit(target, car, driver.Position, lane);
 				}
 			}
+			// Shorten the chord through bends. When recovering, steer back to the center before resuming lane changes.
+			float radius = TruckPace.Radius(path.Course, car.Distance + lookAhead * 0.5f);
+			lookAhead = Mathf.Min(lookAhead, Mathf.Max(18f, radius * 0.24f));
+			if (!car.OnRoad)
+			{
+				lane = 0f;
+				lookAhead = Mathf.Min(lookAhead, 24f);
+			}
 			Vector3 aim = path.Sample(car.Distance + lookAhead, lane).Point - enemy.transform.position;
 			float angle = Vector3.SignedAngle(enemy.transform.forward, aim, Vector3.up);
 			bool holding = target < 4f && Mathf.Abs(angle) < 35f && Mathf.Abs(car.Lane) < TestRoute.HalfWidth - 3f;
 			teammate.HoldUntil = holding ? Time.fixedTime + 2f * Time.fixedDeltaTime : 0f;
 			enemy.carController.steeringAngleDeg = Mathf.Clamp(angle, -45f, 45f);
-			// The stock throttle coasts between 80% and 90% of its input target.
-			enemy.DriveTowardsSpeed(Mathf.Min(target / 0.85f, enemy.GetIdealSpeedHere()));
+			if (teammate.Pace is CarPace pace)
+			{
+				// The stock racing line describes the nominal route. The live fork and current lap decide the bend ahead.
+				float braking = Mathf.Clamp(enemy.carController.carStats.brakeDeccel * 0.75f, 12f, 40f);
+				target = Mathf.Min(target, pace.AllySpeedLimit(path.Course, car.Distance, lane, Physics.gravity.magnitude, braking));
+				target = Mathf.Min(target, Mathf.Lerp(pace.TopSpeed, 20f, Mathf.InverseLerp(18f, 60f, Mathf.Abs(angle))));
+				enemy.DriveTowardsSpeed(target / 0.85f);
+			}
+			else
+			{
+				enemy.DriveTowardsSpeed(Mathf.Min(target / 0.85f, enemy.GetIdealSpeedHere()));
+			}
 		}
 
 		/// <summary>The roof Yeti's ice walls (the finale), steered round as a marked lane is.</summary>
@@ -339,7 +372,7 @@ namespace HalfGripSantasWorkshop
 		private static float TrafficLimit(float target, Traffic car, Traffic lead, float lane)
 		{
 			float gap = lead.Distance - car.Distance;
-			if (gap <= 0f || gap > 50f ||
+			if (!lead.OnRoad || gap <= 0f || gap > 50f ||
 				(Mathf.Abs(car.Lane - lead.Lane) > 7f && Mathf.Abs(lane - lead.Lane) > 7f))
 			{
 				return target;
@@ -390,20 +423,23 @@ namespace HalfGripSantasWorkshop
 				Vector3 direction = (target - origin).normalized;
 				Vector3 hit;
 				bool exposed;
+				bool clear;
 				if (brain.TruckTarget)
 				{
 					exposed = truck.ShotTruck(new Ray(origin, direction), ShotRange, out hit, out _);
+					clear = exposed && CanFire(enemy, origin, direction, hit);
 				}
 				else if (roof)
 				{
-					exposed = truck.ShotRoof(new Ray(origin, direction), ShotRange, out hit);
+					clear = RoofShot(enemy, origin, truck.RoofHeadAimPoint, out hit) ||
+						RoofShot(enemy, origin, target, out hit);
 				}
-				else if (!truck.Shot(new Ray(origin, direction), ShotRange, brain.Door, out hit, out exposed))
+				else
 				{
-					exposed = false;
+					clear = truck.Shot(new Ray(origin, direction), ShotRange, brain.Door, out hit, out exposed) &&
+						exposed && CanFire(enemy, origin, direction, hit);
 				}
-				if (Vector3.Dot(enemy.transform.forward, direction) < 0.80f ||
-					!exposed || !ClearShot(enemy, origin, direction, Vector3.Distance(origin, hit)))
+				if (!clear)
 				{
 					continue;
 				}
@@ -416,9 +452,26 @@ namespace HalfGripSantasWorkshop
 					SoundController.PlayRandomSoundAtPosition(gun.shootSounds, origin, gun.shootSoundVolume, 25f, 500f);
 				}
 				LastShooter = enemy;
+				if (roof)
+				{
+					Mod.Info($"Workshop P5: {enemy.name} found a clear roof shot at rear gap {gap:0}.");
+				}
 				return ShotDamage;
 			}
 			return 0f;
+		}
+
+		private bool RoofShot(EnemyController enemy, Vector3 origin, Vector3 target, out Vector3 hit)
+		{
+			Vector3 direction = (target - origin).normalized;
+			return truck.ShotRoof(new Ray(origin, direction), ShotRange, out hit) && CanFire(enemy, origin, direction, hit);
+		}
+
+		private bool CanFire(EnemyController enemy, Vector3 origin, Vector3 direction, Vector3 hit)
+		{
+			Vector3 yaw = Vector3.ProjectOnPlane(direction, Vector3.up).normalized;
+			return Vector3.Dot(enemy.transform.forward, yaw) >= 0.80f &&
+				ClearShot(enemy, origin, direction, Vector3.Distance(origin, hit));
 		}
 
 		private bool ClearShot(EnemyController shooter, Vector3 origin, Vector3 direction, float distance)

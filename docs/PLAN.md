@@ -120,13 +120,13 @@ sleigh sparkles were hard to notice. This pass is implemented in 0.0.43–0.0.46
 - **Final truck fight (P6) swerves (implemented in 0.0.62-dev).** The truck warns and alternates left and right about every
   five seconds, including when the pack hangs back. Check that drivers can read the warning and have room to react.
 - **Escape timer (implemented in 0.0.59-dev).** The limit is seven minutes of combat.
-- **AI loop completion.** Only one or two AI teammates were able to complete the loops in the playtest. Identify where the
-  others lose the route or fall behind. Compare waypoint following and corner entry speed at the same problem spots to
-  determine whether the waypoints, the pace or both are responsible.
+- **AI loop completion (first fix in 0.0.63-dev).** The AI drives the live loop, but its previous speed cap came from Stadium's
+  nominal racing line. It now brakes for bends on the live branch, shortens its steering lookahead on bends and ignores off-road
+  cars when spacing traffic. A live run still needs to identify any remaining spots where teammates fall behind.
 - **Timed offensive barrels (implemented in 0.0.60-dev).** Explosive and ice barrels activate on the first vehicle contact
   or when the fuse expires. In a room the host confirms one burst for the current barrel. Check both paths in solo and in a room.
-- **AI shots at the roof Yeti (P5).** Bots rarely land shots on the Yeti atop the trailer. Check whether they get a clear
-  shot, aim at the roof target and receive hit credit. Improve their ability to land shots during the roof phase.
+- **AI shots at the roof Yeti (P5, implemented in 0.0.63-dev).** The AI closes up with more lateral separation and tries the
+  head and chest with full line-of-sight checks. Verify the roof shots and per-car hit credit during the playtest.
 - **Ice barrel colour.** Recolour the green ice barrel to a light sky blue that reads clearly beside the deeper blue ammo
   barrel. Check that drivers can tell the two apart at night and at chase speed.
 - **Roadside presents.** Rework the shootable stack into an oversized, crooked, Dr. Seuss–style pile. Use exaggerated box

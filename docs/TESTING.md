@@ -6,6 +6,15 @@ the owner's results in `CLAUDE.md`'s Status. See the build sequence in [PLAN.md]
 Setup: HalfGripTools 1.0.6, `SantasWorkshop/` in `<game>\BepInEx\HalfGripMods\`, `Debug.VerboseLog=true` in the mod's cfg. The log is
 `BepInEx\LogOutput.log`.
 
+## AI loop driving and roof shots (0.0.63-dev)
+
+- Let all five teammates run with you for at least one extra lap in each combat zone, then take its exit. Pay particular
+  attention to North Pole Crossing, both tight Village turns and the merge after a tow. If a teammate stops or falls behind,
+  record the zone, lap, location and whether it overshot, turned the wrong way or queued behind another car.
+- In P5 follow the teammates as they catch the truck. Watch for shots that reach the roof Yeti around the trailer and check
+  their damage credit on the results card. With verbose logging on, compare the roof-shot lines to the moments shots land.
+
+
 ## Side rams and P6 swerves (0.0.62-dev)
 
 - Gain alongside the rig on both sides, including on a bend. Check that the directional warning comes before lateral movement

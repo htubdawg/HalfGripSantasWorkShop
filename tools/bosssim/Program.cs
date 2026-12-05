@@ -680,6 +680,24 @@ static void CheckTruckPace()
 	pace.Set(new[] { stock, slow });
 	var boss = new BossBrain(new LoopCourse(), 42) { Pace = pace };
 	FinishLaunch(boss);
+	float approach = 0f, tightest = float.PositiveInfinity;
+	for (float at = 120f; at < 4500f; at += 6f)
+	{
+		float radius = TruckPace.Radius(boss.Course, at);
+		if (radius < tightest)
+		{
+			approach = at;
+			tightest = radius;
+		}
+	}
+	CarPace icy = slow;
+	icy.Grip *= 0.65f;
+	float center = icy.AllySpeedLimit(boss.Course, approach, 0f, 9.81f, 12f);
+	float flank = icy.AllySpeedLimit(boss.Course, approach, 15f, 9.81f, 12f);
+	Require(float.IsFinite(tightest) && flank < center && center < icy.TopSpeed &&
+		icy.AllySpeedLimit(boss.Course, approach - 24f, 15f, 9.81f, 12f) <= MathF.Sqrt(flank * flank + 2f * 12f * 24f) + 0.01f,
+		"An ally didn't account for its lane or lower its speed before the corner.");
+	Console.WriteLine($"Ally corner approach: {icy.TopSpeed:0} on a straight, {center:0} at the bend center, {flank:0} in the tighter lane.");
 	// The player drives the slow car flat out, at its limit for the road ahead (with the same braking for bends).
 	float player = boss.Distance - 130f, speed = 60f, worstOver = 0f, slowest = float.PositiveInfinity, fastest = 0f;
 	bool passed = false;

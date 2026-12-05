@@ -592,6 +592,7 @@ namespace HalfGripSantasWorkshop
 		}
 
 		internal Vector3 RoofAimPoint => roofBones[BossModel.Chest].TransformPoint(new Vector3(0f, 0.7f, 0f));
+		internal Vector3 RoofHeadAimPoint => roofBones[BossModel.Head].TransformPoint(new Vector3(0f, 0.85f, 0.12f));
 		internal Vector3 RoofMouth => roofBones[BossModel.Head].position + Vector3.up * 0.35f - trailer.forward * 1.05f;
 		internal Vector3 RoofDeck => roofYeti.position;
 
@@ -605,7 +606,7 @@ namespace HalfGripSantasWorkshop
 			}
 			float hit = reach;
 			TestSphere(ray, RoofAimPoint, 1.8f, 0f, ref hit);
-			TestSphere(ray, roofBones[BossModel.Head].TransformPoint(new Vector3(0f, 0.85f, 0.12f)), 1.03f, 0f, ref hit);
+			TestSphere(ray, RoofHeadAimPoint, 1.03f, 0f, ref hit);
 			TestSphere(ray, RoofGrip, 0.72f, 0f, ref hit);
 			if (!(hit < reach))
 			{

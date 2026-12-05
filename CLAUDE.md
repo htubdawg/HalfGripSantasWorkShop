@@ -291,6 +291,12 @@ differs. It doesn't compile (no game DLLs there): run `tools/check.sh` before th
 
 ## Status (keep current)
 
+**AI corner approach and roof shots (0.0.63-dev, 2026-12-05).** Workshop AI steer on the live course and now set their speed
+from its upcoming bends and their own car stats. Shorter lookahead reduces corner cutting. Off-road cars no longer hold the
+formation, and cars returning to the road aim for its center. In P5 teammates close up, spread laterally and check sightlines
+to the roof Yeti's head and chest. Both Half Grip 0.419 compiles, the boss sim and the route check passed. The exact playtest
+failure locations and live roof-hit frequency still need the [AI checks](docs/TESTING.md#ai-loop-driving-and-roof-shots-0063-dev).
+
 **Side rams and P6 swerves (0.0.62-dev, 2026-12-05).** The host uses along-road and lateral speed to predict who will be next
 to the truck after the warning. The truck sweeps toward that lane, holds through the strike, then returns smoothly. During P6 the
 truck also alternates sides about every five seconds, even if the pack stays behind. Both Half Grip 0.419 mod compiles, the boss sim

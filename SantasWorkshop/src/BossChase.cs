@@ -1892,6 +1892,7 @@ namespace HalfGripSantasWorkshop
 				if (paces.FindIndex(p => p.Ai == enemy) < 0 && MeasureAi(enemy) is CarPace ai)
 				{
 					paces.Add((0UL, enemy, ai));
+					allies.SetPace(enemy, ai);
 					pacesChanged = true;
 				}
 			}

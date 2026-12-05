@@ -34,6 +34,19 @@ namespace HalfGripSantasWorkshop
 			return Math.Min(TopSpeed, (float)Math.Sqrt(Grip * radius / denominator));
 		}
 
+		/// <summary>Brake for bends on the driven branch, allowing for the tighter radius of an inside lane.</summary>
+		internal float AllySpeedLimit(LoopCourse course, float distance, float lane, float gravity, float braking)
+		{
+			float limit = TopSpeed;
+			for (float ahead = 0f; ahead <= 144f; ahead += 24f)
+			{
+				float radius = Math.Max(1f, TruckPace.Radius(course, distance + ahead) - Math.Abs(lane));
+				float bend = CornerSpeed(radius, gravity) * 0.97f;
+				limit = Math.Min(limit, (float)Math.Sqrt(bend * bend + 2f * braking * ahead));
+			}
+			return limit;
+		}
+
 		internal float AccelAt(float speed)
 		{
 			if (Accel == null || Accel.Length < 2 || TopSpeed <= 0f)
