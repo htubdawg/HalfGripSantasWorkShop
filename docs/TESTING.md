@@ -6,6 +6,21 @@ the owner's results in `CLAUDE.md`'s Status. See the build sequence in [PLAN.md]
 Setup: HalfGripTools 1.0.6, `SantasWorkshop/` in `<game>\BepInEx\HalfGripMods\`, `Debug.VerboseLog=true` in the mod's cfg. The log is
 `BepInEx\LogOutput.log`.
 
+## Pending playtest changes
+
+Run these once the [planned changes](PLAN.md#pending-playtest-changes-2026-12-05) are implemented.
+
+- [ ] Clear an outdoor phase with players far apart. In a two-human room, watch both paths from pickup through landing.
+  Check for smooth turns and speed changes, clearance between carried cars, and control returning to both players together.
+- [ ] Follow the truck through the Glacier sweep and the Pole hairpin and onto the following straights. Watch the trailer
+  settle and both sides of the tandem return to the road surface. Repeat after side contact.
+- [ ] Compare a regular phase tow with the post-crash tow into the Arctic exit. The last tow should feel slightly slower,
+  and the pack should still land together.
+- [ ] Listen to the opening ice wall and the arriving train from the cockpit with engines and music playing. Check that the
+  effects are a little quieter and still audible.
+- [ ] On a win, watch several low sleigh passes directly overhead as the pack exits. After the last pass, watch Santa join
+  the incoming train and follow it toward the station.
+
 ## Phase tow facing (0.0.56-dev)
 
 - Clear Arctic Glacier and North Pole Crossing on bends with cars spread out. Watch each pair face its travel as the pack

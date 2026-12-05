@@ -290,6 +290,11 @@ differs. It doesn't compile (no game DLLs there): run `tools/check.sh` before th
 
 ## Status (keep current)
 
+**Owner playtest follow-up (2026-12-05).** The owner reported abrupt, fast motion during phase tows, a trailer that stays tilted
+after turns with tires appearing buried, and loud train and wall effects. The owner also asked for a slightly slower ending tow
+and several low passes over the exiting players before Santa joins the train. The [plan](docs/PLAN.md#pending-playtest-changes-2026-12-05)
+and [live checks](docs/TESTING.md#pending-playtest-changes) capture the requests. Implementation and diagnosis are pending.
+
 **Phase tow facing (0.0.56-dev, 2026-12-05).** The owner reported reindeer facing away from their direction of flight between phases.
 The over-map tow calculated the curved position and the heading separately, so the direction between the zones could disagree
 with the curve the team was actually following. Each team now follows the horizontal direction of its own slot, with a shared

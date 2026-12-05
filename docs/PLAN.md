@@ -90,6 +90,23 @@ sleigh sparkles were hard to notice. This pass is implemented in 0.0.43–0.0.46
   configuration scales. Santa flies in for the first 7.8 seconds and drops three waves of presents across the three lanes. The
   ice fades after 2.8 seconds. The truck's crash lasts 1.35 seconds before the reindeer begin the Arctic transfer.
 
+## Pending playtest changes (2026-12-05)
+
+- **Natural phase-transfer flights.** Give each reindeer team and its car a smooth path from pickup through climb, turns,
+  descent and touchdown. Keep changes in speed and direction gradual and preserve clearance between cars. Set each team's
+  speed for its own route length so players starting in different parts of the track land and regain control together at the
+  next phase. Allow enough time for the longest route to avoid a last-second speed burst.
+- **Trailer recovery after turns.** Investigate the reported lean that persists after the tractor straightens, with some
+  trailer wheels appearing buried in the road. Keep normal suspension movement through the turn and make the trailer settle
+  back onto the road after the turn, with the tandem tires resting at the road surface.
+- **Slower ending tow.** After the truck crashes, fly the reindeer tow into the Arctic exit at a slightly slower pace than
+  the between-phase tows. Keep the pack's arrival and handoff synchronized.
+- **Quieter train and wall sounds.** Bring down the train and ice wall sound effects a little. Check the mix from the cockpit
+  at the wall break and the train arrival with engines and music audible.
+- **Santa's Arctic exit flyovers.** As players exit the track after the win, have Santa make several low passes directly
+  overhead. After the last pass, have the sleigh join and follow the incoming train to the station. Keep the P6 resupply flyover
+  as part of the truck fight.
+
 ## The run
 
 About 4 minutes. The track length is set by test drives at the speeds the cars actually reach. As a starting point, 6 to 8 km. Phases
@@ -225,8 +242,9 @@ the Village, the factory front and lamps on the Toy Works road, a shore of cotta
 at the exit. [Renders](route-dressing.jpg).
 
 On the exit road after a win, the train runs in from the east. Its locomotive stops beside the finish and its middle coach at the
-platform as the driver arrives. Each machine plays the train arrival for its own driver. Santa's flyover now plays during the
-truck fight. [Original train renders](arctic-finale.jpg).
+platform as the driver arrives. Each machine plays the train arrival for its own driver. Santa's P6 resupply flyover plays during
+the truck fight. The planned P7 sequence adds low passes over the exiting players before Santa joins the arriving train.
+[Original train renders](arctic-finale.jpg).
 
 ## Assets
 
