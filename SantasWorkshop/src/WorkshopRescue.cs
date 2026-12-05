@@ -26,6 +26,7 @@ namespace HalfGripSantasWorkshop
 		private ChasePath path;
 		private ReindeerTeam reindeer;
 		private Func<float> towLimit;
+		private Action<float> playerReleased;
 		private readonly List<float> tail = new List<float>(TestRoute.GridSize);
 		private readonly List<float> tailSpeeds = new List<float>(TestRoute.GridSize);
 		private readonly Dictionary<EnemyController, ReindeerTeam.Flight> remoteTeams = new Dictionary<EnemyController, ReindeerTeam.Flight>();
@@ -48,12 +49,13 @@ namespace HalfGripSantasWorkshop
 			internal CollisionDetectionMode CollisionMode;
 		}
 
-		internal void Setup(TrackManager track, ChasePath route, Shader shader, Func<float> frontLimit)
+		internal void Setup(TrackManager track, ChasePath route, Shader shader, Func<float> frontLimit, Action<float> onPlayerReleased)
 		{
 			reindeer = new ReindeerTeam(shader);
 			manager = track;
 			path = route;
 			towLimit = frontLimit;
+			playerReleased = onPlayerReleased;
 			current = this;
 		}
 
@@ -192,7 +194,7 @@ namespace HalfGripSantasWorkshop
 				return false;
 			}
 
-			Unhook(rescue, position, road.Forward, TowRules.ReleaseSpeed(rearSpeed));
+			Unhook(rescue, position, road.Forward, TowRules.ReleaseSpeed(rearSpeed), rescue.Distance);
 			return true;
 		}
 
@@ -269,7 +271,7 @@ namespace HalfGripSantasWorkshop
 				rescue.Team.Draw(position + Vector3.up * 1.1f, heading, rescue.Stride, true);
 				if (progress >= 1f)
 				{
-					Unhook(rescue, position, road.Forward, TowRules.TransferRolloutSpeed);
+					Unhook(rescue, position, road.Forward, TowRules.TransferRolloutSpeed, distance);
 					rescues.RemoveAt(i);
 				}
 			}
@@ -321,9 +323,13 @@ namespace HalfGripSantasWorkshop
 			}
 		}
 
-		private void Unhook(Rescue rescue, Vector3 position, Vector3 forward, float speed)
+		private void Unhook(Rescue rescue, Vector3 position, Vector3 forward, float speed, float distance)
 		{
 			Release(rescue, forward * speed);
+			if (rescue.Car == manager.playerCarController)
+			{
+				playerReleased(distance);
+			}
 			flights.Add(rescue.Team);
 			StartCoroutine(FlyAway(rescue.Team, position + Vector3.up * 1.1f, forward, rescue.Stride));
 		}
@@ -594,10 +600,5 @@ namespace HalfGripSantasWorkshop
 				current == null || current.manager.playerCarlink != __instance || !current.PlayerInTow;
 		}
 
-		[HarmonyPatch(typeof(PlayerResetLogic), nameof(PlayerResetLogic.ResetOnTrack))]
-		private static class SuspendManualReset
-		{
-			private static bool Prefix(CarControllerNew ___player) => current == null || !current.IsTowed(___player);
-		}
 	}
 }

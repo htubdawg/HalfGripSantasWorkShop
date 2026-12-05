@@ -40,6 +40,7 @@ namespace HalfGripSantasWorkshop
 		private WorkshopAllies allies;
 		private WorkshopProps props;
 		private WorkshopRescue rescue;
+		private RouteGuidance guidance;
 		private readonly RunStats stats = new RunStats();
 		private ResultsCard card;
 		private readonly HashSet<EnemyController> wreckedAi = new HashSet<EnemyController>();
@@ -154,6 +155,8 @@ namespace HalfGripSantasWorkshop
 
 		/// <summary>This machine runs a chase now (the reindeer rescue goes with it).</summary>
 		internal static bool Running => current != null && current.active;
+		internal static bool ShowRouteGuidance => Running && current.manager.raceStarted && !current.rescue.PlayerInTow &&
+			(current.role != Role.Follower || current.haveState);
 
 		/// <summary>
 		/// Alone, or a room's host: the fight is decided here. A room's follower needs the room's channel to show the host's fight;
@@ -216,7 +219,9 @@ namespace HalfGripSantasWorkshop
 				chase.props = encounter.AddComponent<WorkshopProps>();
 				chase.props.Build(shader, floorLayer, chase.truck, chase.brain, authority: role != Role.Follower);
 				chase.rescue = encounter.AddComponent<WorkshopRescue>();
-				chase.rescue.Setup(manager, path, shader, chase.TowLimit);
+				chase.rescue.Setup(manager, path, shader, chase.TowLimit, chase.SetPlayerDistance);
+				chase.guidance = encounter.AddComponent<RouteGuidance>();
+				chase.guidance.Build(path, shader);
 				chase.card = encounter.AddComponent<ResultsCard>();
 				chase.card.Setup(chase.stats, () => chase.brain.Phase == BossBrain.State.Cleared, LocalHuman);
 				chase.stats.Get(LocalHuman, true, role == Role.Solo ? "You" : LocalName());
@@ -411,6 +416,8 @@ namespace HalfGripSantasWorkshop
 					StartCutoff(driving && onRoad, playerSpeed, lateral);
 				}
 			}
+			guidance.UpdateGates();
+			guidance.PointDriver(player.transform, playerDistance, playerSpeed);
 			props.Tick(Clock);
 			bool visible = !brain.TruckGone;
 			if (visible)
@@ -2161,6 +2168,87 @@ namespace HalfGripSantasWorkshop
 			if (current == this)
 			{
 				current = null;
+			}
+		}
+
+		private void SetPlayerDistance(float distance)
+		{
+			playerDistance = distance;
+			var route = Track.RouteFor(manager.lapManager);
+			route?.Relocated(manager.playerCarController.gameObject, distance);
+		}
+
+		[HarmonyPatch(typeof(PlayerResetLogic), nameof(PlayerResetLogic.ResetOnTrack))]
+		private static class ResetRoute
+		{
+			private const int ResetIndex = 40, SampleCount = 42;
+			private static PathManager activePath;
+
+			private static bool Prefix(PlayerResetLogic __instance, CarControllerNew ___player, PathManager ___path,
+				out (List<Vector3> Samples, float RayHeight) __state)
+			{
+				__state = default;
+				BossChase chase = current;
+				if (!Running || ___player != chase.manager.playerCarController)
+				{
+					return true;
+				}
+				if (chase.rescue.PlayerInTow)
+				{
+					return false;
+				}
+				if (___path == null || ___path.sampledPoints == null)
+				{
+					return true;
+				}
+
+				// Give the stock reset its normal obstacle checks, with the actual driven lap as its scan line.
+				float first = chase.path.Course.Start;
+				float distance = Mathf.Clamp(chase.path.Project(___player.transform.position, chase.playerDistance),
+					first + 12f, chase.path.Course.End - 12f);
+				float spacing = Mathf.Min(6f, (distance - first) / ResetIndex);
+				var samples = new List<Vector3>(SampleCount);
+				for (int i = 0; i < SampleCount; i++)
+				{
+					samples.Add(chase.path.Sample(distance + (i - ResetIndex) * spacing).Point);
+				}
+				__state = (___path.sampledPoints, __instance.rayHeight);
+				___path.sampledPoints = samples;
+				// The running surface is flat. Start the probe below the Workshop roof.
+				__instance.rayHeight = 8f;
+				activePath = ___path;
+				return true;
+			}
+
+			private static void Finalizer(PlayerResetLogic __instance, CarControllerNew ___player, PathManager ___path,
+				(List<Vector3> Samples, float RayHeight) __state, Exception __exception)
+			{
+				if (__state.Samples == null)
+				{
+					return;
+				}
+				activePath = null;
+				___path.sampledPoints = __state.Samples;
+				__instance.rayHeight = __state.RayHeight;
+				if (__exception == null && Running)
+				{
+					current.SetPlayerDistance(current.path.Project(___player.transform.position, current.playerDistance));
+					current.guidance.PointDriver(___player.transform, current.playerDistance, 0f);
+				}
+			}
+
+			[HarmonyPatch(typeof(ResetZone), nameof(ResetZone.ClosestIndex))]
+			private static class PickRouteSample
+			{
+				private static bool Prefix(PathManager path, ref int __result)
+				{
+					if (activePath == null || path != activePath)
+					{
+						return true;
+					}
+					__result = ResetIndex;
+					return false;
+				}
 			}
 		}
 

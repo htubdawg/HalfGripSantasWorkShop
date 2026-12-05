@@ -215,6 +215,9 @@ hint (the car's last distance, or the truck's). The Workshop is the one zone wit
 an escape every remaining fork is an exit, so the pack drives home through each loop's entry to the finish. The finish stripe is
 east of every other road, with 700 units of runoff for the AI to brake. Amber shoulder stripes mark the zone entrances.
 
+After a reset or tow, the driver keeps their place on the live course. A cockpit arrow points along that route and gives a
+left or right instruction at each fork. Solid barricades close the outgoing connectors until the host commits to the exit.
+
 Set dressing (0.0.20-dev, `DressingPlan.cs`): ice and firs in the Arctic, shopfronts round the Pole, cottages and lanterns in
 the Village, the factory front and lamps on the Toy Works road, a shore of cottages round the Frozen Lake and the railway station
 at the exit. [Renders](route-dressing.jpg).

@@ -11,10 +11,10 @@ namespace HalfGripSantasWorkshop
 		// Two loaded-van equivalents make the chase trailer harder for a car to knock sideways.
 		private const float ReferenceCarKg = 1400f, LoadedTrailerKg = 54000f;
 		private const float StockCarMass = 1000f;
-		private const float PitchLimit = 0.5f, YawLimit = 45f, RollLimit = 2f;
-		private const float Stretch = 0.05f;
+		private const float PitchLimit = 0.5f, YawLimit = 45f, RoadRoll = 8f, HallRoll = 2f;
 		private const float TyreRadius = 0.515f * BossTruck.Scale;
 		private const float Travel = 0.65f;
+		private const float RayLift = 2f * Travel;
 		private const float Sag = 0.45f, DampingRatio = 0.45f;
 		private const float CentreZ = -7f;
 		// BossModel.TrailerWheels lists the four dual-tyre pairs in contact order.
@@ -27,6 +27,8 @@ namespace HalfGripSantasWorkshop
 		private readonly Rigidbody tractor, trailer;
 		private readonly int groundMask;
 		private readonly float supportedMass, yawInertia;
+		private readonly ConfigurableJoint joint;
+		private float rollLimit = RoadRoll;
 		private Vector3 angles, lastGuide;
 		internal bool Simulates { get; }
 		internal Vector3 Angles => angles;
@@ -60,7 +62,7 @@ namespace HalfGripSantasWorkshop
 			trailer.solverIterations = 16;
 			trailer.solverVelocityIterations = 4;
 			trailer.maxAngularVelocity = 5f;
-			ConfigurableJoint joint = trailer.gameObject.AddComponent<ConfigurableJoint>();
+			joint = trailer.gameObject.AddComponent<ConfigurableJoint>();
 			joint.connectedBody = tractor;
 			joint.autoConfigureConnectedAnchor = false;
 			joint.anchor = Pin;
@@ -72,7 +74,11 @@ namespace HalfGripSantasWorkshop
 			joint.lowAngularXLimit = new SoftJointLimit { limit = -PitchLimit };
 			joint.highAngularXLimit = new SoftJointLimit { limit = PitchLimit };
 			joint.angularYLimit = new SoftJointLimit { limit = YawLimit };
-			joint.angularZLimit = new SoftJointLimit { limit = RollLimit };
+			joint.angularZLimit = new SoftJointLimit { limit = RoadRoll };
+			// Let the joint solve contact and suspension together. Only project the pin after a large separation.
+			joint.projectionMode = JointProjectionMode.PositionAndRotation;
+			joint.projectionDistance = 0.35f;
+			joint.projectionAngle = 180f;
 			joint.enableCollision = false;
 			joint.enablePreprocessing = false;
 		}
@@ -81,7 +87,7 @@ namespace HalfGripSantasWorkshop
 
 		internal void Place(Vector3 cabPosition, Quaternion cabRotation, Vector3 initialAngles, float speed, bool parked)
 		{
-			angles = LimitTilt(initialAngles);
+			angles = initialAngles;
 			Quaternion relative = Quaternion.Euler(angles);
 			trailer.position = cabPosition + cabRotation * Origin(relative);
 			trailer.rotation = cabRotation * relative;
@@ -96,36 +102,25 @@ namespace HalfGripSantasWorkshop
 
 		internal void Follow(Vector3 cabPosition, Quaternion cabRotation, Vector3 remoteAngles, float dt)
 		{
-			angles = Vector3.Lerp(angles, LimitTilt(remoteAngles), 14f * dt);
+			angles = Vector3.Lerp(angles, remoteAngles, 14f * dt);
 			Quaternion relative = Quaternion.Euler(angles);
 			trailer.MovePosition(cabPosition + cabRotation * Origin(relative));
 			trailer.MoveRotation(cabRotation * relative);
 		}
 
-		internal void Step(float dt, Vector3 guide)
+		internal void Step(float dt, Vector3 guide, bool nearHall)
 		{
 			DriveBody();
+			float targetRoll = nearHall ? HallRoll : RoadRoll;
+			if (rollLimit != targetRoll)
+			{
+				rollLimit = Mathf.MoveTowards(rollLimit, targetRoll, 18f * dt);
+				joint.angularZLimit = new SoftJointLimit { limit = rollLimit };
+			}
 			GuideYaw(guide, dt);
 			Quaternion invCab = Quaternion.Inverse(tractor.rotation);
 			Vector3 raw = (invCab * trailer.rotation).eulerAngles;
-			raw = new Vector3(Signed(raw.x), Signed(raw.y), Signed(raw.z));
-			angles = LimitTilt(raw);
-			if ((raw - angles).sqrMagnitude > 0.0001f)
-			{
-				trailer.rotation = tractor.rotation * Quaternion.Euler(angles);
-				Vector3 spin = invCab * trailer.angularVelocity;
-				trailer.angularVelocity = tractor.rotation * new Vector3(
-					StopOutward(spin.x, raw.x, angles.x), spin.y, StopOutward(spin.z, raw.z, angles.z));
-			}
-
-			Vector3 deck = tractor.position + tractor.rotation * Deck;
-			Vector3 pin = trailer.position + trailer.rotation * Pin;
-			Vector3 gap = deck - pin;
-			if (gap.sqrMagnitude > Stretch * Stretch)
-			{
-				trailer.linearVelocity += tractor.GetPointVelocity(deck) - trailer.GetPointVelocity(pin);
-				trailer.position += gap;
-			}
+			angles = new Vector3(Signed(raw.x), Signed(raw.y), Signed(raw.z));
 
 			float massPerContact = supportedMass / Contacts.Length;
 			float load = massPerContact * Mathf.Max(0f, -Physics.gravity.y);
@@ -160,13 +155,13 @@ namespace HalfGripSantasWorkshop
 
 		private void Grip(Vector3 contact, float mass, float load, float spring, float damper, float dt)
 		{
-			Vector3 top = trailer.position + trailer.rotation * (contact + Vector3.up * Travel);
-			if (!Physics.Raycast(top, Vector3.down, out RaycastHit ground, TyreRadius + 2f * Travel, groundMask, QueryTriggerInteraction.Ignore))
+			Vector3 top = trailer.position + trailer.rotation * contact + Vector3.up * RayLift;
+			if (!Physics.Raycast(top, Vector3.down, out RaycastHit ground, TyreRadius + RayLift + Travel, groundMask, QueryTriggerInteraction.Ignore))
 			{
 				return;
 			}
 			Vector3 velocity = trailer.GetPointVelocity(ground.point);
-			float sag = Mathf.Clamp(ground.distance - Travel - TyreRadius, -Travel, Travel);
+			float sag = Mathf.Clamp(ground.distance - RayLift - TyreRadius, -Travel, Travel);
 			float normal = Mathf.Clamp(load - spring * sag - damper * Vector3.Dot(velocity, ground.normal), 0f, 2f * load);
 			Vector3 side = Vector3.Cross(ground.normal, trailer.rotation * Vector3.forward).normalized;
 			float grip = Mathf.Clamp(-Vector3.Dot(velocity, side) * mass * 0.67f / dt, -0.95f * normal, 0.95f * normal);
@@ -176,8 +171,5 @@ namespace HalfGripSantasWorkshop
 		private static Vector3 DualContact(int first) => (BossModel.TrailerWheels[first] + BossModel.TrailerWheels[first + 1]) * (0.5f * BossTruck.Scale);
 
 		private static float Signed(float degrees) => degrees > 180f ? degrees - 360f : degrees;
-		private static Vector3 LimitTilt(Vector3 value) => new Vector3(Mathf.Clamp(value.x, -PitchLimit, PitchLimit),
-			value.y, Mathf.Clamp(value.z, -RollLimit, RollLimit));
-		private static float StopOutward(float speed, float raw, float limit) => speed * (raw - limit) > 0f ? 0f : speed;
 	}
 }

@@ -135,6 +135,7 @@ docs/results-card.png      a mock of the per-car results card (tools/dressing/re
 | `BossModel.cs` | Generated truck meshes, Yeti skinning data and sampled throw clips |
 | `TruckAccessories.cs` | Generated stacks, roof horns, plow and trailer bulbs (`tools/livery/accessories.py`) |
 | `ChasePath.cs` | Unity view of `LoopCourse`: signed distance from the start and sampling along the driven road |
+| `RouteGuidance.cs` | Cockpit direction arrow and barricades driven by the shared fork decisions |
 | `ChaseBarrel.cs` | Physical attack barrels (one body in a room, taken by the machine about to touch it; solid kinematic copies elsewhere), timed ammo rollouts and blast warnings |
 | `BarrelAmmo.cs` | Partial refills in the equipped gun's stock rack |
 | `BarrelRules.cs` | Lane and blast dimensions, pickup reach and refill limits, Open World's contact sweep (`Sweeps`) |
@@ -288,6 +289,15 @@ differs. It doesn't compile (no game DLLs there): run `tools/check.sh` before th
 - Discussion first when the owner says "discussion only": no code, no commits.
 
 ## Status (keep current)
+
+**Trailer roll and route guidance (0.0.52-dev, 2026-12-05).** The owner still saw bad trailer behavior and asked about roll.
+The 0.0.51 hitch allowed only 2° of roll and directly rewrote the trailer pose and velocity when the solver exceeded its limits.
+The fifth wheel now solves the trailer motion, with 8° of roll on the road and 2° through the Workshop for roof clearance.
+The loaded mass is unchanged. The owner also reported getting lost after resets. Stock reset searched the static racing line;
+it now checks reset spots on the actual driven lap. Reindeer releases preserve their known position on that lap. The cockpit
+arrow points along the chosen road and gives a fork instruction. Solid barricades across the four outgoing connectors open on
+the host's exit decisions. Both compiles, the boss sim and route checks passed. Live contact, cockpit readability and the
+reset behavior still need the [in-game checks](docs/TESTING.md#trailer-roll-and-route-guidance-0052-dev).
 
 **Heavier trailer (0.0.51-dev, 2026-12-05).** The owner reported that the 0.0.50-dev yaw limit made trailer handling feel worse
 and asked for more weight. The loaded trailer mass doubled from about 19,286 to 38,571 against a stock car's 1,000. Inertia

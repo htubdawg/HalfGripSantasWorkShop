@@ -157,6 +157,40 @@ for (float d = -200f; d < course.Finish + 600f; d += 7f)
 Require(worst < 1f, $"Distance did not round-trip on every lap (worst {worst:0.00} units).");
 Console.WriteLine($"Unrolled drive with {course.LapsCommitted} extra laps: {course.Finish:0} units to the finish, distance round-trips within {worst:0.00}.");
 
+// A late exit decision must leave a lagging driver on their extra lap until they reach the chosen fork.
+var guided = new LoopCourse();
+for (int i = 0; i < loops.Length; i++)
+{
+	float lapFork = guided.NextFork;
+	Require(!guided.ExitOpen(i) && guided.TryFork(lapFork - 140f, out int shownLoop, out bool shownExit) && shownLoop == i && !shownExit,
+		$"{legs[loops[i]].Name} did not start with its exit closed.");
+	guided.Decide(false);
+	float exitFork = guided.NextFork;
+	guided.Decide(true);
+	Require(guided.ExitOpen(i) && guided.TryFork(exitFork - 140f, out shownLoop, out shownExit) && shownLoop == i && shownExit &&
+		guided.TryFork(lapFork + 30f, out shownLoop, out shownExit) && shownLoop == i && !shownExit,
+		$"{legs[loops[i]].Name} gave a lagging driver the wrong lap's instruction.");
+
+	float local = LoopCourse.ExitGateLocal(i, TestRoute.HalfWidth);
+	Require(LoopCourse.ExitIsRight(i, local) == (i != 1), $"{legs[outgoing[i]].Name} has the wrong exit direction.");
+	var gate = ChasePath.OnLeg(outgoing[i], local);
+	Vector3 right = new Vector3(gate.Forward.z, 0f, -gate.Forward.x);
+	foreach (float side in new[] { -1f, 0f, 1f })
+	{
+		Vector3 edge = gate.Point + side * (TestRoute.HalfWidth + 1f) * right;
+		for (int l = 0; l < legs.Length; l++)
+		{
+			if (l != outgoing[i])
+			{
+				float error = legs[l].Nearest(edge.x, edge.z, 0f, legs[l].Length).Error;
+				Require(error > (TestRoute.HalfWidth + 8f) * (TestRoute.HalfWidth + 8f),
+					$"{legs[outgoing[i]].Name}'s barricade intrudes on {legs[l].Name}.");
+			}
+		}
+	}
+	Console.WriteLine($"{legs[outgoing[i]].Name,-20} barricade at {local:0} units, clear of every other road.");
+}
+
 // Grid, truck staging and finish.
 for (int slot = 0; slot < TestRoute.GridSize; slot++)
 {

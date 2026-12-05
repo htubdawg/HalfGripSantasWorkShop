@@ -383,7 +383,11 @@ namespace HalfGripSantasWorkshop
 			}
 			else if (hitch.Simulates)
 			{
-				hitch.Step(dt, guide);
+				var (leg, local) = path.Course.Locate(brain.Distance);
+				float hallOffset = local - WorkshopStageLayout.Local;
+				bool nearHall = leg == WorkshopStageLayout.Leg && hallOffset >= WorkshopStageLayout.Entrance - 90f &&
+					hallOffset <= WorkshopStageLayout.Exit + 65f;
+				hitch.Step(dt, guide, nearHall);
 			}
 			else
 			{

@@ -121,10 +121,11 @@ namespace HalfGripSantasWorkshop
 
 		private readonly List<Piece> pieces = new List<Piece>();
 		private readonly float[] zoneStarts = new float[6];
+		private readonly bool[] openExits = new bool[4];
 		private int loopIndex;
 
 		internal static readonly int[] Loops = { CourseLayout.ArcticLoop, CourseLayout.PoleLoop, CourseLayout.VillageLoop, CourseLayout.LakeLoop };
-		private static readonly int[] Connectors = { CourseLayout.ArcticToPole, CourseLayout.PoleToVillage, CourseLayout.VillageToLake, CourseLayout.Exit };
+		internal static readonly int[] Connectors = { CourseLayout.ArcticToPole, CourseLayout.PoleToVillage, CourseLayout.VillageToLake, CourseLayout.Exit };
 
 		internal CourseLeg[] Legs => CourseLayout.Legs;
 
@@ -155,6 +156,7 @@ namespace HalfGripSantasWorkshop
 		}
 
 		internal float ZoneStart(BossBrain.Zone zone) => zoneStarts[(int)zone];
+		internal bool ExitOpen(int loop) => openExits[loop];
 
 		/// <summary>Decide the next fork once the deciding car is close to it: another lap, or the exit after a cleared phase.</summary>
 		internal bool Commit(float position, bool exit)
@@ -198,6 +200,7 @@ namespace HalfGripSantasWorkshop
 		private void TakeExit()
 		{
 			int connector = Connectors[loopIndex];
+			openExits[loopIndex] = true;
 			float start = End;
 			Add(connector, 0f, Legs[connector].Length, start);
 			loopIndex++;
@@ -256,6 +259,54 @@ namespace HalfGripSantasWorkshop
 				}
 			}
 			return low;
+		}
+
+		/// <summary>Keep the fork instruction visible through the shared approach where the two roads still overlap.</summary>
+		internal bool TryFork(float distance, out int loop, out bool exit)
+		{
+			loop = -1;
+			exit = false;
+			int index = PieceAt(distance);
+			if (index + 1 < pieces.Count && pieces[index + 1].Start - distance <= 200f)
+			{
+				index++;
+			}
+			Piece turn = pieces[index];
+			if (index == 0 || distance - turn.Start > 340f || turn.From != 0f)
+			{
+				return false;
+			}
+			Piece previous = pieces[index - 1];
+			loop = Array.IndexOf(Loops, previous.Leg);
+			exit = turn.Leg != previous.Leg;
+			return loop >= 0;
+		}
+
+		internal static bool ExitIsRight(int loop, float local)
+		{
+			CourseLeg lap = CourseLayout.Legs[Loops[loop]];
+			var (x, z) = lap.Point(local);
+			var (nextX, nextZ) = CourseLayout.Legs[Connectors[loop]].Point(local);
+			var (startX, startZ) = lap.Point(0f);
+			var (aheadX, aheadZ) = lap.Point(6f);
+			return (nextX - x) * (aheadZ - startZ) - (nextZ - z) * (aheadX - startX) > 0f;
+		}
+
+		/// <summary>Place the barricade where there is room for both full road widths and a snow shoulder between them.</summary>
+		internal static float ExitGateLocal(int loop, float halfWidth)
+		{
+			CourseLeg connector = CourseLayout.Legs[Connectors[loop]];
+			CourseLeg lap = CourseLayout.Legs[Loops[loop]];
+			float clearance = 2f * halfWidth + 16f;
+			for (float local = 24f; local <= 600f; local += 4f)
+			{
+				var (x, z) = connector.Point(local);
+				if (lap.Nearest(x, z, 0f, lap.Length).Error >= clearance * clearance)
+				{
+					return local;
+				}
+			}
+			throw new InvalidOperationException("No clear barricade location on " + connector.Name);
 		}
 
 		/// <summary>The leg and its local distance at an unrolled distance, clamped to both ends of the drive.</summary>

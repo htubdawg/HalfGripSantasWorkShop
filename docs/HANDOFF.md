@@ -2,10 +2,13 @@
 
 ## Next session (2026-12-05, `gpt-branch-two`)
 
-The current development build is 0.0.51-dev. The trailer has twice the loaded mass and the road guide brings it back with
-continuous torque. Both compiles, boss sim and route checks passed. Use the
-[heavier-trailer checks](TESTING.md#heavier-trailer-0051-dev) and the [level pack tow checks](TESTING.md#level-pack-tow-and-trailer-0050-dev)
-in the next solo and two-human runs.
+The current development build is 0.0.52-dev. The fifth wheel allows visible trailer roll outdoors without per-step pose and
+velocity correction. The hall approach blends back to the tighter roll limit for clearance. Manual resets keep the stock
+obstacle checks and use the live course. Reindeer release anchors driver progress to the release lap. The cockpit arrow and
+fork instruction follow that lap, and each exit starts with a solid barricade that opens on the host's commitment. Both
+compiles, boss sim and route checks passed. The route check covers all four barricade locations and a driver a lap behind.
+Next, run the [trailer and route checks](TESTING.md#trailer-roll-and-route-guidance-0052-dev) in Half Grip 0.419, solo and in
+a two-human room. Live hitch behavior and HUD placement are unverified.
 
 1. **Loaded trailer implemented.** The Half Grip 0.419 Tokyo dump has the player and all five AI at mass 1,000. The old trailer
    was 12. It now scales to about 19,286 with that player mass, and uses Open World's explicit loaded-van inertia and tandem load

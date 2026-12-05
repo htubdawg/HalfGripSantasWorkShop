@@ -6,6 +6,16 @@ the owner's results in `CLAUDE.md`'s Status. See the build sequence in [PLAN.md]
 Setup: HalfGripTools 1.0.6, `SantasWorkshop/` in `<game>\BepInEx\HalfGripMods\`, `Debug.VerboseLog=true` in the mod's cfg. The log is
 `BepInEx\LogOutput.log`.
 
+## Trailer roll and route guidance (0.0.52-dev)
+
+- Hit the trailer from either side on the Glacier and follow it through a fast bend. Watch for body roll and settling behind
+  the cab. Continue through Toy Works and check that the trailer clears the roof beams.
+- With no car ahead, reset near the Pole crossing and again by a fork. Check that the car faces down its current lap and that
+  the arrow and fork instruction lead back to the chase. Wreck and check the first turn after the reindeer release, too.
+- Drive up to a closed turn-off and check that the striped barricade stops the car while the loop remains clear. Clear the
+  phase and check that the exit opens and the arrow follows the new route. Repeat with two matching builds and one driver
+  trailing the pack.
+
 ## Heavier trailer (0.0.51-dev)
 
 - Ram the trailer from either side on a straight and then near a bend exit. Check how far the rear swings and watch it settle

@@ -15,6 +15,12 @@ namespace HalfGripSantasWorkshop
 		// Leaderboard percentage scale before the finish is known: roughly one lap of each loop plus the roads.
 		private const float NominalRoute = 34000f;
 
+		internal void Relocated(GameObject car, float distance)
+		{
+			lastDistance[car] = distance;
+			lastPosition.Remove(car);
+		}
+
 		[HarmonyPatch(typeof(PathManager), nameof(PathManager.SampleCatmullRom))]
 		private static class OpenSpline
 		{
