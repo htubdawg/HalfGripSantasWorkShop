@@ -2,9 +2,9 @@
 
 ## Next session (2026-12-05, `gpt-branch-two`)
 
-The current development build is 0.0.47-dev. The latest playtest found that the cars stopped for too long after the reindeer
-hooked them. The pickup now carries the velocity and heading into the lift, with the host still scheduling the common release.
-Both compiles, the boss sim and the route check passed. Use the [moving pickup checks](TESTING.md#moving-reindeer-pickup-0047-dev)
+The current development build is 0.0.48-dev. The trailer now follows a road-relative yaw guide and dampens outward swing after
+a turn or side impact. Both compiles, boss sim and route checks passed. Use the
+[trailer yaw checks](TESTING.md#trailer-yaw-guide-0048-dev) and [moving pickup checks](TESTING.md#moving-reindeer-pickup-0047-dev)
 in the next solo and two-human runs.
 
 1. **Loaded trailer implemented.** The Half Grip 0.419 Tokyo dump has the player and all five AI at mass 1,000. The old trailer

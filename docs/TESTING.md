@@ -6,6 +6,14 @@ the owner's results in `CLAUDE.md`'s Status. See the build sequence in [PLAN.md]
 Setup: HalfGripTools 1.0.6, `SantasWorkshop/` in `<game>\BepInEx\HalfGripMods\`, `Debug.VerboseLog=true` in the mod's cfg. The log is
 `BepInEx\LogOutput.log`.
 
+## Trailer yaw guide (0.0.48-dev)
+
+- Follow the rig through consecutive left and right bends and onto the next straight. Watch the rear wheels track through the
+  bends and the trailer settle behind the cab.
+- Strike either side of the trailer near a bend exit. Check that it returns smoothly without whipping back across the road.
+  Repeat during a cutoff and check that a clean outer-tyre ram still scores.
+- Follow the rig through Toy Works, then repeat in a two-human room. Compare trailer clearance and recovery on host and follower.
+
 ## Moving reindeer pickup (0.0.47-dev)
 
 - Clear the first gate while driving at speed. Check that the reindeer hook the car without a stop and turn it gradually toward

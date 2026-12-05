@@ -2,7 +2,7 @@ using UnityEngine;
 
 namespace HalfGripSantasWorkshop
 {
-	/// <summary>Keeps the trailer on the scripted tractor's fifth wheel and lets the tyres and collisions steer its tandem.</summary>
+	/// <summary>Keeps the trailer on the fifth wheel and guides its tandem back onto the road after a turn or impact.</summary>
 	internal sealed class TruckHitch
 	{
 		// Fifth wheel, pin stretch correction and raycast tyre grip adapted from htubdawg/HalfGripOpenWorld,
@@ -25,8 +25,8 @@ namespace HalfGripSantasWorkshop
 		private static readonly Vector3 Deck = BossModel.Kingpin * BossTruck.Scale + Pin - Vector3.forward * (0.8f * BossTruck.Scale);
 		private readonly Rigidbody tractor, trailer;
 		private readonly int groundMask;
-		private readonly float supportedMass;
-		private Vector3 angles;
+		private readonly float supportedMass, yawInertia;
+		private Vector3 angles, lastGuide;
 		internal bool Simulates { get; }
 		internal Vector3 Angles => angles;
 
@@ -50,6 +50,9 @@ namespace HalfGripSantasWorkshop
 			trailer.inertiaTensorRotation = Quaternion.identity;
 			trailer.inertiaTensor = trailer.mass / 12f * new Vector3(
 				squared.y + squared.z, squared.x + squared.z, squared.x + squared.y);
+			Vector3 centerFromPin = trailer.centerOfMass - Pin;
+			// The trailer swings about the locked kingpin. Include the mass moving sideways around it.
+			yawInertia = trailer.inertiaTensor.y + trailer.mass * (centerFromPin.x * centerFromPin.x + centerFromPin.z * centerFromPin.z);
 			float tandemZ = (Contacts[0].z + Contacts[2].z) * 0.5f;
 			supportedMass = trailer.mass * trailer.centerOfMass.z / tandemZ;
 			trailer.angularDamping = 0.5f;
@@ -81,6 +84,7 @@ namespace HalfGripSantasWorkshop
 			Quaternion relative = Quaternion.Euler(angles);
 			trailer.position = cabPosition + cabRotation * Origin(relative);
 			trailer.rotation = cabRotation * relative;
+			lastGuide = Vector3.zero;
 			if (Simulates && !parked)
 			{
 				DriveBody();
@@ -97,7 +101,7 @@ namespace HalfGripSantasWorkshop
 			trailer.MoveRotation(cabRotation * relative);
 		}
 
-		internal void Step(float dt)
+		internal void Step(float dt, Vector3 guide)
 		{
 			DriveBody();
 			Quaternion invCab = Quaternion.Inverse(tractor.rotation);
@@ -121,6 +125,7 @@ namespace HalfGripSantasWorkshop
 				trailer.position += gap;
 			}
 
+			GuideYaw(guide, dt);
 			float massPerContact = supportedMass / Contacts.Length;
 			float load = massPerContact * Mathf.Max(0f, -Physics.gravity.y);
 			float spring = load / Sag;
@@ -129,6 +134,17 @@ namespace HalfGripSantasWorkshop
 			{
 				Grip(contact, massPerContact, load, spring, damper, dt);
 			}
+		}
+
+		private void GuideYaw(Vector3 guide, float dt)
+		{
+			Vector3 forward = Vector3.ProjectOnPlane(trailer.rotation * Vector3.forward, Vector3.up);
+			float error = Vector3.SignedAngle(guide, forward, Vector3.up) * Mathf.Deg2Rad;
+			float guideRate = lastGuide.sqrMagnitude > 0f
+				? Vector3.SignedAngle(lastGuide, guide, Vector3.up) * Mathf.Deg2Rad / dt : 0f;
+			lastGuide = guide;
+			float acceleration = TrailerGuide.YawAcceleration(error, trailer.angularVelocity.y, guideRate);
+			trailer.AddTorque(Vector3.up * (yawInertia * acceleration), ForceMode.Force);
 		}
 
 		private void DriveBody()

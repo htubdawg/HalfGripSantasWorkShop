@@ -364,16 +364,26 @@ namespace HalfGripSantasWorkshop
 				heading *= Quaternion.Euler(0f, Mathf.SmoothStep(0f, 36f, brain.CrashAge / BossBrain.CrashDuration), 0f);
 			}
 			bool jumped = !posed || initial || !gameObject.activeSelf || (front.Point - fixedTo).sqrMagnitude > 40f * 40f;
+			Vector3 guide = front.Forward;
+			if (hitch.Simulates)
+			{
+				// Follow the chord behind the cab on a bend. Using the same lane offset carries the truck's side attacks with it.
+				Vector3 axle = path.Sample(brain.Distance - TrailerWheelbase, maneuver).Point;
+				Vector3 chord = front.Point - axle;
+				if (chord.sqrMagnitude > 0.01f)
+				{
+					guide = chord;
+				}
+			}
 			if (jumped)
 			{
 				PlaceBody(tractorBody, front.Point, heading, reset: true);
-				Vector3 axle = path.Sample(brain.Distance - TrailerWheelbase, maneuver).Point;
-				float yaw = Vector3.SignedAngle(front.Forward, front.Point - axle, Vector3.up);
+				float yaw = Vector3.SignedAngle(heading * Vector3.forward, guide, Vector3.up);
 				hitch.Place(front.Point, heading, hitch.Simulates ? new Vector3(0f, yaw, 0f) : remoteHitch, brain.Speed, parked: initial);
 			}
 			else if (hitch.Simulates)
 			{
-				hitch.Step(dt);
+				hitch.Step(dt, guide);
 			}
 			else
 			{

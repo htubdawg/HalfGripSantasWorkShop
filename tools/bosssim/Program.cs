@@ -21,6 +21,7 @@ CheckLaunch();
 CheckWheelRam();
 CheckFrontRam();
 CheckCutoff();
+CheckTrailerGuide();
 CheckRoomReplay();
 CheckTruckPace();
 CheckThreat();
@@ -634,6 +635,43 @@ static void CheckSixCarRun()
 			"The six-car run didn't clear, or the drives between loops counted as combat.");
 		Console.WriteLine($"Six cars at {dps} damage/s: cleared with {boss.CombatTime:0}s of combat in a {boss.Elapsed:0}s run.");
 	}
+}
+
+static void CheckTrailerGuide()
+{
+	const float Deg = MathF.PI / 180f;
+	Require(TrailerGuide.YawAcceleration(0f, 0.6f, 0.6f) == 0f,
+		"The trailer damper fought the guide through a steady bend.");
+	Require(TrailerGuide.YawAcceleration(0f, 20f, 0f) == -9f &&
+		TrailerGuide.YawAcceleration(0f, -20f, 0f) == 9f, "A hard impact bypassed the yaw force limit.");
+
+	foreach (float side in new[] { -1f, 1f })
+	{
+		float yaw = side * 9f * Deg, spin = 0f;
+		float guide = yaw;
+		for (int i = 0; i < 70; i++)
+		{
+			float turn = side * 0.55f;
+			spin += TrailerGuide.YawAcceleration(yaw - guide, spin, turn) * Tick;
+			yaw += spin * Tick;
+			guide += turn * Tick;
+		}
+		Require(Math.Abs(yaw - guide) < 0.5f * Deg, "The trailer guide lagged a steady left or right bend.");
+
+		// A hard side hit just as the tractor straightens. Let the guide settle the trailer without a second hit.
+		yaw = side * 42f * Deg;
+		spin = side * 85f * Deg;
+		float oppositeSwing = 0f;
+		for (int i = 0; i < 100; i++)
+		{
+			spin += TrailerGuide.YawAcceleration(yaw, spin, 0f) * Tick;
+			yaw += spin * Tick;
+			oppositeSwing = Math.Max(oppositeSwing, -side * yaw);
+		}
+		Require(Math.Abs(yaw) < 1f * Deg && Math.Abs(spin) < 3f * Deg && oppositeSwing < 2f * Deg,
+			"The trailer stayed swung out or snapped through center after a side hit.");
+	}
+	Console.WriteLine("Trailer guide passed: steady bends, bounded yaw torque and recovery from side hits.");
 }
 
 static void CheckCutoff()

@@ -110,6 +110,7 @@ docs/results-card.png      a mock of the per-car results card (tools/dressing/re
 | `BossRoom.cs` | Room messages for the fight: host state ticks, attack cues, the barrel's body, its takes and holder (`BarrelHold`), hit, gift and ammo claims, Hello (no Unity types) |
 | `BodyPlayback.cs` | Open World's playback of a physics body another machine holds (its `TrafficRoom.Playback`): the barrel's copy where it isn't held (no Unity types) |
 | `TruckPace.cs` | The truck's combat speed and pull from the field's car figures: 90% of the slowest car through the road ahead (no Unity types) |
+| `TrailerGuide.cs` | The fifth wheel's bounded yaw spring and damper (no Unity types) |
 | `BossTruck.cs` | Truck path pose, articulated collision bodies, rear door, hit volumes and skinned Yeti |
 | `TruckHitch.cs` | Physical fifth wheel and tandem grip, hitch limits and follower playback |
 | `WorkshopAllies.cs` | AI formation, traffic spacing, barrel avoidance, ammo collection and rear-bay shots |
@@ -287,6 +288,11 @@ differs. It doesn't compile (no game DLLs there): run `tools/check.sh` before th
 - Discussion first when the owner says "discussion only": no code, no commits.
 
 ## Status (keep current)
+
+**Trailer yaw guide (0.0.48-dev, 2026-12-05).** The owner reported that the trailer hung out after turns and swung to the other
+side after hitting something. A bounded spring turns the trailer toward the road chord behind the cab. A damper checks yaw
+relative to that moving guide. The host still solves the physical hitch and sends the trailer angles for room playback.
+Both compiles, boss sim and route checks passed. See the [in-game checks](docs/TESTING.md#trailer-yaw-guide-0048-dev).
 
 **Moving reindeer pickups (0.0.47-dev, 2026-12-05).** The owner reported a long pause at each phase transfer. The submitted log
 shows all six cars hooked at the Arctic gate. The old path pinned road distance until 10% of the truck's transfer. The new pickup
