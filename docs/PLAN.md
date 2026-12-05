@@ -122,6 +122,17 @@ sleigh sparkles were hard to notice. This pass is implemented in 0.0.43–0.0.46
 - **AI loop completion.** Only one or two AI teammates were able to complete the loops in the playtest. Identify where the
   others lose the route or fall behind. Compare waypoint following and corner entry speed at the same problem spots to
   determine whether the waypoints, the pace or both are responsible.
+- **Timed offensive barrels.** Trigger the barrel's effect on vehicle contact or when its fuse expires, whichever comes
+  first. Each barrel activates once. Check both paths in solo and in a room.
+- **AI shots at the roof Yeti (P5).** Bots rarely land shots on the Yeti atop the trailer. Check whether they get a clear
+  shot, aim at the roof target and receive hit credit. Improve their ability to land shots during the roof phase.
+- **Ice barrel colour.** Recolour the green ice barrel to a light sky blue that reads clearly beside the deeper blue ammo
+  barrel. Check that drivers can tell the two apart at night and at chase speed.
+- **Roadside presents.** Rework the shootable stack into an oversized, crooked, Dr. Seuss–style pile. Use exaggerated box
+  sizes and a strong leaning silhouette that reads from the road. Keep the bright shootable brace and the partial-road spill.
+- **Dash indicators (decision pending).** The lights are misaligned and flash too briefly. If kept, align them under the
+  stock pair by the shifter and hold their colour from the wind-up until the attack passes or the next attack begins,
+  whichever comes first. Removing the indicators is still on the table.
 
 ## The run
 
@@ -167,7 +178,8 @@ into the dark), then the results.
 
 ### Attacks
 
-Each one has a wind-up on the Yeti and truck and its own dash light (colour and icon), lit as the wind-up starts.
+Each attack has a wind-up on the Yeti and truck. The current design also gives each attack a dash light (colour and icon) at the
+start of the wind-up. See the [playtest follow-up](#combat-and-ai-playtest-follow-up-2026-12-05) for the open dash decision.
 
 | Attack | Phases | Telegraph | Effect |
 |---|---|---|---|

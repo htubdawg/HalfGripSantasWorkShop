@@ -291,6 +291,12 @@ differs. It doesn't compile (no game DLLs there): run `tools/check.sh` before th
 
 ## Status (keep current)
 
+**Barrel, AI and presentation playtest report (2026-12-05).** The owner wants timed offensive barrels to activate on
+vehicle contact or fuse expiry, and the ice barrel recoloured sky blue so it reads separately from blue ammo. Bots struggle
+to hit the roof Yeti, and roadside gifts need a large, crooked storybook pile. Dash lights are misaligned and too brief.
+The plan records the alignment and longer cues if the lights stay, with removal still open.
+See the [playtest follow-up](docs/PLAN.md#combat-and-ai-playtest-follow-up-2026-12-05).
+
 **Combat and AI playtest report (2026-12-05).** The owner reported truck rams that looked untargeted, brake checks that had
 little effect without a driver directly behind, a misplaced ice wall marker, and an ice bolt that was hard to read and dodge.
 The owner requested periodic P6 swerves and one more minute on the escape clock. Only one or two AI teammates completed the

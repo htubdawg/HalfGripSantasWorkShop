@@ -6,7 +6,9 @@ For notes-only and documentation-only changes, review the diff and skip compilat
 
 The [combat and AI playtest follow-up](PLAN.md#combat-and-ai-playtest-follow-up-2026-12-05) is queued. It covers ram
 targeting and brake-check timing, the ice wall marker, a clearer and dodgeable ice bolt, P6 swerves, a seven-minute combat
-timer and an investigation into waypoint following and pace for AI that fail to complete the loops.
+timer and an investigation into waypoint following and pace for AI that fail to complete the loops. It also covers
+contact and fuse triggers for timed offensive barrels, P5 AI shooting, sky-blue ice barrels, oversized crooked gift piles
+and dash alignment and timing if the owner keeps the indicators.
 
 The development build is 0.0.58-dev on `gpt-branch-two`. The Arctic tow now spends 4.0 s in flight before the 0.9 s
 landing at 38 units/s. The host schedules the common handoff (room protocol 18). Both Half Grip 0.419 mod compiles, the boss sim
