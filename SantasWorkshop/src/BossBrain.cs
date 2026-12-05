@@ -23,10 +23,11 @@ namespace HalfGripSantasWorkshop
 		private const float FirstAttack = 3f;
 		private const float AttackInterval = 4.8f;
 		private const float FinaleAttackInterval = 4.15f;
-		private const float WantedGap = 130f;
-		private const float CombatSpeedLimit = 105f;
-		private const float PassingHeadroom = 20f;
-		private const float ClosePace = 55f;
+		/// <summary>
+		/// The truck's cruise without any car figures (they failed to read, or the offline checks' old runs): 90% of a stock car's
+		/// 98 units/s top speed, a little less for the bends, so any car can still catch it.
+		/// </summary>
+		private const float CombatSpeedLimit = 85f;
 		internal const float LaunchSpeed = 96f;
 		private const float LaunchEnd = 103f;
 		private const float TrailerClearance = 60f; // Distance behind the tractor for the trailer and car to clear.
@@ -38,10 +39,6 @@ namespace HalfGripSantasWorkshop
 		internal const float TransferSpeed = 165f;
 		private const float TransferAcceleration = 72f;
 		private const float TransferBraking = 96f;
-		// Between phases the truck leads the first car out of the loop and on to the next one, without stopping on the road.
-		internal const float LeadGap = 230f;
-		private const float LeadGain = 1.4f;
-		private const float LeadCrawl = 40f;
 		private const float ExitDistance = 120f;
 		private const int MaxAttackBarrelsWithoutAmmo = 2;
 
@@ -89,7 +86,6 @@ namespace HalfGripSantasWorkshop
 		internal static bool IsBarrel(Throw kind) => kind is Throw.AmmoRoll or Throw.Underhand or Throw.Explosive or Throw.Sap;
 		private float nextAttack = FirstAttack;
 		private float doorReadyAt = 1f;
-		private float hitSurge;
 		private float debrisSlowUntil;
 		private float frontIceAt = -1f;
 		private float frontImpactUntil;
@@ -112,15 +108,19 @@ namespace HalfGripSantasWorkshop
 
 		/// <summary>
 		/// The field's cars, for the truck's combat pace (owner, 2026-12-05: a little worse than the slowest car on this track).
-		/// Without any (the offline checks' old runs) the truck keeps the earlier pace: the player's speed less a passing margin.
+		/// Without any (they failed to read, or the offline checks' old runs) the truck cruises at a fixed 85 units/s.
 		/// </summary>
 		internal TruckPace Pace { get; set; }
 
 		/// <summary>The distance where a zone's loop is entered, or infinity until the road to it is committed.</summary>
 		internal float ZoneStart(Zone zone) => course.ZoneStart(zone);
 
-		/// <summary>After a gate, every remaining fork is an exit, so the truck and the pack leave the loop they are on.</summary>
-		private bool WantsExit => Phase is State.Sprinting or State.Regrouping or State.Cleared or State.Escaped;
+		/// <summary>
+		/// After a gate, every fork up to the next loop is an exit, so the truck and the pack leave the loop they are on. The truck
+		/// never waits, so it can reach the next loop before any car: it laps that one until the first car arrives.
+		/// </summary>
+		private bool WantsExit => Phase is State.Cleared or State.Escaped
+			|| Phase is State.Sprinting or State.Regrouping && !(Distance >= ZoneStart(CurrentZone + 1));
 
 		internal static bool IsHealthGate(int health) => health > 0 && Array.IndexOf(HealthFloors, (float)health) >= 0;
 
@@ -170,7 +170,7 @@ namespace HalfGripSantasWorkshop
 		}
 
 		/// <summary>Return the attack released during this tick exactly once.</summary>
-		internal Throw Tick(float dt, float medianDistance, float leaderDistance, float playerDistance, float playerSpeed)
+		internal Throw Tick(float dt, float leaderDistance, float playerDistance, float playerSpeed)
 		{
 			Elapsed += dt;
 			// The truck decides each fork; after it has gone, the lead car does, so the pack can still drive out to the finish.
@@ -183,7 +183,8 @@ namespace HalfGripSantasWorkshop
 				}
 				if (Phase == State.Cleared && !(Distance >= ZoneStart(Zone.ArcticExit) + ExitDistance))
 				{
-					DriveLead(dt, leaderDistance);
+					// Beaten, the Yeti flees ahead of the pack to the Arctic exit, where the truck pulls away for good.
+					DriveOn(dt, TransferSpeed);
 					return Throw.None;
 				}
 				if (!sprintGoalSet)
@@ -224,14 +225,11 @@ namespace HalfGripSantasWorkshop
 				return Throw.None;
 			}
 
-			// Bias the gap toward the human while the stock drivers fill the rest of the pack.
-			float anchor = Math.Clamp(medianDistance, playerDistance - 32f, playerDistance + 52f);
+			// Owner (2026-12-05): the truck never waits for anyone. It drives its own pace, a little under the slowest car's on
+			// this road, so every car can catch it and a car that drops back catches up on the loop.
 			float gap = Distance - playerDistance;
-			// Leave closing speed after the rolling start as well as when the player is already close.
 			bool paced = Pace != null && Pace.Cars > 0;
-			float limit = paced ? Pace.Limit(course, Distance)
-				: Math.Min(CombatSpeedLimit, Math.Max(ClosePace, playerSpeed - PassingHeadroom));
-			float targetSpeed = Math.Clamp(playerSpeed + (anchor + WantedGap - Distance) * 1.15f + hitSurge, 0f, limit);
+			float targetSpeed = Cruise();
 			if (FrontIceActive)
 			{
 				if (FrontRamActive && gap >= -17f)
@@ -257,7 +255,6 @@ namespace HalfGripSantasWorkshop
 			float accel = paced && !FrontIceActive ? Math.Min(ChaseAcceleration, Pace.Accel(Speed)) : ChaseAcceleration;
 			Speed = MoveToward(Speed, targetSpeed, (targetSpeed < Speed ? ChaseBraking : accel) * dt);
 			Distance += Speed * dt;
-			hitSurge = Math.Max(0f, hitSurge - 16f * dt);
 			float goalDoor = FrontIceActive || IsTruckAttack(Attack) ? 0f : Math.Clamp(Elapsed - doorReadyAt, 0f, 1f);
 			Door = MoveToward(Door, goalDoor, 3f * dt);
 
@@ -451,7 +448,7 @@ namespace HalfGripSantasWorkshop
 		private void AdvanceZone(float dt, float leaderDistance)
 		{
 			Zone nextZone = CurrentZone + 1;
-			DriveLead(dt, leaderDistance);
+			DriveOn(dt, Cruise());
 			float start = ZoneStart(nextZone);
 			if (float.IsInfinity(start) || Distance < start || leaderDistance < start)
 			{
@@ -469,7 +466,6 @@ namespace HalfGripSantasWorkshop
 			Phase = State.Chasing;
 			doorReadyAt = Elapsed;
 			nextAttack = Elapsed + FirstAttack;
-			hitSurge = 0f;
 		}
 
 		internal bool Hit(float damage)
@@ -481,7 +477,6 @@ namespace HalfGripSantasWorkshop
 
 			float floor = HealthFloors[(int)CurrentZone];
 			Health = Math.Max(floor, Health - damage / HealthScale);
-			hitSurge = Math.Min(24f, hitSurge + damage * 0.6f);
 			if (Health == floor)
 			{
 				Attack = Throw.None;
@@ -520,15 +515,18 @@ namespace HalfGripSantasWorkshop
 			}
 		}
 
-		/// <summary>Hold a lead over the first car with the doors shut. The truck only slows to a crawl if every car stops.</summary>
-		private void DriveLead(float dt, float leaderDistance)
+		/// <summary>
+		/// The truck's own pace for this stretch of road: a little under the slowest car's (<see cref="TruckPace"/>), or the old
+		/// fixed cruise without any car figures. It never depends on where the cars are.
+		/// </summary>
+		private float Cruise() => Pace != null && Pace.Cars > 0 ? Pace.Limit(course, Distance) : CombatSpeedLimit;
+
+		/// <summary>Out of combat: drive on at <paramref name="targetSpeed"/> with the doors shut, whatever the cars behind do.</summary>
+		private void DriveOn(float dt, float targetSpeed)
 		{
 			Door = Math.Max(0f, Door - 3f * dt);
-			float targetSpeed = float.IsNegativeInfinity(leaderDistance)
-				? LeadCrawl
-				: Math.Clamp((leaderDistance + LeadGap - Distance) * LeadGain, 0f, TransferSpeed);
-			float change = (Speed > targetSpeed ? TransferBraking : TransferAcceleration) * dt;
-			Speed = MoveToward(Speed, targetSpeed, change);
+			float pull = Pace != null && Pace.Cars > 0 ? Math.Min(TransferAcceleration, Pace.Accel(Speed)) : TransferAcceleration;
+			Speed = MoveToward(Speed, targetSpeed, (Speed > targetSpeed ? TransferBraking : pull) * dt);
 			Distance += Speed * dt;
 		}
 

@@ -66,10 +66,12 @@ into the dark), then the results.
 
 ## The Yeti and his truck
 
-- **Path and gap**: the truck drives a spline along the track. Its speed keeps it a set gap ahead of the pack's median car: it eases
-  off when everyone falls behind and leaves enough closing speed to approach or pass during combat. Between phases it shuts the
-  doors and leads the first car out of the loop and along the connector, holding a lead without stopping on the road. Combat
-  resumes when the first car reaches the next loop (owner, 2026-12-04).
+- **Path and pace**: the truck drives a spline along the track. **It never waits for anyone** (owner, 2026-12-05): in combat and
+  between loops it drives its own pace, a little under the slowest car's on this road (`TruckPace`), whatever the cars behind do.
+  Every car can catch it; a car that drops back (a wreck, a tow) catches up on the loop, and attacks come once it is in range. Only
+  the brake-check, the front-pass ram and gift debris slow it. Between phases it shuts the doors and drives out of the loop and along
+  the connector; if it reaches the next loop first it laps it. Combat resumes when the first car reaches the next loop (owner,
+  2026-12-04). Beaten, it flees to the Arctic exit at sprint speed.
 - **Doors**: one leaf opens while he throws (he can be hit). Both shut while he hunkers down or sets up a ram (damage does nothing).
   Shots see the Yeti and platform through the open half. Rams still use the rear frame. When the truck has a route, consider choosing
   the open side from the upcoming bend. If used, the host should pick the side and switch with both leaves closed.

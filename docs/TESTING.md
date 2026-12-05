@@ -174,6 +174,13 @@ The owner tested the 0.95 km loop in-game and reported that it looked good.
       portal clears the truck, the drivable shoulders and the existing interior geometry.
 - [ ] Restart and leave the course. Check that scenery rebuilds once and clears with the course.
 
+## Truck never waits (0.0.27-dev)
+
+- [ ] Drop back or stop on purpose in a fight: the truck keeps driving and pulls away; catch it up again flat out.
+- [ ] Wreck and ride the reindeer tow: the truck and the AI don't crawl while you are towed.
+- [ ] After a phase gate, stop for a while: the truck drives out of the loop without you, laps the next loop, and the fight opens
+  there when the first car arrives. Say whether waiting for the truck to come round on the next loop feels too long.
+
 ## Truck pace (0.0.25-dev)
 
 - [ ] In combat, drive flat out: you catch and pass the truck on straights and through bends, but only near full speed. At part

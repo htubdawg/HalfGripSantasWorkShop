@@ -27,7 +27,7 @@ void CheckLaunch()
 	{
 		float before = truck.Distance;
 		Require(!truck.TryFrontPass(40f, true), "The launch froze a car already ahead of the truck.");
-		Require(truck.Tick(Tick, -57f, -84f, -84f, 0f) == BossBrain.Throw.None && truck.Distance > before,
+		Require(truck.Tick(Tick, -84f, -84f, 0f) == BossBrain.Throw.None && truck.Distance > before,
 			"The truck waited for a blocked player or attacked while passing the grid.");
 	}
 	Require(!truck.Launching && truck.Distance > 60f, "The launch failed to clear the grid before entering combat.");
@@ -49,7 +49,7 @@ void CheckFrontRam()
 	{
 		speed = Math.Max(0f, speed - 125f * Tick);
 		icedPlayer += speed * Tick;
-		truck.Tick(Tick, icedPlayer, icedPlayer, icedPlayer, speed);
+		truck.Tick(Tick, icedPlayer, icedPlayer, speed);
 		Require(speed <= 1f || !truck.FrontRamLunging, "The truck lunged before the player slowed to a stop.");
 		if (truck.FrontRamLunging && icedPlayer - truck.Distance <= 25f)
 		{
@@ -63,7 +63,7 @@ void CheckFrontRam()
 		"The hit lifted the freeze, canceled the impact slide, or allowed a repeat ram.");
 	for (int i = 0; i < 20; i++)
 	{
-		truck.Tick(Tick, icedPlayer, icedPlayer, icedPlayer, 0f);
+		truck.Tick(Tick, icedPlayer, icedPlayer, 0f);
 	}
 	Require(truck.FrontIceActive && !truck.FrontImpactSliding && !truck.TryFrontPass(-30f, true),
 		"The ice wore off while the truck was still passing or the impact slide never ended.");
@@ -72,7 +72,7 @@ void CheckFrontRam()
 	float missedPlayer = truck.Distance + 40f;
 	for (int i = 0; i < 100 && truck.FrontRamActive; i++)
 	{
-		truck.Tick(Tick, missedPlayer, missedPlayer, missedPlayer, 0f);
+		truck.Tick(Tick, missedPlayer, missedPlayer, 0f);
 	}
 	Require(truck.FrontIceActive && !truck.FrontRamActive && !truck.TryFrontPass(40f, true),
 		"A miss ended the ice early or allowed a repeat ram.");
@@ -86,7 +86,7 @@ static void FinishLaunch(BossBrain truck)
 {
 	while (truck.Launching && truck.Elapsed < 4f)
 	{
-		truck.Tick(Tick, -84f, -84f, -84f, 0f);
+		truck.Tick(Tick, -84f, -84f, 0f);
 	}
 }
 
@@ -97,7 +97,7 @@ for (int i = 0; i < 375; i++)
 {
 	float speed = Math.Min(chase.Distance - player < 100f && !chase.Launching ? 58f : 105f, i * Tick * 22f);
 	player += speed * Tick;
-	chase.Tick(Tick, player + 160f, player, player, speed);
+	chase.Tick(Tick, player, player, speed);
 }
 Require(chase.Distance - player is > 65f and < 205f, "Pack median put the boss beyond the human's reach.");
 Require(!chase.Hit(float.NaN) && !chase.Hit(-1f), "Invalid damage was accepted.");
@@ -108,33 +108,37 @@ Require(chase.Attack == BossBrain.Throw.None && !chase.CanDamage && !chase.Hit(1
 Require(BossBrain.PackLeader(new float[] { 10f, 20f, 30f }) == 30f && float.IsNegativeInfinity(BossBrain.PackLeader(Array.Empty<float>())),
 	"The lead car was misread, or a fully wrecked pack counted as arriving.");
 Require(float.IsPositiveInfinity(chase.ZoneStart(BossBrain.Zone.NorthPole)), "The Pole loop was committed before the truck reached the fork.");
+// Owner (2026-12-05): between loops the truck never waits. It drives on at its own pace while the first car stops for 20 s,
+// reaches the Pole loop first and laps it; the fight reopens when that car arrives.
 float follower = player;
 float slowest = float.PositiveInfinity;
 float transferStart = chase.Elapsed;
-while (chase.CurrentZone == BossBrain.Zone.ArcticStart && chase.Elapsed < transferStart + 120f)
+while (chase.CurrentZone == BossBrain.Zone.ArcticStart && chase.Elapsed < transferStart + 200f)
 {
-	follower += 100f * Tick;
-	Require(chase.Tick(Tick, follower, follower, follower, 100f) == BossBrain.Throw.None, "A throw fired while the truck led the pack out.");
+	float followerSpeed = chase.Elapsed < transferStart + 20f ? 0f : 100f;
+	follower += followerSpeed * Tick;
+	Require(chase.Tick(Tick, follower, follower, followerSpeed) == BossBrain.Throw.None, "A throw fired while the truck led the pack out.");
 	if (chase.Elapsed > transferStart + 3f)
 	{
 		slowest = Math.Min(slowest, chase.Speed);
-		Require(chase.Door == 0f && chase.Distance > follower, "The truck opened its door or fell behind while leading out.");
+		Require(chase.Door == 0f, "The truck opened its door while leading out.");
 	}
 }
 Require(chase.CurrentZone == BossBrain.Zone.NorthPole && chase.Phase == BossBrain.State.Chasing && !chase.CanDamage &&
-	follower >= chase.ZoneStart(BossBrain.Zone.NorthPole) && chase.Course.LapsCommitted == 0,
-	"The truck did not take the first exit and reopen the fight in the Pole loop when the first car arrived.");
-Require(slowest > 60f, $"The truck slowed to {slowest:0} units/s while leading a moving pack between loops.");
+	follower >= chase.ZoneStart(BossBrain.Zone.NorthPole) && chase.Course.Decisions.Count(exit => exit) == 1,
+	"The truck did not take the first exit, lap the Pole loop and reopen the fight there when the first car arrived.");
+Require(slowest > 60f, $"The truck slowed to {slowest:0} units/s between loops while the first car stood still.");
 
-foreach (float overtakingSpeed in new[] { 85f, 100f, 130f })
+// Without car figures the truck cruises at 85 units/s; a car any faster passes it (CheckTruckPace covers the slowest car).
+foreach (float overtakingSpeed in new[] { 95f, 100f, 130f })
 {
 	BossBrain pass = new BossBrain(new LoopCourse(), 42);
 	FinishLaunch(pass);
 	player = -84f;
-	for (int i = 0; i < 1000 && player <= pass.Distance + 14f; i++)
+	for (int i = 0; i < 4000 && player <= pass.Distance + 14f; i++)
 	{
 		player += overtakingSpeed * Tick;
-		pass.Tick(Tick, player + 160f, player, player, overtakingSpeed);
+		pass.Tick(Tick, player, player, overtakingSpeed);
 	}
 	Require(player > pass.Distance + 14f, "The combat truck could not be overtaken.");
 }
@@ -145,19 +149,19 @@ while (late.Course.LapsCommitted < 2 && late.Elapsed < 200f)
 {
 	float speed = late.Distance - player > 120f ? 105f : 65f;
 	player += speed * Tick;
-	late.Tick(Tick, player, player, player, speed);
+	late.Tick(Tick, player, player, speed);
 }
 Require(late.CurrentZone == BossBrain.Zone.ArcticStart && late.Course.LapsCommitted == 2 && !late.Launching &&
 	float.IsPositiveInfinity(late.ZoneStart(BossBrain.Zone.NorthPole)), "The Arctic loop let the truck leave before its gate.");
 while (!late.Hit(100f) && late.Elapsed < 220f)
 {
 	player += 65f * Tick;
-	late.Tick(Tick, player, player, player, 65f);
+	late.Tick(Tick, player, player, 65f);
 }
 while (late.CurrentZone == BossBrain.Zone.ArcticStart && late.Elapsed < BossBrain.TimeLimit)
 {
 	player += 105f * Tick;
-	late.Tick(Tick, player, player, player, 105f);
+	late.Tick(Tick, player, player, 105f);
 }
 Require(late.CurrentZone == BossBrain.Zone.NorthPole && late.Course.LapsCommitted <= 3,
 	$"A clear after two laps failed to leave at the next fork and reopen the fight ({late.CurrentZone}, {late.Elapsed:0.0}s).");
@@ -168,23 +172,28 @@ foreach (float speed in new[] { 85f, 100f, 115f })
 }
 CheckSixCarRun();
 
+// Owner (2026-12-05): a stopped pack doesn't stop the truck. It drives on at its own pace and the pack catches up later.
 BossBrain braking = new BossBrain(new LoopCourse(), 42);
 player = -84f;
-for (int i = 0; i < 700; i++)
+float stoppedSlowest = float.PositiveInfinity;
+for (int i = 0; i < 1400; i++)
 {
 	float approachSpeed = !braking.Launching && braking.Distance - player < 105f ? 52f : 110f;
 	float speed = i < 400 ? approachSpeed : 0f;
 	player += speed * Tick;
-	braking.Tick(Tick, player, player, player, speed);
+	braking.Tick(Tick, player, player, speed);
+	if (i > 450 && !braking.FrontIceActive)
+	{
+		stoppedSlowest = Math.Min(stoppedSlowest, braking.Speed);
+	}
 }
-Console.WriteLine($"Stopped-pack gap {braking.Distance - player:0.0}, truck speed {braking.Speed:0.0}.");
-Require(braking.Speed < 3f && braking.Distance - player < 175f,
-	"The truck continued to pull away from a stopped pack.");
+Console.WriteLine($"Stopped-pack gap {braking.Distance - player:0.0}, truck's slowest {stoppedSlowest:0.0} units/s.");
+Require(stoppedSlowest > 60f && braking.Distance - player > 1500f, "The truck waited for a stopped pack.");
 
 BossBrain timeout = new BossBrain(new LoopCourse(), 42);
 for (int i = 0; i < 15200; i++)
 {
-	timeout.Tick(Tick, -80f, -80f, -80f, 0f);
+	timeout.Tick(Tick, -80f, -80f, 0f);
 }
 Require(timeout.Phase == BossBrain.State.Escaped && timeout.Health == BossBrain.MaxHealth && !timeout.CanDamage,
 	"The timer did not close the encounter with health remaining.");
@@ -192,9 +201,9 @@ float homeward = -80f;
 for (int i = 0; i < 40000 && !(homeward > timeout.Course.Finish); i++)
 {
 	homeward += 120f * Tick;
-	timeout.Tick(Tick, homeward, homeward, homeward, 120f);
+	timeout.Tick(Tick, homeward, homeward, 120f);
 }
-Require(timeout.TruckGone && homeward > timeout.Course.Finish && timeout.Course.LapsCommitted == 0,
+Require(timeout.TruckGone && homeward > timeout.Course.Finish,
 	"After an escape the pack could not drive out through the remaining loops to the finish.");
 
 BossBrain end = new BossBrain(new LoopCourse(), 42);
@@ -202,7 +211,7 @@ player = -84f;
 for (int i = 0; i < 14000 && end.Phase == BossBrain.State.Chasing; i++)
 {
 	player += 140f * Tick;
-	end.Tick(Tick, player, player, player, 140f);
+	end.Tick(Tick, player, player, 140f);
 }
 Require(end.Phase == BossBrain.State.Chasing && end.Course.LapsCommitted >= 3, "The loop ran out or the Yeti escaped before the clock.");
 Require(end.CurrentZone == BossBrain.Zone.ArcticStart, "The truck changed combat phases without a health gate.");
@@ -215,7 +224,7 @@ static void CheckHealthScale()
 		BossBrain boss = new BossBrain(new LoopCourse(), 42, scale);
 		while (!boss.CanDamage && boss.Elapsed < 4f)
 		{
-			boss.Tick(Tick, -20f, -20f, -20f, 0f);
+			boss.Tick(Tick, -20f, -20f, 0f);
 		}
 		Require(boss.Health == 100f && boss.Hit(4f) && boss.Health == 100f - 4f / scale,
 			$"Health scale {scale} did not change the damage needed per percent.");
@@ -249,11 +258,13 @@ static void CheckCompleteRun(float speed)
 	var previous = BossBrain.Zone.ArcticStart;
 	for (int i = 0; player < boss.Course.Finish; i++)
 	{
-		float drivingSpeed = boss.Phase == BossBrain.State.Chasing && boss.Distance - player < 105f ? 52f : speed;
+		// Close behind the truck the pack eases off to shoot in combat and tags along out of it: it doesn't pass the truck.
+		float drivingSpeed = boss.Distance - player >= 105f || boss.TruckGone ? speed
+			: boss.Phase == BossBrain.State.Chasing ? 52f : Math.Min(speed, boss.Speed);
 		player += drivingSpeed * Tick;
 		float leader = player - 20f;
 		float lastDistance = boss.Distance;
-		BossBrain.Throw release = boss.Tick(Tick, player + 20f, leader, player, drivingSpeed);
+		BossBrain.Throw release = boss.Tick(Tick, leader, player, drivingSpeed);
 		Require(boss.Distance >= lastDistance && boss.Distance - lastDistance <= BossBrain.TransferSpeed * Tick + 0.06f,
 			"The truck reversed or jumped at a phase boundary.");
 		Require(!boss.TruckGone || boss.Phase == BossBrain.State.Cleared, "The truck disappeared before the chase ended.");
@@ -316,7 +327,7 @@ static void CheckRoomReplay()
 		float delay = 0.06f + 0.12f * ((i * 37) % 11) / 10f;
 		float speed = host.Phase == BossBrain.State.Chasing && host.Distance - player < 105f ? 52f : 100f;
 		player += speed * Tick;
-		host.Tick(Tick, player + 20f, player - 20f, player, speed);
+		host.Tick(Tick, player - 20f, player, speed);
 		if (host.Attack != BossBrain.Throw.None && hostAttack == BossBrain.Throw.None)
 		{
 			hostReleases++;
@@ -435,7 +446,7 @@ static void CheckTruckPace()
 		speed = Math.Min(speed + slow.AccelAt(speed) * Tick, carLimit);
 		player += speed * Tick;
 		float before = boss.Speed;
-		boss.Tick(Tick, player, player, player, speed);
+		boss.Tick(Tick, player, player, speed);
 		if (!boss.FrontIceActive)
 		{
 			float bend = TruckPace.Radius(boss.Course, boss.Distance);
@@ -481,7 +492,7 @@ static void CheckSixCarRun()
 			player += drivingSpeed * Tick;
 			float combat = boss.CombatTime;
 			bool fighting = boss.Phase == BossBrain.State.Chasing;
-			boss.Tick(Tick, player + 20f, player - 20f, player, drivingSpeed);
+			boss.Tick(Tick, player - 20f, player, drivingSpeed);
 			Require(fighting || boss.CombatTime == combat, "The escape clock ran outside combat.");
 			float gap = boss.Distance - player;
 			if (boss.CanDamage && gap is >= 65f and <= 220f)
@@ -504,7 +515,7 @@ static void CheckZoneAttacks()
 	for (int i = 0; i < 150; i++)
 	{
 		float player = boss.Distance - 130f;
-		boss.Tick(Tick, player, player, player, 0f);
+		boss.Tick(Tick, player, player, 0f);
 	}
 	Require(boss.Hit(30f), "Could not open the phase test.");
 	MoveTo(BossBrain.Zone.NorthPole);
@@ -528,7 +539,7 @@ static void CheckZoneAttacks()
 		{
 			float previous = boss.Distance;
 			float player = boss.Distance - 130f;
-			Require(boss.Tick(Tick, player, regroup, player, 0f) == BossBrain.Throw.None,
+			Require(boss.Tick(Tick, regroup, player, 0f) == BossBrain.Throw.None,
 				"An attack released during a phase transfer.");
 			Require(!boss.TruckGone && boss.Distance - previous is >= 0f and <= BossBrain.TransferSpeed * Tick + 0.06f,
 				"The truck vanished or skipped forward during a phase transfer.");
@@ -543,7 +554,7 @@ static void CheckZoneAttacks()
 		while ((!expected.All(seen.Contains) || !boss.CanDamage) && boss.Elapsed < deadline)
 		{
 			float player = boss.Distance - 130f;
-			BossBrain.Throw attack = boss.Tick(Tick, player, player, player, 0f);
+			BossBrain.Throw attack = boss.Tick(Tick, player, player, 0f);
 			if (attack != BossBrain.Throw.None)
 			{
 				seen.Add(attack);
@@ -590,7 +601,7 @@ static void CheckDebrisStun()
 		for (int i = 0; i < (int)Math.Round(seconds / Tick); i++)
 		{
 			float pack = boss.Distance - 145f;
-			boss.Tick(Tick, pack, pack, pack, 110f);
+			boss.Tick(Tick, pack, pack, 110f);
 		}
 	}
 
@@ -623,7 +634,7 @@ static List<BossBrain.Throw> Rolls(ulong seed)
 	List<BossBrain.Throw> rolls = new List<BossBrain.Throw>();
 	for (int i = 0; rolls.Count < 20 && i < 6000; i++)
 	{
-		BossBrain.Throw roll = boss.Tick(Tick, -84f, -84f, -84f, 0f);
+		BossBrain.Throw roll = Escorted(boss);
 		if (roll != BossBrain.Throw.None)
 		{
 			rolls.Add(roll);
@@ -641,7 +652,7 @@ static void Check(BossBrain.Throw expected)
 	int releases = 0;
 	for (int i = 0; i < 2400; i++)
 	{
-		BossBrain.Throw released = boss.Tick(Tick, -84f, -84f, -84f, 0f);
+		BossBrain.Throw released = Escorted(boss);
 		if (boss.Attack == expected && previous == BossBrain.Throw.None)
 		{
 			started = boss.Elapsed;
@@ -661,6 +672,13 @@ static void Check(BossBrain.Throw expected)
 		previous = boss.Attack;
 	}
 	throw new Exception("The scheduled attack never completed.");
+}
+
+/// <summary>A tick with the pack keeping up 130 units behind the truck: the truck no longer waits for anyone (owner, 2026-12-05).</summary>
+static BossBrain.Throw Escorted(BossBrain boss)
+{
+	float player = boss.Launching ? -84f : boss.Distance - 130f;
+	return boss.Tick(Tick, player, player, boss.Launching ? 0f : boss.Speed);
 }
 
 static void Require(bool condition, string reason)

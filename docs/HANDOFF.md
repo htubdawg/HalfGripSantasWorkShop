@@ -1,13 +1,13 @@
 # Handoff
 
-## Now (2026-12-05, 0.0.26-dev on `claude-branch-one`)
+## Now (2026-12-05, 0.0.27-dev on `claude-branch-one`)
 
-- **Owner report: the truck still waits for everyone** (CLAUDE.md Status, last entry, for the three causes: combat gap control on
-  the focused driver, the focus staying on a towed car, `DriveLead` stopping with the leader). Asked the owner whether the truck
-  should drive its own track pace and never slow for anyone. **Build nothing on it until they answer.** If yes: in `BossBrain.Tick`
-  drop the gap term (target = `Pace.Limit`, old caps without figures), in `DriveLead` use the pace instead of the leader gap, update
-  PLAN "Path and gap", and rework the bosssim checks that assume gap control (lead-out, overtaking, run times).
-- Paused for this: Open World's decorated street lamps (`StreetLampMesh` at `gpt-christmas-branch` `e3abf22`) along the Pole and
+- **0.0.27-dev, truck never waits** (owner's answer to "why is the truck still waiting"): built (CLAUDE.md Status "Truck never
+  waits"). `BossBrain`: `Cruise()`, `DriveOn`, `WantsExit` only until the next loop, finale flee at 165; no gap control, no median.
+  Checked: stand-in compile, `tools/bosssim` (gap checks rewritten for the new rule), `tools/routecheck`. Three lines in
+  [TESTING.md](TESTING.md#truck-never-waits-0027-dev). Not run in game. Watch for: run length (sim 325–446 s), a pack a lap behind
+  after a long wreck (it drives the laps the truck committed), the truck physically behind slow cars on a loop when it laps first.
+- Next step: the owner's run of 0.0.27-dev. Else resume, paused for this: Open World's decorated street lamps (`StreetLampMesh` at `gpt-christmas-branch` `e3abf22`) along the Pole and
   Village loops' kerbs, a new `Scenery.StreetLamp` placed after the rows with a small pad, batched meshes with glowing bulbs, capsule
   colliders. Nothing written yet.
 

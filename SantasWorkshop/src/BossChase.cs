@@ -274,10 +274,10 @@ namespace HalfGripSantasWorkshop
 			}
 			else
 			{
-				var (median, leader) = SamplePack(dt);
+				float leader = SamplePack(dt);
 				float chaseSpeed = brain.FrontIceActive ? Vector3.ProjectOnPlane(player.rb.linearVelocity, Vector3.up).magnitude : playerSpeed;
 				var (focus, focusSpeed) = Focus(playerDistance, chaseSpeed);
-				release = brain.Tick(dt, median, leader, focus, focusSpeed);
+				release = brain.Tick(dt, leader, focus, focusSpeed);
 			}
 			props.Tick(dt, truckBefore, brain);
 			bool visible = !brain.TruckGone;
@@ -534,7 +534,8 @@ namespace HalfGripSantasWorkshop
 			return true;
 		}
 
-		private (float Median, float Leader) SamplePack(float dt)
+		/// <summary>The cars still driving, for the field size and the first car's place (combat resumes when it reaches a loop).</summary>
+		private float SamplePack(float dt)
 		{
 			pack.Clear();
 			SplitStandIns();
@@ -569,8 +570,7 @@ namespace HalfGripSantasWorkshop
 				Mod.Info($"Workshop field: {registeredCars} cars, Yeti health scale {brain.HealthScale:0.##}.");
 			}
 			pack.Sort();
-			return (pack.Count == 0 ? playerDistance : (pack[pack.Count / 2] + pack[(pack.Count - 1) / 2]) * 0.5f,
-				BossBrain.PackLeader(pack));
+			return BossBrain.PackLeader(pack);
 		}
 
 		/// <summary>The Multiplayer mod's stand-ins (other players' cars) apart from this machine's own AI drivers.</summary>

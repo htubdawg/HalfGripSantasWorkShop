@@ -694,4 +694,17 @@ to 0, so a slow or stopped driver slows or stops the truck. (2) During the reind
 speed clamps to 0, so it stops when the leader stops (its comment says crawl; the code doesn't). The 0.0.25 pace limit (90% of the
 slowest car) only caps it from above. PLAN "Path and gap" still says the truck eases off when everyone falls behind. Proposed to the
 owner: the truck drives its own track pace in combat and between loops and never slows for anyone (brake-checks and the front-pass
-ram aside); a car that falls back catches up on the loop, attacks come when it is in range. Waiting on the owner's answer.
+ram aside); a car that falls back catches up on the loop, attacks come when it is in range. Owner's answer: never slow.
+
+**Truck never waits (0.0.27-dev, 2026-12-05):** built the owner's answer. `BossBrain.Tick` drops the gap control (the 130-unit
+`WantedGap`, the median anchor, the hit surge): in combat the truck's target speed is its own `Cruise()`, `TruckPace.Limit` (90% of
+the slowest car for the road ahead) or 85 units/s without car figures (90% of a stock car's 98, was 105). Between phases `DriveOn`
+drives at the same cruise with the doors shut (no leader term, never stops). After a gate, forks are exits only until the truck
+reaches the next loop (`WantsExit`), so a truck there before the pack laps it until the first car arrives. After the finale clear
+the truck flees at sprint speed (165) to the Arctic exit. Only brake-checks, the front-pass ram and gift debris still slow it. The
+pack median is no longer used (`SamplePack` returns the leader). Checked: the 0.419 compile (stand-in) with zero errors and
+warnings; `tools/bosssim` with its gap-control checks rewritten (a stopped pack: the truck never drops below 85 and is 1,747 units
+ahead after 20 s; between loops the first car stops for 20 s and the truck laps the Pole loop, then the fight opens on arrival;
+pretend packs now tag along behind the truck out of combat): full runs 325–346 s with 3 extra laps, six-car runs 395–446 s, room
+replay within 7.0 units, the pace check; `tools/routecheck`. Not run in game. Runs are now longer than five minutes in the sim
+(slower fallback truck, laps while waiting for arrivals): tuning waits on the owner's run.
