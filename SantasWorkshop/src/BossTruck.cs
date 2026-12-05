@@ -667,6 +667,8 @@ namespace HalfGripSantasWorkshop
 		internal bool OwnsBody(Rigidbody body) => body != null && (body == tractorBody || body == trailerBody);
 
 		internal Vector3 AimPoint => bones[BossModel.Chest].TransformPoint(new Vector3(0f, 0.7f, 0f));
+		internal const float HeavyRamDamage = 42f * BossBrain.AttackDamageScale;
+		private const float RamDamageToDriver = 12f * BossBrain.AttackDamageScale;
 
 		internal bool StrikeFront(CarControllerNew player, CarLink link, float truckSpeed, float passSide)
 		{
@@ -679,7 +681,7 @@ namespace HalfGripSantasWorkshop
 				return false;
 			}
 			player.rb.AddForce(tractor.forward * 24f - tractor.right * passSide * 11f + Vector3.up * 3f, ForceMode.VelocityChange);
-			link.TakeCrashDamage(12f);
+			link.TakeCrashDamage(RamDamageToDriver);
 			return true;
 		}
 
@@ -701,7 +703,7 @@ namespace HalfGripSantasWorkshop
 			{
 				return false;
 			}
-			link.TakeCrashDamage(heavy ? 42f : 12f);
+			link.TakeCrashDamage(heavy ? HeavyRamDamage : RamDamageToDriver);
 			return true;
 		}
 

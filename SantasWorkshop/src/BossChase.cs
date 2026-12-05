@@ -95,6 +95,7 @@ namespace HalfGripSantasWorkshop
 		private readonly List<(ulong Player, EnemyController Ai, CarPace Car)> paces = new List<(ulong, EnemyController, CarPace)>();
 		private bool pacesChanged = true, paceWarned;
 		private CarPace? localPace;
+		private float nextPaceLog;
 
 		/// <summary>Another player's car as the host sees it (the Multiplayer mod's stand-in), measured along the road.</summary>
 		private struct Human
@@ -420,7 +421,9 @@ namespace HalfGripSantasWorkshop
 					SendCutoff(new AttackCue { TargetDistance = brain.Distance, TargetLateral = swerve, TargetPeer = NoHuman });
 				}
 				AttackCue brake = towing ? default : StartBrakeCheck(driving && onRoad, position, playerSpeed, lateral);
+				float paceDistance = brain.Distance;
 				release = brain.Tick(dt, leader, focus, focusSpeed, transferReady: !towing);
+				LogCombatPace(paceDistance);
 				if (brake.Kind == BossBrain.Throw.BrakeCheck && brain.Attack == brake.Kind)
 				{
 					attackSeq = (attackSeq + 1) & 0xFFFF;
@@ -619,7 +622,7 @@ namespace HalfGripSantasWorkshop
 				if (truck.RamCar(car, brain.Attack, pitSide, closing, brain.AttackTime, heavy: true))
 				{
 					struckAllies.Add(ally);
-					ally.TakeDamage(42f, car.rb.worldCenterOfMass, -truck.Tractor.forward, DamageMarkKind.Impact, -1f, null, true);
+					ally.TakeDamage(BossTruck.HeavyRamDamage, car.rb.worldCenterOfMass, -truck.Tractor.forward, DamageMarkKind.Impact, -1f, null, true);
 				}
 			}
 		}
@@ -1967,6 +1970,23 @@ namespace HalfGripSantasWorkshop
 				samples[i] = curve != null && curve.length > 0 ? curve.Evaluate(i / 20f) : 1f;
 			}
 			return samples;
+		}
+
+		private void LogCombatPace(float distance)
+		{
+			if (brain.CombatPace is not { } pace)
+			{
+				nextPaceLog = 0f;
+				return;
+			}
+			if (Mod.Verbose?.Value != true || brain.Elapsed < nextPaceLog)
+			{
+				return;
+			}
+			nextPaceLog = brain.Elapsed + 2f;
+			string location = FormattableString.Invariant($"t={brain.Elapsed:0.0}s zone={brain.CurrentZone} phase={brain.Phase} distance={distance:0.0}");
+			string speeds = FormattableString.Invariant($"field={brain.Pace.Cars} road={pace.Road:0.0} target={pace.Target:0.0} actual={brain.Speed:0.0}");
+			Mod.Info($"Workshop combat pace: {location} {speeds} units/s.");
 		}
 
 		/// <summary>Keeps the pace list to the cars racing now: AI as they spawn, other players as their figures come.</summary>

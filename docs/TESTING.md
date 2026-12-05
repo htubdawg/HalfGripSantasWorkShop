@@ -6,6 +6,14 @@ the owner's results in `CLAUDE.md`'s Status. See the build sequence in [PLAN.md]
 Setup: HalfGripTools 1.0.6, `SantasWorkshop/` in `<game>\BepInEx\HalfGripMods\`, `Debug.VerboseLog=true` in the mod's cfg. The log is
 `BepInEx\LogOutput.log`.
 
+## Combat tuning and Arctic exit (0.0.75-dev)
+
+- In solo or on the host, find `Workshop combat pace` lines in the log. Compare `road` (field estimate), `target` (after
+  scripted speed changes), and `actual` (current truck speed). Check a straight, a bend, a brake-check and the final truck fight.
+- Check the damage from a heavy barrel, an ice wall and a truck ram against the prior build with the same car and loadout.
+- At the Arctic exit fork after the final tow, watch nearby and trailing AI. Confirm each takes the open exit on reaching it
+  and crosses the stripe. Check the runoff if any AI finish before you.
+
 ## Attack warnings (0.0.74-dev)
 
 - During an attack wind-up, confirm the cockpit has only the stock money and targeting lights beside the shifter. Read the

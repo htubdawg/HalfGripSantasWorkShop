@@ -18,7 +18,7 @@ namespace HalfGripSantasWorkshop
 		// Give a remote holder time to report its first trigger before the host resolves a silent holder's fuse.
 		private const float BurstReportGrace = 0.6f;
 		/// <summary>What the heavy roll does to a car it hits (crash damage, and the jolt in units/s).</summary>
-		private const float HeavyDamage = 14f, HeavyJolt = 7f;
+		private const float HeavyDamage = 14f * BossBrain.AttackDamageScale, HeavyJolt = 7f;
 		private float Fuse => IsAmmo ? AmmoFuse : ExplosiveFuse;
 		/// <summary>
 		/// Owner (2026-12-05): larger barrels. The mesh is built at a 0.75 m drum and shown 1.6 times that: about 1.2 m across and
@@ -502,7 +502,7 @@ namespace HalfGripSantasWorkshop
 			{
 				if (Holding)
 				{
-					AreaBlast.Apply(position, BlastRadius, 18f, 4f, BlastSource.World);
+					AreaBlast.Apply(position, BlastRadius, 18f * BossBrain.AttackDamageScale, 4f, BlastSource.World);
 				}
 				effects.Explosion(position, Ground(position).Point, BlastRadius);
 				Clear();
@@ -714,7 +714,7 @@ namespace HalfGripSantasWorkshop
 			}
 			if (kind == BossRoom.BurstKind.Blast)
 			{
-				AreaBlast.Apply(at, BlastRadius, 26f, 4f, BlastSource.World);
+				AreaBlast.Apply(at, BlastRadius, 26f * BossBrain.AttackDamageScale, 4f, BlastSource.World);
 			}
 		}
 

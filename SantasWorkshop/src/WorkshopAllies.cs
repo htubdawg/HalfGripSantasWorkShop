@@ -157,9 +157,9 @@ namespace HalfGripSantasWorkshop
 			float lookAhead = 23f + Mathf.Max(0f, car.Speed) * 0.23f;
 			if (brain.Phase is BossBrain.State.Cleared or BossBrain.State.Escaped)
 			{
-				// Stock driving follows the racing line, which only reads one way on the final exit road. Until then the
-				// teammates drive the loops' exits themselves, behind the truck or, once it has gone, at a cruise.
-				if (car.Distance >= brain.ZoneStart(BossBrain.Zone.ArcticExit) + 60f)
+				// The Arctic exit still shares the fork approach with the Frozen Lake lap. Keep live-route steering
+				// through the finish before giving control back to the stock racing line in the runoff.
+				if (car.Distance >= path.Finish + 15f)
 				{
 					return false;
 				}

@@ -159,7 +159,7 @@ sleigh sparkles were hard to notice. This pass is implemented in 0.0.43–0.0.46
 
 ## Latest playtest follow-up (2026-12-05)
 
-The owner asked to record these nine items for the next agent.
+The owner's latest playtest raised these nine items. The first pass is in 0.0.75-dev.
 
 1. **Reindeer placement.** During a tow, the reindeer still appear roughly ten feet above the car. The driver can only see
    their feet. Keep the pair in front of the car and visible from the cockpit.
@@ -167,13 +167,15 @@ The owner asked to record these nine items for the next agent.
    a slightly larger radius.
 3. **Roadside present hazards.** Make the piles three to four times as tall.
 4. **Roof Yeti difficulty.** Make the second Yeti's roof attacks bigger. A burst of ice bolts is one option the owner suggested.
-5. **Boss damage.** Raise the damage of boss attacks slightly overall.
+5. **Boss damage (implemented in 0.0.75-dev).** Increased existing barrel, ice wall and scripted truck-hit damage by 10%.
 6. **Yeti and trailer-door hitboxes.** Shots frequently stop where there appears to be empty space. Find what intercepts the
    shots and make the hittable Yeti and the trailer opening match what the player sees.
 7. **Results.** Use the race's existing results screen and replace its columns with the Workshop stats. Remove the separate
    Workshop results card.
-8. **Truck pace logging.** Log the speed the truck actually selects from the field's pace estimates so the owner can tune it.
-9. **AI final exit.** Some AI took another lap after the final phase. Make them take the Arctic exit to the finish.
+8. **Truck pace logging (implemented in 0.0.75-dev).** The verbose log samples the road estimate, selected target and actual
+   truck speed during combat, including the final truck fight.
+9. **AI final exit (first fix in 0.0.75-dev).** Keep the AI on the live route through the finish stripe. Verify that no teammate
+   takes another Frozen Lake lap after reaching the open Arctic exit fork.
 
 ## The run
 

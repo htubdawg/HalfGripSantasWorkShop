@@ -95,6 +95,9 @@ namespace HalfGripSantasWorkshop
 		internal const float TractorBumper = 5.66f * 3.3f;
 		internal float Distance { get; private set; } = StartDistance;
 		internal float Speed { get; private set; } = LaunchSpeed;
+		/// <summary>Speeds selected on the current combat tick, before and after attack or debris overrides.</summary>
+		internal (float Road, float Target)? CombatPace { get; private set; }
+		internal const float AttackDamageScale = 1.10f;
 		// Store health as a percentage so gate positions are identical at every scale.
 		internal float Health { get; private set; } = MaxHealth;
 		internal float Elapsed { get; private set; }
@@ -356,6 +359,7 @@ namespace HalfGripSantasWorkshop
 		internal Throw Tick(float dt, float leaderDistance, float playerDistance, float playerSpeed, bool transferReady = true)
 		{
 			float previousSpeed = Speed;
+			CombatPace = null;
 			Throw released = Advance(dt, leaderDistance, playerDistance, playerSpeed, transferReady);
 			acceleration = dt > 0f ? (Speed - previousSpeed) / dt : 0f;
 			return released;
@@ -438,7 +442,8 @@ namespace HalfGripSantasWorkshop
 			// this road, so every car can catch it and a car that drops back catches up on the loop.
 			float gap = Distance - playerDistance;
 			bool paced = Pace != null && Pace.Cars > 0;
-			float targetSpeed = Cruise();
+			float roadSpeed = Cruise();
+			float targetSpeed = roadSpeed;
 			if (FrontIceActive)
 			{
 				if (FrontRamActive && gap >= -17f)
@@ -461,6 +466,7 @@ namespace HalfGripSantasWorkshop
 			{
 				targetSpeed = Math.Min(targetSpeed, 35f);
 			}
+			CombatPace = (roadSpeed, targetSpeed);
 			float accel = paced && !FrontIceActive ? Math.Min(ChaseAcceleration, Pace.Accel(Speed)) : ChaseAcceleration;
 			Speed = MoveToward(Speed, targetSpeed, (targetSpeed < Speed ? ChaseBraking : accel) * dt);
 			Distance += Speed * dt;
@@ -541,7 +547,8 @@ namespace HalfGripSantasWorkshop
 
 		private Throw TickTruckFight(float dt)
 		{
-			float speed = Cruise();
+			float roadSpeed = Cruise();
+			float speed = roadSpeed;
 			if (Attack == Throw.BrakeCheck && Braking(AttackTime + dt))
 			{
 				speed = Math.Min(speed, 32f);
@@ -550,6 +557,7 @@ namespace HalfGripSantasWorkshop
 			{
 				speed = Math.Min(speed, 35f);
 			}
+			CombatPace = (roadSpeed, speed);
 			Speed = MoveToward(Speed, speed, (speed < Speed ? ChaseBraking : ChaseAcceleration) * dt);
 			Distance += Speed * dt;
 			if (Attack != Throw.None)

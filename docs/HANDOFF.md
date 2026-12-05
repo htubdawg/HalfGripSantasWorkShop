@@ -4,9 +4,15 @@
 
 For notes-only and documentation-only changes, review the diff and skip compilation, per the owner. See [AGENTS.md](../AGENTS.md).
 
-The owner asked to queue the [nine latest playtest findings](PLAN.md#latest-playtest-follow-up-2026-12-05) for the next agent.
-They cover cockpit visibility during tows, barrel and present sizes, roof attacks and damage, trailer shot occlusion, the
-stock results screen, truck pace logging, and the AI's final exit.
+Work began on the [nine latest playtest findings](PLAN.md#latest-playtest-follow-up-2026-12-05) in 0.0.75-dev. Existing
+damaging attacks are 10% stronger, the verbose combat pace line records the field estimate, selected target and actual speed,
+and AI steer on the live route through the Arctic finish. Both Half Grip 0.419 compiles, the boss sim and route check passed.
+The [live checks](TESTING.md#combat-tuning-and-arctic-exit-0075-dev) are pending. Continue with tow visibility, barrel and
+present sizes, roof attacks, trailer shot occlusion and the stock results screen.
+
+For tow visibility, the North Pole proxy showed shared clearance lifts of up to 12.5 game units without playback delay and
+17.6 units with 140 ms delay. The visual team applies this lift above its car-relative position. Check how to keep the pair
+ahead and visible while preserving the clearance through crossings and fly-off. The actual cockpit report still needs an in-game check.
 
 For the results work, HalfGripMods' Multiplayer `LobbyScreen.RefreshResults` populates the existing results rows and columns
 (verified at `47d3bab`). Check the results path used by the playtest before wiring up the replacement. For the doorway, inspect

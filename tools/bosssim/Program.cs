@@ -708,7 +708,10 @@ static void CheckTruckPace()
 		speed = Math.Min(speed + slow.AccelAt(speed) * Tick, carLimit);
 		player += speed * Tick;
 		float before = boss.Speed;
+		float truckDistance = boss.Distance;
 		boss.Tick(Tick, player, player, speed);
+		Require(boss.CombatPace is { } sample && Math.Abs(sample.Road - pace.Limit(boss.Course, truckDistance)) < 0.01f,
+			"The combat pace sample did not use the field estimate at the truck's decision point.");
 		if (!boss.FrontIceActive)
 		{
 			float bend = TruckPace.Radius(boss.Course, boss.Distance);
@@ -1265,9 +1268,12 @@ static void CheckDebrisStun()
 	Require(boss.Speed > 80f && boss.StunFromDebris(), "Debris did not interrupt a moving combat truck.");
 	Advance(0.6f);
 	Require(boss.Speed <= 35.1f && boss.Health == BossBrain.MaxHealth, "Debris failed to slow the truck or dealt damage.");
+	Require(boss.CombatPace is { Road: 85f, Target: 35f }, "The pace log sample lost the debris speed cap or the underlying road pace.");
 	Advance(1.4f);
 	Require(boss.Speed > 80f, "The truck did not resume its normal pace after hitting debris.");
 	Require(boss.Hit(1000f) && !boss.StunFromDebris(), "Roadside debris interrupted a phase transfer.");
+	Advance(Tick);
+	Require(boss.CombatPace == null, "A transfer tick retained a stale combat pace sample.");
 	Console.WriteLine("Gift debris braking, recovery and phase transfer passed.");
 }
 

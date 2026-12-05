@@ -18,7 +18,7 @@ namespace HalfGripSantasWorkshop
 		internal const float BlockWidth = 9f, BlockDepth = 3f;
 		private const float BlockHeight = 7f;
 		private const float WallRise = 0.25f, WallLife = 6f, WallSink = 0.5f;
-		private const float WallDamage = 10f;
+		private const float WallDamage = 10f * BossBrain.AttackDamageScale;
 
 		private readonly List<Object> assets = new List<Object>();
 		private readonly List<Block> blocks = new List<Block>(4);

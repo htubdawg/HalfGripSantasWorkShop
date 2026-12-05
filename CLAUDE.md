@@ -289,6 +289,13 @@ differs. It doesn't compile (no game DLLs there): run `tools/check.sh` before th
 
 ## Status (keep current)
 
+**Combat damage, pace and AI exit (0.0.75-dev, 2026-12-05).** The first playtest pass adds 10% to existing barrel, ice-wall
+and scripted truck attack damage. The solo or host verbose log samples field-based road speed, the selected target and actual
+speed every two seconds during combat. AI keep steering on the live course through the Arctic finish. Previously they handed
+control back to the stock racing line only 60 units past the fork, within the shared approach. Both Half Grip 0.419 compiles,
+the boss sim and route check passed. The sim checks the sampled pace and overrides. The [in-game checks](docs/TESTING.md#combat-tuning-and-arctic-exit-0075-dev)
+remain open.
+
 **Owner playtest report (2026-12-05).** The next agent has nine new items to investigate and implement. The owner reported
 that the towed driver's view shows only the reindeer's feet, shots seem to strike empty space around the trailer, and some AI
 take another lap after the final phase. The owner also asked for larger offensive barrels, a smaller ammo barrel with a larger
