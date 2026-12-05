@@ -568,3 +568,13 @@ staging straight and across the road, truck behind it, break delay, fragments re
 the truck's path at 0.5 s, nothing showing at removal, dressing 94 units clear); `tools/bosssim`. Rendered in the three.js preview
 and looked at ([sheet](docs/arctic-start.jpg)). Not run in game: whether fog hides the aurora on the sprite shader, its
 brightness, and the burst at pixelization 4.
+
+**Owner playtest (2026-12-05, 0.0.22-dev, solo with AI):** "The phases don't work properly: I got to the last phase and he just drove
+off." The owner suspected the Workshop change. Cause found offline (no log attached): the five-minute escape clock
+(`BossBrain.TimeLimit` = 300 s), not the Workshop. With six cars the health is 4.0× (owner, 2026-12-04), and `tools/bosssim` with a
+six-car field shows the clock running out around the Frozen Lake: at 5 raw damage/s the Yeti reaches the lake at 289 s and escapes at
+300 s with 18% left, and the truck then drives off to the exit (`Escape` → `DriveTransfer`, board "YETI ESCAPED"); at 2.5/s it escapes
+in the Workshop; it only clears at about 8/s. One car clears in 162–270 s. The clock also runs through the leads between loops, the
+Workshop drive and extra laps. Nothing in 0.0.22-dev changed phase logic (only constants were exposed for the ice wall). The 4.0×
+scale and the 3–5 minute escape conflict: asked the owner which to change before fixing.
+

@@ -2,6 +2,10 @@
 
 ## Now (2026-12-05, 0.0.22-dev on `claude-branch-one`)
 
+- **Owner report:** the Yeti drove off in the last phase. Cause: the 300 s escape clock runs out around the Frozen Lake with the
+  six-car 4.0× health (CLAUDE.md Status, "Owner playtest 2026-12-05", with the sim numbers). Waiting on the owner's choice of fix
+  before changing the clock or the scale (both are owner decisions).
+
 - 0.0.22-dev adds the Arctic start: the ice wall across the staging road behind the grid hides the parked truck and bursts when
   its bumper reaches it at green (0.11 s), and the aurora ribbon hangs over the Arctic start and again over the Frozen Lake and
   exit (CLAUDE.md Status "Arctic start", [sheet](arctic-start.jpg)). `ArcticStart` (scene) and `IceWallPlan` (pure placement and
