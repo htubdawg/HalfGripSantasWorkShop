@@ -6,6 +6,13 @@ the owner's results in `CLAUDE.md`'s Status. See the build sequence in [PLAN.md]
 Setup: HalfGripTools 1.0.6, `SantasWorkshop/` in `<game>\BepInEx\HalfGripMods\`, `Debug.VerboseLog=true` in the mod's cfg. The log is
 `BepInEx\LogOutput.log`.
 
+## Phase tow facing (0.0.56-dev)
+
+- Clear Arctic Glacier and North Pole Crossing on bends with cars spread out. Watch each pair face its travel as the pack
+  assembles, turns across the map and lines up with the road for release.
+- Repeat with a trailing follower in a two-human room. Check the tow facing from both cars through landing, then check the
+  handoff into normal driving at Toy Works.
+
 ## Rear trailer wheels on the road (0.0.55-dev)
 
 - Follow the truck around the Arctic Glacier bend while combat is still active. Watch both rear wheels at the bend entry,

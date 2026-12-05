@@ -290,6 +290,13 @@ differs. It doesn't compile (no game DLLs there): run `tools/check.sh` before th
 
 ## Status (keep current)
 
+**Phase tow facing (0.0.56-dev, 2026-12-05).** The owner reported reindeer facing away from their direction of flight between phases.
+The over-map tow calculated the curved position and the heading separately, so the direction between the zones could disagree
+with the curve the team was actually following. Each team now follows the horizontal direction of its own slot, with a shared
+formation through the turn and road headings for the climb in place and release. Moving pickups follow their travel as the car turns
+into the tow. Both mod compiles, the boss sim and the route check passed. The route check compares facing with recorded motion for all
+six slots across the three outdoor transfers. See the [in-game checks](docs/TESTING.md#phase-tow-facing-0056-dev).
+
 **Rear trailer wheels on the road (0.0.55-dev, 2026-12-05).** The owner's screenshot showed the trailer broadside during
 active combat on Arctic Glacier. The trailer now finds its tandem position on the driven road at the correct distance
 from the kingpin. An invisible, collider-free anchor sets the trailer's heading at the fifth wheel. The joint still

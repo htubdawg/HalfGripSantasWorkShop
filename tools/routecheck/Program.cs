@@ -157,6 +157,36 @@ for (float d = -200f; d < course.Finish + 600f; d += 7f)
 Require(worst < 1f, $"Distance did not round-trip on every lap (worst {worst:0.00} units).");
 Console.WriteLine($"Unrolled drive with {course.LapsCommitted} extra laps: {course.Finish:0} units to the finish, distance round-trips within {worst:0.00}.");
 
+// Check the actual sampled flight direction for every tow slot, including turns into and out of the crossing.
+float closestTow = float.PositiveInfinity;
+foreach (var destination in new[] { BossBrain.Zone.NorthPole, BossBrain.Zone.Village, BossBrain.Zone.Workshop })
+{
+	float grid = course.ZoneStart(destination);
+	for (float departure = course.ZoneStart(destination - 1); departure < TowRules.AirApproach(grid); departure += 60f)
+	{
+		for (int frame = 0; frame <= 160; frame++)
+		{
+			float progress = TowRules.AirPickupEnd + (1f - TowRules.AirPickupEnd) * frame / 160f;
+			for (int slot = 0; slot < TowRules.TransferSlots; slot++)
+			{
+				var pose = path.SampleTowFlight(departure, grid, slot, progress);
+				var earlier = path.SampleTowFlight(departure, grid, slot, Math.Max(TowRules.AirPickupEnd, progress - 0.0002f));
+				var later = path.SampleTowFlight(departure, grid, slot, Math.Min(1f, progress + 0.0002f));
+				var travel = later.Point - earlier.Point;
+				travel.y = 0f;
+				Require(travel.sqrMagnitude < 0.0025f || Vector3.Dot(travel.normalized, pose.Forward) >= 0.98f,
+					$"Tow to {destination} from {departure:0}, slot {slot}, faces away from its path at {progress:0.000}.");
+				for (int other = 0; other < slot; other++)
+				{
+					closestTow = Math.Min(closestTow, Vector3.Distance(pose.Point, path.SampleTowFlight(departure, grid, other, progress).Point));
+				}
+			}
+		}
+	}
+}
+Require(closestTow >= 14f, $"Flight paths converged within {closestTow:0.0} units, less than a car length.");
+Console.WriteLine($"Phase tow facing passed, closest slot spacing {closestTow:0.0} units.");
+
 // A late exit decision must leave a lagging driver on their extra lap until they reach the chosen fork.
 var guided = new LoopCourse();
 for (int i = 0; i < loops.Length; i++)

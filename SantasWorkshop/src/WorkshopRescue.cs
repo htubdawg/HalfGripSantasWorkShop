@@ -263,24 +263,34 @@ namespace HalfGripSantasWorkshop
 				var (distance, lane, height) = TowRules.TransferPose(rescue.Pickup, formationFront,
 					rescue.Slot, TowRules.LiftLevel(lifts, rescue.Slot), progress, rescue.TransferAge, frontLimit);
 				var road = path.Sample(distance, lane);
+				Rigidbody body = rescue.Car.rb;
 				Vector3 position = road.Point + Vector3.up * height;
-				Quaternion heading = Quaternion.Slerp(rescue.PickupHeading, Quaternion.LookRotation(road.Forward, Vector3.up),
-					TowRules.PickupBlend(rescue.TransferAge));
+				Vector3 forward = road.Forward;
+				bool followStep = progress < 1f;
 				if (flight.HasValue && progress >= TowRules.AirPickupEnd)
 				{
-					(position, heading) = AirPose(flight.Value.PackStart, path.Course.ZoneStart(flight.Value.Destination),
+					Vector3 pickup = position;
+					(position, forward) = path.SampleTowFlight(flight.Value.PackStart, path.Course.ZoneStart(flight.Value.Destination),
 						rescue.Slot, progress);
 					// A delayed plan still picks up the local car at its actual position before merging into the flight.
 					float joined = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(rescue.TransferAge / TowRules.MinimumTime));
-					if (progress < 1f && joined < 1f)
+					followStep = progress < 1f && joined < 1f;
+					if (followStep)
 					{
-						position = Vector3.Lerp(road.Point + Vector3.up * height, position, joined);
-						heading = Quaternion.Slerp(rescue.PickupHeading, heading, joined);
+						position = Vector3.Lerp(pickup, position, joined);
 					}
 				}
-				rescue.Stride += Mathf.Clamp(Vector3.Distance(position, rescue.Car.rb.position) / 72f, dt * 0.6f, dt * 2.5f);
+				Vector3 step = position - body.position;
+				Quaternion heading = Quaternion.LookRotation(forward);
+				if (followStep)
+				{
+					Vector3 travel = new Vector3(step.x, 0f, step.z);
+					Quaternion movingHeading = travel.sqrMagnitude > dt * dt ? Quaternion.LookRotation(travel) : body.rotation;
+					heading = Quaternion.Slerp(rescue.PickupHeading, movingHeading, TowRules.PickupBlend(rescue.TransferAge));
+				}
+				rescue.Stride += Mathf.Clamp(step.magnitude / 72f, dt * 0.6f, dt * 2.5f);
 				rescue.TransferAge += dt;
-				SetPose(rescue.Car.rb, position, heading);
+				SetPose(body, position, heading);
 				rescue.Team.Draw(position + Vector3.up * 1.1f, heading, rescue.Stride, true);
 				if (progress >= 1f)
 				{
@@ -288,46 +298,6 @@ namespace HalfGripSantasWorkshop
 					rescues.RemoveAt(i);
 				}
 			}
-		}
-
-		/// <summary>Carry the two-wide formation over the terrain with road-aligned takeoff and landing.</summary>
-		private (Vector3 Position, Quaternion Heading) AirPose(float departure, float grid, int slot, float progress)
-		{
-			var (across, height) = TowRules.AirFlight(progress);
-			float approach = TowRules.AirApproach(grid);
-			if (progress >= TowRules.AirLandingStart)
-			{
-				var spot = TowRules.TransferSlot(TowRules.AirFormationFront(departure, grid, progress), slot);
-				var road = path.Sample(spot.Distance, spot.Lane);
-				return (road.Point + Vector3.up * height, Quaternion.LookRotation(road.Forward));
-			}
-
-			var (from, fromForward) = path.Sample(departure);
-			var (to, toForward) = path.Sample(approach);
-			float handle = Mathf.Min(120f, Vector3.Distance(from, to) / 3f);
-			Vector3 a = Vector3.Lerp(from, from + fromForward * handle, across);
-			Vector3 b = Vector3.Lerp(from + fromForward * handle, to - toForward * handle, across);
-			Vector3 c = Vector3.Lerp(to - toForward * handle, to, across);
-			Vector3 left = Vector3.Lerp(a, b, across), right = Vector3.Lerp(b, c, across);
-			Vector3 center = Vector3.Lerp(left, right, across);
-			Quaternion takeoff = Quaternion.LookRotation(fromForward), landingHeading = Quaternion.LookRotation(toForward);
-			Quaternion heading = Quaternion.Slerp(takeoff, landingHeading, across);
-			Vector3 along = to - from;
-			if (along.sqrMagnitude > 1f)
-			{
-				float turn = Mathf.SmoothStep(0f, 1f, Mathf.Min(across, 1f - across) * 5f);
-				heading = Quaternion.Slerp(heading, Quaternion.LookRotation(along), turn);
-			}
-			var offset = TowRules.TransferSlot(0f, slot);
-			var startSlot = path.Sample(departure + offset.Distance, offset.Lane);
-			var endSlot = path.Sample(approach + offset.Distance, offset.Lane);
-			Vector3 row = new Vector3(offset.Lane, 0f, offset.Distance);
-			Vector3 adjustment = Vector3.Lerp(startSlot.Point - from - takeoff * row, endSlot.Point - to - landingHeading * row, across);
-			Vector3 position = center + heading * row + adjustment + Vector3.up * height;
-			Quaternion startHeading = Quaternion.LookRotation(startSlot.Forward), endHeading = Quaternion.LookRotation(endSlot.Forward);
-			heading = Quaternion.Slerp(heading, startHeading, 1f - Mathf.Clamp01(across * 5f));
-			heading = Quaternion.Slerp(heading, endHeading, 1f - Mathf.Clamp01((1f - across) * 5f));
-			return (position, heading);
 		}
 
 		internal void ShowRemoteTeams(bool active, bool follower, float frontLimit)
