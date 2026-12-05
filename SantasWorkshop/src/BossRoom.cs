@@ -111,7 +111,7 @@ namespace HalfGripSantasWorkshop
 		internal const byte Tag = 0xB5;
 
 		/// <summary>The messages' layout and meaning. Raise it with any change to what they carry.</summary>
-		internal const byte Version = 8;
+		internal const byte Version = 9;
 
 		/// <summary>How often the host sends its state, in seconds.</summary>
 		internal const float StateInterval = 0.1f;
@@ -321,7 +321,7 @@ namespace HalfGripSantasWorkshop
 				a.TargetSpeed = r.ReadSingle();
 				a.TargetLateral = r.ReadSingle();
 				a.Kind = (BossBrain.Throw)kind;
-				return kind > (byte)BossBrain.Throw.None && kind <= (byte)BossBrain.Throw.IceWall &&
+				return kind > (byte)BossBrain.Throw.None && kind <= (byte)BossBrain.Throw.Cutoff &&
 					Finite(a.Start) && Finite(a.TargetDistance) && Finite(a.TargetSpeed) && Finite(a.TargetLateral);
 			}
 			catch (EndOfStreamException)

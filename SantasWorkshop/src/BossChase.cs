@@ -83,7 +83,7 @@ namespace HalfGripSantasWorkshop
 		{
 			internal EnemyController Car;
 			internal float Distance, Speed, Lateral;
-			internal bool Seen;
+			internal bool Seen, OnRoad;
 			/// <summary>The player's room id (<c>RemoteCar.PeerId</c>), the sender of their hit claims: the Yeti's threat names them by it.</summary>
 			internal ulong Peer;
 		}
@@ -387,6 +387,10 @@ namespace HalfGripSantasWorkshop
 				float chaseSpeed = LocalIced ? Vector3.ProjectOnPlane(player.rb.linearVelocity, Vector3.up).magnitude : playerSpeed;
 				var (focus, focusSpeed) = Focus(playerDistance, chaseSpeed);
 				release = brain.Tick(dt, leader, focus, focusSpeed, transferReady: !towing);
+				if (previous == BossBrain.Throw.None)
+				{
+					StartCutoff(driving && onRoad, playerSpeed, lateral);
+				}
 			}
 			props.Tick(dt, truckBefore, brain);
 			bool visible = !brain.TruckGone;
@@ -419,7 +423,7 @@ namespace HalfGripSantasWorkshop
 				{
 					truck.SeatRoofYeti();
 				}
-				if (!follower && previous == BossBrain.Throw.None && brain.Attack != BossBrain.Throw.None)
+				if (!follower && previous == BossBrain.Throw.None && brain.Attack != BossBrain.Throw.None && brain.Attack != BossBrain.Throw.Cutoff)
 				{
 					StartAttack(playerSpeed, lateral);
 				}
@@ -449,9 +453,10 @@ namespace HalfGripSantasWorkshop
 						Mod.Info("Workshop chase: truck front ram hit.");
 					}
 				}
-				else if (!brain.FrontIceActive && BossBrain.IsTruckAttack(brain.Attack) && brain.AttackTime >= BossBrain.UnderhandRelease && !truckImpact)
+				else if (!(follower ? remoteRam.RamActive : brain.FrontIceActive) && BossBrain.IsTruckAttack(brain.Attack) &&
+					brain.AttackTime >= BossBrain.ReleaseTime(brain.Attack) && !truckImpact)
 				{
-					truckImpact = truck.Strike(player, vulnerablePlayer, brain.Attack, pitSide, playerSpeed - brain.Speed);
+					truckImpact = truck.Strike(player, vulnerablePlayer, brain.Attack, pitSide, playerSpeed - brain.Speed, brain.AttackTime);
 				}
 				barrel.Tick(dt, player, vulnerablePlayer, playerDistance);
 				barrel.TouchCars(player, vulnerablePlayer, follower ? null : realCars);
@@ -623,6 +628,40 @@ namespace HalfGripSantasWorkshop
 			{
 				Mod.Info($"Workshop threat: attack {attackSeq} aimed at {threatCandidates[chosen]} of {threatCandidates.Count} in reach{(brain.CloseAttack ? " (tailgater)" : "")}.");
 			}
+			BroadcastAttack(cue);
+		}
+
+		/// <summary>Passes are evaluated by the host against each human's place on the road, independently of threat targeting.</summary>
+		private void StartCutoff(bool driving, float speed, float lateral)
+		{
+			if (driving && brain.TryCutoff(playerDistance - brain.Distance, lateral, speed - brain.Speed))
+			{
+				SendCutoff(playerDistance, speed, lateral);
+				return;
+			}
+			foreach (Human human in humans)
+			{
+				if (human.Seen && human.OnRoad && human.Peer != NoHuman &&
+					brain.TryCutoff(human.Distance - brain.Distance, human.Lateral, human.Speed - brain.Speed))
+				{
+					SendCutoff(human.Distance, human.Speed, human.Lateral);
+					return;
+				}
+			}
+		}
+
+		private void SendCutoff(float distance, float speed, float lateral)
+		{
+			attackSeq = (attackSeq + 1) & 0xFFFF;
+			BroadcastAttack(new AttackCue
+			{
+				Seq = attackSeq, Kind = BossBrain.Throw.Cutoff, Start = Clock,
+				TargetDistance = distance, TargetSpeed = speed, TargetLateral = lateral,
+			});
+		}
+
+		private void BroadcastAttack(AttackCue cue)
+		{
 			WarnAttack(cue);
 			if (role == Role.Host)
 			{
@@ -1053,6 +1092,7 @@ namespace HalfGripSantasWorkshop
 				BossBrain.Throw.FrostBolt => "FROST BOLT",
 				BossBrain.Throw.IceWall => "ICE WALL",
 				BossBrain.Throw.BrakeCheck => "BRAKE CHECK",
+				BossBrain.Throw.Cutoff => "TRUCK CUTTING IN",
 				_ => "SIDE SWIPE"
 			};
 			TextController.EnqueueRandomText(0.8f, warning);
@@ -1289,6 +1329,7 @@ namespace HalfGripSantasWorkshop
 				human.Distance = distance;
 				human.Lateral = Vector3.Dot(position - axis.Point, Vector3.Cross(Vector3.up, axis.Forward));
 				human.Seen = car.alive;
+				human.OnRoad = Mathf.Abs(human.Lateral) <= TestRoute.HalfWidth && Mathf.Abs(position.y - axis.Point.y) < 4.5f;
 				if (index >= 0)
 				{
 					humans[index] = human;
@@ -1594,7 +1635,7 @@ namespace HalfGripSantasWorkshop
 					case BossRoom.Msg.State when role == Role.Follower && from == Net.HostId && BossRoom.Read(data, out BossSnapshot snapshot):
 						TakeState(snapshot);
 						break;
-					case BossRoom.Msg.Attack when role == Role.Follower && BossRoom.Read(data, out AttackCue cue):
+					case BossRoom.Msg.Attack when role == Role.Follower && from == Net.HostId && BossRoom.Read(data, out AttackCue cue):
 						if (cue.Seq != attackSeq && brain.BeginAttack(cue.Kind, Clock - cue.Start))
 						{
 							attackSeq = cue.Seq;

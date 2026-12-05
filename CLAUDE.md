@@ -287,6 +287,12 @@ differs. It doesn't compile (no game DLLs there): run `tools/check.sh` before th
 
 ## Status (keep current)
 
+**Truck cutoff (0.0.41-dev, 2026-12-05):** A human gaining alongside the truck in combat can trigger a cutoff toward their lane.
+The dash and truck lamps warn before the shove. The cab shifts 6.5 units and returns to center. Drivers can brake out of reach or
+move farther out. The host sends the side and timing to the room (version 9). Both HalfGripTools 1.0.6 compiles passed with zero
+warnings and errors. The boss sim checked the passing window, cooldown and room timing. Route checks passed with the existing
+unused-variable warning. Contact reach, how the trailer follows the swerve and live room timing need an in-game drive.
+
 **Physical trailer hitch (0.0.40-dev, 2026-12-05):** The tractor follows the scripted road and the host's trailer rides a physical
 fifth wheel with raycast tandem grip. The limits are ±75° yaw, ±2° roll and ±0.5° pitch. The hitch sits 0.8 m farther back on the
 tractor deck for clearance. The trailer, doors, Yetis and attack origins use the solved orientation. Room followers receive the

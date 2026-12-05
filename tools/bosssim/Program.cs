@@ -18,6 +18,7 @@ CheckBarrelPlayback();
 CheckLaunch();
 CheckWheelRam();
 CheckFrontRam();
+CheckCutoff();
 CheckRoomReplay();
 CheckTruckPace();
 CheckThreat();
@@ -545,6 +546,41 @@ static void CheckSixCarRun()
 			"The six-car run didn't clear, or the drives between loops counted as combat.");
 		Console.WriteLine($"Six cars at {dps} damage/s: cleared with {boss.CombatTime:0}s of combat in a {boss.Elapsed:0}s run.");
 	}
+}
+
+static void CheckCutoff()
+{
+	BossBrain host = new BossBrain(new LoopCourse(), 42);
+	Require(!host.TryCutoff(-26f, 11f, 8f), "The truck swiped during the grid launch.");
+	FinishLaunch(host);
+	Require(!host.TryCutoff(-60f, 11f, 8f) && !host.TryCutoff(-26f, 0f, 8f) && !host.TryCutoff(-26f, 11f, 0f),
+		"The truck swiped a trailing car, a centered car, or a driver who wasn't gaining.");
+	Require(host.TryCutoff(-26f, -11f, 8f) && !host.TryCutoff(-26f, 11f, 8f), "A pass failed to trigger one cutoff.");
+	var cue = new AttackCue { Seq = 1, Kind = host.Attack, Start = host.Elapsed, TargetDistance = host.Distance - 26f, TargetLateral = -11f };
+	Require(BossRoom.Read(BossRoom.Write(cue), out AttackCue received) && received.Kind == BossBrain.Throw.Cutoff &&
+		received.Start == cue.Start && received.TargetLateral == -11f, "The room lost the cutoff's timing or side.");
+	BossBrain follower = new BossBrain(new LoopCourse(), 42);
+	follower.Follow(host.Capture(cue.Start), 0f);
+	Require(follower.BeginAttack(received.Kind, 0f), "The follower didn't start the host's cutoff.");
+	int strikes = 0;
+	for (int i = 1; i <= 100; i++)
+	{
+		var release = host.Tick(Tick, host.Distance - 26f, host.Distance - 26f, host.Speed + 8f);
+		Require(release == follower.FollowTick(Tick), "The host and follower released the cutoff on different ticks.");
+		if (release == BossBrain.Throw.Cutoff)
+		{
+			Require(i * Tick >= BossBrain.CutoffRelease && i * Tick < BossBrain.CutoffRelease + Tick, "The strike missed its cue.");
+			strikes++;
+		}
+	}
+	Require(strikes == 1 && host.Attack == BossBrain.Throw.None && !host.TryCutoff(-26f, -11f, 8f),
+		"The cutoff repeated before it cooled down.");
+	for (int i = 0; i < 155; i++)
+	{
+		host.Tick(Tick, host.Distance - 26f, host.Distance - 26f, host.Speed + 8f);
+	}
+	Require(host.TryCutoff(-26f, 11f, 8f), "The truck couldn't respond to another pass after cooldown.");
+	Console.WriteLine("Truck cutoff: passing window, cooldown, and shared launch and strike timing passed.");
 }
 
 static void CheckRoomRam()

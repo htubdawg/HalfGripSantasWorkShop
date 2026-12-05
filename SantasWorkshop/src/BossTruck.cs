@@ -334,11 +334,20 @@ namespace HalfGripSantasWorkshop
 			ToStep();
 			previousRearPosition = trailer.position;
 			previousRearRotation = trailer.rotation;
-			float ramLane = (ramming ?? brain.FrontIceActive) ? Mathf.Clamp(targetLane, -BarrelRules.LaneWidth, BarrelRules.LaneWidth) : 0f;
+			bool frontRam = ramming ?? brain.FrontIceActive;
+			float ramLane = frontRam ? Mathf.Clamp(targetLane, -BarrelRules.LaneWidth, BarrelRules.LaneWidth) : 0f;
 			frontRamOffset = Mathf.MoveTowards(frontRamOffset, ramLane, 18f * dt);
-			float maneuver = !brain.FrontIceActive && brain.Attack == BossBrain.Throw.Pit
-				? Mathf.Sin(Mathf.PI * Mathf.Clamp01(brain.AttackTime / BossBrain.UnderhandDuration)) * 3.25f * pitSide : 0f;
-			maneuver += frontRamOffset;
+			float maneuver = frontRamOffset;
+			if (!frontRam && brain.Attack == BossBrain.Throw.Pit)
+			{
+				maneuver += Mathf.Sin(Mathf.PI * Mathf.Clamp01(brain.AttackTime / BossBrain.UnderhandDuration)) * 3.25f * pitSide;
+			}
+			if (!frontRam && brain.Attack == BossBrain.Throw.Cutoff)
+			{
+				float outwards = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0.22f, 0.73f, brain.AttackTime));
+				float returnToCenter = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0.90f, 1.70f, brain.AttackTime));
+				maneuver += 6.5f * pitSide * (outwards - returnToCenter);
+			}
 			var front = path.Sample(brain.Distance, maneuver);
 			Quaternion heading = Quaternion.LookRotation(front.Forward);
 			bool jumped = !posed || initial || !gameObject.activeSelf || (front.Point - fixedTo).sqrMagnitude > 40f * 40f;
@@ -614,13 +623,27 @@ namespace HalfGripSantasWorkshop
 			return true;
 		}
 
-		internal bool Strike(CarControllerNew player, CarLink link, BossBrain.Throw kind, float side, float closing)
+		internal bool Strike(CarControllerNew player, CarLink link, BossBrain.Throw kind, float side, float closing, float attackTime)
 		{
-			if (player.rb == null || link == null || link.hp <= 0f)
+			if (player.rb == null || player.rb.isKinematic || link == null || link.hp <= 0f)
 			{
 				return false;
 			}
 			Vector3 relative = trailer.InverseTransformPoint(player.transform.position);
+			if (kind == BossBrain.Throw.Cutoff)
+			{
+				Vector3 cab = tractor.InverseTransformPoint(player.transform.position);
+				bool besideTractor = CutoffReach(cab, side, -13f, TractorBumper);
+				bool besideTrailer = CutoffReach(relative, side, Rear + 6f, Rear + 43f);
+				if (attackTime > 0.90f || (!besideTractor && !besideTrailer))
+				{
+					return false;
+				}
+				Transform body = besideTractor ? tractor : trailer;
+				player.rb.AddForce(body.right * side * 25f - body.forward * 9f, ForceMode.VelocityChange);
+				link.TakeCrashDamage(12f);
+				return true;
+			}
 			if (relative.y > 4.5f)
 			{
 				return false;
@@ -645,6 +668,12 @@ namespace HalfGripSantasWorkshop
 			}
 			link.TakeCrashDamage(12f);
 			return true;
+		}
+
+		private static bool CutoffReach(Vector3 relative, float side, float rear, float front)
+		{
+			float across = relative.x * side;
+			return relative.z >= rear && relative.z <= front && across >= 1.5f && across <= 11f && Mathf.Abs(relative.y) < 4.5f;
 		}
 
 		internal float RamDamage(CarControllerNew player, Ram plow, Collider blade, Spike spike, float truckSpeed)

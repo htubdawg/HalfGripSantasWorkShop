@@ -9,7 +9,7 @@ namespace HalfGripSantasWorkshop
 		internal enum State { Chasing, Sprinting, Regrouping, Workshop, Cleared, Escaped }
 		internal enum Zone { ArcticStart, NorthPole, Village, Workshop, Finale, ArcticExit }
 		/// <summary>The attacks. <see cref="FrostBolt"/> and <see cref="IceWall"/> are the roof Yeti's ice magic (the finale).</summary>
-		internal enum Throw { None, AmmoRoll, Underhand, Explosive, IceBarrel, Snow, Ice, BrakeCheck, Pit, FrostBolt, IceWall }
+		internal enum Throw { None, AmmoRoll, Underhand, Explosive, IceBarrel, Snow, Ice, BrakeCheck, Pit, FrostBolt, IceWall, Cutoff }
 
 		internal const float MaxHealth = 100f;
 		internal const float MinHealthScale = 0.25f;
@@ -21,6 +21,7 @@ namespace HalfGripSantasWorkshop
 		internal const float TimeLimit = 360f;
 		internal const float UnderhandRelease = 23f / 24f;
 		internal const float UnderhandDuration = 45f / 24f;
+		internal const float CutoffRelease = 0.55f;
 		private const float FirstAttack = 3f;
 		private const float AttackInterval = 4.8f;
 		private const float FinaleAttackInterval = 4.15f;
@@ -112,10 +113,13 @@ namespace HalfGripSantasWorkshop
 		/// trailer's Yeti hides.
 		/// </summary>
 		internal bool TwoYeti => CurrentZone == Zone.Finale;
-		internal static bool IsTruckAttack(Throw kind) => kind is Throw.BrakeCheck or Throw.Pit;
+		internal static bool IsTruckAttack(Throw kind) => kind is Throw.BrakeCheck or Throw.Pit or Throw.Cutoff;
+		internal static float ReleaseTime(Throw kind) => kind == Throw.Cutoff ? CutoffRelease : UnderhandRelease;
 		internal static bool IsRoofAttack(Throw kind) => kind is Throw.FrostBolt or Throw.IceWall;
 		internal static bool IsBarrel(Throw kind) => kind is Throw.AmmoRoll or Throw.Underhand or Throw.Explosive or Throw.IceBarrel;
 		private float nextAttack = FirstAttack;
+		private float nextCutoff;
+		private float spillClearsAt;
 		private float doorReadyAt = 1f;
 		private float debrisSlowUntil;
 		private float frontIceAt = -1f;
@@ -238,6 +242,23 @@ namespace HalfGripSantasWorkshop
 			frontImpactUntil = 0f;
 		}
 
+		/// <summary>React while a driver is gaining beside the rig, with time to read the warning and back out.</summary>
+		internal bool TryCutoff(float lead, float lateral, float closing)
+		{
+			float offset = Math.Abs(lateral);
+			if (Phase != State.Chasing || Launching || FrontIceActive || Attack != Throw.None || Elapsed < nextCutoff ||
+				Elapsed < spillClearsAt || lead < -44f || lead > 10f || offset < 8f || offset > 18f || closing < 5f)
+			{
+				return false;
+			}
+			Attack = Throw.Cutoff;
+			AttackTime = 0f;
+			CloseAttack = false;
+			nextCutoff = Elapsed + 5f;
+			nextAttack = Math.Max(nextAttack, Elapsed + UnderhandDuration + CloseEarly + 0.5f);
+			return true;
+		}
+
 		/// <summary>Return the attack released during this tick exactly once.</summary>
 		internal Throw Tick(float dt, float leaderDistance, float playerDistance, float playerSpeed, bool transferReady = true)
 		{
@@ -336,7 +357,8 @@ namespace HalfGripSantasWorkshop
 			{
 				float previous = AttackTime;
 				AttackTime += dt;
-				Throw released = previous < UnderhandRelease && AttackTime >= UnderhandRelease ? Attack : Throw.None;
+				float releaseAt = ReleaseTime(Attack);
+				Throw released = previous < releaseAt && AttackTime >= releaseAt ? Attack : Throw.None;
 				if (AttackTime >= UnderhandDuration)
 				{
 					Attack = Throw.None;
@@ -387,7 +409,8 @@ namespace HalfGripSantasWorkshop
 				if (Attack == Throw.IceBarrel)
 				{
 					// Give the spill time to melt before a wall or another hazard can claim its escape lane.
-					nextAttack = Elapsed + IceSpill.RollTime + IceSpill.Life + (TwoYeti ? 0.1f : CloseEarly + 0.1f);
+					spillClearsAt = Elapsed + IceSpill.RollTime + IceSpill.Life;
+					nextAttack = spillClearsAt + (TwoYeti ? 0.1f : CloseEarly + 0.1f);
 				}
 			}
 			return Throw.None;
@@ -537,7 +560,8 @@ namespace HalfGripSantasWorkshop
 			}
 			float previous = AttackTime;
 			AttackTime += dt;
-			Throw released = previous < UnderhandRelease && AttackTime >= UnderhandRelease ? Attack : Throw.None;
+			float releaseAt = ReleaseTime(Attack);
+			Throw released = previous < releaseAt && AttackTime >= releaseAt ? Attack : Throw.None;
 			if (AttackTime >= UnderhandDuration)
 			{
 				Attack = Throw.None;

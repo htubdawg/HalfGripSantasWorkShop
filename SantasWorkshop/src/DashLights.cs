@@ -60,7 +60,7 @@ namespace HalfGripSantasWorkshop
 				column.SetActive(racing);
 			}
 			var warning = racing && manager.raceStarted && brain.Phase == BossBrain.State.Chasing &&
-				brain.AttackTime < BossBrain.UnderhandRelease ? brain.Attack : BossBrain.Throw.None;
+				brain.AttackTime < BossBrain.ReleaseTime(brain.Attack) ? brain.Attack : BossBrain.Throw.None;
 			Show(warning);
 		}
 
@@ -129,7 +129,7 @@ namespace HalfGripSantasWorkshop
 				BossBrain.Throw.IceBarrel => (2, 4),
 				BossBrain.Throw.Snow or BossBrain.Throw.FrostBolt => (3, 5),
 				BossBrain.Throw.Ice or BossBrain.Throw.IceWall => (4, 6),
-				BossBrain.Throw.BrakeCheck or BossBrain.Throw.Pit => (5, 7),
+				BossBrain.Throw.BrakeCheck or BossBrain.Throw.Pit or BossBrain.Throw.Cutoff => (5, 7),
 				_ => (-1, 0)
 			};
 			for (int i = 0; i < lamps.Length; i++)

@@ -6,6 +6,14 @@ the owner's results in `CLAUDE.md`'s Status. See the build sequence in [PLAN.md]
 Setup: HalfGripTools 1.0.6, `SantasWorkshop/` in `<game>\BepInEx\HalfGripMods\`, `Debug.VerboseLog=true` in the mod's cfg. The log is
 `BepInEx\LogOutput.log`.
 
+## Truck cutoff (0.0.41-dev)
+
+- During combat, gain alongside the truck in the left lane and then the right. Check for the dash warning and flashing truck lamps,
+  followed by a swerve toward your lane and a return to center. Stay close on one pass to feel the shove, and back off on the other
+  as soon as the warning appears. Check the trailer swing through a bend.
+- With 0.0.41-dev on both machines, have the follower attempt the pass. Compare the warning, lane and steering on both clients.
+  Drive in the opposite lane while your teammate gets cut off and check that your car stays clear of the shove.
+
 ## Physical trailer hitch (0.0.40-dev)
 
 - Watch the full rig at green, around a left and a right bend, and through a phase transfer. The trailer should follow and swing

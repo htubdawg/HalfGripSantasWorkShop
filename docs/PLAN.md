@@ -60,8 +60,8 @@ Owner priorities from 2026-12-05. The Workshop exit and barrel changes are imple
   that fits the synchronized reindeer tow. The host would settle the bank and apply it once on phase entry.
 - **Constrained trailer (0.0.40-dev).** The trailer is physics-driven throughout the race, with an anti-jackknife stop at 75° in each
   direction and a tight roll limit. The host sends the articulation to each driver in a room.
-- **Reactive truck.** In combat, the truck reacts strongly to overtaking attempts with cutoffs or sideswipes. Consider a close-range
-  bay Yeti swipe that launches cars back, with a readable wind-up.
+- **Reactive truck (cutoff built in 0.0.41-dev).** In combat, the truck warns and swerves toward drivers gaining alongside it.
+  The host cues both clients and the rig can shove drivers who stay in reach. A close-range bay Yeti swipe remains optional.
 - **Readable gift hazards.** A visibly leaning stack of oversized gifts sits on a roadside loading ramp with a bright brace. Shooting
   the brace topples the pile into the truck's lane. The spilled gifts are temporary physics obstacles for the pack, for at most 15 seconds.
   Gifts break when the truck hits them, clearing those pieces for the drivers behind it. Keep the spill to part of the road.

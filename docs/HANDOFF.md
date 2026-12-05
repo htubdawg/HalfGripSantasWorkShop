@@ -1,6 +1,11 @@
 # Handoff
 
-## Now (2026-12-05, 0.0.40-dev on `gpt-branch-two`)
+## Now (2026-12-05, 0.0.41-dev on `gpt-branch-two`)
+
+- In combat, gaining alongside the rig can trigger a warned cutoff toward the passing lane. The host picks the side and sends the
+  timing. The crossing cab and articulated trailer can shove cars out of that lane, with a five-second cooldown between cutoffs.
+  Both compiles, the boss sim and route check passed. Use 0.0.41-dev on both machines (room version 9). Check the contact and dodge
+  windows, the hitch on a bend and room playback using [TESTING.md](TESTING.md#truck-cutoff-0041-dev).
 
 - The trailer now rides a physical fifth wheel behind the scripted tractor, with raycast tandem grip and correction for kingpin
   stretch. The hitch moved back 0.8 m and allows ±75° yaw, ±2° roll and ±0.5° pitch. The geometry sweep found at least 0.39 game
@@ -26,9 +31,9 @@
 - The two-Yeti fight now starts at the Workshop interior exit (once the roof Yeti is aboard). The roof remains exposed during truck
   rams and the bay door starts closing on each barrel drop. Both compiles, the boss sim and route check passed. In-game checks are
   in TESTING.md.
-- Next, add stronger cutoff and sideswipe reactions, and consider a bay Yeti knockback swipe. Transfer ram banking still needs a
-  driving window that works with the synchronized tow. Spilled gifts
-  become physics obstacles for up to 15 seconds and break when the truck hits them. See [PLAN.md](PLAN.md#next-gameplay-pass).
+- Next, transfer ram banking needs a driving window that works with the synchronized tow. Spilled gifts are planned as physics
+  obstacles for up to 15 seconds and break when the truck hits them. The bay Yeti swipe stays a design option.
+  See [PLAN.md](PLAN.md#next-gameplay-pass).
   The owner confirmed ordinary bumper hits count, with stronger plow/spike hits, and trailer physics runs throughout the race.
 - `TruckHitch.cs` adapts Open World's [`TruckBody.cs` at `008ce305`](https://github.com/htubdawg/HalfGripOpenWorld/blob/008ce305da0c8991e85a5bee0bd0cc6b51bfc48e/OpenWorld/src/TruckBody.cs)
   to the flat course and kinematic tractor. Watch the tight Toy Works clearance and hard side contacts when the owner drives it.
