@@ -1,6 +1,6 @@
 # Handoff
 
-## Now (2026-12-05, 0.0.28-dev on `claude-branch-one`)
+## Now (2026-12-05, 0.0.29-dev on `claude-branch-one`)
 
 - **0.0.28-dev, Workshop boarding and physics barrels** (owner report after 0.0.27-dev): built (CLAUDE.md Status "Workshop
   boarding, physics barrels"). `BossBrain` (`DriveToWorkshop`, `HallAnchor`/`BoardPoint`/`BoardStart`, `WorkshopScene`, `TimeLimit`
@@ -9,14 +9,12 @@
   complete runs), `tools/routecheck` (boarding road and take-off). Checklist in [TESTING.md](TESTING.md#workshop-boarding-physics-barrels-0028-dev).
   Watch for: whether the leap reads at pixelization 4, cars catching the crawl, shoved explosives blowing away from their ring,
   barrels clipping the doors at release.
-- **Paused, not committed:** Open World's decorated street lamps. Started before this report: `SantasWorkshop/src/StreetLampMesh.cs`
-  (copied from Open World `gpt-christmas-branch` `e3abf22`, managed maths) and `DressingPlan` (`Scenery.StreetLamp`, footprint
-  (-1.1, 1.0, -1.4, 1.4), `Lamps()` along the Pole and Village loops after the rows, 66-unit spacing alternating sides, 4.9 units
-  past the asphalt, clearance 3.5, overlap pad 0.3, front pointing left of travel so the wreath faces oncoming cars on both kerbs).
-  The stash may be lost with the session; if it is, redo from this note. Still to do: `RouteDressing` batch mesh (palette texture
-  plus an emissive bulb material, capsule colliders r 0.33, h 15.8), routecheck heights entry (15.8) and a lamp JSON for the
-  three.js preview, render and look.
-- Next step: the owner's run of 0.0.28-dev; meanwhile finish the lamps.
+- **0.0.29-dev, street lamps** (owner: continue): finished (CLAUDE.md Status "Street lamps"). `StreetLampMesh`, `DressingPlan.Lamps`,
+  `RouteDressing.PlaceLamps`, `VillageAssets.Own`. Checked: stand-in compile, `tools/routecheck` (footprint, kerb fill), `tools/bosssim`,
+  three.js render ([sheet](street-lamps.jpg)): `dotnet run --project tools/routecheck -c Release -- legs.csv placements.json - - lamp.json`,
+  then `node tools/dressing/render.mjs <three> legs.csv placements.json <views> <out> - - lamp.json`. Checklist in TESTING.md.
+- Next step: the owner's run of 0.0.29-dev (Workshop boarding, physics barrels, lamps). Without a report, the plan's next open
+  items: tailgating attacks and smooth truck motion wait on the owner's go-ahead; the Workshop building rework waits on the owner.
 
 ## Earlier (0.0.27-dev)
 

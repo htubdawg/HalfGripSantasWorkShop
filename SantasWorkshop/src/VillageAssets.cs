@@ -51,6 +51,9 @@ namespace HalfGripSantasWorkshop
 			return Attach(name, model, localPosition, localRotation);
 		}
 
+		/// <summary>Destroys a mesh, texture or material built elsewhere along with the kit.</summary>
+		internal void Own(Object resource) => resources.Add(resource);
+
 		internal void AddPacked(string name, string data)
 		{
 			var model = PackedMesh.ReadMesh(name, data, palette, UnitsPerMetre, resources);

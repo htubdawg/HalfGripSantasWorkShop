@@ -82,6 +82,7 @@ docs/TESTING.md            in-game checks for each playable build
 docs/test-course.png       rendered scaffold loop and starting grid
 docs/chase-layout.png      the loop-per-zone layout, forks and zone starts
 docs/route-dressing.jpg    driver's-eye and overview renders of the set dressing
+docs/street-lamps.jpg      the decorated street lamps along the Pole and Village kerbs
 docs/arctic-finale.jpg     the standing train at the station and the sleigh's line, from the road
 docs/arctic-start.jpg      the ice wall from the back row, its burst at 0.2, 0.6 and 3 s, and the aurora from the grid
 docs/yeti-preview.jpg      front, back, profile and face views of the Yeti
@@ -109,7 +110,8 @@ docs/trailer-preview.jpg   the assembled truck and open, empty and closed views 
 | `BossTruck.cs` | Truck path pose, articulated collision bodies, rear door, hit volumes and skinned Yeti |
 | `WorkshopAllies.cs` | AI formation, traffic spacing, barrel avoidance, ammo collection and rear-bay shots |
 | `DressingPlan.cs` | Every scenery piece along the roads, by zone theme, fitted clear of the roads, grid, gifts and hall (no Unity types) |
-| `RouteDressing.cs` | Builds the dressing plan from the kits, with box colliders (a mesh collider for the factory front) |
+| `RouteDressing.cs` | Builds the dressing plan from the kits, with box colliders (a mesh collider for the factory front); the street lamps as one batched mesh |
+| `StreetLampMesh.cs` | Open World's decorated street lamp (post, wreath, ribbon, bulbs), managed maths so the route check can build it |
 | `VillageAssets.cs`, `VillageModels.cs`, `ArcticModels.cs` | Shared scenery library and packed mesh data for the Village and Arctic |
 | `BerkshireConsist.cs` | Rail-relative locomotive, tender and coaches with independent car poses and distance-driven wheel motion |
 | `SleighAssets.cs`, `SleighHarness.cs`, `SleighRig.cs` | Sleigh assets, five-buck rig, reins and harness |
@@ -734,4 +736,17 @@ slowest pretend pack is now 95, since a pack at exactly the truck's 85 can never
 check); `tools/routecheck` (new: the road stays within 0.0 units of the hall's line to the board point, nothing within 25 units of
 the take-off). Not run in game: the leap has no authored clip (it reuses the carry-run pose in an arc), the blast warning ring stays
 where the barrel was expected to stop even if a car shoves it, a big barrel may poke through the trailer doors at release, and the
-crawl lets a fast car (115) catch the truck in the hall. The paused lamp work is in a local stash only (see HANDOFF).
+crawl lets a fast car (115) catch the truck in the hall. The paused lamp work was finished next (0.0.29-dev).
+
+**Street lamps (0.0.29-dev, 2026-12-05):** the owner said to continue after 0.0.28-dev; finished the paused plan step. Open World's
+decorated street lamp (`StreetLampMesh`, copied from `gpt-christmas-branch` `e3abf22` with the parts of `SignalMesh.Builder` it uses;
+the plain lamp and its Christmas trim in one model) stands on the North Pole and Village kerbs: `DressingPlan.Lamps` after the
+shopfront rows, every 33 units on alternating sides, 4.9 units past the asphalt, kept only where it fits (clearance 3.5, overlap pad
+0.3): 56 on the Pole loop and 64 in the Village, about 45% of the spots, in the gaps between shopfronts and cottages. The front
+points left of travel, so the wreath faces the oncoming cars on both kerbs (the roads are one-way). `RouteDressing.PlaceLamps`
+builds all 120 as one mesh (UInt32 indices): a point-filtered palette texture for the iron, brass, pine and ribbon, one warm
+emissive material for the lantern glass and bulbs, and a 0.33 × 15.8 capsule round each post. Checked: the 0.419 compile
+(stand-in) with zero errors and warnings; `tools/routecheck` (the model stays inside its footprint, at least a third of each kerb's
+spots filled, nearest dressing 3.6 units beyond the road edge); `tools/bosssim`; rendered in the three.js preview from the exported
+mesh (routecheck's fifth file) and looked at ([sheet](docs/street-lamps.jpg)). Not run in game: frame rate (about 124k triangles
+more), how bright the bulbs read at night at pixelization 4.

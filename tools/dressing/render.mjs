@@ -1,5 +1,6 @@
 // Renders the set-dressing preview views to PNGs with the preinstalled Chromium.
-// Usage: node tools/dressing/render.mjs <three dir> <legs.csv> <placements.json> <views.json> <out dir> [finale.json] [start.json]
+// Usage: node tools/dressing/render.mjs <three dir> <legs.csv> <placements.json> <views.json> <out dir> [finale.json] [start.json] [lamp.json]
+// Pass '-' for a file to leave it out.
 // views.json: [{"name": "...", "eye": [x, y, z], "target": [x, y, z], "fov": 60}] in game coordinates.
 import http from 'node:http';
 import fs from 'node:fs';
@@ -7,7 +8,7 @@ import path from 'node:path';
 import { createRequire } from 'node:module';
 const require = createRequire(import.meta.url);
 const { chromium } = require('playwright');
-const [threeDir, legs, placements, viewsFile, outDir, finale, start] = process.argv.slice(2);
+const [threeDir, legs, placements, viewsFile, outDir, finale, start, lamp] = process.argv.slice(2);
 const repo = path.resolve(path.dirname(new URL(import.meta.url).pathname), '../..');
 const routes = {
   '/three/': threeDir + '/',
@@ -23,7 +24,8 @@ const server = http.createServer((req, res) => {
   else if (url === '/data/legs.csv') file = legs;
   else if (url === '/data/placements.json') file = placements;
   else if (url === '/data/finale.json' && finale && finale !== '-') file = finale;
-  else if (url === '/data/start.json' && start) file = start;
+  else if (url === '/data/start.json' && start && start !== '-') file = start;
+  else if (url === '/data/lamp.json' && lamp && lamp !== '-') file = lamp;
   else for (const [prefix, dir] of Object.entries(routes)) if (url.startsWith(prefix)) file = path.join(dir, url.slice(prefix.length));
   if (!file || !fs.existsSync(file)) { res.writeHead(404); res.end(); return; }
   const type = file.endsWith('.js') ? 'text/javascript' : file.endsWith('.html') ? 'text/html' : file.endsWith('.png') ? 'image/png' : 'application/octet-stream';

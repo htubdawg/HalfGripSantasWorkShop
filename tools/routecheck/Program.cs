@@ -280,6 +280,27 @@ Require(dressing.Count is > 1500 and < 4000, $"Unexpected amount of dressing ({d
 	}
 	Console.WriteLine($"Workshop boarding: road within {worstOff:0.0} of the hall's line to the board point, take-off clear.");
 }
+// Open World's street lamps along the two town loops: the footprint holds the whole model, and the lamps line most of each kerb.
+{
+	var (body, bulbs) = StreetLampMesh.Build();
+	var box = DressingPlan.Footprint(Scenery.StreetLamp);
+	var all = body.V.Concat(bulbs.V).ToList();
+	Console.WriteLine($"Street lamp bounds x {all.Min(v => v.x):0.00}..{all.Max(v => v.x):0.00}, z {all.Min(v => v.z):0.00}..{all.Max(v => v.z):0.00}, top {all.Max(v => v.y):0.00}.");
+	foreach (var v in body.V.Concat(bulbs.V))
+	{
+		Require(v.x >= box.X0 && v.x <= box.X1 && v.z >= box.Z0 && v.z <= box.Z1 && v.y <= StreetLampMesh.PostHeight + 0.01f,
+			$"The street lamp reaches past its footprint at ({v.x:0.00}, {v.y:0.00}, {v.z:0.00}).");
+	}
+	foreach (int legIndex in new[] { CourseLayout.PoleLoop, CourseLayout.VillageLoop })
+	{
+		CourseLeg town = legs[legIndex];
+		int count = dressing.Count(p => p.Piece == Scenery.StreetLamp && Enumerable.Range(0, town.X.Length)
+			.Any(i => (town.X[i] - p.X) * (town.X[i] - p.X) + (town.Z[i] - p.Z) * (town.Z[i] - p.Z) < 30f * 30f));
+		Require(count * 3 >= town.Length / (DressingPlan.LampSpacing * 0.5f), $"Too few street lamps fit along {town.Name} ({count}).");
+		int slots = (int)(legs[legIndex].Length / (DressingPlan.LampSpacing * 0.5f));
+		Console.WriteLine($"Street lamps on {legs[legIndex].Name}: {count} of {slots} kerb spots, {body.T.Count / 3 + bulbs.T.Count / 3} triangles each.");
+	}
+}
 Console.WriteLine($"Set dressing: {dressing.Count} pieces, nearest {closest:0.0} units beyond the road edge, factory front over the road.");
 
 // Arctic start: the ice wall stands between the parked truck and the grid, covers the road, keeps off the dressing, breaks
@@ -421,7 +442,7 @@ var heights = new Dictionary<Scenery, float>
 	[Scenery.GingerbreadCottage] = 18f, [Scenery.MarketStall] = 10.3f, [Scenery.MintCandyCane] = 12.1f, [Scenery.MintCottage] = 17.6f,
 	[Scenery.NorthPole] = 41f, [Scenery.PlumCottage] = 20.1f, [Scenery.PostOfficeFacade] = 22.5f, [Scenery.PresentPallet] = 6.7f,
 	[Scenery.SantasWorkshop] = 45.4f, [Scenery.SnowyFir] = 16.2f, [Scenery.SquareChristmasTree] = 34.8f, [Scenery.ToyShopFacade] = 22.1f,
-	[Scenery.VillageLantern] = 17.1f,
+	[Scenery.VillageLantern] = 17.1f, [Scenery.StreetLamp] = StreetLampMesh.PostHeight,
 };
 var (flight, flightArc) = FinaleTimeline.SleighFlight();
 float lowest = float.PositiveInfinity, headroom = float.PositiveInfinity;
@@ -459,7 +480,20 @@ if (args.Length > 1)
 	json.WriteLine("]");
 }
 
-if (args.Length > 3)
+if (args.Length > 4)
+{
+	// The street lamp for the preview: positions, a palette colour per vertex and the faces of its body and its glowing bulbs.
+	var (body, bulbs) = StreetLampMesh.Build();
+	var inv = CultureInfo.InvariantCulture;
+	using var json = new StreamWriter(args[4]);
+	string Part(StreetLampMesh.Builder part, bool glow) => "{\"v\":[" + string.Join(",", part.V.Select(v => string.Create(inv, $"{v.x:0.###},{v.y:0.###},{v.z:0.###}"))) +
+		"],\"c\":[" + string.Join(",", part.Uv.Select(u => glow ? "-1" : ((int)(u.x * StreetLampMesh.Palette.Length)).ToString(inv))) +
+		"],\"t\":[" + string.Join(",", part.T) + "]}";
+	json.Write("{\"palette\":[" + string.Join(",", StreetLampMesh.Palette.Select(c => $"\"#{c.r:x2}{c.g:x2}{c.b:x2}\"")) +
+		$"],\"bulb\":\"#{StreetLampMesh.Bulb.r:x2}{StreetLampMesh.Bulb.g:x2}{StreetLampMesh.Bulb.b:x2}\",\"body\":" + Part(body, false) + ",\"bulbs\":" + Part(bulbs, true) + "}");
+}
+
+if (args.Length > 3 && args[3] != "-")
 {
 	// The Arctic start as the preview draws it: grid slots, the parked truck's bumper, the wall and each fragment's pose over time.
 	using var json = new StreamWriter(args[3]);
@@ -486,7 +520,7 @@ if (args.Length > 3)
 	json.WriteLine(string.Create(inv, $"],\"step\":0.025,\"breakDelay\":{IceWallPlan.BreakDelay:0.###},\"launchSpeed\":{BossBrain.LaunchSpeed}}}"));
 }
 
-if (args.Length > 2)
+if (args.Length > 2 && args[2] != "-")
 {
 	// The finale as the preview draws it: the train standing at the station and the sleigh's sampled line.
 	using var json = new StreamWriter(args[2]);

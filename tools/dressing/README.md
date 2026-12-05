@@ -26,6 +26,14 @@ fragment's pose over time (`IceWallPlan`). Each view in [views-start.json](views
 (`"wall"`, negative for the intact wall). Cars and the truck are boxes; the aurora ribbon follows the camera as in the game.
 [docs/arctic-start.jpg](../../docs/arctic-start.jpg) is the current sheet.
 
+The street lamps are built in code (`StreetLampMesh`), not from a GLB: give routecheck a fifth file and the renderer an eighth
+(`-` skips the finale and start files). [docs/street-lamps.jpg](../../docs/street-lamps.jpg) is the current sheet.
+
+```bash
+dotnet run --project tools/routecheck -c Release -- /tmp/legs.csv /tmp/placements.json - - /tmp/lamp.json
+node tools/dressing/render.mjs /tmp/three/node_modules/three /tmp/legs.csv /tmp/placements.json tools/dressing/views.json /tmp/lamp-renders - - /tmp/lamp.json
+```
+
 ```bash
 dotnet run --project tools/routecheck -c Release -- /tmp/legs.csv /tmp/placements.json /tmp/finale.json
 node tools/dressing/render.mjs /tmp/three/node_modules/three /tmp/legs.csv /tmp/placements.json tools/dressing/views-finale.json /tmp/finale-renders /tmp/finale.json

@@ -9,7 +9,7 @@ namespace HalfGripSantasWorkshop
 		BakeryFacade, ToyShopFacade, PostOfficeFacade, GingerbreadCottage, MintCottage, PlumCottage, NorthPole, CandyCane,
 		MintCandyCane, SnowyFir, ChristmasTree, SquareChristmasTree, RedPresent, TealPresent, BluePresent, PlumPresent,
 		PresentPallet, VillageLantern, MarketStall, FenceSection, SantasWorkshop, IceShelf, IceSpires, Snowbank, RailSection,
-		NorthPolePlatform,
+		NorthPolePlatform, StreetLamp,
 	}
 
 	internal readonly struct Placement
@@ -55,7 +55,7 @@ namespace HalfGripSantasWorkshop
 			(-2.0f, 2.0f, -2.0f, 2.0f), (-1.7f, 1.7f, -2.0f, 2.0f), (-3.0f, 3.0f, -2.3f, 2.3f), (-1.3f, 1.3f, -1.3f, 1.3f),
 			(-5.0f, 5.0f, -3.6f, 3.6f), (-1.7f, 1.7f, -1.7f, 1.7f), (-6.3f, 6.3f, -4.3f, 4.3f), (-7.3f, 7.3f, -0.7f, 0.7f),
 			(-52.8f, 67.0f, -11.9f, 14.9f), (-10.2f, 9.2f, -6.3f, 7.6f), (-5.0f, 4.6f, -4.0f, 3.0f), (-6.3f, 8.3f, -15.8f, 15.8f),
-			(-4.0f, 4.0f, -10.2f, 11.2f), (-10.6f, 9.9f, -29.7f, 29.7f),
+			(-4.0f, 4.0f, -10.2f, 11.2f), (-10.6f, 9.9f, -29.7f, 29.7f), (-1.25f, 0.95f, -1.3f, 1.3f),
 		};
 
 		private sealed class Row
@@ -114,6 +114,8 @@ namespace HalfGripSantasWorkshop
 			{
 				Dress(row, result);
 			}
+			Lamps(CourseLayout.PoleLoop, result);
+			Lamps(CourseLayout.VillageLoop, result);
 			Scatter(result);
 			return result;
 		}
@@ -212,6 +214,30 @@ namespace HalfGripSantasWorkshop
 			}
 		}
 
+		/// <summary>Spacing of the decorated street lamps along a kerb; they alternate sides every half spacing.</summary>
+		internal const float LampSpacing = 66f;
+		/// <summary>The lamp's foot from the road edge: a narrow pad between the asphalt and the shopfronts.</summary>
+		internal const float LampSetback = 4.9f;
+
+		/// <summary>
+		/// Open World's decorated street lamps down the kerbs of the two town loops, on alternating sides, after the shopfronts so
+		/// they only fill the pads in front of them. Each lamp's front points left of the direction of travel, so its wreath (on
+		/// the lamp's own left) faces the oncoming cars on either kerb. Junctions and tight inside bends drop out on clearance.
+		/// </summary>
+		private static void Lamps(int legIndex, List<Placement> result)
+		{
+			CourseLeg leg = CourseLayout.Legs[legIndex];
+			int index = 0;
+			for (float along = LampSpacing * 0.5f; along < leg.Length - 10f; along += LampSpacing * 0.5f, index++)
+			{
+				int side = index % 2 == 0 ? 1 : -1;
+				var (x, z, dx, dz) = Frame(leg, along);
+				float offset = RoadHalfWidth + LampSetback;
+				float px = x + dz * side * offset, pz = z - dx * side * offset;
+				TryPlace(result, Scenery.StreetLamp, px, pz, Yaw(-dz, dx), true, 3.5f, 1f, 0.3f);
+			}
+		}
+
 		/// <summary>Firs and ice fill the snow between the roads, thinning out with distance.</summary>
 		private static void Scatter(List<Placement> result)
 		{
@@ -243,10 +269,11 @@ namespace HalfGripSantasWorkshop
 		private static (float X0, float X1, float Z0, float Z1) Scaled((float X0, float X1, float Z0, float Z1) box, float scale) =>
 			(box.X0 * scale, box.X1 * scale, box.Z0 * scale, box.Z1 * scale);
 
-		private static bool TryPlace(List<Placement> result, Scenery piece, float x, float z, float yaw, bool solid, float clearance, float scale = 1f)
+		private static bool TryPlace(List<Placement> result, Scenery piece, float x, float z, float yaw, bool solid, float clearance,
+			float scale = 1f, float pad = 1.5f)
 		{
 			var box = Scaled(Footprints[(int)piece], scale);
-			if (Excluded(x, z) || !ClearOfRoads(x, z, yaw, box, clearance) || Overlaps(x, z, yaw, box))
+			if (Excluded(x, z) || !ClearOfRoads(x, z, yaw, box, clearance) || Overlaps(x, z, yaw, box, pad))
 			{
 				return false;
 			}
@@ -314,10 +341,10 @@ namespace HalfGripSantasWorkshop
 			return true;
 		}
 
-		/// <summary>Separating-axis test against every piece already placed, with a little elbow room.</summary>
-		private static bool Overlaps(float x, float z, float yaw, (float X0, float X1, float Z0, float Z1) box)
+		/// <summary>Separating-axis test against every piece already placed, with a little elbow room (less for a slim lamp post).</summary>
+		private static bool Overlaps(float x, float z, float yaw, (float X0, float X1, float Z0, float Z1) box, float pad)
 		{
-			var a = Corners(x, z, yaw, box, 1.5f);
+			var a = Corners(x, z, yaw, box, pad);
 			foreach (var other in boxes)
 			{
 				float reachA = Radius(box), reachB = Radius((other.X0, other.X1, other.Z0, other.Z1));

@@ -174,6 +174,13 @@ The owner tested the 0.95 km loop in-game and reported that it looked good.
       portal clears the truck, the drivable shoulders and the existing interior geometry.
 - [ ] Restart and leave the course. Check that scenery rebuilds once and clears with the course.
 
+## Street lamps (0.0.29-dev)
+
+- [ ] Drive the North Pole and Village loops at night, pixelization 4: lamps with wreaths and warm bulbs stand in the gaps between
+  the shopfronts on both kerbs, wreaths toward you. Say whether there are too few, too many or too dim.
+- [ ] Clip a lamp post: it stops the car like a post, the wreath and lantern overhead don't.
+- [ ] Frame rate on the two town loops compared with 0.0.28-dev.
+
 ## Workshop boarding, physics barrels (0.0.28-dev)
 
 - [ ] After the Village gate the truck pulls well away from you on the Toy Works road and is crawling through the Workshop hall
