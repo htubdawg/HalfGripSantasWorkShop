@@ -527,6 +527,45 @@ namespace HalfGripSantasWorkshop
 			Mod.Info($"Workshop room: every player is done; the fight ends {brain.Phase}.");
 		}
 
+		/// <summary>The RPG mod's rocket stepping from <paramref name="from"/> to <paramref name="to"/>: does it meet the truck's open rear here?</summary>
+		internal static bool RocketMeetsTruck(Vector3 from, Vector3 to, out Vector3 point, out Vector3 normal)
+		{
+			point = normal = default;
+			BossChase chase = current;
+			return chase != null && chase.active && chase.truck.gameObject.activeSelf && chase.truck.RearCrossing(from, to, out point, out normal);
+		}
+
+		/// <summary>
+		/// An RPG rocket went off at <paramref name="at"/>: a Yeti in reach through the open door takes its blast by the RPG's own
+		/// <paramref name="falloff"/>, scaled against the shotgun (<see cref="RpgBlasts.Scale"/>) and by the guns' damage scale.
+		/// </summary>
+		internal static void RocketBlast(Vector3 at, Func<float, float> falloff)
+		{
+			BossChase chase = current;
+			if (chase == null || !chase.active || chase.rescue.PlayerInTow || chase.localDone || !chase.manager.raceStarted ||
+				!chase.truck.gameObject.activeSelf || !chase.brain.CanDamage)
+			{
+				return;
+			}
+			float distance = chase.truck.BlastReach(at, chase.brain.Door);
+			if (distance < 0f)
+			{
+				return;
+			}
+			float share = falloff(distance);
+			GunUpgrade rpg = PlayerStats.gunUpgrade;
+			if (!(share > 0f) || rpg == null)
+			{
+				return;
+			}
+			float damage = Stats.Get(Stat.WeaponDamage, rpg.damage) * share * RpgBlasts.Scale(rpg) * ShotDamageScale;
+			if (chase.ApplyHit(damage, LocalHuman))
+			{
+				TextController.EnqueueRandomText(0.5f, "DIRECT HIT");
+				Mod.Info($"Workshop RPG: blast {distance:0.0} units from the Yeti ({share:P0}) for {damage:0.0}.");
+			}
+		}
+
 		private bool InReach(float distance)
 		{
 			float gap = brain.Distance - distance;
@@ -1199,7 +1238,7 @@ namespace HalfGripSantasWorkshop
 			private static bool Prefix(Gun __instance, Vector3 origin, Vector3 direction, ref Vector3 __result)
 			{
 				BossChase chase = current;
-				if (chase == null || chase.rescue.PlayerInTow || !chase.manager.raceStarted || RaceTracker.Ended || GameManager.raceOver)
+				if (IsRocket(__instance) || chase == null || chase.rescue.PlayerInTow || !chase.manager.raceStarted || RaceTracker.Ended || GameManager.raceOver)
 				{
 					return true;
 				}
@@ -1236,10 +1275,13 @@ namespace HalfGripSantasWorkshop
 				return false;
 			}
 
+			/// <summary>The RPG mod's launcher sends a rocket, not a ray: its blast is <see cref="RocketBlast"/>'s business.</summary>
+			private static bool IsRocket(Gun gun) => gun != null && gun.GetType().Name == "RpgLauncher";
+
 			private static void Postfix(Gun __instance, Vector3 origin, Vector3 direction, ref Vector3 __result)
 			{
 				BossChase chase = current;
-				if (chase == null || chase.rescue.PlayerInTow || !chase.manager.raceStarted || RaceTracker.Ended || GameManager.raceOver || !chase.truck.gameObject.activeSelf)
+				if (IsRocket(__instance) || chase == null || chase.rescue.PlayerInTow || !chase.manager.raceStarted || RaceTracker.Ended || GameManager.raceOver || !chase.truck.gameObject.activeSelf)
 				{
 					return;
 				}

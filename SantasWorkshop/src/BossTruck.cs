@@ -492,6 +492,56 @@ namespace HalfGripSantasWorkshop
 				Physics.ComputePenetration(blade, start + step, rotation, ramTarget, trailer.position, trailer.rotation, out _, out _);
 		}
 
+		/// <summary>
+		/// A rocket's step from <paramref name="from"/> to <paramref name="to"/> crossing the trailer's rear face (doors and frame or the
+		/// open half, the same outline as <see cref="Shot"/>) from behind: where it meets it. The rear has no collider of its own.
+		/// </summary>
+		internal bool RearCrossing(Vector3 from, Vector3 to, out Vector3 point, out Vector3 normal)
+		{
+			point = default;
+			normal = -trailer.forward;
+			Vector3 a = trailer.InverseTransformPoint(from), b = trailer.InverseTransformPoint(to);
+			if (a.z >= Rear || b.z < Rear || b.z - a.z < 0.001f)
+			{
+				return false;
+			}
+			Vector3 entry = Vector3.Lerp(a, b, (Rear - a.z) / (b.z - a.z));
+			if (Mathf.Abs(entry.x) > 4.28f || entry.y < 4.19f || entry.y > 13.56f)
+			{
+				return false;
+			}
+			point = trailer.TransformPoint(entry - Vector3.forward * 0.05f);
+			return true;
+		}
+
+		/// <summary>
+		/// How far a blast at <paramref name="at"/> is from the Yeti, or -1 where it can't reach him: the door must be open and the blast
+		/// inside the bay, or behind the truck with a straight line to him through the open half (the closed leaf and walls shield him).
+		/// </summary>
+		internal float BlastReach(Vector3 at, float door)
+		{
+			if (door < 1f)
+			{
+				return -1f;
+			}
+			Vector3 aim = AimPoint;
+			Vector3 local = trailer.InverseTransformPoint(at), target = trailer.InverseTransformPoint(aim);
+			bool inBay = local.z >= Rear && local.z <= target.z + 6f && Mathf.Abs(local.x) <= 4.3f && local.y >= 4.19f && local.y <= 13.56f;
+			if (!inBay)
+			{
+				if (local.z >= Rear || target.z - local.z < 0.001f)
+				{
+					return -1f;
+				}
+				Vector3 entry = Vector3.Lerp(local, target, (Rear - local.z) / (target.z - local.z));
+				if (entry.x >= 0f || entry.x < -3.9f || entry.y < 4.57f || entry.y > 13.1f)
+				{
+					return -1f;
+				}
+			}
+			return Mathf.Max(0f, Vector3.Distance(at, aim) - 1.8f);
+		}
+
 		internal bool Shot(Ray ray, float reach, float door, out Vector3 point, out bool exposed)
 		{
 			point = default;

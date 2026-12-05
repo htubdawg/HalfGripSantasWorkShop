@@ -135,6 +135,7 @@ docs/trailer-preview.jpg   the assembled truck and open, empty and closed views 
 | `ChaseEffects.cs` | Blast particles, snow visibility and temporary slicks |
 | `DashLights.cs` | Local cockpit attack indicators timed to the boss wind-up |
 | `Rng.cs` | Seeded barrel selection |
+| `RpgBlasts.cs` | The optional RPG mod's rockets (by name): burst at the truck's open rear, blast the Yeti, capped at a shotgun load's damage |
 | `Threat.cs` | Whom each attack aims at: half the time the human who hurt the Yeti most in 20 s, else spread, never twice running (no Unity types) |
 
 The planned parts and their roles are in `docs/PLAN.md` ("How it will be built"). Code with no Unity types goes in its own files, so
@@ -881,3 +882,19 @@ Alone nothing changes (one candidate). Checked: both 0.419 compiles (stand-in an
 with zero errors and warnings; `tools/bosssim` new `CheckThreat` (a lone driver always, nobody in reach none, three humans with one
 dealing most: 44% of 400 attacks to the top dealer, 109 and 113 to the others, never twice running, the same seed repeats, damage
 forgotten after 20 s, two humans alternate) and every earlier check; `tools/routecheck`. Not run in game; never tried with two humans.
+
+**Owner (2026-12-05, after 0.0.35-dev):** "do all of these things immediately": the RPG mod's explosives (source
+`4l3x4nd3r0/HalfGripMods` `mods/RPG`; "reduced damage if it's too much, just calculate the ammo × damage compared to a shotgun"),
+tailgating attacks, smooth truck motion, the room ram cue, the two-Yeti pickup with the roof Yeti's ice magic, the Workshop building
+rework, and the per-car results **last**. This lifts the 2026-12-05 "notes only, don't build yet" on the fight-tuning answers.
+
+**RPG rockets (0.0.36-dev):** `RpgBlasts` patches the RPG mod by name at scene load (`HalfGripRpg.RpgProjectile`, checked at `47d3bab`:
+private `Update`, `Explode(Vector3, Vector3, EnemyController)`, `spent`, public static `Falloff(float)`). A rocket whose step crosses the
+trailer's rear face (`BossTruck.RearCrossing`, the gun shots' outline) goes off there, since the rear has no collider; after every
+`Explode` a Yeti reachable from the blast (door open, blast in the bay or behind with a straight line through the open half,
+`BossTruck.BlastReach`) takes `Stats.Get(WeaponDamage, rpg.damage)` × the RPG's falloff × `RpgBlasts.Scale` × the guns' 0.34. The scale
+is the shotgun card's damage × capacity × loads over the RPG card's, at most 1 (logged once). The stock gun-ray patch skips the
+launcher (`IsRocket`), so a trigger pull doesn't also count as a bullet. Followers' blasts go to the host as claims. Rockets don't
+break gift stacks or take ammo barrels. Checked: the 0.419 compile (stand-in) with zero errors and warnings. Not run in game, and
+the actual numbers (the shotgun card's capacity and loads) are only known at run time: the verbose log's `Workshop RPG:` line.
+
