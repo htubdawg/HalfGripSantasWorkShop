@@ -929,12 +929,17 @@ Proposed (keeps the 1 s fuse): pick the collector at the wind-up (about 1 s befo
 margin, let a teammate below full go when no human is closer, steer it to the barrel's real position. Or count the fuse from landing
 (changes the owner's fuse: needs the owner's answer).
 
-**Room ram cue (0.0.36-dev, in progress):** message layer and brain hooks done, `BossChase` wiring not yet: `BossSnapshot` carries
-`RamSeq`/`RamTarget`/`RamActive`/`RamLane` (layout `Version` 4), `Msg.RamDone` (target → host), `BossBrain.BeginFrontPass`,
-`FrontPassWindow`, `FollowFrontRam`, `TrailerClearance` internal, and `FollowTick` no longer forces the ram spent. Plan: the host keeps a
-"used" flag per driver (local and each stand-in), starts a ram on whoever passes, `Focus` returns the ram target while it's on,
-the truck swerves to the target's lane on every machine (`RamLane`), the target's own machine runs the frost, brakes (`IceBrakes` only
-when the local driver is the target) and the strike, and sends `RamDone`. Compiles; `tools/bosssim` room replay passes with the new layout.
+**Room ram cue (0.0.36-dev):** closes the last 0.0.24 room gaps (the host's swerve wasn't sent, a follower's front pass got no
+ram). Where the fight is decided (alone or the host), `BossChase.DecideRam` gives whoever passes the truck (this machine's driver, or on
+the host any human's stand-in) one ram per pass, one at a time (`passUsed` per driver, cleared once they drop behind the rig;
+`BossBrain.BeginFrontPass`/`FrontPassWindow`); `Focus` returns the target, so the truck matches and lunges at them. The state carries
+`RamSeq`/`RamTarget`/`RamActive`/`RamLane` (layout `Version` 4, reliable on change), so every machine draws the same swerve
+(`BossTruck.Pose(ramming:)`). The target's own machine runs the frost, the brakes (`IceBrakes` reads `LocalIced`, so the host's car no
+longer brakes for another player's ram) and the strike: a follower starts its ram from the state (`FollowRam`), works out its lunge
+(`BossBrain.FollowFrontRam`) and tells the host it struck (`Msg.RamDone`), and the host lets the truck pull away. Checked: both 0.419
+compiles (stand-in and the real HalfGripTools 1.0.6) with zero errors and warnings; `tools/bosssim` new `CheckRoomRam` (the state's ram
+fields, RamDone and Burst round trips; a follower's ram winds up, lunges only at its stopped car and ends on the strike) and every
+earlier check; `tools/routecheck`. Not run in game; never tried with two humans.
 
 **Owner report (2026-12-05, answer to the AI ammo question):** "the barrel already barely does anything because the fuse is too long,
 the bots are avoiding the barrels and it seems like they just drive right through them when they don't." So: don't lengthen any fuse.

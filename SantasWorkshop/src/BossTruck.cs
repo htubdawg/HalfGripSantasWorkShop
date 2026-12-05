@@ -285,12 +285,12 @@ namespace HalfGripSantasWorkshop
 			return keys;
 		}
 
-		internal void Pose(ChasePath path, BossBrain brain, float pitSide = 0f, float targetLane = 0f, float dt = 0f, bool initial = false)
+		internal void Pose(ChasePath path, BossBrain brain, float pitSide = 0f, float targetLane = 0f, float dt = 0f, bool initial = false, bool? ramming = null)
 		{
 			ToStep();
 			previousRearPosition = trailer.position;
 			previousRearRotation = trailer.rotation;
-			float ramLane = brain.FrontIceActive ? Mathf.Clamp(targetLane, -BarrelRules.LaneWidth, BarrelRules.LaneWidth) : 0f;
+			float ramLane = (ramming ?? brain.FrontIceActive) ? Mathf.Clamp(targetLane, -BarrelRules.LaneWidth, BarrelRules.LaneWidth) : 0f;
 			frontRamOffset = Mathf.MoveTowards(frontRamOffset, ramLane, 18f * dt);
 			float maneuver = !brain.FrontIceActive && brain.Attack == BossBrain.Throw.Pit
 				? Mathf.Sin(Mathf.PI * Mathf.Clamp01(brain.AttackTime / BossBrain.UnderhandDuration)) * 3.25f * pitSide : 0f;

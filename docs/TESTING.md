@@ -261,7 +261,8 @@ both `BepInEx\LogOutput.log` files.
   the host's blast only, not twice).
 - [ ] A gift stack shot by either player breaks on both screens.
 - [ ] Phase clears, the Workshop drive and the Frozen Lake clear happen at the same moment for both; both see the train and sleigh.
-- [ ] The other player passes the truck: they get the frost and brakes (no ram on their side; the ram is the host's only).
+- [ ] The other player passes the truck: they get the frost and brakes, and the truck swerves and rams them on both screens (0.0.36-dev).
+  While it rams them, the host's car is not braked.
 - [ ] The other player wrecks: their reindeer tow brings them back.
 - [ ] (0.0.26-dev) The host crosses the line first with the Yeti still standing: the host sees `THE PACK FIGHTS ON`, and the other
   player's truck keeps fighting (it doesn't freeze or coast off). Once the other player finishes, both see the same ending

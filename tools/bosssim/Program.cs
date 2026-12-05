@@ -21,6 +21,7 @@ CheckRoomReplay();
 CheckTruckPace();
 CheckThreat();
 CheckTailgate();
+CheckRoomRam();
 
 void CheckLaunch()
 {
@@ -523,6 +524,36 @@ static void CheckSixCarRun()
 			"The six-car run didn't clear, or the drives between loops counted as combat.");
 		Console.WriteLine($"Six cars at {dps} damage/s: cleared with {boss.CombatTime:0}s of combat in a {boss.Elapsed:0}s run.");
 	}
+}
+
+static void CheckRoomRam()
+{
+	// The state carries the ram; RamDone and Burst survive the wire; a follower's own ram lunges once its driver has stopped.
+	BossBrain host = new BossBrain(new LoopCourse(), 5);
+	FinishLaunch(host);
+	BossSnapshot sent = host.Capture(12.5f);
+	sent.RamSeq = 7; sent.RamTarget = 0xABCDEF0123UL; sent.RamActive = true; sent.RamLane = -11f;
+	Require(BossRoom.Read(BossRoom.Write(sent), out BossSnapshot got) && got.RamSeq == 7 && got.RamTarget == sent.RamTarget && got.RamActive &&
+		got.RamLane == -11f && got.Distance == sent.Distance, "The state lost the ram's fields.");
+	Require(BossRoom.ReadRamDone(BossRoom.RamDone(263, true), out int doneSeq, out bool hit) && doneSeq == 7 && hit, "RamDone didn't survive the wire.");
+	Require(BossRoom.ReadBurst(BossRoom.Burst(70001, BossRoom.BurstKind.Slick, 1f, 2f, 3f), out int burstSeq, out BossRoom.BurstKind kind, out float x, out float y, out float z) &&
+		burstSeq == (70001 & 0xFFFF) && kind == BossRoom.BurstKind.Slick && x == 1f && y == 2f && z == 3f, "Burst didn't survive the wire.");
+
+	BossBrain follower = new BossBrain(new LoopCourse(), 5);
+	follower.Follow(got, 0f);
+	Require(follower.BeginFrontPass() && follower.FrontRamActive && !follower.FrontRamLunging, "A follower couldn't start its own ram.");
+	Require(!follower.BeginFrontPass(), "A second ram started over the first.");
+	follower.FollowTick(0.1f);
+	follower.FollowFrontRam(0f);
+	Require(!follower.FrontRamLunging, "The follower's ram lunged before its wind-up.");
+	follower.FollowTick(0.3f);
+	follower.FollowFrontRam(12f);
+	Require(!follower.FrontRamLunging, "The follower's ram lunged at a car still moving.");
+	follower.FollowFrontRam(0.5f);
+	Require(follower.FrontRamLunging, "The follower's ram never lunged at its stopped driver.");
+	follower.EndFrontRam(hit: true);
+	Require(follower.FrontIceActive && !follower.FrontRamActive, "The follower's ice ended with the strike.");
+	Console.WriteLine("Room ram: state fields, RamDone and Burst round trips; a follower's own ram winds up, lunges at a stopped car and ends on the strike.");
 }
 
 static void CheckTailgate()

@@ -3,7 +3,7 @@
 ## Now (2026-12-05, 0.0.36-dev in progress on `claude-branch-one`)
 
 - Owner's list, "do all of these immediately", in order: RPG rockets (done), tailgating attacks (done), smooth truck (done), room ram
-  cue (**in progress**: message layer and brain hooks committed, `BossChase` wiring next; plan in CLAUDE.md Status "Room ram cue"),
+  cue (done, CLAUDE.md Status "Room ram cue"),
   then the two-Yeti pickup with the roof Yeti's ice magic, the Workshop building rework, and per-car results **last**.
 - Owner on barrels: the fuse is too long and the bots drive right through them. Built (CLAUDE.md Status "Barrels act on touch, AI take
   ammo"): contact sets every barrel off for any car, explosive fuse 1 s, AI pick an ammo collector during the wind-up.
