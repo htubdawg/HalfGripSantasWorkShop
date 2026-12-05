@@ -6,6 +6,15 @@ the owner's results in `CLAUDE.md`'s Status. See the build sequence in [PLAN.md]
 Setup: HalfGripTools 1.0.6, `SantasWorkshop/` in `<game>\BepInEx\HalfGripMods\`, `Debug.VerboseLog=true` in the mod's cfg. The log is
 `BepInEx\LogOutput.log`.
 
+## Moving reindeer pickup (0.0.47-dev)
+
+- Clear the first gate while driving at speed. Check that the reindeer hook the car without a stop and turn it gradually toward
+  formation. Repeat beside another car or while changing lanes.
+- Clear a gate with some cars slow or stopped and others still driving. Watch the faster cars carry their momentum while the
+  slow cars get moving and join the pack. Check the descent and rolling release.
+- Run 0.0.47-dev on both machines and have the follower clear a gate while moving. Compare pickup motion and the shared release,
+  including the Arctic reward tow.
+
 ## Final truck fight (0.0.46-dev)
 
 - Play through Toy Works and the two-Yeti fight. At zero roof HP, watch the roof Yeti fall, check that the bay stays shut, and

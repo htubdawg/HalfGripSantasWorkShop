@@ -83,7 +83,7 @@ namespace HalfGripSantasWorkshop
 			internal Vector3 Point, Direction;
 		}
 		private BossBrain.Zone localTow, sentTow;
-		private float sentTowRelease, towStartedAt, localTowProgress;
+		private float sentTowRelease, localTowProgress;
 		/// <summary>The current attack's number: the host counts them, a follower keeps the last it was sent.</summary>
 		private int attackSeq;
 		private readonly List<Human> humans = new List<Human>(TestRoute.GridSize);
@@ -659,9 +659,8 @@ namespace HalfGripSantasWorkshop
 					Begin = Clock,
 					Release = brain.TruckGone ? Clock + TruckFinaleRules.RewardTowFlight + TowRules.ReleaseLead : 0f,
 				};
-				towStartedAt = Clock;
 			}
-			if (phaseTow.Release == 0f && brain.Distance >= phaseTow.TruckReady && Clock >= towStartedAt + TowRules.MinimumTime)
+			if (phaseTow.Release == 0f && brain.Distance >= phaseTow.TruckReady && Clock >= phaseTow.Begin + TowRules.MinimumTime)
 			{
 				phaseTow.Release = Clock + TowRules.ReleaseLead;
 			}
@@ -675,16 +674,20 @@ namespace HalfGripSantasWorkshop
 			}
 			float clock = Clock;
 			bool activeTow = phaseTow.Active(clock);
+			bool reward = phaseTow.Destination == BossBrain.Zone.ArcticExit && brain.TruckGone;
+			float progress = reward ? TowRules.RewardProgress(phaseTow.Begin, phaseTow.Release, clock)
+				: TowRules.TransferProgress(phaseTow.TruckStart, phaseTow.TruckReady, brain.Distance, phaseTow.Release, clock, phaseTow.Begin);
 			if (localTow != phaseTow.Destination && activeTow)
 			{
 				localTow = phaseTow.Destination;
 				localTowProgress = 0f;
+				float rate = TowRules.TransferProgressRate(phaseTow.TruckStart, phaseTow.TruckReady, brain.Speed, reward);
 				EndRam();
 				float start = brain.ZoneStart(phaseTow.Destination);
 				int slot = Array.IndexOf(phaseTow.Drivers, Net.LocalId);
 				if (slot >= 0 && !localDone)
 				{
-					rescue.BeginTransfer(manager.playerCarController, null, playerDistance, start, slot);
+					rescue.BeginTransfer(manager.playerCarController, null, playerDistance, start, slot, progress, rate);
 					TextController.EnqueueRandomText(1.2f, "REINDEER TOW TO THE NEXT PHASE");
 				}
 				if (role != Role.Follower)
@@ -698,14 +701,11 @@ namespace HalfGripSantasWorkshop
 						}
 						if (ally.alive || role == Role.Solo)
 						{
-							rescue.BeginTransfer(ally.carController, ally, allies.DistanceOf(ally), start, slot++);
+							rescue.BeginTransfer(ally.carController, ally, allies.DistanceOf(ally), start, slot++, progress, rate);
 						}
 					}
 				}
 			}
-			float progress = phaseTow.Destination == BossBrain.Zone.ArcticExit && brain.TruckGone
-				? TowRules.RewardProgress(phaseTow.Begin, phaseTow.Release, clock)
-				: TowRules.TransferProgress(phaseTow.TruckStart, phaseTow.TruckReady, brain.Distance, phaseTow.Release, clock);
 			localTowProgress = Mathf.Max(localTowProgress, progress);
 			rescue.MoveTransfer(localTowProgress, dt);
 			if (role != Role.Solo)

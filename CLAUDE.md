@@ -288,6 +288,12 @@ differs. It doesn't compile (no game DLLs there): run `tools/check.sh` before th
 
 ## Status (keep current)
 
+**Moving reindeer pickups (0.0.47-dev, 2026-12-05).** The owner reported a long pause at each phase transfer. The submitted log
+shows all six cars hooked at the Arctic gate. The old path pinned road distance until 10% of the truck's transfer. The new pickup
+uses the car's current velocity and heading, lifts over 0.7 seconds, and blends into the pack while moving. Room version 14 keeps
+the release on the host clock. Both compiles, boss sim and route checks passed. See the
+[moving pickup checks](docs/TESTING.md#moving-reindeer-pickup-0047-dev).
+
 **Final truck fight (0.0.46-dev, 2026-12-05).** Zero roof HP seals the bay and opens a separate truck bar worth 24 base damage.
 Santa drops three waves of ammo presents. The truck attacks with heavier cutoffs and brake checks and leaves 2.8 seconds of ice
 between its outer tyres. Room version 13 sends the new target, gift claims and host ice samples. Zero truck HP starts a 1.35-second
