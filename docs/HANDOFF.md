@@ -1,6 +1,10 @@
 # Handoff
 
-## Now (2026-12-05, 0.0.22-dev on `claude-branch-one`)
+## Now (2026-12-05, 0.0.23-dev on `claude-branch-one`)
+
+- **Owner feedback, fight tuning** (CLAUDE.md Status, "Owner feedback 2026-12-05"): tailgating is safe, the truck is jittery and
+  slow, and a second Yeti should board from the Workshop onto the trailer roof with ice magic. Causes recorded; design questions
+  asked before building.
 
 - **0.0.23-dev:** the owner's run of 0.0.22-dev ended with the Yeti driving off in the last phase: the 300 s escape clock ran out at
   six-car 4.0× health. Owner's fix, built: the clock counts only combat (`BossBrain.CombatTime`); the board counter pauses between

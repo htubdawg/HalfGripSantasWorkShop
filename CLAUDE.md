@@ -586,3 +586,17 @@ damage/s clear every zone with 115 s and 81 s of combat in 387 s and 327 s runs;
 timeout, late-clear and full-run checks; `tools/routecheck`. Whole six-car runs may now pass five minutes of driving (the owner's
 3–5 minute target): tuning waits on the owner's run. Not run in game.
 
+**Owner feedback (2026-12-05, fight tuning):** (1) Too easy: the Yeti can't stop you tailgating the truck and shooting his health
+down. Cause: `BossBrain.Tick` only starts an attack when the player is 72–240 units behind (`gap >= 72f && gap <= 240f`), so a
+tailgater gets no attacks at all. (2) The truck is jittery and too slow; you can pass it in third gear with a moderate loadout.
+Causes: the combat pace is deliberately capped at the player's speed − 20 (`PassingHeadroom`, from the 0.0.4 request to make
+overtaking for a ram possible) and at 105 units/s (`CombatSpeedLimit`); the jitter is the truck's visuals and kinematic bodies being
+moved only in `FixedUpdate` (50 Hz) with no interpolation, while the camera follows the player's car every frame. Owner's wish: find
+the slowest equipped car and make the truck perform slightly worse than it. Game fact: a car's top speed comes from
+`CarLink.speedMultiplier` (`Stats.Get(Stat.TopSpeed, carStats.speedMultiplier)`, base 100) and its acceleration from
+`CarLink.engineAccel`; `NAutomaticShifter` puts the redline at forward speed / speedMultiplier × gear ratio = 1. Remote players'
+loadouts aren't sent by the Multiplayer mod, so in a room each machine must send its own. (3) The Workshop Yeti needs animating. Owner's
+idea: two Yetis; the truck picks up the one in the Workshop, who jumps onto the trailer roof and joins the fight with ice magic (no
+barrels). Note: no Blender in the cloud session (the rig and clips in `tools/yeti/` were authored in Blender). Questions asked
+before building.
+
