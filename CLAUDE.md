@@ -286,6 +286,11 @@ differs. It doesn't compile (no game DLLs there): run `tools/check.sh` before th
 
 ## Status (keep current)
 
+**Two-Yeti fight at the Workshop exit (2026-12-05, `gpt-branch-two`):** The first driver out of Toy Works starts the finale once
+the roof Yeti is aboard. The roof Yeti stays exposed during truck rams. The bay stays immune and its door begins closing on the
+barrel release tick. The attack sequence keeps both Yetis active when drivers tailgate. Both compiles, the boss sim and the route
+check passed. The route check reports its existing unused-variable warning. In-game timing and room cues remain to be checked.
+
 **Owner follow-up and results audit (2026-12-05, `gpt-branch-two`):** Start the two-Yeti fight at the Workshop interior exit.
 Keep the roof Yeti's ice attacks and discuss turn-responsive movement. The bay Yeti stays immune and shuts the door immediately
 after each barrel. Increase attack areas and replace the green barrel's sap slick with an irregular, very slippery ice spill. Make

@@ -1,5 +1,13 @@
 # In-game checks
 
+## Two-Yeti fight at the Workshop exit
+
+- Follow the truck through Toy Works. The finale starts as the first car exits the hall and the roof Yeti is aboard. Repeat with
+  the second player leading in a room and watch for the same phase and first attack on both machines.
+- Shoot the roof Yeti during a truck ram and confirm the hit counts. Shoot through the bay door during a barrel drop and confirm
+  the bay Yeti stays immune. Check that the door starts closing as the barrel leaves.
+- Stay close behind the trailer and watch for both roof attacks and barrel drops.
+
 The owner or a tester runs one short checklist per playable build. Keep detailed checks here for regression testing and record
 the owner's results in `CLAUDE.md`'s Status. See the build sequence in [PLAN.md](PLAN.md).
 

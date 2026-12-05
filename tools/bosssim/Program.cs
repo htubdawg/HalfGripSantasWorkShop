@@ -667,7 +667,21 @@ static void CheckZoneAttacks()
 	CheckAttacks(BossBrain.Throw.Snow, BossBrain.Throw.Ice, BossBrain.Throw.BrakeCheck, BossBrain.Throw.Pit);
 	Require(boss.Hit(50f), "Could not advance the phase test to the workshop.");
 	MoveTo(BossBrain.Zone.Workshop);
-	MoveTo(BossBrain.Zone.Finale);
+	float hallExit = boss.HallAnchor + WorkshopStageLayout.Exit;
+	Require(boss.ZoneStart(BossBrain.Zone.Finale) == hallExit, "The finale is not anchored to the Workshop exit.");
+	while (boss.Distance < boss.BoardPoint)
+	{
+		boss.Tick(Tick, hallExit - 1f, boss.Distance - 100f, 0f);
+	}
+	Require(boss.Phase == BossBrain.State.Workshop, "The finale started while the pack was still inside.");
+	boss.Tick(Tick, hallExit, boss.Distance - 100f, 0f);
+	Require(boss.TwoYeti && boss.RoofExposed && !boss.BayExposed, "The first driver out of the hall did not start the two-Yeti fight.");
+	var follower = new BossBrain(new LoopCourse(), 77);
+	follower.Follow(boss.Capture(boss.Elapsed), 0f);
+	Require(follower.TwoYeti && follower.RoofExposed && !follower.BayExposed && follower.ZoneStart(BossBrain.Zone.Finale) == hallExit,
+		"The follower did not get the finale at the Workshop exit.");
+	boss.Tick(Tick, hallExit, boss.Distance - 100f, 0f);
+	Require(boss.Attack == BossBrain.Throw.FrostBolt, "The roof Yeti did not wind up as soon as a driver was in range.");
 	// Owner (2026-12-05): two Yetis. The roof Yeti's frost bolts and ice walls, the truck's rams, and the bay Yeti's barrels at a
 	// slower rate through a door only ajar; only the roof Yeti can be hurt.
 	CheckAttacks(BossBrain.Throw.FrostBolt, BossBrain.Throw.IceWall, BossBrain.Throw.BrakeCheck, BossBrain.Throw.Pit,
@@ -700,9 +714,10 @@ static void CheckZoneAttacks()
 		float deadline = boss.Elapsed + 90f;
 		while (boss.Elapsed < deadline && boss.Phase == BossBrain.State.Chasing)
 		{
-			float player = boss.Distance - 130f;
+			float player = boss.Distance - 95f;
 			BossBrain.Throw before = boss.Attack;
-			boss.Tick(Tick, player, player, 0f);
+			float beforeDoor = boss.Door;
+			BossBrain.Throw released = boss.Tick(Tick, player, player, 0f);
 			if (before == BossBrain.Throw.None && boss.Attack != BossBrain.Throw.None)
 			{
 				attacks++;
@@ -710,10 +725,19 @@ static void CheckZoneAttacks()
 			}
 			Require(boss.TwoYeti && !boss.BayExposed, "The bay Yeti could be hurt in the two-Yeti finale.");
 			Require(boss.Door <= BossBrain.DoorAjar + 1e-4f, $"The finale's doors opened past ajar ({boss.Door:0.00}).");
-			Require(boss.RoofExposed == !boss.FrontIceActive, "The roof Yeti wasn't open to fire in the finale.");
+			if (BossBrain.IsBarrel(released))
+			{
+				Require(beforeDoor == BossBrain.DoorAjar && boss.Door < beforeDoor, "The bay door did not start closing on the drop.");
+			}
+			if (boss.AttackTime > BossBrain.UnderhandRelease + 0.2f)
+			{
+				Require(boss.Door == 0f, "The bay door stayed ajar after a barrel drop.");
+			}
+			Require(boss.RoofExposed, "The roof Yeti wasn't open to fire in the finale.");
 		}
 		Require(attacks >= 12 && barrels * 4 <= attacks + 1 && barrels * 5 >= attacks - 2,
 			$"The finale's bay Yeti dropped {barrels} barrels in {attacks} attacks (about one in four wanted).");
+		Require(boss.BeginFrontPass() && boss.RoofExposed && !boss.BayExposed, "A truck ram changed which Yeti could be hit.");
 		Console.WriteLine($"Two Yetis: {attacks} finale attacks in 90 s, {barrels} barrels through the ajar door, the bay never exposed.");
 	}
 

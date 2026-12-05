@@ -204,6 +204,7 @@ namespace HalfGripSantasWorkshop
 			if (connector == CourseLayout.VillageToLake)
 			{
 				zoneStarts[(int)BossBrain.Zone.Workshop] = start + CourseLayout.WorkshopZoneStart;
+				zoneStarts[(int)BossBrain.Zone.Finale] = start + CourseLayout.HallLocal + WorkshopStageLayout.Exit;
 			}
 			if (connector == CourseLayout.Exit)
 			{
@@ -220,15 +221,9 @@ namespace HalfGripSantasWorkshop
 			float merge = CourseLayout.Merge(loopIndex);
 			float start = End;
 			Add(leg, merge, Legs[leg].Length - merge, start);
-			BossBrain.Zone zone = loopIndex switch
+			if (loopIndex is 1 or 2)
 			{
-				0 => BossBrain.Zone.ArcticStart,
-				1 => BossBrain.Zone.NorthPole,
-				2 => BossBrain.Zone.Village,
-				_ => BossBrain.Zone.Finale,
-			};
-			if (loopIndex > 0)
-			{
+				BossBrain.Zone zone = loopIndex == 1 ? BossBrain.Zone.NorthPole : BossBrain.Zone.Village;
 				zoneStarts[(int)zone] = start;
 			}
 			AddLap();

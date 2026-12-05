@@ -2,12 +2,14 @@
 
 ## Now (2026-12-05, 0.0.36-dev on `gpt-branch-two`)
 
-- Owner's next priorities are the two-Yeti start at the Workshop interior exit, larger areas of effect, and replacement of sap with
+- The two-Yeti fight now starts at the Workshop interior exit (once the roof Yeti is aboard). The roof remains exposed during truck
+  rams and the bay door starts closing on each barrel drop. Both compiles, the boss sim and route check passed. In-game checks are
+  in TESTING.md. The owner's next step is coordinated reindeer towing for the entire pack during phase transfers.
+- Remaining gameplay priorities include larger areas of effect and replacement of sap with
   a very slippery ice spill. Ram wheels in combat and between phases, with slightly more damage toward the cab and a capped transfer
   bonus. Use a constrained physical trailer, stronger cutoff and sideswipe reactions, and consider a bay Yeti knockback swipe. Spilled gifts
   become physics obstacles for up to 15 seconds and break when the truck hits them. See [PLAN.md](PLAN.md#next-gameplay-pass).
   The owner confirmed ordinary bumper hits count, with stronger plow/spike hits, and trailer physics runs throughout the race.
-  This pass recorded the decisions for the next agent. Gameplay implementation is pending.
 - Trailer reference: Open World's [`TruckBody.cs` at `008ce305`](https://github.com/htubdawg/HalfGripOpenWorld/blob/008ce305da0c8991e85a5bee0bd0cc6b51bfc48e/OpenWorld/src/TruckBody.cs)
   has a fifth-wheel `ConfigurableJoint` with locked translation, ±12° pitch, ±80° yaw and ±3° roll, plus raycast tyre grip and a
   correction when the kingpin stretches. Use those limits as a starting point and check actual tractor/trailer shell clearance at

@@ -103,8 +103,8 @@ namespace HalfGripSantasWorkshop
 		internal bool CanDamage => BayExposed || RoofExposed;
 		/// <summary>The Yeti in the trailer can be hit through the open door (never in the two-Yeti phase: he hides).</summary>
 		internal bool BayExposed => Phase == State.Chasing && !TwoYeti && Door >= 1f && !FrontIceActive && !IsTruckAttack(Attack);
-		/// <summary>The roof Yeti (the two-Yeti phase) can be hit, out in the open, except while the truck rams a car that passed.</summary>
-		internal bool RoofExposed => Phase == State.Chasing && TwoYeti && !FrontIceActive;
+		/// <summary>The roof Yeti stays exposed throughout the two-Yeti fight.</summary>
+		internal bool RoofExposed => Phase == State.Chasing && TwoYeti;
 		/// <summary>
 		/// Owner (2026-12-05): the Yeti picked up at the Workshop rides the trailer roof in the finale and is the one to hit; the
 		/// trailer's Yeti hides.
@@ -149,7 +149,7 @@ namespace HalfGripSantasWorkshop
 		/// </summary>
 		internal TruckPace Pace { get; set; }
 
-		/// <summary>The distance where a zone's loop is entered, or infinity until the road to it is committed.</summary>
+		/// <summary>The distance where a zone begins, or infinity until the road to it is committed.</summary>
 		internal float ZoneStart(Zone zone) => course.ZoneStart(zone);
 
 		/// <summary>
@@ -323,7 +323,7 @@ namespace HalfGripSantasWorkshop
 			Speed = MoveToward(Speed, targetSpeed, (targetSpeed < Speed ? ChaseBraking : accel) * dt);
 			Distance += Speed * dt;
 			float goalDoor = FrontIceActive || IsTruckAttack(Attack) ? 0f
-				: TwoYeti ? (IsBarrel(Attack) ? DoorAjar : 0f)
+				: TwoYeti ? (IsBarrel(Attack) && AttackTime + dt < UnderhandRelease ? DoorAjar : 0f)
 				: Math.Clamp(Elapsed - doorReadyAt, 0f, 1f);
 			Door = MoveToward(Door, goalDoor, 3f * dt);
 
@@ -343,24 +343,23 @@ namespace HalfGripSantasWorkshop
 				return released;
 			}
 
-			if (tailgateTime >= CloseHold && Elapsed >= nextAttack - CloseEarly)
+			if (!TwoYeti && tailgateTime >= CloseHold && Elapsed >= nextAttack - CloseEarly)
 			{
-				// Brake-checks only where the zone already uses them (the Village and the finale); elsewhere, and every other time,
+				// Brake-checks only where the zone already uses them (the Village); elsewhere, and every other time,
 				// the heavy barrel straight off the back.
 				bool brake = Array.IndexOf(CurrentZone == Zone.NorthPole ? NorthPoleAttacks : CurrentZone == Zone.ArcticStart ? Array.Empty<Throw>() : WinterAttacks,
 					Throw.BrakeCheck) >= 0 && (closeAttacks & 1) == 1;
-				// In the finale the bay Yeti only drops barrels on his own slower round: the roof Yeti's frost bolt instead.
-				Attack = brake ? Throw.BrakeCheck : TwoYeti ? Throw.FrostBolt : Throw.Underhand;
+				Attack = brake ? Throw.BrakeCheck : Throw.Underhand;
 				closeAttacks++;
 				CloseAttack = true;
 				CloseTarget = playerDistance;
 				tailgateTime = 0f;
 				AttackTime = 0f;
-				nextAttack = Elapsed + (CurrentZone == Zone.Finale ? FinaleAttackInterval : AttackInterval);
+				nextAttack = Elapsed + AttackInterval;
 				return Throw.None;
 			}
 
-			if (!FrontIceActive && Elapsed >= nextAttack && gap >= 72f && gap <= 240f)
+			if (!FrontIceActive && Elapsed >= nextAttack && gap >= (TwoYeti ? CloseMinGap : 72f) && gap <= 240f)
 			{
 				if (TwoYeti)
 				{
@@ -378,9 +377,11 @@ namespace HalfGripSantasWorkshop
 					Attack = ammoRoll ? Throw.AmmoRoll : NextSpecial();
 					rollsWithoutAmmo = ammoRoll ? 0 : rollsWithoutAmmo + 1;
 				}
-				CloseAttack = false;
+				// Tailgating still affects aim, while both Yetis keep their turns in the attack schedule.
+				CloseAttack = TwoYeti && tailgateTime >= CloseHold;
+				CloseTarget = playerDistance;
 				AttackTime = 0f;
-				nextAttack = Elapsed + (CurrentZone == Zone.Finale ? FinaleAttackInterval : AttackInterval);
+				nextAttack = Elapsed + (TwoYeti ? FinaleAttackInterval : AttackInterval);
 			}
 			return Throw.None;
 		}
@@ -560,13 +561,15 @@ namespace HalfGripSantasWorkshop
 				DriveOn(dt, Cruise());
 			}
 			float start = ZoneStart(nextZone);
-			if (float.IsInfinity(start) || Distance < start || leaderDistance < start)
+			// Let the first driver out of the hall trigger the finale once the roof Yeti is aboard.
+			float truckStart = nextZone == Zone.Finale ? BoardPoint : start;
+			if (float.IsInfinity(start) || Distance < truckStart || leaderDistance < start)
 			{
 				return;
 			}
 
 			CurrentZone = nextZone;
-			specialIndex = nextZone == Zone.Finale ? 3 : 0;
+			specialIndex = 0;
 			if (CurrentZone == Zone.Workshop)
 			{
 				Phase = State.Workshop;
@@ -575,7 +578,7 @@ namespace HalfGripSantasWorkshop
 
 			Phase = State.Chasing;
 			doorReadyAt = Elapsed;
-			nextAttack = Elapsed + FirstAttack;
+			nextAttack = Elapsed + (TwoYeti ? 0f : FirstAttack);
 		}
 
 		internal bool Hit(float damage)
@@ -635,7 +638,7 @@ namespace HalfGripSantasWorkshop
 
 		/// <summary>The hall's anchor on the drive, or infinity until the Toy Works road is committed.</summary>
 		internal float HallAnchor => ZoneStart(Zone.Workshop) + (CourseLayout.HallLocal - CourseLayout.WorkshopZoneStart);
-		/// <summary>The tractor's distance as the Yeti lands in the rear bay.</summary>
+		/// <summary>The tractor's distance as the Yeti lands on the trailer roof.</summary>
 		internal float BoardPoint => HallAnchor + WorkshopStageLayout.BoardAhead;
 		/// <summary>The tractor's distance as the Yeti starts the grab: one scene's length of crawl before the board point.</summary>
 		internal float BoardStart => BoardPoint - WorkshopStageLayout.BoardSpeed * WorkshopStageLayout.SceneDuration;
