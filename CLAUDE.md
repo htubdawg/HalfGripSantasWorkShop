@@ -67,7 +67,7 @@ tools/yeti/                Yeti sculpt, coat atlas and authored attack clips
 tools/trailer/             Trailer rear bay, hinged doors, Blender source and GLB export
 tools/livery/              truck livery painter (paint.py), accessories generator (accessories.py), preview (preview.py)
 tools/village/             Unplaced village scenery, Blender generator and individual GLBs
-tools/workshop/            Drive-through factory dressing, editable GLB and cockpit renders
+tools/workshop/            Drive-through factory dressing, editable GLB, cockpit renders and the hall preview (hall.mjs)
 tools/arctic/              Breakaway ice, rail consist, station, scenery and effect generators
 tools/santa/               Reviewed Open World sleigh source and export tool
 tools/check.sh             compile the mod against the game without the game
@@ -89,6 +89,7 @@ docs/yeti-preview.jpg      front, back, profile and face views of the Yeti
 docs/yeti-throws-preview.jpg   throw wind-ups and releases through the open left leaf
 docs/truck-livery.png      the livery and accessories, full and 4x pixelated
 docs/trailer-preview.jpg   the assembled truck and open, empty and closed views of its rear
+docs/workshop-hall.jpg     the Toy Works hall from the road, the aisle, the factory windows, the roof and outside
 ```
 
 ### src/ (keep this table current as files are added)
@@ -123,6 +124,7 @@ docs/trailer-preview.jpg   the assembled truck and open, empty and closed views 
 | `ArcticStart.cs` | Builds the ice wall and bursts it as the truck reaches it, with its crack and landing thuds; the aurora ribbon round the camera over the Arctic roads |
 | `WorkshopProps.cs` | Shootable gift stacks and debris that slows the truck |
 | `WorkshopStage.cs`, `WorkshopStageLayout.cs`, `WorkshopDressingModels.cs` | Drive-through factory, scenery, conveyor and the Yeti's present grab |
+| `WorkshopHall.cs` | The Toy Works hall's shell as boxes: timber gable roof, walls, windows, garlands, bunting, lanterns (no Unity types) |
 | `WorkshopRescue.cs`, `TowRules.cs` | Player and AI wreck recovery, fetching a driver left behind between phases, pack tail, driving handoff |
 | `RoomWrecks.cs` | In a room, hands this machine's wrecked driver from the Multiplayer mod's wreck rule to the reindeer |
 | `ReindeerTeam.cs`, `DeerModel.cs` | Winter buck rig, traces, gallop and fly-off |
@@ -983,4 +985,18 @@ here). Checked: both 0.419 compiles (stand-in and real HalfGripTools 1.0.6) with
 `CheckTwoYeti` (bay never exposed, doors never past 0.4, roof open except in the front-pass freeze, about one barrel in four) and the
 finale's attack set; `tools/routecheck`. Not rendered (the roof rig uses the approved sculpt and clips, the ice pieces are plain boxes;
 no Blender in the cloud session) and not run in game: the roof Yeti's place and scale on the trailer, the bolt and wall at night.
+
+**Workshop hall rework (0.0.36-dev):** the owner's list item (the old hall shell "looks horrible", 2026-12-04). The hall's shell is now
+`WorkshopHall` (no Unity types): a timber barn with a gable roof (ridge 24 units over the factory side's x 17, timber planks, a snow
+layer, rafters every 18 units, tie beams, king and queen posts at the lamp rows, stepped red gable boards at both ends), red board walls
+over a green wainscot with cream trim, moonlit four-pane windows in the outer wall's bays without a sign, a wreath above each of GPT's
+striped pilasters, pine garlands swagged pilaster to pilaster along both sides of the aisle with red, green, gold and blue bulbs (above
+the GLB's own bulb strings), red, green and gold pennants on four lines across the aisle, gold-framed lanterns, a plank floor on the
+factory side. `WorkshopStage.BuildHall` builds it as one mesh with a submesh per palette colour (623 boxes) and a collider on each solid
+box (the same walls, floor, sill, lintel and partitions as before); the conveyor, counter, lights and GPT's interior and exterior GLBs
+are unchanged. Checked: both 0.419 compiles (stand-in and real HalfGripTools 1.0.6) with zero errors and warnings; `tools/routecheck`
+new hall check (nothing over the road below 14.2, lowest 14.27 against the trailer's 13.56; nothing beside it nearer than 0.72 past
+the road edge; the factory windows open); `tools/bosssim`; rendered with the new three.js preview `tools/workshop/hall.mjs` together
+with GPT's dressing GLB and factory front, and looked at ([sheet](docs/workshop-hall.jpg)). Not run in game: brightness at night
+with the game's lights and pixelization, frame rate (one mesh, about 15k vertices).
 

@@ -10,6 +10,7 @@
     <Compile Include="../../SantasWorkshop/src/TestRoute.cs" Link="TestRoute.cs" />
     <Compile Include="../../SantasWorkshop/src/ChasePath.cs" Link="ChasePath.cs" />
     <Compile Include="../../SantasWorkshop/src/WorkshopStageLayout.cs" Link="WorkshopStageLayout.cs" />
+    <Compile Include="../../SantasWorkshop/src/WorkshopHall.cs" Link="WorkshopHall.cs" />
     <Compile Include="../../SantasWorkshop/src/BossBrain.cs" Link="BossBrain.cs" />
     <Compile Include="../../SantasWorkshop/src/BossRoom.cs" Link="BossRoom.cs" />
     <Compile Include="../../SantasWorkshop/src/BodyPlayback.cs" Link="BodyPlayback.cs" />

@@ -224,6 +224,33 @@ for (int l = 0; l < legs.Length; l++)
 }
 Require(WorkshopStageLayout.Partition - .625f > TestRoute.HalfWidth && WorkshopStageLayout.Roof - 1.8f > 4.11f * 3.3f,
 	"The partition or an overhead fixture can clip the truck or the driving lanes.");
+// The hall's shell (WorkshopHall): nothing over the road below the headroom, the factory windows open, the trailer under every beam.
+var hallBoxes = WorkshopHall.Boxes();
+float lowestOverRoad = float.MaxValue, nearestSide = float.MaxValue;
+foreach (var box in hallBoxes)
+{
+	var corners = box.Corners();
+	float x0 = corners.Min(c => c.X), x1 = corners.Max(c => c.X), y0 = corners.Min(c => c.Y), y1 = corners.Max(c => c.Y);
+	float z0 = corners.Min(c => c.Z), z1 = corners.Max(c => c.Z);
+	bool alongHall = z1 > WorkshopStageLayout.Entrance && z0 < WorkshopStageLayout.Exit;
+	if (alongHall && x1 > -WorkshopHall.RoadEdge && x0 < WorkshopHall.RoadEdge && y1 > 0.1f)
+	{
+		Require(y0 >= WorkshopHall.Headroom, $"The hall's {box.Name} hangs over the road at {y0:0.00} (z {box.Z:0}).");
+		lowestOverRoad = Math.Min(lowestOverRoad, y0);
+	}
+	else if (alongHall && y0 < WorkshopHall.Headroom && y1 > 0.1f)
+	{
+		nearestSide = Math.Min(nearestSide, Math.Min(Math.Abs(x0) , Math.Abs(x1)) - WorkshopHall.RoadEdge);
+	}
+	foreach (var (open, close) in WorkshopHall.Windows)
+	{
+		bool inWindow = z1 > open && z0 < close && x1 > WorkshopStageLayout.Partition - 1f && x0 < WorkshopStageLayout.Partition + 1f &&
+			y1 > 3.2f && y0 < 10.2f;
+		Require(!inWindow || box.Name == "Window mullion", $"The hall's {box.Name} blocks a factory window (z {box.Z:0}).");
+	}
+}
+Require(WorkshopHall.Headroom > 4.11f * 3.3f + 0.5f, "The hall's headroom doesn't clear the trailer.");
+Console.WriteLine($"Factory hall shell: {hallBoxes.Count} boxes, lowest over the road {lowestOverRoad:0.00} (trailer 13.56), nearest beside it {nearestSide:0.00} past the edge, windows open.");
 Console.WriteLine("Grid, finish, racing line, road mesh and factory hall checks passed.");
 
 // Set dressing: an independent pass over the final list. Nothing but the factory front (built over the road) and the rails
@@ -488,7 +515,18 @@ if (args.Length > 1)
 	json.WriteLine("]");
 }
 
-if (args.Length > 4)
+if (args.Length > 5 && args[5] != "-")
+{
+	// The hall's shell for tools/workshop/hall.mjs: each box's eight corners (hall frame) and its palette index; the palette.
+	var inv = CultureInfo.InvariantCulture;
+	using var json = new StreamWriter(args[5]);
+	json.Write("{\"palette\":[" + string.Join(",", WorkshopHall.Colours.Select(c => $"[\"#{c.Rgb:x6}\",{c.Glow.ToString(inv)}]")) + "],\"boxes\":[");
+	json.Write(string.Join(",", WorkshopHall.Boxes().Select(b => "{\"p\":" + (int)b.Paint + ",\"c\":[" +
+		string.Join(",", b.Corners().Select(c => string.Create(inv, $"{c.X:0.###},{c.Y:0.###},{c.Z:0.###}"))) + "]}")));
+	json.Write("],\"lights\":[" + string.Join(",", WorkshopHall.Lights().Select(l => string.Create(inv, $"[{l.X},{l.Y},{l.Z},{l.Range},{l.Intensity}]"))) + "]}");
+}
+
+if (args.Length > 4 && args[4] != "-")
 {
 	// The street lamp for the preview: positions, a palette colour per vertex and the faces of its body and its glowing bulbs.
 	var (body, bulbs) = StreetLampMesh.Build();

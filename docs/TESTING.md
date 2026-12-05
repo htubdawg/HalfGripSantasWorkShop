@@ -190,6 +190,9 @@ The owner tested the 0.95 km loop in-game and reported that it looked good.
   then, to push a barrel out. The roof Yeti throws glowing frost bolts at your lane (dash light, lane mark): staying in it frosts the
   screen and makes the car slide for about 3 s. Ice walls pop up across one or two lanes behind the truck: hitting one shatters it,
   hurts and slows you; the AI steer round them.
+- [ ] The Toy Works hall ([preview](workshop-hall.jpg)): a timber barn inside, snowy gable roof outside, garlands with coloured bulbs
+  along both walls, pennants over the road, moonlit windows on the left. Nothing touches the truck, the factory windows still show the
+  Yeti's grab, the frame rate holds.
 
 ## Respawns, barrels, grip, start, ice sound (0.0.32-dev)
 

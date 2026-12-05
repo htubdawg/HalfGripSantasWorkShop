@@ -13,13 +13,13 @@ namespace HalfGripSantasWorkshop
 		private Transform floor;
 		private Transform stolenGift;
 		private BossTruck truck;
-		private Mesh cube;
+		private Mesh cube, hallMesh;
 		private ChasePath path;
 		private bool playing, complete;
 
 		/// <summary>The present scene is under way: the Workshop Yeti is still running for the truck.</summary>
 		internal bool Playing => playing && !complete;
-		private Material steel, beam, plaster, rubber, ribbon, red, green, blue;
+		private Material steel, beam, rubber, ribbon, red, green, blue;
 
 		internal void Build(ChasePath path, BossTruck boss, Shader shader)
 		{
@@ -30,7 +30,6 @@ namespace HalfGripSantasWorkshop
 			cube = WorkshopProps.UnitCube();
 			steel = Paint(shader, 0x24626D, 0.24f);
 			beam = Paint(shader, 0x8C3036, 0.26f);
-			plaster = Paint(shader, 0x947659, 0.32f);
 			rubber = Paint(shader, 0x283138, 0.25f);
 			ribbon = Paint(shader, 0xF1C064, 0.48f);
 			red = Paint(shader, 0xBA3845, 0.32f);
@@ -80,53 +79,79 @@ namespace HalfGripSantasWorkshop
 			}
 		}
 
+		/// <summary>The hall's shell from <see cref="WorkshopHall"/>: one mesh with a submesh per palette colour, colliders on the solid boxes.</summary>
 		private void BuildHall(Shader shader)
 		{
-			const float entry = WorkshopStageLayout.Entrance;
-			const float exit = WorkshopStageLayout.Exit;
-			const float partition = WorkshopStageLayout.Partition;
-			const float roof = WorkshopStageLayout.Roof;
-			float depth = exit - entry;
-			float center = (exit + entry) * 0.5f;
-			Block("Drive-through roof", steel, new Vector3(17f, roof + 0.9f, center), new Vector3(87f, 1.8f, depth), true);
-			Block("Outer wall", plaster, new Vector3(-25.7f, roof * 0.5f, center), new Vector3(2.4f, roof, depth), true);
-			Block("Factory back wall", plaster, new Vector3(59f, roof * 0.5f, center), new Vector3(2.4f, roof, depth), true);
-			Block("Factory side floor", rubber, new Vector3(42f, 0.12f, center), new Vector3(34f, 0.24f, depth), true);
-			Block("Window sill", steel, new Vector3(partition, 1.32f, center), new Vector3(1.25f, 2.64f, depth), true);
-			Block("Window lintel", steel, new Vector3(partition, 13.25f, center), new Vector3(1.25f, 5.5f, depth), true);
+			List<WorkshopHall.Box> boxes = WorkshopHall.Boxes();
+			int paints = WorkshopHall.Colours.Length;
+			var vertices = new List<Vector3>(boxes.Count * 24);
+			var normals = new List<Vector3>(boxes.Count * 24);
+			var triangles = new List<int>[paints];
+			for (int i = 0; i < paints; i++)
+			{
+				triangles[i] = new List<int>();
+			}
+			// Faces by corner bits (WorkshopHall.Box.Corners): -x, +x, -y, +y, -z, +z.
+			int[][] faces = { new[] { 0, 2, 6, 4 }, new[] { 1, 5, 7, 3 }, new[] { 0, 4, 5, 1 }, new[] { 2, 3, 7, 6 }, new[] { 0, 1, 3, 2 }, new[] { 4, 6, 7, 5 } };
+			foreach (WorkshopHall.Box box in boxes)
+			{
+				var corners = box.Corners();
+				Vector3 middle = new Vector3(box.X, box.Y, box.Z);
+				foreach (int[] face in faces)
+				{
+					Vector3 a = Point(corners[face[0]]), b = Point(corners[face[1]]), c = Point(corners[face[2]]), d = Point(corners[face[3]]);
+					Vector3 normal = Vector3.Cross(b - a, c - a).normalized;
+					// Unity's front faces wind clockwise seen from outside, which makes this cross product point outward.
+					if (Vector3.Dot(normal, (a + c) * 0.5f - middle) < 0f)
+					{
+						(b, d) = (d, b);
+						normal = -normal;
+					}
+					int start = vertices.Count;
+					vertices.Add(a);
+					vertices.Add(b);
+					vertices.Add(c);
+					vertices.Add(d);
+					for (int k = 0; k < 4; k++)
+					{
+						normals.Add(normal);
+					}
+					triangles[(int)box.Paint].AddRange(new[] { start, start + 1, start + 2, start, start + 2, start + 3 });
+				}
+				if (box.Solid)
+				{
+					GameObject solid = new GameObject(box.Name);
+					solid.transform.SetParent(transform, false);
+					solid.transform.SetLocalPositionAndRotation(middle, Quaternion.Euler(box.Pitch, 0f, box.Roll));
+					solid.AddComponent<BoxCollider>().size = new Vector3(box.W, box.H, box.D);
+				}
+			}
 
-			foreach (var (from, to) in new[] { (entry, 58f), (140f, 149f), (222f, 231f), (269f, exit) })
+			hallMesh = new Mesh { name = "Toy works hall", indexFormat = UnityEngine.Rendering.IndexFormat.UInt32 };
+			hallMesh.SetVertices(vertices);
+			hallMesh.SetNormals(normals);
+			hallMesh.subMeshCount = paints;
+			var materials = new Material[paints];
+			for (int i = 0; i < paints; i++)
 			{
-				Block("Factory partition", plaster, new Vector3(partition, 6.3f, (from + to) * 0.5f),
-					new Vector3(1.25f, 7.4f, to - from), true);
+				hallMesh.SetTriangles(triangles[i], i);
+				materials[i] = Paint(shader, WorkshopHall.Colours[i].Rgb, WorkshopHall.Colours[i].Glow);
 			}
-			SightBarrier(new Vector3(partition, 6.35f, center), new Vector3(1.05f, 7.5f, depth));
-			foreach (float z in new[] { 67f, 126f, 154f, 211f, 238f, 261f })
-			{
-				Block("Window mullion", beam, new Vector3(partition, 6.35f, z), new Vector3(1.8f, 7.45f, 0.74f));
-			}
+			hallMesh.RecalculateBounds();
+			GameObject shell = new GameObject("Toy works hall");
+			shell.transform.SetParent(transform, false);
+			shell.AddComponent<MeshFilter>().sharedMesh = hallMesh;
+			shell.AddComponent<MeshRenderer>().sharedMaterials = materials;
 
-			Material lamp = Paint(shader, 0xFFD49A, 1.8f);
-			foreach (float z in new[] { entry + 2f, 50f, 114f, 175f, 235f, 295f, exit - 2f })
+			const float entry = WorkshopStageLayout.Entrance, exit = WorkshopStageLayout.Exit;
+			SightBarrier(new Vector3(WorkshopStageLayout.Partition, 6.35f, (exit + entry) * 0.5f), new Vector3(1.05f, 7.5f, exit - entry));
+			foreach (var (x, y, z, range, intensity) in WorkshopHall.Lights())
 			{
-				Block("Roof truss", beam, new Vector3(17f, roof - 0.7f, z), new Vector3(85f, 1.4f, 2.25f));
-				Block("Drive-through lamp", lamp, new Vector3(-0.3f, roof - 1.56f, z), new Vector3(11f, 0.28f, 2f));
-				LightAt(new Vector3(-0.3f, roof - 2f, z), 30f, 3f);
-				Block("Factory lamp", lamp, new Vector3(39f, 12.2f, z), new Vector3(6f, 0.36f, 2f));
-				LightAt(new Vector3(39f, 11.9f, z), 32f, 5f);
-			}
-			foreach (float z in new[] { 90f, 163f, 244f })
-			{
-				Block("Task fixture casing", steel, new Vector3(45f, 12.76f, z), new Vector3(7.1f, 0.42f, 2.12f));
-				Block("Task fixture", lamp, new Vector3(45f, 12.49f, z), new Vector3(6.7f, 0.18f, 1.76f));
-				LightAt(new Vector3(45f, 11.99f, z), 22f, 4.5f);
-			}
-			for (int i = 0; i < 9; i++)
-			{
-				Block("Entrance stripe", i % 2 == 0 ? ribbon : beam,
-					new Vector3(-21.5f + i * 5.25f, 0.045f, entry + 2.2f), new Vector3(2.6f, 0.045f, 3.4f));
+				LightAt(new Vector3(x, y, z), range, intensity);
 			}
 		}
+
+		private static Vector3 Point((float X, float Y, float Z) p) => new Vector3(p.X, p.Y, p.Z);
 
 		private void BuildFactoryFloor()
 		{
@@ -319,6 +344,10 @@ namespace HalfGripSantasWorkshop
 		private void OnDestroy()
 		{
 			Object.Destroy(cube);
+			if (hallMesh != null)
+			{
+				Object.Destroy(hallMesh);
+			}
 			foreach (Material paint in paints)
 			{
 				Object.Destroy(paint);
