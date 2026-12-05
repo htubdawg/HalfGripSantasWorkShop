@@ -48,10 +48,10 @@ stand: don't reopen them.
 
 Owner priorities from 2026-12-05. The Workshop exit and barrel changes are implemented.
 
-- **Two Yetis at the Workshop exit.** Start the phase immediately after the pack starts emerging from the Workshop interior.
-  Both Yetis attack. Keep the roof Yeti's frost bolts and ice walls and make him the direct Yeti damage target. The Yeti in the bay stays
-  invulnerable, cracks the door to drop barrels and shuts it immediately after each drop. Consider a small lean and recovery on
-  bends, with a bracing pose in sharper turns. Keep the aim and the tell readable through turns.
+- **Two Yetis at the Workshop exit (0.0.37-dev).** The phase begins as the pack starts emerging from the Workshop interior. Both
+  Yetis attack. The roof Yeti casts frost bolts and ice walls and is the direct Yeti damage target. The Yeti in the bay stays
+  invulnerable and shuts the door on barrel release. A small lean and recovery on bends and a sharper-turn bracing pose are
+  still optional. Keep the aim and the tell readable through turns.
 - **Larger areas of effect and an ice barrel (0.0.38-dev).** The green barrel leaves four seconds of very slippery ice with an
   irregular outline. Grip is 24% inside it and returns at the edge. The red blast is two lanes across. Its warning shifts off the
   middle lane just enough to leave drivers a clear lane, and the attack schedule lets the green spill melt before a wall.
@@ -112,8 +112,8 @@ Each one has a wind-up on the Yeti and truck and its own dash light (colour and 
 |---|---|---|---|
 | Ammo rollout | P1–P5 | Low release with blue bands and a ground marker that flashes amber near detonation | Front-of-pack hit grants ammo and removes the barrel. Unclaimed barrels explode after a 1 s fuse (owner, 2026-12-05). |
 | Rolling barrels | P1–P5 | Underhand crouch | A heavy barrel rolls down the lane and can shove a car or be deflected on impact. Jump it or change lanes. |
-| Explosive barrel | P2–P5 | Lit fuse, red glow | Blast 1.5 lanes across at the landing point |
-| Ice barrel | P2–P5 | Rectangular barrel warning | Leaves an irregular, very slippery ice spill on contact or when the roll ends. Exact grip and duration are open. |
+| Explosive barrel | P2–P5 | Lit fuse, red glow, circular ground warning | Blasts two lanes across at the barrel's position. |
+| Ice barrel | P2–P5 | Rectangular barrel warning | Leaves an irregular ice spill on contact or when the roll ends. The spill lasts four seconds and gives 24% grip inside the visible edge. |
 | Snow cloud | P3, P5 | Chest-beat, frost breath | Visibility drops for a few seconds |
 | Ice slick | P3, P5 | Ground-pound on the platform | Ice patch laid behind the truck, less grip |
 | Brake-check / PIT | P3, P5 | Doors slam, the truck's brake lights flash | Ram on the car behind |

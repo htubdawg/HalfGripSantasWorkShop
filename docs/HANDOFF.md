@@ -10,7 +10,7 @@
 - Reindeer now tow the whole pack after each combat clear. Each car travels from its own position to its slot at the next start,
   with one host-scheduled release for players and AI. The Arctic exit gets a tow after victory. Drivers still play the Workshop
   interior and trigger the finale as they emerge. Both compiles, boss sim and route check passed. The [playtest](TESTING.md#phase-tows-0037-dev)
-  covers motion, release and the two-human room. Use 0.0.37-dev on both machines.
+  covers motion, release and the two-human room.
 
 - The two-Yeti fight now starts at the Workshop interior exit (once the roof Yeti is aboard). The roof remains exposed during truck
   rams and the bay door starts closing on each barrel drop. Both compiles, the boss sim and route check passed. In-game checks are
