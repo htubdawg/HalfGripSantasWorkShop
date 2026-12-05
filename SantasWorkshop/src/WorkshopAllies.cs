@@ -155,7 +155,7 @@ namespace HalfGripSantasWorkshop
 					lookAhead = Mathf.Min(lookAhead, Mathf.Max(12f, (pickup - car.Distance) * 0.65f));
 				}
 			}
-			else if (barrel.WarnsLane(car.Distance - 10f, car.Distance + lookAhead + 20f, lane))
+			else if (Hazard(car.Distance - 10f, car.Distance + lookAhead + 20f, lane))
 			{
 				lane = OpenLane(car.Distance - 10f, car.Distance + lookAhead + 20f, lane);
 			}
@@ -191,6 +191,12 @@ namespace HalfGripSantasWorkshop
 			enemy.DriveTowardsSpeed(Mathf.Min(target / 0.85f, enemy.GetIdealSpeedHere()));
 		}
 
+		/// <summary>The roof Yeti's ice walls (the finale), steered round as a marked lane is.</summary>
+		internal RoofMagic Magic;
+
+		private bool Hazard(float start, float end, float lane) =>
+			barrel.WarnsLane(start, end, lane) || (Magic != null && Magic.Blocks(start, end, lane));
+
 		private float OpenLane(float start, float end, float preferred)
 		{
 			float best = preferred;
@@ -198,7 +204,7 @@ namespace HalfGripSantasWorkshop
 			foreach (float lane in Lanes)
 			{
 				float change = Mathf.Abs(lane - preferred);
-				if (change < closest && !barrel.WarnsLane(start, end, lane))
+				if (change < closest && !Hazard(start, end, lane))
 				{
 					best = lane;
 					closest = change;
@@ -344,9 +350,20 @@ namespace HalfGripSantasWorkshop
 				EnemyGun gun = driver.Gun;
 				Vector3 origin = gun != null && gun.gunMount != null ? gun.gunMount.position :
 					enemy.transform.TransformPoint(0f, 2.3f, 4.5f);
-				Vector3 direction = (truck.AimPoint - origin).normalized;
+				// In the finale the Yeti in the bay hides: teammates shoot at the one on the roof.
+				bool roof = brain.RoofExposed;
+				Vector3 direction = ((roof ? truck.RoofAimPoint : truck.AimPoint) - origin).normalized;
+				Vector3 hit;
+				bool exposed;
+				if (roof)
+				{
+					exposed = truck.ShotRoof(new Ray(origin, direction), ShotRange, out hit);
+				}
+				else if (!truck.Shot(new Ray(origin, direction), ShotRange, brain.Door, out hit, out exposed))
+				{
+					exposed = false;
+				}
 				if (Vector3.Dot(enemy.transform.forward, direction) < 0.80f ||
-					!truck.Shot(new Ray(origin, direction), ShotRange, brain.Door, out Vector3 hit, out bool exposed) ||
 					!exposed || !ClearShot(enemy, origin, direction, Vector3.Distance(origin, hit)))
 				{
 					continue;

@@ -30,6 +30,7 @@ namespace HalfGripSantasWorkshop
 		private BossTruck truck;
 		private ChaseBarrel barrel;
 		private ChaseEffects effects;
+		private RoofMagic magic;
 		private WorkshopAllies allies;
 		private WorkshopProps props;
 		private WorkshopRescue rescue;
@@ -170,6 +171,8 @@ namespace HalfGripSantasWorkshop
 				chase.truck = BossTruck.Create(encounter.transform, shader, folder);
 				chase.effects = encounter.AddComponent<ChaseEffects>();
 				chase.effects.Build(shader, manager);
+				chase.magic = encounter.AddComponent<RoofMagic>();
+				chase.magic.Build(shader, chase.effects, chase.path);
 				chase.barrel = encounter.AddComponent<ChaseBarrel>();
 				chase.barrel.Build(chase.path, shader, floorLayer, chase.effects);
 				chase.barrel.Taken = chase.AmmoTaken;
@@ -184,6 +187,10 @@ namespace HalfGripSantasWorkshop
 				chase.allies = role == Role.Follower ? null : new WorkshopAllies(chase.path, chase.brain, chase.truck, chase.barrel, chase.effects);
 				chase.barrel.Burst = chase.SendBurst;
 				WorkshopAllies allies = chase.allies;
+				if (allies != null)
+				{
+					allies.Magic = chase.magic;
+				}
 				chase.barrel.AllyTouchedAmmo = car => allies != null && allies.TouchedAmmo(car);
 				chase.truck.Pose(chase.path, chase.brain, initial: true);
 				chase.stage = PlaceStage(encounter.transform, path, chase.truck, shader);
@@ -382,16 +389,23 @@ namespace HalfGripSantasWorkshop
 				brain.CancelFrontIce();
 			}
 			effects.Tick(dt, position);
+			magic.Tick(dt, player, vulnerablePlayer, follower ? null : realCars);
 			if (brain.Phase == BossBrain.State.Chasing)
 			{
+				// The Workshop Yeti rides the roof through the finale (seated at once on a machine that missed his leap).
+				if (brain.TwoYeti && !truck.RoofSeated && (stage == null || !stage.Playing))
+				{
+					truck.SeatRoofYeti();
+				}
 				if (!follower && previous == BossBrain.Throw.None && brain.Attack != BossBrain.Throw.None)
 				{
 					StartAttack(playerSpeed, lateral);
 				}
 				const float BreathCue = 0.62f;
-				if (brain.Attack == BossBrain.Throw.Snow && previousAttackTime < BreathCue && brain.AttackTime >= BreathCue)
+				if ((brain.Attack == BossBrain.Throw.Snow || brain.Attack == BossBrain.Throw.FrostBolt) &&
+					previousAttackTime < BreathCue && brain.AttackTime >= BreathCue)
 				{
-					effects.FrostBreath(truck.FrostBreath, truck.Rearward);
+					effects.FrostBreath(brain.Attack == BossBrain.Throw.FrostBolt ? truck.RoofMouth : truck.FrostBreath, truck.Rearward);
 				}
 				if (release != BossBrain.Throw.None)
 				{
@@ -436,6 +450,7 @@ namespace HalfGripSantasWorkshop
 			{
 				barrel.Clear();
 				effects.Clear();
+				magic.Clear();
 			}
 			if (allies != null)
 			{
@@ -742,6 +757,7 @@ namespace HalfGripSantasWorkshop
 			}
 			barrel.Clear();
 			effects.Clear();
+			magic.Clear();
 			Mod.Wire?.Send(BossRoom.Write(Snapshot()), Net.Everyone, true);
 			Mod.Info($"Workshop room: every player is done; the fight ends {brain.Phase}.");
 		}
@@ -751,7 +767,16 @@ namespace HalfGripSantasWorkshop
 		{
 			point = normal = default;
 			BossChase chase = current;
-			return chase != null && chase.active && chase.truck.gameObject.activeSelf && chase.truck.RearCrossing(from, to, out point, out normal);
+			if (chase == null || !chase.active || !chase.truck.gameObject.activeSelf)
+			{
+				return false;
+			}
+			if (chase.brain.RoofExposed && chase.truck.RoofCrossing(from, to, out point))
+			{
+				normal = (from - to).normalized;
+				return true;
+			}
+			return chase.truck.RearCrossing(from, to, out point, out normal);
 		}
 
 		/// <summary>
@@ -766,7 +791,7 @@ namespace HalfGripSantasWorkshop
 			{
 				return;
 			}
-			float distance = chase.truck.BlastReach(at, chase.brain.Door);
+			float distance = chase.brain.RoofExposed ? chase.truck.RoofBlastReach(at) : chase.truck.BlastReach(at, chase.brain.Door);
 			if (distance < 0f)
 			{
 				return;
@@ -803,7 +828,7 @@ namespace HalfGripSantasWorkshop
 
 			truckImpact = false;
 			pitSide = lateral < 0f ? -1f : 1f;
-			if (attack == BossBrain.Throw.Ice || attack == BossBrain.Throw.Snow)
+			if (attack == BossBrain.Throw.Ice || attack == BossBrain.Throw.Snow || BossBrain.IsRoofAttack(attack))
 			{
 				specialLane = Mathf.Clamp(Mathf.Round(lateral / BarrelRules.LaneWidth), -1f, 1f) * BarrelRules.LaneWidth;
 				specialTarget = cue.TargetDistance + Mathf.Max(12f, speed * (BossBrain.UnderhandRelease + 0.2f));
@@ -814,6 +839,8 @@ namespace HalfGripSantasWorkshop
 			{
 				BossBrain.Throw.Snow => "SNOW CLOUD",
 				BossBrain.Throw.Ice => "ICE SLICK",
+				BossBrain.Throw.FrostBolt => "FROST BOLT",
+				BossBrain.Throw.IceWall => "ICE WALL",
 				BossBrain.Throw.BrakeCheck => "BRAKE CHECK",
 				_ => "SIDE SWIPE"
 			};
@@ -824,7 +851,28 @@ namespace HalfGripSantasWorkshop
 		{
 			if (BossBrain.IsBarrel(attack))
 			{
-				barrel.Launch(truck.ReleasePoint(), attackSeq);
+				// In the finale the Yeti in the bay only cracks a leaf open to push a barrel out.
+				barrel.Launch(truck.ReleasePoint(brain.TwoYeti), attackSeq);
+			}
+			else if (attack == BossBrain.Throw.FrostBolt)
+			{
+				barrel.EndWarning();
+				var target = path.Sample(specialTarget, specialLane);
+				bool caught = vulnerablePlayerNow && Mathf.Abs(lateral - specialLane) < 7f && Mathf.Abs(playerDistance - specialTarget) < 30f;
+				magic.Bolt(truck.RoofGrip, target.Point + Vector3.up * 2f, caught, manager.playerCarController.transform.position);
+			}
+			else if (attack == BossBrain.Throw.IceWall)
+			{
+				barrel.EndWarning();
+				effects.IcePound(truck.RoofDeck);
+				// One lane, or every other wall two side by side; behind the truck and ahead of the car it was aimed at.
+				wallLanes.Clear();
+				wallLanes.Add(specialLane);
+				if ((attackSeq & 1) == 0)
+				{
+					wallLanes.Add(specialLane == 0f ? (lateral < 0f ? -BarrelRules.LaneWidth : BarrelRules.LaneWidth) : 0f);
+				}
+				magic.Wall(Mathf.Min(specialTarget + 25f, brain.Distance - 75f), wallLanes);
 			}
 			else if (attack == BossBrain.Throw.Ice || attack == BossBrain.Throw.Snow)
 			{
@@ -843,6 +891,11 @@ namespace HalfGripSantasWorkshop
 			}
 		}
 
+		private readonly List<float> wallLanes = new List<float>(2);
+
+		/// <summary>This machine's driver can be caught by the roof Yeti's frost bolt (not in tow, not finished).</summary>
+		private bool vulnerablePlayerNow => !rescue.PlayerInTow && !localDone;
+
 		private void CheckRam(CarControllerNew player)
 		{
 			if (!equipmentFound)
@@ -852,7 +905,7 @@ namespace HalfGripSantasWorkshop
 				spike = player.GetComponentInChildren<Spike>();
 				equipmentFound = true;
 			}
-			if (!brain.CanDamage || brain.Elapsed < nextRam || player.rb == null ||
+			if (!brain.BayExposed || brain.Elapsed < nextRam || player.rb == null ||
 				manager.playerCarlink == null || manager.playerCarlink.hp <= 0f)
 			{
 				return;
@@ -895,6 +948,7 @@ namespace HalfGripSantasWorkshop
 			{
 				barrel.Clear();
 				effects.Clear();
+				magic.Clear();
 				string message = brain.Phase == BossBrain.State.Cleared ? "CHASE CLEARED" : "PHASE CLEARED";
 				TextController.EnqueueRandomText(1.5f, message);
 			}
@@ -1366,6 +1420,7 @@ namespace HalfGripSantasWorkshop
 			{
 				barrel.Clear();
 				effects.Clear();
+				magic.Clear();
 				string message = brain.Phase switch
 				{
 					BossBrain.State.Cleared => "CHASE CLEARED",
@@ -1543,7 +1598,14 @@ namespace HalfGripSantasWorkshop
 				}
 				Ray ray = new Ray(origin, direction.normalized);
 				float reach = (__result - origin).magnitude;
-				if (!chase.truck.Shot(ray, reach, chase.brain.Door, out Vector3 point, out bool exposed))
+				bool rear = chase.truck.Shot(ray, reach, chase.brain.Door, out Vector3 point, out bool exposed);
+				// The finale's roof Yeti stands in the open; a shot that reaches him before the trailer's rear counts.
+				if (chase.brain.RoofExposed && chase.truck.ShotRoof(ray, rear ? Vector3.Distance(origin, point) : reach, out Vector3 roofPoint))
+				{
+					point = roofPoint;
+					exposed = rear = true;
+				}
+				if (!rear)
 				{
 					return;
 				}
@@ -1720,6 +1782,7 @@ namespace HalfGripSantasWorkshop
 				}
 				chase.barrel.Clear();
 				chase.effects.Clear();
+				chase.magic.Clear();
 				TextController.EnqueueRandomText(2f, chase.brain.Phase == BossBrain.State.Cleared ? "CHASE CLEARED" : "YETI ESCAPED");
 				return false;
 			}

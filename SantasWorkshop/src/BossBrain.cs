@@ -8,7 +8,8 @@ namespace HalfGripSantasWorkshop
 	{
 		internal enum State { Chasing, Sprinting, Regrouping, Workshop, Cleared, Escaped }
 		internal enum Zone { ArcticStart, NorthPole, Village, Workshop, Finale, ArcticExit }
-		internal enum Throw { None, AmmoRoll, Underhand, Explosive, Sap, Snow, Ice, BrakeCheck, Pit }
+		/// <summary>The attacks. <see cref="FrostBolt"/> and <see cref="IceWall"/> are the roof Yeti's ice magic (the finale).</summary>
+		internal enum Throw { None, AmmoRoll, Underhand, Explosive, Sap, Snow, Ice, BrakeCheck, Pit, FrostBolt, IceWall }
 
 		internal const float MaxHealth = 100f;
 		internal const float MinHealthScale = 0.25f;
@@ -54,6 +55,15 @@ namespace HalfGripSantasWorkshop
 		// The workshop is a breather. Its health floor matches the preceding combat zone.
 		private static readonly float[] HealthFloors = { 80f, 55f, 30f, 30f, 0f };
 		private static readonly Throw[] NorthPoleAttacks = { Throw.Explosive, Throw.Sap, Throw.Underhand };
+		/// <summary>
+		/// Owner (2026-12-05): in the two-Yeti phase the roof Yeti casts and the trailer's Yeti only drops a barrel now and then
+		/// (<see cref="Throw.None"/> marks a barrel slot: ammo and a hazard by turns). Two barrels in eight attacks, was every one.
+		/// </summary>
+		private static readonly Throw[] TwoYetiAttacks = { Throw.FrostBolt, Throw.None, Throw.IceWall, Throw.BrakeCheck,
+			Throw.FrostBolt, Throw.None, Throw.IceWall, Throw.Pit };
+		private static readonly Throw[] TwoYetiHazards = { Throw.Explosive, Throw.Sap, Throw.Underhand };
+		/// <summary>How far the trailer's doors open in the two-Yeti phase, to drop a barrel: a crack.</summary>
+		internal const float DoorAjar = 0.4f;
 		private static readonly Throw[] WinterAttacks = { Throw.Snow, Throw.Ice, Throw.BrakeCheck, Throw.Pit,
 			Throw.Explosive, Throw.Sap, Throw.Underhand };
 		private readonly LoopCourse course;
@@ -90,8 +100,18 @@ namespace HalfGripSantasWorkshop
 		internal bool FrontRamActive => FrontIceActive && !frontRamSpent;
 		internal bool FrontRamLunging => FrontRamActive && frontRamLunging;
 		internal bool FrontImpactSliding => Elapsed < frontImpactUntil;
-		internal bool CanDamage => Phase == State.Chasing && Door >= 1f && !FrontIceActive && !IsTruckAttack(Attack);
+		internal bool CanDamage => BayExposed || RoofExposed;
+		/// <summary>The Yeti in the trailer can be hit through the open door (never in the two-Yeti phase: he hides).</summary>
+		internal bool BayExposed => Phase == State.Chasing && !TwoYeti && Door >= 1f && !FrontIceActive && !IsTruckAttack(Attack);
+		/// <summary>The roof Yeti (the two-Yeti phase) can be hit, out in the open, except while the truck rams a car that passed.</summary>
+		internal bool RoofExposed => Phase == State.Chasing && TwoYeti && !FrontIceActive;
+		/// <summary>
+		/// Owner (2026-12-05): the Yeti picked up at the Workshop rides the trailer roof in the finale and is the one to hit; the
+		/// trailer's Yeti hides.
+		/// </summary>
+		internal bool TwoYeti => CurrentZone == Zone.Finale;
 		internal static bool IsTruckAttack(Throw kind) => kind is Throw.BrakeCheck or Throw.Pit;
+		internal static bool IsRoofAttack(Throw kind) => kind is Throw.FrostBolt or Throw.IceWall;
 		internal static bool IsBarrel(Throw kind) => kind is Throw.AmmoRoll or Throw.Underhand or Throw.Explosive or Throw.Sap;
 		private float nextAttack = FirstAttack;
 		private float doorReadyAt = 1f;
@@ -105,6 +125,7 @@ namespace HalfGripSantasWorkshop
 		private int rollsWithoutAmmo;
 		private int specialIndex;
 		private float tailgateTime;
+		private int twoYetiIndex, twoYetiBarrels;
 		private int closeAttacks;
 
 		/// <summary>The current attack answers a tailgater (aimed at the car close behind, not spread by threat).</summary>
@@ -301,7 +322,9 @@ namespace HalfGripSantasWorkshop
 			float accel = paced && !FrontIceActive ? Math.Min(ChaseAcceleration, Pace.Accel(Speed)) : ChaseAcceleration;
 			Speed = MoveToward(Speed, targetSpeed, (targetSpeed < Speed ? ChaseBraking : accel) * dt);
 			Distance += Speed * dt;
-			float goalDoor = FrontIceActive || IsTruckAttack(Attack) ? 0f : Math.Clamp(Elapsed - doorReadyAt, 0f, 1f);
+			float goalDoor = FrontIceActive || IsTruckAttack(Attack) ? 0f
+				: TwoYeti ? (IsBarrel(Attack) ? DoorAjar : 0f)
+				: Math.Clamp(Elapsed - doorReadyAt, 0f, 1f);
 			Door = MoveToward(Door, goalDoor, 3f * dt);
 
 			bool tailgating = !FrontIceActive && gap >= CloseMinGap && gap < CloseGap;
@@ -326,7 +349,8 @@ namespace HalfGripSantasWorkshop
 				// the heavy barrel straight off the back.
 				bool brake = Array.IndexOf(CurrentZone == Zone.NorthPole ? NorthPoleAttacks : CurrentZone == Zone.ArcticStart ? Array.Empty<Throw>() : WinterAttacks,
 					Throw.BrakeCheck) >= 0 && (closeAttacks & 1) == 1;
-				Attack = brake ? Throw.BrakeCheck : Throw.Underhand;
+				// In the finale the bay Yeti only drops barrels on his own slower round: the roof Yeti's frost bolt instead.
+				Attack = brake ? Throw.BrakeCheck : TwoYeti ? Throw.FrostBolt : Throw.Underhand;
 				closeAttacks++;
 				CloseAttack = true;
 				CloseTarget = playerDistance;
@@ -338,10 +362,23 @@ namespace HalfGripSantasWorkshop
 
 			if (!FrontIceActive && Elapsed >= nextAttack && gap >= 72f && gap <= 240f)
 			{
-				bool ammoRoll = (rng.Next() & 1UL) == 0UL || rollsWithoutAmmo >= MaxAttackBarrelsWithoutAmmo;
-				Attack = ammoRoll ? Throw.AmmoRoll : NextSpecial();
+				if (TwoYeti)
+				{
+					Throw next = TwoYetiAttacks[twoYetiIndex++ % TwoYetiAttacks.Length];
+					if (next == Throw.None)
+					{
+						int drop = twoYetiBarrels++;
+						next = (drop & 1) == 0 ? Throw.AmmoRoll : TwoYetiHazards[(drop / 2) % TwoYetiHazards.Length];
+					}
+					Attack = next;
+				}
+				else
+				{
+					bool ammoRoll = (rng.Next() & 1UL) == 0UL || rollsWithoutAmmo >= MaxAttackBarrelsWithoutAmmo;
+					Attack = ammoRoll ? Throw.AmmoRoll : NextSpecial();
+					rollsWithoutAmmo = ammoRoll ? 0 : rollsWithoutAmmo + 1;
+				}
 				CloseAttack = false;
-				rollsWithoutAmmo = ammoRoll ? 0 : rollsWithoutAmmo + 1;
 				AttackTime = 0f;
 				nextAttack = Elapsed + (CurrentZone == Zone.Finale ? FinaleAttackInterval : AttackInterval);
 			}

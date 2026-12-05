@@ -54,7 +54,7 @@ are listed as the owner gave them. Times are targets.
 | P2 | North Pole | 0:45–1:35 | Thrower, harder | Faster throws, several lanes at once. Explosive barrels and barrels that apply a debuff (see Attacks). Shootable props start appearing. |
 | P3 | Santa's Village | 1:35–2:25 | Blizzard | Snow cuts visibility, ice patches cut grip, brake-checks and PIT moves. The doors shut while he sets up a ram. |
 | P4 | Santa's Workshop | 2:25–3:10 | Thief | Inside. The Yeti vanishes from view. The cars drive the workshop floor (the indoor breather) and catch the tail end of him stealing presents and driving off. |
-| P5 | Village finale | 3:10–3:50 | Enraged | Every attack mixed, faster wind-ups, combined dash lights. Beaten before the exit. |
+| P5 | Village finale | 3:10–3:50 | Enraged | Two Yetis (owner, 2026-12-05): the roof Yeti (from the Workshop) throws frost bolts and raises ice walls and is the one to hit; the bay Yeti hides behind doors ajar, immune, and drops barrels less often; rams. Beaten before the exit. |
 | P6 | Arctic exit | 3:50–4:15 | Beaten | No fighting. The pack leaves the village and sees the train arriving at the North Pole with Santa's sleigh close behind. |
 
 **Phase gates**: each phase has its share of the Yeti's health. When it runs out, he is immune (a roar, the doors slam) and the truck

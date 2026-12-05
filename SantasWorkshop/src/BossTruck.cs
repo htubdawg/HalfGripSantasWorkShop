@@ -33,6 +33,13 @@ namespace HalfGripSantasWorkshop
 		private Light brakeLamp, barrelLamp;
 		private Transform yeti;
 		private Transform[] bones;
+		// Owner (2026-12-05): a second Yeti, picked up at the Workshop, rides the trailer roof in the finale and casts the ice magic.
+		private Transform roofYeti;
+		private Transform[] roofBones;
+		/// <summary>The roof Yeti is aboard (after the Workshop leap, or put there if a machine missed it).</summary>
+		internal bool RoofSeated { get; private set; }
+		/// <summary>Where the roof Yeti stands: on the trailer roof (4.11 m) a little in from the rear doors, facing back.</summary>
+		private static readonly Vector3 RoofStand = new Vector3(0f, 4.11f * Scale, Rear + 14f);
 		private Quaternion[] underhand, presentGrab, carryRun;
 		private readonly Dictionary<BossBrain.Throw, Quaternion[]> attackClips = new Dictionary<BossBrain.Throw, Quaternion[]>();
 
@@ -224,34 +231,43 @@ namespace HalfGripSantasWorkshop
 			body.MoveRotation(visual.rotation);
 		}
 
-		private void BuildYeti(Material[] materials)
+		/// <summary>A skinned Yeti on the trailer at <paramref name="stand"/>, facing out of the rear, and its bones.</summary>
+		private Transform MakeRig(string name, Vector3 stand, Material[] materials, out Transform[] rigBones)
 		{
-			yeti = new GameObject("Yeti").transform;
-			yeti.SetParent(trailer, false);
-			yeti.localPosition = BossModel.YetiStand * Scale;
-			yeti.localRotation = Quaternion.Euler(0f, 180f, 0f);
+			Transform root = new GameObject(name).transform;
+			root.SetParent(trailer, false);
+			root.localPosition = stand;
+			root.localRotation = Quaternion.Euler(0f, 180f, 0f);
 
-			bones = new Transform[BossModel.Bones.Length];
-			Matrix4x4[] bindposes = new Matrix4x4[bones.Length];
-			for (int i = 0; i < bones.Length; i++)
+			rigBones = new Transform[BossModel.Bones.Length];
+			Matrix4x4[] bindposes = new Matrix4x4[rigBones.Length];
+			for (int i = 0; i < rigBones.Length; i++)
 			{
 				var joint = BossModel.Bones[i];
 				Transform bone = new GameObject(joint.Name).transform;
-				bone.SetParent(joint.Parent < 0 ? yeti : bones[joint.Parent], false);
+				bone.SetParent(joint.Parent < 0 ? root : rigBones[joint.Parent], false);
 				bone.localPosition = joint.Position * Scale;
 				bone.localRotation = joint.Rotation;
-				bones[i] = bone;
-				bindposes[i] = bone.worldToLocalMatrix * yeti.localToWorldMatrix;
+				rigBones[i] = bone;
+				bindposes[i] = bone.worldToLocalMatrix * root.localToWorldMatrix;
 			}
 
-			var body = PackedMesh.ReadMesh("Yeti skin", BossModel.Yeti, materials, Scale, assets, bindposes);
-			SkinnedMeshRenderer skin = yeti.gameObject.AddComponent<SkinnedMeshRenderer>();
+			var body = PackedMesh.ReadMesh(name + " skin", BossModel.Yeti, materials, Scale, assets, bindposes);
+			SkinnedMeshRenderer skin = root.gameObject.AddComponent<SkinnedMeshRenderer>();
 			skin.sharedMesh = body.mesh;
 			skin.sharedMaterials = body.materials;
-			skin.bones = bones;
+			skin.bones = rigBones;
 			skin.quality = SkinQuality.Bone4;
 			// Bounds are in the renderer's local space, including the arm at full stretch.
 			skin.localBounds = new Bounds(new Vector3(0f, 4.1f, 0f), new Vector3(11f, 9.5f, 8f));
+			return root;
+		}
+
+		private void BuildYeti(Material[] materials)
+		{
+			yeti = MakeRig("Yeti", BossModel.YetiStand * Scale, materials, out bones);
+			roofYeti = MakeRig("Roof Yeti", RoofStand, materials, out roofBones);
+			roofYeti.gameObject.SetActive(false);
 			underhand = ReadClip(BossModel.Underhand, BossBrain.UnderhandDuration);
 			attackClips.Add(BossBrain.Throw.AmmoRoll, ReadClip(BossModel.AmmoRoll, BossBrain.UnderhandDuration));
 			attackClips.Add(BossBrain.Throw.Explosive, ReadClip(BossModel.Explosive, BossBrain.UnderhandDuration));
@@ -318,7 +334,8 @@ namespace HalfGripSantasWorkshop
 				wheel.localRotation = Quaternion.Euler(wheelAngle, 0f, 0f);
 			}
 			brakeLamp.enabled = BossBrain.IsTruckAttack(brain.Attack) && (int)(brain.AttackTime * 9f) % 2 == 0;
-			PoseYeti(brain.Attack, brain.AttackTime);
+			PoseYeti(BossBrain.IsRoofAttack(brain.Attack) ? BossBrain.Throw.None : brain.Attack, brain.AttackTime);
+			PoseRoofYeti(brain.Attack, brain.AttackTime);
 			barrelLamp.enabled = (brain.Attack is BossBrain.Throw.Explosive or BossBrain.Throw.Sap) &&
 				brain.AttackTime < BossBrain.UnderhandRelease;
 			if (barrelLamp.enabled)
@@ -369,39 +386,51 @@ namespace HalfGripSantasWorkshop
 			ApplyClip(keys, animated || attack == BossBrain.Throw.Underhand ? time : 0f);
 		}
 
+		/// <summary>The Workshop's Yeti (the second one, who boards the roof): on the hall floor, grabbing or running with the present.</summary>
 		internal void PoseWorkshopYeti(Transform floor, Vector3 position, Quaternion rotation, float grabTime, float runTime)
 		{
-			if (yeti.parent != floor)
+			if (RoofSeated)
 			{
-				yeti.SetParent(floor, false);
+				return;
 			}
-			yeti.SetLocalPositionAndRotation(position, rotation);
+			roofYeti.gameObject.SetActive(true);
+			if (roofYeti.parent != floor)
+			{
+				roofYeti.SetParent(floor, false);
+			}
+			roofYeti.SetLocalPositionAndRotation(position, rotation);
 			if (runTime > 0f)
 			{
-				ApplyClip(carryRun, Mathf.Repeat(runTime * 1.42f, WorkshopStageLayout.RunCycle));
+				ApplyClip(roofBones, carryRun, Mathf.Repeat(runTime * 1.42f, WorkshopStageLayout.RunCycle));
 			}
 			else
 			{
-				ApplyClip(presentGrab, grabTime);
+				ApplyClip(roofBones, presentGrab, grabTime);
 			}
 		}
 
 		/// <summary>
-		/// The Workshop leap: from the take-off beside the hall (world) in an arc into the rear bay's standing spot, which moves
-		/// with the crawling truck, turning to face out of the open rear as he lands (<paramref name="s"/> 0 to 1).
+		/// The Workshop leap: from the take-off beside the hall (world) in an arc onto the trailer roof, which moves with the crawling
+		/// truck, turning to face back over the rear as he lands (<paramref name="s"/> 0 to 1). Owner (2026-12-05): the truck picks up
+		/// the Workshop's Yeti, who jumps onto the roof (the Yeti in the trailer stays in the bay).
 		/// </summary>
 		internal void LeapYeti(Vector3 takeOff, Quaternion takeOffRotation, float s, float runTime)
 		{
-			if (yeti.parent != trailer)
+			if (RoofSeated)
 			{
-				yeti.SetParent(trailer, true);
+				return;
 			}
-			Vector3 bay = trailer.TransformPoint(BossModel.YetiStand * Scale);
+			roofYeti.gameObject.SetActive(true);
+			if (roofYeti.parent != trailer)
+			{
+				roofYeti.SetParent(trailer, true);
+			}
+			Vector3 roof = trailer.TransformPoint(RoofStand);
 			Quaternion stand = trailer.rotation * Quaternion.Euler(0f, 180f, 0f);
 			float arc = 4f * s * (1f - s) * LeapHeight;
-			yeti.SetPositionAndRotation(Vector3.Lerp(takeOff, bay, s) + Vector3.up * arc,
+			roofYeti.SetPositionAndRotation(Vector3.Lerp(takeOff, roof, s) + Vector3.up * arc,
 				Quaternion.Slerp(takeOffRotation, stand, Mathf.SmoothStep(0f, 1f, s)));
-			ApplyClip(carryRun, Mathf.Repeat(runTime * 1.42f, WorkshopStageLayout.RunCycle));
+			ApplyClip(roofBones, carryRun, Mathf.Repeat(runTime * 1.42f, WorkshopStageLayout.RunCycle));
 		}
 
 		/// <summary>How high the Workshop leap rises above the straight line from take-off to the bay (units).</summary>
@@ -411,29 +440,105 @@ namespace HalfGripSantasWorkshop
 
 		internal Vector3 RightGrip => bones[BossModel.Hand].TransformPoint(new Vector3(0f, 0.54f, 0f));
 
-		internal void ReturnYeti()
+		/// <summary>The Workshop Yeti's hand and facing, for the present he carries.</summary>
+		internal Vector3 RoofGrip => roofBones[BossModel.Hand].TransformPoint(new Vector3(0f, 0.54f, 0f));
+		internal Quaternion RoofRotation => roofYeti.rotation;
+
+		/// <summary>The Workshop Yeti put away again (after the hall's set-up measured his grip).</summary>
+		internal void HideRoofYeti()
 		{
-			yeti.SetParent(trailer, false);
-			yeti.SetLocalPositionAndRotation(BossModel.YetiStand * Scale, Quaternion.Euler(0f, 180f, 0f));
-			PoseYeti(BossBrain.Throw.None, 0f);
+			roofYeti.SetParent(trailer, false);
+			roofYeti.SetLocalPositionAndRotation(RoofStand, Quaternion.Euler(0f, 180f, 0f));
+			roofYeti.gameObject.SetActive(false);
 		}
 
-		private void ApplyClip(Quaternion[] keys, float time)
+		/// <summary>The roof Yeti stands on the roof from here on (after the leap; at once on a machine that missed it).</summary>
+		internal void SeatRoofYeti()
 		{
-			float frame = Mathf.Min(24f * time, keys.Length / bones.Length - 1);
-			int first = (int)frame;
-			int next = Mathf.Min(first + 1, keys.Length / bones.Length - 1);
-			for (int i = 0; i < bones.Length; i++)
+			roofYeti.gameObject.SetActive(true);
+			roofYeti.SetParent(trailer, false);
+			roofYeti.SetLocalPositionAndRotation(RoofStand, Quaternion.Euler(0f, 180f, 0f));
+			ApplyClip(roofBones, underhand, 0f);
+			RoofSeated = true;
+		}
+
+		/// <summary>The roof Yeti's pose: the chest-beat for a frost bolt, the ground-pound for an ice wall, otherwise his stance.</summary>
+		private void PoseRoofYeti(BossBrain.Throw attack, float time)
+		{
+			if (!RoofSeated)
 			{
-				bones[i].localRotation = Quaternion.Slerp(keys[first * bones.Length + i], keys[next * bones.Length + i], frame - first);
+				return;
+			}
+			Quaternion[] keys = attack switch
+			{
+				BossBrain.Throw.FrostBolt => attackClips[BossBrain.Throw.Snow],
+				BossBrain.Throw.IceWall => attackClips[BossBrain.Throw.Ice],
+				_ => underhand,
+			};
+			ApplyClip(roofBones, keys, BossBrain.IsRoofAttack(attack) ? time : 0f);
+		}
+
+		internal Vector3 RoofAimPoint => roofBones[BossModel.Chest].TransformPoint(new Vector3(0f, 0.7f, 0f));
+		internal Vector3 RoofMouth => roofBones[BossModel.Head].position + Vector3.up * 0.35f - trailer.forward * 1.05f;
+		internal Vector3 RoofDeck => roofYeti.position;
+
+		/// <summary>A shot along <paramref name="ray"/> (within <paramref name="reach"/>) at the roof Yeti: where it hits him.</summary>
+		internal bool ShotRoof(Ray ray, float reach, out Vector3 point)
+		{
+			point = default;
+			if (!RoofSeated)
+			{
+				return false;
+			}
+			float hit = reach;
+			TestSphere(ray, RoofAimPoint, 1.8f, 0f, ref hit);
+			TestSphere(ray, roofBones[BossModel.Head].TransformPoint(new Vector3(0f, 0.85f, 0.12f)), 1.03f, 0f, ref hit);
+			TestSphere(ray, RoofGrip, 0.72f, 0f, ref hit);
+			if (!(hit < reach))
+			{
+				return false;
+			}
+			point = ray.GetPoint(hit);
+			return true;
+		}
+
+		/// <summary>How far a blast at <paramref name="at"/> is from the roof Yeti (out in the open: no shielding).</summary>
+		internal float RoofBlastReach(Vector3 at) => RoofSeated ? Mathf.Max(0f, Vector3.Distance(at, RoofAimPoint) - 1.8f) : -1f;
+
+		/// <summary>A rocket's step passing within reach of the roof Yeti: the point it meets him.</summary>
+		internal bool RoofCrossing(Vector3 from, Vector3 to, out Vector3 point)
+		{
+			point = default;
+			if (!RoofSeated)
+			{
+				return false;
+			}
+			Vector3 aim = RoofAimPoint, span = to - from;
+			float t = span.sqrMagnitude > 1e-4f ? Mathf.Clamp01(Vector3.Dot(aim - from, span) / span.sqrMagnitude) : 0f;
+			point = from + span * t;
+			return (point - aim).sqrMagnitude <= 3.2f * 3.2f;
+		}
+
+		private void ApplyClip(Quaternion[] keys, float time) => ApplyClip(bones, keys, time);
+
+		private static void ApplyClip(Transform[] rig, Quaternion[] keys, float time)
+		{
+			float frame = Mathf.Min(24f * time, keys.Length / rig.Length - 1);
+			int first = (int)frame;
+			int next = Mathf.Min(first + 1, keys.Length / rig.Length - 1);
+			for (int i = 0; i < rig.Length; i++)
+			{
+				rig[i].localRotation = Quaternion.Slerp(keys[first * rig.Length + i], keys[next * rig.Length + i], frame - first);
 			}
 		}
 
-		internal Vector3 ReleasePoint()
+		internal Vector3 ReleasePoint(bool ajar = false)
 		{
-			// Start the barrel just outside the rear plane. Move with the articulated trailer's opening.
+			// Start the barrel just outside the rear plane. Move with the articulated trailer's opening; through the crack by the
+			// leaf's free edge when the doors are only ajar (the two-Yeti phase).
 			Vector3 hand = trailer.InverseTransformPoint(RightGrip);
-			return trailer.TransformPoint(Mathf.Clamp(hand.x, -2.5f, -1.5f), Mathf.Clamp(hand.y, 6.6f, 11.7f), Rear - 2.65f);
+			float x = ajar ? Mathf.Clamp(hand.x, -1.1f, -0.6f) : Mathf.Clamp(hand.x, -2.5f, -1.5f);
+			return trailer.TransformPoint(x, Mathf.Clamp(hand.y, 6.6f, 11.7f), Rear - 2.65f);
 		}
 
 		internal Vector3 FrostBreath => bones[BossModel.Head].position + Vector3.up * 0.35f - trailer.forward * 1.05f;

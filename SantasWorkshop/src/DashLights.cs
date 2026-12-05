@@ -127,8 +127,8 @@ namespace HalfGripSantasWorkshop
 				BossBrain.Throw.Underhand => (0, 2),
 				BossBrain.Throw.Explosive => (1, 3),
 				BossBrain.Throw.Sap => (2, 4),
-				BossBrain.Throw.Snow => (3, 5),
-				BossBrain.Throw.Ice => (4, 6),
+				BossBrain.Throw.Snow or BossBrain.Throw.FrostBolt => (3, 5),
+				BossBrain.Throw.Ice or BossBrain.Throw.IceWall => (4, 6),
 				BossBrain.Throw.BrakeCheck or BossBrain.Throw.Pit => (5, 7),
 				_ => (-1, 0)
 			};

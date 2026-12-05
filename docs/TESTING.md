@@ -185,6 +185,11 @@ The owner tested the 0.95 km loop in-game and reported that it looked good.
   rolling barrel knocks it about and damages it. Hang back from a blue barrel: an AI teammate goes for it and takes it (the verbose log
   says `collected an ammo barrel` or `drove into an ammo barrel`). A red barrel nobody touches blows after about a second.
 - [ ] Follow the truck closely at speed and through bends: it moves smoothly, no shimmer or stutter against the road and scenery.
+- [ ] Workshop: the Yeti with the present runs out and leaps onto the trailer's **roof**, and stands there through the Frozen Lake.
+- [ ] Frozen Lake (two Yetis): shots into the doors do nothing, shots at the roof Yeti hurt him. The doors only open a crack, now and
+  then, to push a barrel out. The roof Yeti throws glowing frost bolts at your lane (dash light, lane mark): staying in it frosts the
+  screen and makes the car slide for about 3 s. Ice walls pop up across one or two lanes behind the truck: hitting one shatters it,
+  hurts and slows you; the AI steer round them.
 
 ## Respawns, barrels, grip, start, ice sound (0.0.32-dev)
 

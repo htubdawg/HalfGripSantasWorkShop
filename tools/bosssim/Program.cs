@@ -634,7 +634,11 @@ static void CheckZoneAttacks()
 	Require(boss.Hit(50f), "Could not advance the phase test to the workshop.");
 	MoveTo(BossBrain.Zone.Workshop);
 	MoveTo(BossBrain.Zone.Finale);
-	CheckAttacks(BossBrain.Throw.Pit, BossBrain.Throw.Explosive, BossBrain.Throw.Sap);
+	// Owner (2026-12-05): two Yetis. The roof Yeti's frost bolts and ice walls, the truck's rams, and the bay Yeti's barrels at a
+	// slower rate through a door only ajar; only the roof Yeti can be hurt.
+	CheckAttacks(BossBrain.Throw.FrostBolt, BossBrain.Throw.IceWall, BossBrain.Throw.BrakeCheck, BossBrain.Throw.Pit,
+		BossBrain.Throw.AmmoRoll, BossBrain.Throw.Explosive);
+	CheckTwoYeti();
 	Require(BarrelRules.BlastRadius * 2f == 1.5f * BarrelRules.LaneWidth,
 		"The damage circle is not one and a half lanes across.");
 	Console.WriteLine("Phase attack sets, ram immunity, continuous transfers and blast width passed.");
@@ -656,6 +660,29 @@ static void CheckZoneAttacks()
 		Require(boss.CurrentZone == next, $"The truck did not arrive at {next} (at {boss.Distance:0}, zone start {boss.ZoneStart(next):0}, {boss.CurrentZone}).");
 	}
 
+	void CheckTwoYeti()
+	{
+		int attacks = 0, barrels = 0;
+		float deadline = boss.Elapsed + 90f;
+		while (boss.Elapsed < deadline && boss.Phase == BossBrain.State.Chasing)
+		{
+			float player = boss.Distance - 130f;
+			BossBrain.Throw before = boss.Attack;
+			boss.Tick(Tick, player, player, 0f);
+			if (before == BossBrain.Throw.None && boss.Attack != BossBrain.Throw.None)
+			{
+				attacks++;
+				barrels += BossBrain.IsBarrel(boss.Attack) ? 1 : 0;
+			}
+			Require(boss.TwoYeti && !boss.BayExposed, "The bay Yeti could be hurt in the two-Yeti finale.");
+			Require(boss.Door <= BossBrain.DoorAjar + 1e-4f, $"The finale's doors opened past ajar ({boss.Door:0.00}).");
+			Require(boss.RoofExposed == !boss.FrontIceActive, "The roof Yeti wasn't open to fire in the finale.");
+		}
+		Require(attacks >= 12 && barrels * 4 <= attacks + 1 && barrels * 5 >= attacks - 2,
+			$"The finale's bay Yeti dropped {barrels} barrels in {attacks} attacks (about one in four wanted).");
+		Console.WriteLine($"Two Yetis: {attacks} finale attacks in 90 s, {barrels} barrels through the ajar door, the bay never exposed.");
+	}
+
 	void CheckAttacks(params BossBrain.Throw[] expected)
 	{
 		HashSet<BossBrain.Throw> seen = new HashSet<BossBrain.Throw>();
@@ -670,7 +697,7 @@ static void CheckZoneAttacks()
 			}
 			if (BossBrain.IsTruckAttack(boss.Attack))
 			{
-				Require(!boss.CanDamage, "The truck accepted damage while setting up a ram.");
+				Require(!boss.BayExposed, "The bay Yeti accepted damage while the truck set up a ram.");
 			}
 		}
 		Require(expected.All(seen.Contains) && boss.CanDamage, "The phase did not release its planned attacks.");

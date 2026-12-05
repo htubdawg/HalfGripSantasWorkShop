@@ -136,6 +136,7 @@ docs/trailer-preview.jpg   the assembled truck and open, empty and closed views 
 | `DashLights.cs` | Local cockpit attack indicators timed to the boss wind-up |
 | `Rng.cs` | Seeded barrel selection |
 | `RpgBlasts.cs` | The optional RPG mod's rockets (by name): burst at the truck's open rear, blast the Yeti, capped at a shotgun load's damage |
+| `RoofMagic.cs` | The finale's roof Yeti's ice magic: frost bolts at a lane and short ice walls behind the truck |
 | `Threat.cs` | Whom each attack aims at: half the time the human who hurt the Yeti most in 20 s, else spread, never twice running (no Unity types) |
 
 The planned parts and their roles are in `docs/PLAN.md` ("How it will be built"). Code with no Unity types goes in its own files, so
@@ -958,4 +959,28 @@ from the expected stop (`ChaseBarrel.AmmoPickup` with the time to the throw), fr
 2-of-7 rule), kept once picked while it can make it, judged against the fuse with no margin, steered at the barrel's real place once it
 is on the road, and a human who can reach it as soon still goes first. Checked: the 0.419 compile (stand-in) with zero errors and
 warnings, `tools/bosssim`, `tools/routecheck`. Not run in game.
+
+**Owner (2026-12-05, two-Yeti phase):** "2 yeti phase, 1st yeti hides and can't take damage, slightly opens doors to drop barrels at reduced
+rate." So after the Workshop pickup (the finale, P5) the roof Yeti is the one to hit and casts the ice magic (frost bolts at a lane, short
+ice walls across one or two lanes behind the truck); the Yeti in the trailer stays behind the doors, immune, and only opens them a crack
+to drop a barrel, less often than before.
+
+**Two Yetis (0.0.36-dev):** built the owner's two-Yeti phase. The Workshop Yeti's run now ends with a leap onto the trailer's **roof**
+(a second rig, `BossTruck.roofYeti`, 14 units in from the rear at roof height), seated there for the finale (P5, the Frozen Lake) on every
+machine (`SeatRoofYeti`; at once on one that missed the scene). In the finale (`BossBrain.TwoYeti`): the bay Yeti can't be hurt
+(`BayExposed` false) and the doors open only to `DoorAjar` (0.4) and only for a barrel, which comes through the crack at the leaf's free
+edge (`ReleasePoint(ajar)`); the roof Yeti is open to shots, rams don't reach him, RPG blasts and allied shots aim at him
+(`ShotRoof`, `RoofBlastReach`, `RoofCrossing`; `RoofExposed`). The finale's rotation (`TwoYetiAttacks`) is frost bolt, barrel, ice
+wall, brake-check, frost bolt, barrel, ice wall, side swipe: barrels 2 of 8 (5 of 21 in the sim against every one before), alternating
+ammo and a hazard (explosive, sap, heavy roll). A tailgater there gets a frost bolt or brake-check, no extra barrel. `RoofMagic` (new):
+the **frost bolt** is a glowing ice block thrown from the roof Yeti's hand at the target's lane (lane mark, dash light with the snow
+cloud's socket, frost breath at 0.62 s), landing after 0.45 s; a driver in that lane gets the frosted view and the ice grip for 3 s
+(`ChaseEffects.FrostHit`, "FROZEN!"). The **ice wall** pops up one block (9 wide, 7 tall, 3 deep) across the target's lane, every
+other time two lanes side by side, ahead of the target and at least 75 units behind the truck (dash light with the ice slick's socket);
+it stands 6 s and sinks; a car driven on this machine that meets it shatters it for 10 damage and loses 40% of its speed. The AI
+steer round standing walls as round marked lanes. The roof Yeti plays the chest-beat and ground-pound clips (no new clips: no Blender
+here). Checked: both 0.419 compiles (stand-in and real HalfGripTools 1.0.6) with zero errors and warnings; `tools/bosssim` new
+`CheckTwoYeti` (bay never exposed, doors never past 0.4, roof open except in the front-pass freeze, about one barrel in four) and the
+finale's attack set; `tools/routecheck`. Not rendered (the roof rig uses the approved sculpt and clips, the ice pieces are plain boxes;
+no Blender in the cloud session) and not run in game: the roof Yeti's place and scale on the trailer, the bolt and wall at night.
 

@@ -16,6 +16,9 @@ namespace HalfGripSantasWorkshop
 		private Mesh cube;
 		private ChasePath path;
 		private bool playing, complete;
+
+		/// <summary>The present scene is under way: the Workshop Yeti is still running for the truck.</summary>
+		internal bool Playing => playing && !complete;
 		private Material steel, beam, plaster, rubber, ribbon, red, green, blue;
 
 		internal void Build(ChasePath path, BossTruck boss, Shader shader)
@@ -41,11 +44,11 @@ namespace HalfGripSantasWorkshop
 			{
 				truck.PoseWorkshopYeti(transform, new Vector3(34f, 0.31f, WorkshopStageLayout.ActorStart),
 					Quaternion.Euler(0f, 70f, 0f), WorkshopStageLayout.Pickup, 0f);
-				stolenGift.position = truck.RightGrip;
+				stolenGift.position = truck.RoofGrip;
 			}
 			finally
 			{
-				truck.ReturnYeti();
+				truck.HideRoofYeti();
 			}
 
 			Vector3 pickup = stolenGift.localPosition;
@@ -190,7 +193,7 @@ namespace HalfGripSantasWorkshop
 			{
 				if (playing)
 				{
-					Mod.Info("Yeti landed in the truck's rear bay with the present.");
+					Mod.Info("The Workshop Yeti landed on the truck's roof with the present.");
 				}
 				Finish();
 				return;
@@ -242,7 +245,7 @@ namespace HalfGripSantasWorkshop
 			if (scene >= WorkshopStageLayout.Pickup)
 			{
 				stolenGift.gameObject.SetActive(true);
-				stolenGift.SetPositionAndRotation(truck.RightGrip, truck.YetiRotation * Quaternion.Euler(12f, 0f, 18f));
+				stolenGift.SetPositionAndRotation(truck.RoofGrip, truck.RoofRotation * Quaternion.Euler(12f, 0f, 18f));
 			}
 		}
 
@@ -251,7 +254,7 @@ namespace HalfGripSantasWorkshop
 			playing = false;
 			complete = true;
 			stolenGift.gameObject.SetActive(false);
-			truck.ReturnYeti();
+			truck.SeatRoofYeti();
 		}
 
 		private void PoseConveyor(float time)

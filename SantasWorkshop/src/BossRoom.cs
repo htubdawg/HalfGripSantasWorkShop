@@ -257,7 +257,7 @@ namespace HalfGripSantasWorkshop
 				a.TargetSpeed = r.ReadSingle();
 				a.TargetLateral = r.ReadSingle();
 				a.Kind = (BossBrain.Throw)kind;
-				return kind > (byte)BossBrain.Throw.None && kind <= (byte)BossBrain.Throw.Pit &&
+				return kind > (byte)BossBrain.Throw.None && kind <= (byte)BossBrain.Throw.IceWall &&
 					Finite(a.Start) && Finite(a.TargetDistance) && Finite(a.TargetSpeed) && Finite(a.TargetLateral);
 			}
 			catch (EndOfStreamException)

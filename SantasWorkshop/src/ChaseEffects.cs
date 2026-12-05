@@ -22,7 +22,7 @@ namespace HalfGripSantasWorkshop
 		private Light flash;
 		private float blastAge;
 		private Vector3 slickCenter, slickForward;
-		private float slickLeft, sapLeft, fogLeft;
+		private float slickLeft, sapLeft, fogLeft, frostLeft;
 		private bool frontIced, fogApplied;
 		private bool sapPatch;
 		private bool previousFog;
@@ -30,7 +30,7 @@ namespace HalfGripSantasWorkshop
 		private float previousFogStart, previousFogEnd;
 		private FogMode previousFogMode;
 
-		internal float Grip(Vector3 position) => frontIced || sapLeft > 0f || OnSlick(position) ? 0.55f : 1f;
+		internal float Grip(Vector3 position) => frontIced || frostLeft > 0f || sapLeft > 0f || OnSlick(position) ? 0.55f : 1f;
 
 		private bool OnSlick(Vector3 position)
 		{
@@ -250,10 +250,23 @@ namespace HalfGripSantasWorkshop
 
 		internal void IcePound(Vector3 deck) => Burst(frost, deck, 15);
 
+		internal void Shatter(Vector3 at) => Burst(frost, at, 40);
+
+		/// <summary>The scene's lit, emissive material in a flat palette colour, for other Workshop effects.</summary>
+		internal Material Paint(Shader shader, Color color, float emission) => MakeMaterial(shader, color, emission);
+
 		internal void FreezeDriver(Vector3 position)
 		{
 			frontIced = true;
 			Burst(frost, position + Vector3.up, 24);
+			UpdateFog();
+		}
+
+		/// <summary>A frost bolt caught the driver: frosted view and the ice grip for <paramref name="seconds"/>.</summary>
+		internal void FrostHit(Vector3 position, float seconds)
+		{
+			frostLeft = Mathf.Max(frostLeft, seconds);
+			Burst(frost, position + Vector3.up, 30);
 			UpdateFog();
 		}
 
@@ -279,7 +292,7 @@ namespace HalfGripSantasWorkshop
 
 		private void UpdateFog()
 		{
-			if (!frontIced && fogLeft <= 0f)
+			if (!frontIced && fogLeft <= 0f && frostLeft <= 0f)
 			{
 				RestoreFog();
 				return;
@@ -297,7 +310,7 @@ namespace HalfGripSantasWorkshop
 			RenderSettings.fogMode = FogMode.Linear;
 			RenderSettings.fogColor = new Color(0.46f, 0.58f, 0.69f);
 			RenderSettings.fogStartDistance = 8f;
-			RenderSettings.fogEndDistance = frontIced ? 72f : 104f;
+			RenderSettings.fogEndDistance = frontIced || frostLeft > 0f ? 72f : 104f;
 		}
 
 		internal void Tick(float dt, Vector3 player)
@@ -309,6 +322,14 @@ namespace HalfGripSantasWorkshop
 				if (slickLeft <= 0f)
 				{
 					slickRenderer.gameObject.SetActive(false);
+				}
+			}
+			if (frostLeft > 0f)
+			{
+				frostLeft = Mathf.Max(0f, frostLeft - dt);
+				if (frostLeft == 0f)
+				{
+					UpdateFog();
 				}
 			}
 			if (fogLeft > 0f)
@@ -371,7 +392,7 @@ namespace HalfGripSantasWorkshop
 
 		internal void Clear()
 		{
-			slickLeft = sapLeft = 0f;
+			slickLeft = sapLeft = frostLeft = 0f;
 			ClearDriverIce();
 			fogLeft = 0f;
 			breath.Clear();
