@@ -289,6 +289,12 @@ differs. It doesn't compile (no game DLLs there): run `tools/check.sh` before th
 
 ## Status (keep current)
 
+**Tows stay behind the trailer (0.0.49-dev, 2026-12-05).** The owner clarified that the pack must stay behind the truck throughout
+the tow. Pickups, flight, release and wreck recovery now use a moving limit behind the trailer. A driver already past the truck
+is picked up in their assigned row behind it. The host waits until the release grid is clear and sends the shared release clock
+in room version 15. The boss sim checks the clearance throughout flight and at release, including a follower whose truck is
+behind the host's. Both compiles and route checks passed. See the [in-game checks](docs/TESTING.md#tows-behind-the-trailer-0049-dev).
+
 **Trailer yaw guide (0.0.48-dev, 2026-12-05).** The owner reported that the trailer hung out after turns and swung to the other
 side after hitting something. A bounded spring turns the trailer toward the road chord behind the cab. A damper checks yaw
 relative to that moving guide. The host still solves the physical hitch and sends the trailer angles for room playback.

@@ -16,6 +16,7 @@ CheckZoneAttacks();
 CheckTruckFinale();
 CheckHealthScale();
 CheckReindeerTow();
+CheckTowsBehindTruck();
 CheckBarrelPlayback();
 CheckLaunch();
 CheckWheelRam();
@@ -1239,6 +1240,46 @@ static void CheckBarrelPlayback()
 	Console.WriteLine($"Barrel playback: {came} of {sent} states came, the follower's copy within {worst:0.0} units of the host's body, steps within {step:0.00}.");
 }
 
+static void CheckTowsBehindTruck()
+{
+	const float grid = 5000f;
+	const float firstTruckDistance = 1200f;
+	Require(TowRules.TrailingLimit(grid + 60f, grid + 8f) < grid &&
+		TowRules.TrailingLimit(grid + TowRules.TruckReadyGap, grid + TowRules.TruckReadyGap - 58f) >= grid,
+		"The release grid was not clear of the trailer.");
+	Require(TowRules.Destination(firstTruckDistance + 100f, firstTruckDistance + 50f, Route, 1100f) == 1100f &&
+		TowRules.Destination(float.PositiveInfinity, firstTruckDistance + 50f, Route, 1100f) == 1100f,
+		"Wreck recovery could follow the pack ahead of the truck.");
+
+	for (int slot = 0; slot < TowRules.TransferSlots; slot++)
+	{
+		var goal = TowRules.TransferSlot(grid, slot);
+		// Start with a fast driver who has already overtaken the tractor.
+		const float overtaking = firstTruckDistance + 150f;
+		float pickupLimit = TowRules.TrailingLimit(firstTruckDistance, firstTruckDistance - 55f);
+		float start = TowRules.LimitTransferDistance(overtaking, pickupLimit, slot);
+		var pickup = new TowRules.Pickup((start, goal.Lane, TowRules.FlightAltitude(slot)), (165f, 0f, 0f), 0f, 0.025f);
+		for (int i = 0; i <= 100; i++)
+		{
+			float progress = i / 100f;
+			float tractor = firstTruckDistance + (grid + 65f - firstTruckDistance) * progress;
+			// The follower can see the trailer farther back around a bend or at the release clock.
+			float rear = tractor - (i % 2 == 0 ? 60f : 48f);
+			float limit = TowRules.TrailingLimit(tractor, rear);
+			var pose = TowRules.TransferPose(pickup, goal.Distance, goal.Lane, slot, progress, progress / 0.025f, limit);
+			Require(pose.Distance <= limit && pose.Distance < rear, $"Tow slot {slot} passed the trailer at progress {progress:0.00}.");
+			if (i == 100)
+			{
+				Require(pose.Distance == TowRules.TransferSlot(limit, slot).Distance && pose.Lane == goal.Lane,
+					"A release behind a delayed trailer collapsed the grid or landed ahead of the trailer.");
+			}
+		}
+		var reward = TowRules.TransferPose(pickup, goal.Distance, goal.Lane, slot, 1f, 5f, float.PositiveInfinity);
+		Require(reward.Distance == goal.Distance, "The destroyed truck blocked the Arctic reward tow.");
+	}
+	Console.WriteLine("Tow clearance passed: overtaking pickups, full flight, delayed release, wrecks and the Arctic reward.");
+}
+
 static void CheckReindeerTow()
 {
 	Require(TowRules.Destination(float.PositiveInfinity, 500f, Route) == 550f,
@@ -1284,7 +1325,7 @@ static void CheckReindeerTow()
 	var plan = new PhaseTow
 	{
 		Destination = BossBrain.Zone.NorthPole, Drivers = new[] { 42UL, 99UL },
-		TruckStart = boss.Distance, TruckReady = start + 60f,
+		TruckStart = boss.Distance, TruckReady = start + TowRules.TruckReadyGap,
 	};
 	Require(boss.TransferBoost(plan.TruckStart) == 1f, "The transfer did not start with a boost.");
 	while (boss.Distance < plan.TruckReady)

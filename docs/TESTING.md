@@ -6,6 +6,14 @@ the owner's results in `CLAUDE.md`'s Status. See the build sequence in [PLAN.md]
 Setup: HalfGripTools 1.0.6, `SantasWorkshop/` in `<game>\BepInEx\HalfGripMods\`, `Debug.VerboseLog=true` in the mod's cfg. The log is
 `BepInEx\LogOutput.log`.
 
+## Tows behind the trailer (0.0.49-dev)
+
+- Clear a phase with a fast driver behind the truck and a second driver already ahead. Confirm both are placed behind the trailer
+  at pickup and stay there through the rolling release.
+- Clear a phase on a bend in a two-human room. Compare the trailer-to-pack gap during flight and as all six slots land.
+- Wreck ahead of the truck and check that the recovery tow lets go behind the trailer. After destroying the truck, check that the
+  Arctic reward tow reaches its grid.
+
 ## Trailer yaw guide (0.0.48-dev)
 
 - Follow the rig through consecutive left and right bends and onto the next straight. Watch the rear wheels track through the

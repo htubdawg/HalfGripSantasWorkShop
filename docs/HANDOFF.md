@@ -2,10 +2,9 @@
 
 ## Next session (2026-12-05, `gpt-branch-two`)
 
-The current development build is 0.0.48-dev. The trailer now follows a road-relative yaw guide and dampens outward swing after
-a turn or side impact. Both compiles, boss sim and route checks passed. Use the
-[trailer yaw checks](TESTING.md#trailer-yaw-guide-0048-dev) and [moving pickup checks](TESTING.md#moving-reindeer-pickup-0047-dev)
-in the next solo and two-human runs.
+The current development build is 0.0.49-dev. Phase tows and wreck recovery now keep the cars behind the trailer throughout.
+The host waits for the trailer to clear the release grid. Both compiles, boss sim and route checks passed. Use the
+[tow clearance checks](TESTING.md#tows-behind-the-trailer-0049-dev) in the next solo and two-human runs.
 
 1. **Loaded trailer implemented.** The Half Grip 0.419 Tokyo dump has the player and all five AI at mass 1,000. The old trailer
    was 12. It now scales to about 19,286 with that player mass, and uses Open World's explicit loaded-van inertia and tandem load

@@ -25,6 +25,7 @@ namespace HalfGripSantasWorkshop
 		private TrackManager manager;
 		private ChasePath path;
 		private ReindeerTeam reindeer;
+		private Func<float> towLimit;
 		private readonly List<float> tail = new List<float>(TestRoute.GridSize);
 		private readonly List<float> tailSpeeds = new List<float>(TestRoute.GridSize);
 		private readonly Dictionary<EnemyController, ReindeerTeam.Flight> remoteTeams = new Dictionary<EnemyController, ReindeerTeam.Flight>();
@@ -47,11 +48,12 @@ namespace HalfGripSantasWorkshop
 			internal CollisionDetectionMode CollisionMode;
 		}
 
-		internal void Setup(TrackManager track, ChasePath route, Shader shader)
+		internal void Setup(TrackManager track, ChasePath route, Shader shader, Func<float> frontLimit)
 		{
 			reindeer = new ReindeerTeam(shader);
 			manager = track;
 			path = route;
+			towLimit = frontLimit;
 			current = this;
 		}
 
@@ -156,7 +158,8 @@ namespace HalfGripSantasWorkshop
 		{
 			var (rear, rearSpeed) = PackTail(rescue.Car);
 			float start = rescue.Team != null ? rescue.WreckDistance : path.Project(rescue.Car.transform.position);
-			float goal = TowRules.Destination(rear, start, path.Finish);
+			float frontLimit = towLimit();
+			float goal = TowRules.Destination(rear, start, path.Finish, frontLimit);
 			if (rescue.Team == null)
 			{
 				rescue.Wait -= dt;
@@ -169,9 +172,9 @@ namespace HalfGripSantasWorkshop
 			}
 
 			rescue.Stride += dt;
-			float previousDistance = rescue.Distance, previousLane = rescue.Lane;
+			float previousDistance = Mathf.Min(rescue.Distance, frontLimit), previousLane = rescue.Lane;
 			float towSpeed = TowRules.Speed(rearSpeed);
-			rescue.Distance = Mathf.MoveTowards(rescue.Distance, Mathf.Max(rescue.Distance, goal), towSpeed * dt);
+			rescue.Distance = Mathf.MoveTowards(previousDistance, Mathf.Max(previousDistance, goal), towSpeed * dt);
 			bool atTail = rescue.Distance >= goal - 0.1f;
 			if (atTail)
 			{
@@ -196,7 +199,8 @@ namespace HalfGripSantasWorkshop
 		/// <summary>Picks the car up where it stands, no further back than the longest tow, and starts the team pulling.</summary>
 		private void Hook(Rescue rescue, float start, float goal)
 		{
-			float distance = Mathf.Clamp(start, Mathf.Max(-TestRoute.Staging + 25f, goal - MaximumTowDistance), goal);
+			float lower = Mathf.Min(goal, Mathf.Max(-TestRoute.Staging + 25f, goal - MaximumTowDistance));
+			float distance = Mathf.Clamp(start, lower, goal);
 			rescue.WreckDistance = start;
 			rescue.Distance = distance;
 			rescue.Lane = OpenLane(rescue, distance, TowLanes[rescue.Ally == null ? 0 : 1]);
@@ -205,7 +209,7 @@ namespace HalfGripSantasWorkshop
 
 		/// <summary>Pick up a car at its current position and reserve its grid spot for the common release.</summary>
 		internal void BeginTransfer(CarControllerNew car, EnemyController ally, float distance, float start, int slot,
-			float progress, float progressRate)
+			float progress, float progressRate, float frontLimit)
 		{
 			if (!Running || car == null || car.rb == null)
 			{
@@ -229,18 +233,24 @@ namespace HalfGripSantasWorkshop
 			Vector3 offset = car.rb.position - road.Point;
 			Vector3 right = Vector3.Cross(Vector3.up, road.Forward);
 			Vector3 velocity = rescue.Team != null ? rescue.TowVelocity : car.rb.linearVelocity;
-			rescue.Pickup = new TowRules.Pickup(
-				(distance + Vector3.Dot(offset, road.Forward), Vector3.Dot(offset, right), offset.y),
-				(Vector3.Dot(velocity, road.Forward), Vector3.Dot(velocity, right), velocity.y), progress, progressRate);
-			rescue.PickupHeading = car.rb.rotation;
 			(rescue.Goal, rescue.GoalLane) = TowRules.TransferSlot(start, slot);
+			float along = distance + Vector3.Dot(offset, road.Forward);
+			bool ahead = along > frontLimit;
+			float pickupDistance = ahead ? TowRules.LimitTransferDistance(along, frontLimit, slot) : along;
+			// A driver who passed the truck is picked up directly into the assigned row behind it.
+			float lane = ahead ? rescue.GoalLane : Vector3.Dot(offset, right);
+			float height = ahead ? TowRules.FlightAltitude(slot) : offset.y;
+			rescue.Pickup = new TowRules.Pickup(
+				(pickupDistance, lane, height), (Vector3.Dot(velocity, road.Forward), ahead ? 0f : Vector3.Dot(velocity, right),
+					ahead ? 0f : velocity.y), progress, progressRate);
+			rescue.PickupHeading = ahead ? Quaternion.LookRotation(path.Sample(pickupDistance).Forward, Vector3.up) : car.rb.rotation;
 			if (rescue.Team == null)
 			{
 				BeginTow(rescue);
 			}
 		}
 
-		internal void MoveTransfer(float progress, float dt)
+		internal void MoveTransfer(float progress, float dt, float frontLimit)
 		{
 			for (int i = rescues.Count - 1; i >= 0; i--)
 			{
@@ -250,7 +260,7 @@ namespace HalfGripSantasWorkshop
 					continue;
 				}
 				var (distance, lane, height) = TowRules.TransferPose(rescue.Pickup, rescue.Goal, rescue.GoalLane,
-					rescue.Slot, progress, rescue.TransferAge);
+					rescue.Slot, progress, rescue.TransferAge, frontLimit);
 				var road = path.Sample(distance, lane);
 				Vector3 position = road.Point + Vector3.up * height;
 				Quaternion heading = Quaternion.Slerp(rescue.PickupHeading, Quaternion.LookRotation(road.Forward, Vector3.up),
@@ -267,7 +277,7 @@ namespace HalfGripSantasWorkshop
 			}
 		}
 
-		internal void ShowRemoteTeams(bool active, bool follower)
+		internal void ShowRemoteTeams(bool active, bool follower, float frontLimit)
 		{
 			if (!active)
 			{
@@ -292,6 +302,15 @@ namespace HalfGripSantasWorkshop
 			{
 				if (enemy == null || (!follower && !BossChase.IsStandIn(enemy)))
 				{
+					continue;
+				}
+				if (!float.IsPositiveInfinity(frontLimit) && path.Project(enemy.transform.position) > frontLimit)
+				{
+					if (remoteTeams.TryGetValue(enemy, out var staleTeam))
+					{
+						staleTeam.Destroy();
+						remoteTeams.Remove(enemy);
+					}
 					continue;
 				}
 				if (!remoteTeams.TryGetValue(enemy, out var team))

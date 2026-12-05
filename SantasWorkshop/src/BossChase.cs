@@ -216,7 +216,7 @@ namespace HalfGripSantasWorkshop
 				chase.props = encounter.AddComponent<WorkshopProps>();
 				chase.props.Build(shader, floorLayer, chase.truck, chase.brain, authority: role != Role.Follower);
 				chase.rescue = encounter.AddComponent<WorkshopRescue>();
-				chase.rescue.Setup(manager, path, shader);
+				chase.rescue.Setup(manager, path, shader, chase.TowLimit);
 				chase.card = encounter.AddComponent<ResultsCard>();
 				chase.card.Setup(chase.stats, () => chase.brain.Phase == BossBrain.State.Cleared, LocalHuman);
 				chase.stats.Get(LocalHuman, true, role == Role.Solo ? "You" : LocalName());
@@ -622,6 +622,9 @@ namespace HalfGripSantasWorkshop
 			}
 		}
 
+		private float TowLimit() => brain.TruckGone ? float.PositiveInfinity
+			: TowRules.TrailingLimit(brain.Distance, path.Project(truck.RearPoint, brain.Distance - BossBrain.TrailerClearance));
+
 		/// <summary>Reserve the next exit on the host and give everyone a predictable grid and release clock.</summary>
 		private void PlanPhaseTow()
 		{
@@ -655,12 +658,13 @@ namespace HalfGripSantasWorkshop
 				phaseTow = new PhaseTow
 				{
 					Destination = destination, Drivers = peers.ToArray(), TruckStart = brain.Distance,
-					TruckReady = Mathf.Max(brain.Distance + 1f, start + (destination == BossBrain.Zone.Workshop ? 130f : 60f)),
+					TruckReady = Mathf.Max(brain.Distance + 1f, start + (destination == BossBrain.Zone.Workshop ? 130f : TowRules.TruckReadyGap)),
 					Begin = Clock,
 					Release = brain.TruckGone ? Clock + TruckFinaleRules.RewardTowFlight + TowRules.ReleaseLead : 0f,
 				};
 			}
-			if (phaseTow.Release == 0f && brain.Distance >= phaseTow.TruckReady && Clock >= phaseTow.Begin + TowRules.MinimumTime)
+			if (phaseTow.Release == 0f && brain.Distance >= phaseTow.TruckReady && Clock >= phaseTow.Begin + TowRules.MinimumTime &&
+				TowLimit() >= brain.ZoneStart(destination))
 			{
 				phaseTow.Release = Clock + TowRules.ReleaseLead;
 			}
@@ -674,6 +678,7 @@ namespace HalfGripSantasWorkshop
 			}
 			float clock = Clock;
 			bool activeTow = phaseTow.Active(clock);
+			float frontLimit = TowLimit();
 			bool reward = phaseTow.Destination == BossBrain.Zone.ArcticExit && brain.TruckGone;
 			float progress = reward ? TowRules.RewardProgress(phaseTow.Begin, phaseTow.Release, clock)
 				: TowRules.TransferProgress(phaseTow.TruckStart, phaseTow.TruckReady, brain.Distance, phaseTow.Release, clock, phaseTow.Begin);
@@ -687,7 +692,7 @@ namespace HalfGripSantasWorkshop
 				int slot = Array.IndexOf(phaseTow.Drivers, Net.LocalId);
 				if (slot >= 0 && !localDone)
 				{
-					rescue.BeginTransfer(manager.playerCarController, null, playerDistance, start, slot, progress, rate);
+					rescue.BeginTransfer(manager.playerCarController, null, playerDistance, start, slot, progress, rate, frontLimit);
 					TextController.EnqueueRandomText(1.2f, "REINDEER TOW TO THE NEXT PHASE");
 				}
 				if (role != Role.Follower)
@@ -701,16 +706,16 @@ namespace HalfGripSantasWorkshop
 						}
 						if (ally.alive || role == Role.Solo)
 						{
-							rescue.BeginTransfer(ally.carController, ally, allies.DistanceOf(ally), start, slot++, progress, rate);
+							rescue.BeginTransfer(ally.carController, ally, allies.DistanceOf(ally), start, slot++, progress, rate, frontLimit);
 						}
 					}
 				}
 			}
 			localTowProgress = Mathf.Max(localTowProgress, progress);
-			rescue.MoveTransfer(localTowProgress, dt);
+			rescue.MoveTransfer(localTowProgress, dt, frontLimit);
 			if (role != Role.Solo)
 			{
-				rescue.ShowRemoteTeams(activeTow && localTowProgress < 1f, role == Role.Follower);
+				rescue.ShowRemoteTeams(activeTow && localTowProgress < 1f, role == Role.Follower, frontLimit);
 			}
 		}
 

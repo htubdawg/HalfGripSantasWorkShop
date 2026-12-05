@@ -15,18 +15,26 @@ namespace HalfGripSantasWorkshop
 		internal const float ReleaseLead = 0.9f;
 		internal const float TransferRolloutSpeed = 50f;
 		internal const int TransferSlots = 6;
+		internal const float TruckReadyGap = 105f;
+		private const float TractorGap = 85f, RearGap = 30f, RowSpacing = 34f;
 		private const float Joined = 0.76f, FinalApproach = 0.90f;
 		private const float LiftTime = 0.7f, CarryTime = 1f;
 		private const float ApproachSpeed = 44f;
 		private const float JoinBehind = 72f;
 		private const float ReleaseHeight = 1.2f;
 
-		internal static float Destination(float tail, float wreck, float finish)
+		internal static float Destination(float tail, float wreck, float finish, float frontLimit = float.PositiveInfinity)
 		{
 			// If every driver is out, tow forward from the wreck instead of waiting for a pack.
 			float goal = float.IsPositiveInfinity(tail) ? wreck + 50f : tail - 25f;
-			return Math.Clamp(goal, -120f, finish - 32f);
+			return Math.Min(frontLimit, Math.Clamp(goal, -120f, finish - 32f));
 		}
+
+		/// <summary>Keep clearance from the physical trailer and use a cab-relative floor through turns and room corrections.</summary>
+		internal static float TrailingLimit(float tractor, float rear) => Math.Min(tractor - TractorGap, rear - RearGap);
+
+		internal static float LimitTransferDistance(float distance, float frontLimit, int slot, float spacing = 1f) =>
+			Math.Min(distance, frontLimit - RowSpacing * (slot / 2) * spacing);
 
 		internal static float Speed(float rearSpeed) => Math.Max(55f, rearSpeed + 38f);
 
@@ -59,7 +67,9 @@ namespace HalfGripSantasWorkshop
 
 		/// <summary>The grid has two lanes and enough room for the reindeer ahead of each row.</summary>
 		internal static (float Distance, float Lane) TransferSlot(float start, int slot) =>
-			(start - 34f * (slot / 2), slot % 2 == 0 ? -11f : 11f);
+			(start - RowSpacing * (slot / 2), slot % 2 == 0 ? -11f : 11f);
+
+		internal static float FlightAltitude(int slot) => 10f + 7f * slot;
 
 		internal readonly struct Pickup
 		{
@@ -79,9 +89,10 @@ namespace HalfGripSantasWorkshop
 
 		/// <summary>Carry the car's motion into the lift, then converge on the two-wide grid at separate heights.</summary>
 		internal static (float Distance, float Lane, float Height) TransferPose(
-			Pickup pickup, float goal, float goalLane, int slot, float progress, float age)
+			Pickup pickup, float goal, float goalLane, int slot, float progress, float age,
+			float frontLimit = float.PositiveInfinity)
 		{
-			float altitude = 10f + 7f * slot;
+			float altitude = FlightAltitude(slot);
 			float join = goal - JoinBehind;
 			if (progress <= Joined)
 			{
@@ -95,18 +106,20 @@ namespace HalfGripSantasWorkshop
 				float drift = CoastTime(age, LiftTime);
 				float lane = Blend(pickup.Lane + pickup.SideSpeed * drift, goalLane, fly * lift);
 				float height = pickup.Height + (altitude - pickup.Height) * lift + pickup.UpSpeed * drift * (1f - lift);
-				return (distance, lane, height);
+				return (LimitTransferDistance(distance, frontLimit, slot, Math.Max(lift, fly)), lane, height);
 			}
 
 			float approach = goal - ApproachSpeed * ReleaseLead;
 			if (progress <= FinalApproach)
 			{
 				float settle = (progress - Joined) / (FinalApproach - Joined);
-				return (join + (approach - join) * settle, goalLane, Blend(altitude, 2.4f, settle));
+				float distance = join + (approach - join) * settle;
+				return (LimitTransferDistance(distance, frontLimit, slot), goalLane, Blend(altitude, 2.4f, settle));
 			}
 
 			float land = (progress - FinalApproach) / (1f - FinalApproach);
-			return (approach + (goal - approach) * land, goalLane, Blend(2.4f, ReleaseHeight, land));
+			float rollout = approach + (goal - approach) * land;
+			return (LimitTransferDistance(rollout, frontLimit, slot), goalLane, Blend(2.4f, ReleaseHeight, land));
 		}
 
 		private static float Blend(float from, float to, float t) => from + (to - from) * t * t * (3f - 2f * t);
