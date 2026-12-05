@@ -15,8 +15,8 @@ stand: don't reopen them.
 - **The Yeti is sculpted** the way the Open World deer and Claudeinoid's human are.
 - **Direct attacks on the bay Yeti come from behind.** Only one rear door opens at a time, and the Yeti peeks around the closed leaf.
   Behind the doors is a blacked-out box with a platform he stands on. Wheel rams can hit from the side.
-- **The truck follows a scripted path.** The fifth wheel simulates the trailer on the road during combat and guides it during
-  the faster phase sprint. Allow wide hitch yaw for normal cornering and limit it before the trailer can wrap around the tractor.
+- **The truck follows a scripted path.** Keep the trailer's rear wheels on the road. The fifth-wheel anchor sets the heading
+  from the tandem's position on the road, while the trailer retains physical pitch and roll during combat.
 - **Phases are tied to zones.** When a phase's health is gone, the Yeti goes immune and the truck **drives off fast** to the next zone,
   staying out of range until the pack catches up there.
 - **A loop per zone** (owner, 2026-12-04). Each combat zone is its own mini track with a personality, not a basic circle, joined to

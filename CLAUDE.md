@@ -290,6 +290,13 @@ differs. It doesn't compile (no game DLLs there): run `tools/check.sh` before th
 
 ## Status (keep current)
 
+**Rear trailer wheels on the road (0.0.55-dev, 2026-12-05).** The owner's screenshot showed the trailer broadside during
+active combat on Arctic Glacier. The trailer now finds its tandem position on the driven road at the correct distance
+from the kingpin. An invisible, collider-free anchor sets the trailer's heading at the fifth wheel. The joint still
+allows physical roll and pitch. Both mod compiles, the boss sim and the route check passed. The geometry check sampled
+both rear tire edges on every loop and connector, including a full lane of offset in either direction. The closest
+sampled tire edge had 6.3 units of road left. See the [live checks](docs/TESTING.md#rear-trailer-wheels-on-the-road-0055-dev).
+
 **Trailer tracking through turns (0.0.54-dev, 2026-12-05).** The owner reported bad trailer behavior on normal turns as well
 as the transition. The old yaw guide aimed along a road chord while separate lateral tire forces pushed the trailer
 toward a free-rolling axle heading. The new guide follows the moving kingpin with the tandem's measured wheelbase and

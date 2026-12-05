@@ -63,6 +63,7 @@ namespace HalfGripSantasWorkshop
 				model.Build(shader, folder);
 				model.hitch = new TruckHitch(model.tractorBody, model.trailerBody, groundLayer, player, simulateTrailer);
 				truck.SetActive(true);
+				model.hitch.IgnoreTractorContacts();
 				return model;
 			}
 			catch
@@ -366,16 +367,18 @@ namespace HalfGripSantasWorkshop
 			}
 			bool jumped = !posed || initial || !gameObject.activeSelf || (front.Point - fixedTo).sqrMagnitude > 40f * 40f;
 
+			float yaw = TruckHitch.RoadYaw(path.Course, brain.Distance, maneuver, front.Point, heading);
 			bool guided = hitch.Simulates && (brain.Phase is BossBrain.State.Sprinting or BossBrain.State.Regrouping);
 			if (guided && !jumped)
 			{
-				hitch.GuideSprint(front.Point, heading, dt);
+				hitch.GuideSprint(front.Point, heading, yaw, dt);
 			}
 			else if (jumped || hitch.Guided)
 			{
 				PlaceBody(tractorBody, front.Point, heading, reset: true);
-				hitch.Place(front.Point, heading, hitch.Simulates ? hitch.Angles : remoteHitch,
-					brain.Speed, parked: initial || guided);
+				Vector3 angles = hitch.Simulates ? hitch.Angles : remoteHitch;
+				angles.y = yaw;
+				hitch.Place(front.Point, heading, angles, brain.Speed, parked: initial || guided);
 			}
 			else if (hitch.Simulates)
 			{
@@ -383,11 +386,11 @@ namespace HalfGripSantasWorkshop
 				float hallOffset = local - WorkshopStageLayout.Local;
 				bool nearHall = leg == WorkshopStageLayout.Leg && hallOffset >= WorkshopStageLayout.Entrance - 90f &&
 					hallOffset <= WorkshopStageLayout.Exit + 65f;
-				hitch.Step(dt, front.Point, heading, nearHall);
+				hitch.Step(dt, front.Point, heading, yaw, nearHall);
 			}
 			else
 			{
-				hitch.Follow(front.Point, heading, remoteHitch, dt);
+				hitch.Follow(front.Point, heading, yaw, remoteHitch, dt);
 			}
 			Vector3 cabPosition = hitch.Simulates && !guided ? tractorBody.position : front.Point;
 			Quaternion cabRotation = hitch.Simulates && !guided ? tractorBody.rotation : heading;

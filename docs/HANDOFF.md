@@ -2,12 +2,13 @@
 
 ## Next session (2026-12-05, `gpt-branch-two`)
 
-The current development build is 0.0.54-dev on `gpt-branch-two`. The owner reported the trailer misbehaved through
-ordinary turns too. The guide now uses the path of the fifth wheel and the actual distance to the tandem axle center.
-Combat retains the dynamic trailer and its roll limits. The lateral tire force was folded into the yaw guide, and
-raycasts handle floor support so the collision boxes do not grab the road. The sprint shares the new steering geometry.
-Both mod compiles, the boss sim and the route check passed. The
-[trailer checks](TESTING.md#trailer-tracking-through-turns-0054-dev) need a live Half Grip 0.419 playthrough.
+The current development build is 0.0.55-dev on `gpt-branch-two`. The owner wants the trailer's rear wheels kept on the road
+after seeing the trailer swing across Arctic Glacier during combat. The tandem is placed on the same road as the cab at
+the modeled wheelbase. An invisible fifth-wheel anchor enforces that heading on the physical trailer while the
+suspension keeps its pitch and roll. The sprint and followers use the same road geometry. Both mod compiles, boss sim
+and route check passed. The geometry check covered both rear tire edges on every loop and connector, including left and
+right lane offsets. The [rear wheel checklist](TESTING.md#rear-trailer-wheels-on-the-road-0055-dev) still needs to be run in
+Half Grip 0.419.
 
 1. **Loaded trailer implemented.** The Half Grip 0.419 Tokyo dump has the player and all five AI at mass 1,000. The old trailer
    was 12. It now scales to about 19,286 with that player mass, and uses Open World's explicit loaded-van inertia and tandem load

@@ -695,82 +695,49 @@ static void CheckSixCarRun()
 
 static void CheckTrailerGuide()
 {
-	const float Deg = MathF.PI / 180f;
-	Require(TrailerGuide.YawAcceleration(0f, 0.6f, 0.6f) == 0f,
-		"The trailer damper fought the guide through a steady bend.");
-	Require(TrailerGuide.YawAcceleration(0f, 20f, 0f) == -9f &&
-		TrailerGuide.YawAcceleration(0f, -20f, 0f) == 9f, "A hard impact bypassed the yaw force limit.");
-
-	foreach (float side in new[] { -1f, 1f })
+	const float wheelbase = 42.867f, cabPinZ = -2.145f;
+	const float rearAxleOffset = 2.013f, outerTyreEdge = 4.422f, roadHalfWidth = 22f;
+	var course = new LoopCourse();
+	for (int loop = 0; loop < LoopCourse.Loops.Length; loop++)
 	{
-		float wideError = side * 13f * Deg;
-		Require(Math.Abs(TrailerGuide.YawAcceleration(wideError, 0f, 0f)) >
-			Math.Abs(wideError) * 34f, "The guide did not apply extra restoring torque when the trailer swung wide.");
-		float yaw = side * 9f * Deg, spin = 0f;
-		float guide = yaw;
-		for (int i = 0; i < 70; i++)
-		{
-			float turn = side * 0.55f;
-			spin += TrailerGuide.YawAcceleration(yaw - guide, spin, turn) * Tick;
-			yaw += spin * Tick;
-			guide += turn * Tick;
-		}
-		Require(Math.Abs(yaw - guide) < 0.5f * Deg, "The trailer guide lagged a steady left or right bend.");
-
-		// A hard side hit just as the tractor straightens. Let the guide settle the trailer without a second hit.
-		yaw = side * 42f * Deg;
-		spin = side * 85f * Deg;
-		float oppositeSwing = 0f;
-		for (int i = 0; i < 100; i++)
-		{
-			spin += TrailerGuide.YawAcceleration(yaw, spin, 0f) * Tick;
-			yaw += spin * Tick;
-			oppositeSwing = Math.Max(oppositeSwing, -side * yaw);
-		}
-		Require(Math.Abs(yaw) < 1f * Deg && Math.Abs(spin) < 3f * Deg && oppositeSwing < 2f * Deg,
-			"The trailer stayed swung out or snapped through center after a side hit.");
+		course.Decide(false);
+		course.Decide(true);
 	}
-	// A circle at the route's tightest radius, then a straight exit. The tandem should cut inside the pin's circle.
-	const float wheelbase = 42.867f, radius = 138f;
-	foreach (float side in new[] { -1f, 1f })
+
+	float widest = 0f, largestYaw = 0f;
+	foreach (float lane in new[] { -11f, 0f, 11f })
 	{
-		foreach (float speed in new[] { 85f, BossBrain.SprintSpeed })
+		for (float distance = BossBrain.StartDistance; distance < course.Finish; distance += 7.5f)
 		{
-			float x = 0f, z = 1f, pinX = 0f, pinZ = 0f, turn = 0f;
-			float step = speed * Tick;
-			while (turn < MathF.PI)
-			{
-				turn += step / radius;
-				float nextX = side * radius * (1f - MathF.Cos(turn));
-				float nextZ = radius * MathF.Sin(turn);
-				(x, z) = TrailerGuide.FollowPin(x, z, nextX - pinX, nextZ - pinZ, wheelbase);
-				(pinX, pinZ) = (nextX, nextZ);
-			}
+			var (cabX, cabZ, fx, fz) = course.Sample(distance);
+			var (beforeX, beforeZ, _, _) = course.Sample(distance - 9f);
+			var (aheadX, aheadZ, _, _) = course.Sample(distance + 9f);
+			float cabHeading = MathF.Atan2(aheadX - beforeX, aheadZ - beforeZ);
+			float pinX = cabX + fz * lane + MathF.Sin(cabHeading) * cabPinZ;
+			float pinZ = cabZ - fx * lane + MathF.Cos(cabHeading) * cabPinZ;
+			var (axleX, axleZ) = TrailerGuide.RoadAxle(course, distance, pinX, pinZ, wheelbase, lane);
+			float dx = pinX - axleX, dz = pinZ - axleZ;
+			float length = MathF.Sqrt(dx * dx + dz * dz);
+			Require(Math.Abs(length - wheelbase) < 0.025f, "The road guide stretched the trailer wheelbase.");
+			float yaw = MathF.Atan2(dx, dz) - cabHeading;
+			yaw = MathF.Abs(MathF.Atan2(MathF.Sin(yaw), MathF.Cos(yaw)));
+			largestYaw = Math.Max(largestYaw, yaw);
+			Require(yaw < MathF.PI / 4f, $"The trailer turned broadside at {distance:0}.");
 
-			float heading = MathF.Atan2(x, z);
-			float lag = turn - side * heading;
-			if (lag > MathF.PI)
+			float x = dx / length, z = dz / length;
+			foreach (float side in new[] { -1f, 1f })
 			{
-				lag -= 2f * MathF.PI;
+				float tyreX = axleX - x * rearAxleOffset + side * z * outerTyreEdge;
+				float tyreZ = axleZ - z * rearAxleOffset - side * x * outerTyreEdge;
+				float onRoad = course.Project(tyreX, tyreZ, distance - wheelbase);
+				var (roadX, roadZ, _, _) = course.Sample(onRoad);
+				float edge = MathF.Sqrt((tyreX - roadX) * (tyreX - roadX) + (tyreZ - roadZ) * (tyreZ - roadZ));
+				widest = Math.Max(widest, edge);
+				Require(edge < roadHalfWidth, $"A rear tyre went off the road at {distance:0}, lane {lane:0}.");
 			}
-			float expected = MathF.Asin(wheelbase / radius);
-			float axleRadius = MathF.Sqrt(MathF.Pow(pinX - x * wheelbase - side * radius, 2f) + MathF.Pow(pinZ - z * wheelbase, 2f));
-			Require(Math.Abs(lag - expected) < 0.7f * Deg && axleRadius < radius - 5f,
-				$"At {speed:0} units/s the trailer did not track inside the cab through a sustained bend.");
-
-			float aheadX = side * MathF.Sin(turn), aheadZ = MathF.Cos(turn);
-			for (float distance = 0f; distance < wheelbase * 7f; distance += step)
-			{
-				(x, z) = TrailerGuide.FollowPin(x, z, aheadX * step, aheadZ * step, wheelbase);
-				float remaining = side * (aheadX * z - aheadZ * x);
-				Require(remaining >= -0.0001f && remaining < MathF.Sin(lag),
-					"The trailer swung past the cab or failed to straighten after the turn.");
-				lag = MathF.Asin(Math.Max(0f, remaining));
-			}
-			Require(lag < 0.05f * Deg, "The trailer did not settle onto the straight.");
 		}
 	}
-	Console.WriteLine("Trailer guide passed: left and right turns at chase and sprint speeds, steady straightening and recovery from side hits.");
+	Console.WriteLine($"Trailer guide: both rear tyre edges stayed within {widest:0.0} of the road center (road half-width {roadHalfWidth:0}), yaw ≤ {largestYaw * 180f / MathF.PI:0.0}°.");
 }
 
 static void CheckCutoff()

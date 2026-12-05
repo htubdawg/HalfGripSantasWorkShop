@@ -6,6 +6,13 @@ the owner's results in `CLAUDE.md`'s Status. See the build sequence in [PLAN.md]
 Setup: HalfGripTools 1.0.6, `SantasWorkshop/` in `<game>\BepInEx\HalfGripMods\`, `Debug.VerboseLog=true` in the mod's cfg. The log is
 `BepInEx\LogOutput.log`.
 
+## Rear trailer wheels on the road (0.0.55-dev)
+
+- Follow the truck around the Arctic Glacier bend while combat is still active. Watch both rear wheels at the bend entry,
+  apex and exit. They should stay inside the road edge.
+- Repeat the Pole hairpin during a sprint and make side contact in the Village. The trailer should stay pointed along the
+  road, rock on its suspension and still contact the car. Repeat with two players on matching builds.
+
 ## Trailer tracking through turns (0.0.54-dev)
 
 - Follow the truck through the Glacier sweep and the Pole hairpin before clearing a gate. Watch the tandem track inside
