@@ -320,7 +320,7 @@ namespace HalfGripSantasWorkshop
 					{
 						collector = null;
 					}
-					Mod.Info("A Workshop AI teammate drove into an ammo barrel and took it.");
+					Mod.Info("A Workshop AI teammate collected ammo.");
 					return true;
 				}
 			}
@@ -377,10 +377,15 @@ namespace HalfGripSantasWorkshop
 					enemy.transform.TransformPoint(0f, 2.3f, 4.5f);
 				// In the finale the Yeti in the bay hides: teammates shoot at the one on the roof.
 				bool roof = brain.RoofExposed;
-				Vector3 direction = ((roof ? truck.RoofAimPoint : truck.AimPoint) - origin).normalized;
+				Vector3 target = brain.TruckTarget ? truck.TruckAimPoint : roof ? truck.RoofAimPoint : truck.AimPoint;
+				Vector3 direction = (target - origin).normalized;
 				Vector3 hit;
 				bool exposed;
-				if (roof)
+				if (brain.TruckTarget)
+				{
+					exposed = truck.ShotTruck(new Ray(origin, direction), ShotRange, out hit, out _);
+				}
+				else if (roof)
 				{
 					exposed = truck.ShotRoof(new Ray(origin, direction), ShotRange, out hit);
 				}
@@ -412,7 +417,8 @@ namespace HalfGripSantasWorkshop
 			int count = Physics.RaycastNonAlloc(origin, direction, sight, distance, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore);
 			for (int i = 0; i < count; i++)
 			{
-				if (!sight[i].collider.transform.IsChildOf(shooter.transform))
+				Collider collider = sight[i].collider;
+				if (!collider.transform.IsChildOf(shooter.transform) && !(brain.TruckTarget && truck.OwnsBody(collider.attachedRigidbody)))
 				{
 					return false;
 				}

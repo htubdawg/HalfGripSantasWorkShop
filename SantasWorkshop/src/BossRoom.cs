@@ -14,6 +14,9 @@ namespace HalfGripSantasWorkshop
 		public BossBrain.Zone Zone;
 		public int FieldCars;
 		public bool TruckGone;
+		public float FinaleAge, FinaleDistance, CrashAge;
+		public ushort ResupplyTaken;
+		public TruckIcePoint[] TruckIce;
 		/// <summary>The host's fork decisions so far, in order (true: the exit), so every machine unrolls the same road.</summary>
 		public bool[] Decisions;
 		/// <summary>
@@ -29,6 +32,21 @@ namespace HalfGripSantasWorkshop
 		public float HitchPitch, HitchYaw, HitchRoll;
 		public PhaseTow Tow;
 		public GiftSpill[] Gifts;
+	}
+
+	/// <summary>One host sample at the rear of the trailer. Adjacent samples form the ice strip.</summary>
+	internal readonly struct TruckIcePoint
+	{
+		internal readonly float At, X, Z, RightX, RightZ;
+
+		internal TruckIcePoint(float at, float x, float z, float rightX, float rightZ)
+		{
+			At = at;
+			X = x;
+			Z = z;
+			RightX = rightX;
+			RightZ = rightZ;
+		}
 	}
 
 	/// <summary>The host's trigger time and the pieces the truck has cleared from one gift spill.</summary>
@@ -49,7 +67,7 @@ namespace HalfGripSantasWorkshop
 	internal struct PhaseTow
 	{
 		internal BossBrain.Zone Destination;
-		internal float TruckStart, TruckReady, Release;
+		internal float TruckStart, TruckReady, Release, Begin;
 		internal ulong[] Drivers;
 
 		internal bool Active(float clock) => Drivers != null && (Release == 0f || clock < Release);
@@ -60,6 +78,7 @@ namespace HalfGripSantasWorkshop
 	{
 		public int Seq;
 		public BossBrain.Throw Kind;
+		public bool Truck;
 		public float Start, TargetDistance, TargetSpeed, TargetLateral;
 	}
 
@@ -126,10 +145,11 @@ namespace HalfGripSantasWorkshop
 		internal const byte Tag = 0xB5;
 
 		/// <summary>The messages' layout and meaning. Raise it with any change to what they carry.</summary>
-		internal const byte Version = 12;
+		internal const byte Version = 13;
 
 		/// <summary>How often the host sends its state, in seconds.</summary>
 		internal const float StateInterval = 0.1f;
+		internal const int TruckIceHistory = 8;
 
 		internal enum Msg : byte
 		{
@@ -166,6 +186,16 @@ namespace HalfGripSantasWorkshop
 			WheelRam = 14,
 			/// <summary>A follower's exposed gun hit, echoed by the host only if the target accepted it.</summary>
 			Shot = 15,
+			/// <summary>A follower's ammo present claim, echoed by the host when granted.</summary>
+			Resupply = 16,
+		}
+
+		internal static byte[] Resupply(int index) => new byte[] { Tag, Version, (byte)Msg.Resupply, (byte)index };
+
+		internal static bool ReadResupply(byte[] data, out int index)
+		{
+			index = data?.Length == 4 ? data[3] : -1;
+			return Kind(data) == Msg.Resupply && index is >= 0 and < TruckFinaleRules.GiftCount;
 		}
 
 		internal static byte[] Shot(int id, BossBrain.Zone zone, BossBrain.State phase, float damage)
@@ -225,6 +255,21 @@ namespace HalfGripSantasWorkshop
 			w.Write((byte)s.Zone);
 			w.Write((byte)Math.Clamp(s.FieldCars, 0, 255));
 			w.Write(s.TruckGone);
+			w.Write(s.FinaleAge);
+			w.Write(s.FinaleDistance);
+			w.Write(s.CrashAge);
+			w.Write(s.ResupplyTaken);
+			int icePoints = Math.Min(s.TruckIce?.Length ?? 0, TruckIceHistory);
+			w.Write((byte)icePoints);
+			for (int i = 0; i < icePoints; i++)
+			{
+				TruckIcePoint point = s.TruckIce[i];
+				w.Write(point.At);
+				w.Write(point.X);
+				w.Write(point.Z);
+				w.Write(point.RightX);
+				w.Write(point.RightZ);
+			}
 			int count = Math.Min(s.Decisions?.Length ?? 0, 255);
 			w.Write((byte)count);
 			for (int i = 0; i < count; i += 8)
@@ -251,6 +296,7 @@ namespace HalfGripSantasWorkshop
 				w.Write(s.Tow.TruckStart);
 				w.Write(s.Tow.TruckReady);
 				w.Write(s.Tow.Release);
+				w.Write(s.Tow.Begin);
 				foreach (ulong driver in s.Tow.Drivers)
 				{
 					w.Write(driver);
@@ -289,6 +335,28 @@ namespace HalfGripSantasWorkshop
 				byte phase = r.ReadByte(), zone = r.ReadByte();
 				s.FieldCars = r.ReadByte();
 				s.TruckGone = r.ReadBoolean();
+				s.FinaleAge = r.ReadSingle();
+				s.FinaleDistance = r.ReadSingle();
+				s.CrashAge = r.ReadSingle();
+				s.ResupplyTaken = r.ReadUInt16();
+				int icePoints = r.ReadByte();
+				if (icePoints > TruckIceHistory)
+				{
+					return false;
+				}
+				s.TruckIce = icePoints == 0 ? Array.Empty<TruckIcePoint>() : new TruckIcePoint[icePoints];
+				float lastIce = -1f;
+				for (int i = 0; i < icePoints; i++)
+				{
+					var point = new TruckIcePoint(r.ReadSingle(), r.ReadSingle(), r.ReadSingle(), r.ReadSingle(), r.ReadSingle());
+					if (!Finite(point.At) || point.At <= lastIce || point.At > s.Clock || !Finite(point.X) || !Finite(point.Z) ||
+						!Finite(point.RightX) || !Finite(point.RightZ) || Math.Abs(point.RightX) > 1.01f || Math.Abs(point.RightZ) > 1.01f)
+					{
+						return false;
+					}
+					s.TruckIce[i] = point;
+					lastIce = point.At;
+				}
 				int count = r.ReadByte();
 				s.Decisions = new bool[count];
 				for (int i = 0; i < count; i += 8)
@@ -317,9 +385,10 @@ namespace HalfGripSantasWorkshop
 					s.Tow.TruckStart = r.ReadSingle();
 					s.Tow.TruckReady = r.ReadSingle();
 					s.Tow.Release = r.ReadSingle();
+					s.Tow.Begin = r.ReadSingle();
 					if (s.Tow.Destination is not (BossBrain.Zone.NorthPole or BossBrain.Zone.Village or BossBrain.Zone.Workshop or BossBrain.Zone.ArcticExit) ||
 						!Finite(s.Tow.TruckStart) || !Finite(s.Tow.TruckReady) || !Finite(s.Tow.Release) ||
-						s.Tow.TruckReady <= s.Tow.TruckStart || s.Tow.Release < 0f)
+						!Finite(s.Tow.Begin) || s.Tow.Begin < 0f || s.Tow.TruckReady <= s.Tow.TruckStart || s.Tow.Release < 0f)
 					{
 						return false;
 					}
@@ -355,9 +424,11 @@ namespace HalfGripSantasWorkshop
 				}
 				s.Phase = (BossBrain.State)phase;
 				s.Zone = (BossBrain.Zone)zone;
-				return phase <= (byte)BossBrain.State.Escaped && zone <= (byte)BossBrain.Zone.ArcticExit &&
+				return phase <= (byte)BossBrain.State.TruckCrash && zone <= (byte)BossBrain.Zone.ArcticExit &&
 					Finite(s.Clock) && Finite(s.Distance) && Finite(s.Speed) && Finite(s.Health) && Finite(s.CombatTime) &&
-					Finite(s.Door) && Finite(s.ConfigScale) && Finite(s.RamLane) &&
+					Finite(s.Door) && Finite(s.ConfigScale) && Finite(s.RamLane) && Finite(s.FinaleDistance) &&
+					Finite(s.FinaleAge) && s.FinaleAge >= 0f && Finite(s.CrashAge) && s.CrashAge >= 0f &&
+					s.ResupplyTaken < (1 << TruckFinaleRules.GiftCount) &&
 					Finite(s.HitchPitch) && Finite(s.HitchYaw) && Finite(s.HitchRoll);
 			}
 			catch (EndOfStreamException)
@@ -376,6 +447,7 @@ namespace HalfGripSantasWorkshop
 			w.Write(a.TargetDistance);
 			w.Write(a.TargetSpeed);
 			w.Write(a.TargetLateral);
+			w.Write(a.Truck);
 			return m.ToArray();
 		}
 
@@ -395,8 +467,10 @@ namespace HalfGripSantasWorkshop
 				a.TargetDistance = r.ReadSingle();
 				a.TargetSpeed = r.ReadSingle();
 				a.TargetLateral = r.ReadSingle();
+				a.Truck = r.ReadBoolean();
 				a.Kind = (BossBrain.Throw)kind;
 				return kind > (byte)BossBrain.Throw.None && kind <= (byte)BossBrain.Throw.Cutoff &&
+					(!a.Truck || BossBrain.IsTruckAttack(a.Kind)) &&
 					Finite(a.Start) && Finite(a.TargetDistance) && Finite(a.TargetSpeed) && Finite(a.TargetLateral);
 			}
 			catch (EndOfStreamException)
@@ -425,26 +499,30 @@ namespace HalfGripSantasWorkshop
 			return Finite(damage) && damage > 0f && damage <= 200f;
 		}
 
-		internal static byte[] WheelRam(BossBrain.Zone zone, float damage)
+		internal static byte[] WheelRam(BossBrain.Zone zone, float damage, bool truck = false)
 		{
-			using MemoryStream m = new MemoryStream(8);
+			using MemoryStream m = new MemoryStream(9);
 			using BinaryWriter w = Start(m, Msg.WheelRam);
 			w.Write((byte)zone);
 			w.Write(damage);
+			w.Write(truck);
 			return m.ToArray();
 		}
 
-		internal static bool ReadWheelRam(byte[] data, out BossBrain.Zone zone, out float damage)
+		internal static bool ReadWheelRam(byte[] data, out BossBrain.Zone zone, out float damage, out bool truck)
 		{
 			zone = default;
 			damage = 0f;
-			if (Kind(data) != Msg.WheelRam || data.Length != 8)
+			truck = false;
+			if (Kind(data) != Msg.WheelRam || data.Length != 9)
 			{
 				return false;
 			}
 			zone = (BossBrain.Zone)data[3];
 			damage = BitConverter.ToSingle(data, 4);
+			truck = data[8] != 0;
 			return zone is BossBrain.Zone.ArcticStart or BossBrain.Zone.NorthPole or BossBrain.Zone.Village or BossBrain.Zone.Finale &&
+				(!truck || zone == BossBrain.Zone.Finale) &&
 				Finite(damage) && damage > 0f && damage <= BossBrain.MaxWheelRamDamage;
 		}
 

@@ -1,13 +1,13 @@
 # Santa's Workshop
 
-Version **0.0.45-dev** · for Half Grip 0.419 · needs [HalfGripTools](https://github.com/4l3x4nd3r0/HalfGripTools) 1.0.6
+Version **0.0.46-dev** · for Half Grip 0.419 · needs [HalfGripTools](https://github.com/4l3x4nd3r0/HalfGripTools) 1.0.6
 
 A cooperative Christmas chase at night for [Half Grip](https://store.steampowered.com/app/4163270/). Six cars (players through the
 Multiplayer mod, the rest AI) chase a Yeti who fights from the back of a souped-up tractor trailer, from the Arctic through the
-North Pole, Santa's Village and Santa's Workshop, in five phases. Bring his shared health down before five minutes of fighting run out and he escapes.
+North Pole, Santa's Village and Santa's Workshop. Beat the Yetis and destroy their truck before six minutes of fighting run out.
 
-> **Development build.** The full fight is playable on a dressed loop per zone, from the Arctic ice wall to the train and sleigh at
-> the finish. Co-op sync between two human players is still to come. See [the plan](docs/PLAN.md#playable-builds).
+> **Development build.** The full fight runs from the Arctic ice wall through Santa's resupply and the truck crash to the train
+> at the finish. Live two-human verification is pending. See [the playtest checklist](docs/TESTING.md#final-truck-fight-0046-dev).
 
 ## Features
 
@@ -22,27 +22,29 @@ North Pole, Santa's Village and Santa's Workshop, in five phases. Bring his shar
 - **AI teammates** follow the truck in lanes, take turns firing into the bay and pick up blue barrels when low on ammo.
 - **Reindeer rescue.** Two winter bucks tow a wrecked car back behind the pack and hand back control in a clear lane.
 - **Workshop set piece.** Drive past the conveyor windows to see the Yeti grab a present and run through the loading passage.
+- **Final truck fight.** Once the roof Yeti falls, Santa drops ammo presents. Target the truck while dodging its rams and the
+  temporary ice strip it leaves behind.
 - **Shootable gift stacks.** Shoot the bright brace to scatter solid presents across one side of the road. The truck breaks the
   pieces it hits.
 - **Arctic start.** The truck bursts through an ice wall behind the grid at green, under the northern lights.
 - **A loop per zone.** Each zone is a short track of its own, joined by roads, from a six-car Arctic grid to a separate finish
   line. The optional HalfGripMiniMap 1.2.6 draws the open road.
-- **The North Pole train.** Beat the Yeti and, on the road to the finish, a steam train runs in beside you and stands at the
-  station as you cross the line, with Santa's sleigh sweeping in low behind it.
+- **The North Pole train.** Destroy the truck and take the Arctic tow. A steam train runs in beside the finish road and stands
+  at the station as you cross the line.
 
 ## Install
 
 1. Install [HalfGripTools](https://github.com/4l3x4nd3r0/HalfGripTools) 1.0.6.
 2. Copy the `SantasWorkshop` folder into `<game>\BepInEx\HalfGripMods\`, or install it with the
    [jMods](https://github.com/htubdawg/jMods) pack.
-3. Start the game. `BepInEx\LogOutput.log` should contain `Loaded Santa's Workshop 0.0.45-dev`.
+3. Start the game. `BepInEx\LogOutput.log` should contain `Loaded Santa's Workshop 0.0.46-dev`.
 
 No other mod is required. The [Multiplayer mod](https://github.com/4l3x4nd3r0/HalfGripMods) adds the room and map picker.
 
 ## Play
 
-- **Room:** host a room and pick Santa's Workshop in the Multiplayer map picker. The host runs the Yeti fight and the AI; every
-  other player sees the host's truck, attacks and health and their hits count (0.0.24-dev, not yet tried with two humans).
+- **Room.** Host a room and pick Santa's Workshop in the Multiplayer map picker. Use the same build on both machines. The host
+  runs the fight and the AI and settles hits and ammo claims.
 - **Solo:** set `[Map] TestMode = true` and start a race.
 - Equip a gun before starting. Follow the [full-fight playthrough](docs/TESTING.md#full-fight-playthrough) when testing.
 
@@ -53,7 +55,7 @@ In `BepInEx\config\` (the mod's CFG):
 | Setting | Default | What it does |
 |---|---|---|
 | `[Map] TestMode` | `false` | Starts solo races on the Santa's Workshop course. |
-| `[Yeti] HealthScale` | `1.0` | Scales the Yeti's health, `0.25` to `4.0`, on top of the automatic 60% per car past the first (AI included; six cars give 4×). Gate percentages stay fixed. A room uses its host's setting. |
+| `[Yeti] HealthScale` | `1.0` | Scales boss health, `0.25` to `4.0`, on top of the automatic 60% per car past the first (AI included). Six cars give 4×. A room uses its host's setting. |
 | `[Debug] VerboseLog` | `false` | Writes detailed lines, including phase transitions, to the BepInEx log. |
 
 The mod adds no keys.

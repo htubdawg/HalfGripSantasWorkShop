@@ -97,5 +97,10 @@ namespace HalfGripSantasWorkshop
 				? FinalApproach + (1f - FinalApproach) * Math.Clamp(1f - (release - clock) / ReleaseLead, 0f, 1f)
 				: FinalApproach * Math.Clamp((truck - truckStart) / Math.Max(1f, truckReady - truckStart), 0f, 1f);
 		}
+
+		/// <summary>After the truck is destroyed the Arctic tow uses only the host clock.</summary>
+		internal static float RewardProgress(float begin, float release, float clock) => clock < release - ReleaseLead
+			? FinalApproach * Math.Clamp((clock - begin) / TruckFinaleRules.RewardTowFlight, 0f, 1f)
+			: TransferProgress(0f, 1f, 1f, release, clock);
 	}
 }

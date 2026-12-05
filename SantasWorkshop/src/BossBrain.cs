@@ -6,12 +6,14 @@ namespace HalfGripSantasWorkshop
 	/// <summary>Owns the chase clock, shared health and zone gates independently of the scene.</summary>
 	internal sealed class BossBrain
 	{
-		internal enum State { Chasing, Sprinting, Regrouping, Workshop, Cleared, Escaped }
+		internal enum State { Chasing, Sprinting, Regrouping, Workshop, Cleared, Escaped, TruckFight, TruckCrash }
 		internal enum Zone { ArcticStart, NorthPole, Village, Workshop, Finale, ArcticExit }
 		/// <summary>The attacks. <see cref="FrostBolt"/> and <see cref="IceWall"/> are the roof Yeti's ice magic (the finale).</summary>
 		internal enum Throw { None, AmmoRoll, Underhand, Explosive, IceBarrel, Snow, Ice, BrakeCheck, Pit, FrostBolt, IceWall, Cutoff }
 
 		internal const float MaxHealth = 100f;
+		internal const float TruckDurability = 24f;
+		internal const float CrashDuration = 1.35f;
 		internal const float MinHealthScale = 0.25f;
 		internal const float MaxHealthScale = 4f;
 		/// <summary>
@@ -44,7 +46,6 @@ namespace HalfGripSantasWorkshop
 		private const float TransferBoostPull = 24f;
 		private const float TransferAcceleration = 72f;
 		private const float TransferBraking = 96f;
-		private const float ExitDistance = 120f;
 		private const int MaxAttackBarrelsWithoutAmmo = 2;
 		private float transferStartedAt;
 		/// <summary>
@@ -95,6 +96,12 @@ namespace HalfGripSantasWorkshop
 		internal float CombatTime { get; private set; }
 		internal float TimeLeft => Math.Max(0f, TimeLimit - CombatTime);
 		internal State Phase { get; private set; }
+		internal bool Fighting => Phase is State.Chasing or State.TruckFight;
+		internal bool TruckTarget => Phase == State.TruckFight;
+		internal float FinaleDistance { get; private set; }
+		internal float FinaleAge => RoofDefeated ? Math.Max(0.001f, Elapsed - finaleAt) : 0f;
+		internal float CrashAge => float.IsNegativeInfinity(crashAt) ? 0f : Math.Max(0.001f, Elapsed - crashAt);
+		private float finaleAt = float.NegativeInfinity, crashAt = float.NegativeInfinity;
 		internal Zone CurrentZone { get; private set; }
 		internal Throw Attack { get; private set; }
 		internal float AttackTime { get; private set; }
@@ -105,9 +112,9 @@ namespace HalfGripSantasWorkshop
 		internal bool FrontRamActive => FrontIceActive && !frontRamSpent;
 		internal bool FrontRamLunging => FrontRamActive && frontRamLunging;
 		internal bool FrontImpactSliding => Elapsed < frontImpactUntil;
-		internal bool CanDamage => BayExposed || RoofExposed;
+		internal bool CanDamage => BayExposed || RoofExposed || TruckTarget;
 		internal const float MaxWheelRamDamage = 66f;
-		internal bool CanRamWheels => Phase == State.Chasing && !Launching;
+		internal bool CanRamWheels => Fighting && !Launching;
 		/// <summary>The Yeti in the trailer can be hit through the open door (never in the two-Yeti phase: he hides).</summary>
 		internal bool BayExposed => Phase == State.Chasing && !TwoYeti && Door >= 1f && !FrontIceActive && !IsTruckAttack(Attack);
 		/// <summary>The roof Yeti stays exposed throughout the two-Yeti fight.</summary>
@@ -152,7 +159,7 @@ namespace HalfGripSantasWorkshop
 		}
 
 		internal LoopCourse Course => course;
-		internal bool RoofDefeated => Phase == State.Cleared;
+		internal bool RoofDefeated => !float.IsNegativeInfinity(finaleAt);
 
 		/// <summary>
 		/// The field's cars, for the truck's combat pace (owner, 2026-12-05: a little worse than the slowest car on this track).
@@ -251,15 +258,16 @@ namespace HalfGripSantasWorkshop
 		internal bool TryCutoff(float lead, float lateral, float closing)
 		{
 			float offset = Math.Abs(lateral);
-			if (Phase != State.Chasing || Launching || FrontIceActive || Attack != Throw.None || Elapsed < nextCutoff ||
-				Elapsed < spillClearsAt || lead < -44f || lead > 10f || offset < 8f || offset > 18f || closing < 5f)
+			if (!Fighting || Launching || FrontIceActive || Attack != Throw.None || Elapsed < nextCutoff ||
+				Elapsed < spillClearsAt || lead < -44f || lead > 10f || offset < (TruckTarget ? 4f : 8f) ||
+				offset > 18f || closing < (TruckTarget ? -12f : 5f))
 			{
 				return false;
 			}
 			Attack = Throw.Cutoff;
 			AttackTime = 0f;
 			CloseAttack = false;
-			nextCutoff = Elapsed + 5f;
+			nextCutoff = Elapsed + (TruckTarget ? 2.6f : 5f);
 			nextAttack = Math.Max(nextAttack, Elapsed + UnderhandDuration + CloseEarly + 0.5f);
 			return true;
 		}
@@ -270,22 +278,36 @@ namespace HalfGripSantasWorkshop
 			Elapsed += dt;
 			// The truck decides each fork; after it has gone, the lead car does, so the pack can still drive out to the finish.
 			course.Commit(TruckGone ? Math.Max(Distance, leaderDistance) : Distance, WantsExit);
-			if (Phase == State.Cleared || Phase == State.Escaped)
+			if (Phase == State.TruckCrash)
+			{
+				Speed = MoveToward(Speed, 0f, 110f * dt);
+				Distance += Speed * dt;
+				if (CrashAge >= CrashDuration)
+				{
+					Phase = State.Cleared;
+					CurrentZone = Zone.ArcticExit;
+					TruckGone = true;
+					if (float.IsPositiveInfinity(ZoneStart(Zone.ArcticExit)))
+					{
+						course.Decide(true);
+					}
+				}
+				return Throw.None;
+			}
+			if (Phase == State.Cleared)
+			{
+				return Throw.None;
+			}
+			if (Phase == State.Escaped)
 			{
 				if (TruckGone)
 				{
 					return Throw.None;
 				}
-				if (Phase == State.Cleared && !(Distance >= ZoneStart(Zone.ArcticExit) + ExitDistance))
-				{
-					// Beaten, the Yeti flees ahead of the pack to the Arctic exit, where the truck pulls away for good.
-					DriveOn(dt, TransferSpeed, TransferBoost(transferStartedAt));
-					return Throw.None;
-				}
 				if (!sprintGoalSet)
 				{
 					sprintGoalSet = true;
-					sprintGoal = Math.Min(Distance + (Phase == State.Cleared ? 530f : 410f), course.End - 60f);
+					sprintGoal = Math.Min(Distance + 410f, course.End - 60f);
 				}
 				if (DriveTransfer(dt))
 				{
@@ -294,7 +316,7 @@ namespace HalfGripSantasWorkshop
 				return Throw.None;
 			}
 
-			if (Phase == State.Chasing)
+			if (Fighting)
 			{
 				CombatTime += dt;
 			}
@@ -304,6 +326,10 @@ namespace HalfGripSantasWorkshop
 				return Throw.None;
 			}
 
+			if (TruckTarget)
+			{
+				return TickTruckFight(dt, playerDistance);
+			}
 			if (Phase != State.Chasing)
 			{
 				AdvanceZone(dt, leaderDistance, transferReady);
@@ -421,6 +447,36 @@ namespace HalfGripSantasWorkshop
 			return Throw.None;
 		}
 
+		private Throw TickTruckFight(float dt, float target)
+		{
+			float gap = Distance - target;
+			float speed = Attack == Throw.BrakeCheck && AttackTime >= UnderhandRelease - dt ? 32f : Cruise();
+			if (Elapsed < debrisSlowUntil)
+			{
+				speed = Math.Min(speed, 35f);
+			}
+			Speed = MoveToward(Speed, speed, (speed < Speed ? ChaseBraking : ChaseAcceleration) * dt);
+			Distance += Speed * dt;
+			if (Attack != Throw.None)
+			{
+				float previous = AttackTime;
+				AttackTime += dt;
+				float releaseAt = ReleaseTime(Attack);
+				if (AttackTime >= UnderhandDuration)
+				{
+					Attack = Throw.None;
+				}
+				return previous < releaseAt && AttackTime >= releaseAt ? Attack : Throw.None;
+			}
+			if (Elapsed >= nextAttack && gap >= 56f && gap <= 135f)
+			{
+				Attack = Throw.BrakeCheck;
+				AttackTime = 0f;
+				nextAttack = Elapsed + 4f;
+			}
+			return Throw.None;
+		}
+
 		// ---- a room: the host sends, the other machines follow (BossRoom) -------------------------------------------
 
 		/// <summary>The host's state as it sends it, its race clock attached.</summary>
@@ -436,6 +492,7 @@ namespace HalfGripSantasWorkshop
 			{
 				Clock = clock, Distance = Distance, Speed = Speed, Health = Health, CombatTime = CombatTime, Door = Door,
 				ConfigScale = ConfigScale, Phase = Phase, Zone = CurrentZone, FieldCars = FieldCars, TruckGone = TruckGone,
+				FinaleAge = FinaleAge, FinaleDistance = FinaleDistance, CrashAge = CrashAge,
 				Decisions = forks,
 			};
 		}
@@ -488,9 +545,9 @@ namespace HalfGripSantasWorkshop
 			Speed = speedNow;
 			accelAge = age;
 			Health = s.Health;
-			CombatTime = s.CombatTime + (s.Phase == State.Chasing ? age : 0f);
+			CombatTime = s.CombatTime + (s.Phase is State.Chasing or State.TruckFight ? age : 0f);
 			Door = s.Door;
-			if (s.Phase != State.Chasing)
+			if (s.Phase is not (State.Chasing or State.TruckFight) || Phase != s.Phase)
 			{
 				Attack = Throw.None;
 				CancelFrontIce();
@@ -504,6 +561,9 @@ namespace HalfGripSantasWorkshop
 			FieldCars = Math.Max(FieldCars, s.FieldCars);
 			ConfigScale = Math.Clamp(s.ConfigScale, MinHealthScale, MaxHealthScale);
 			TruckGone = s.TruckGone;
+			FinaleDistance = s.FinaleDistance;
+			finaleAt = s.FinaleAge > 0f ? Elapsed - s.FinaleAge - age : float.NegativeInfinity;
+			crashAt = s.CrashAge > 0f ? Elapsed - s.CrashAge - age : float.NegativeInfinity;
 		}
 
 		private bool following;
@@ -523,7 +583,7 @@ namespace HalfGripSantasWorkshop
 		/// <summary>A follower starts the host's attack, <paramref name="since"/> seconds into it by the shared clock.</summary>
 		internal bool BeginAttack(Throw kind, float since)
 		{
-			if (Phase != State.Chasing || since >= UnderhandDuration)
+			if (!Fighting || since >= UnderhandDuration)
 			{
 				return false;
 			}
@@ -553,7 +613,7 @@ namespace HalfGripSantasWorkshop
 			}
 			accelAge += dt;
 			Distance += (before + Speed) * 0.5f * dt + ease;
-			if (Phase != State.Chasing)
+			if (!Fighting)
 			{
 				return Throw.None;
 			}
@@ -627,18 +687,30 @@ namespace HalfGripSantasWorkshop
 				return false;
 			}
 
-			float floor = HealthFloors[(int)CurrentZone];
-			Health = Math.Max(floor, Health - damage / HealthScale);
+			float floor = TruckTarget ? 0f : HealthFloors[(int)CurrentZone];
+			float scale = TruckTarget ? HealthScale * TruckDurability / MaxHealth : HealthScale;
+			Health = Math.Max(floor, Health - damage / scale);
 			if (Health == floor)
 			{
 				transferStartedAt = Distance;
 				Attack = Throw.None;
 				CancelFrontIce();
 				debrisSlowUntil = 0f;
-				if (CurrentZone == Zone.Finale)
+				if (TruckTarget)
 				{
-					Phase = State.Cleared;
-					CurrentZone = Zone.ArcticExit;
+					Phase = State.TruckCrash;
+					crashAt = Elapsed;
+				}
+				else if (CurrentZone == Zone.Finale)
+				{
+					Phase = State.TruckFight;
+					FinaleDistance = Distance;
+					finaleAt = Elapsed;
+					Door = 0f;
+					Health = MaxHealth;
+					spillClearsAt = 0f;
+					nextAttack = Elapsed + 3f;
+					nextCutoff = Elapsed + 2f;
 				}
 				else
 				{
@@ -650,7 +722,7 @@ namespace HalfGripSantasWorkshop
 
 		internal bool StunFromDebris()
 		{
-			if (Phase != State.Chasing)
+			if (!Fighting)
 			{
 				return false;
 			}
@@ -701,7 +773,7 @@ namespace HalfGripSantasWorkshop
 		/// </summary>
 		internal float TransferBoost(float start)
 		{
-			if (Phase is not (State.Sprinting or State.Cleared))
+			if (Phase != State.Sprinting)
 			{
 				return 0f;
 			}

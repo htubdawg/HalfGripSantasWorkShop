@@ -32,9 +32,14 @@ namespace HalfGripSantasWorkshop
 		private Color previousFogColor;
 		private float previousFogStart, previousFogEnd;
 		private FogMode previousFogMode;
+		internal TruckFinaleScene Finale { private get; set; }
 
 		internal float Grip(Vector3 position, bool localDriver)
 		{
+			if (Finale != null && Finale.OnIce(position))
+			{
+				return 0.35f;
+			}
 			if (OnIceSpill(position))
 			{
 				return IceSpill.Grip;

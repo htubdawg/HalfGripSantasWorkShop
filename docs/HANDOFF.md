@@ -2,8 +2,8 @@
 
 ## Next session (2026-12-05, `gpt-branch-two`)
 
-The current development build is 0.0.45-dev. The loaded trailer, pack tow, sleigh runner trail and roof Yeti's defeat are
-implemented and checked offline. The final truck fight from the [playtest follow-up](PLAN.md#playtest-follow-up-2026-12-05) is queued.
+The current development build is 0.0.46-dev. The four changes from the
+[playtest follow-up](PLAN.md#playtest-follow-up-2026-12-05) are implemented and checked offline.
 
 1. **Loaded trailer implemented.** The Half Grip 0.419 Tokyo dump has the player and all five AI at mass 1,000. The old trailer
    was 12. It now scales to about 19,286 with that player mass, and uses Open World's explicit loaded-van inertia and tandem load
@@ -16,16 +16,16 @@ implemented and checked offline. The final truck fight from the [playtest follow
 3. **Sleigh trail and roof Yeti defeat implemented.** `SleighRig` uses the shipped `runner-spark.png` in world-space emitters
    and accepted gun hits use the Open World red puff. The roof Yeti falls and loses his hit target at P5 completion.
    See the [playtest checklist](TESTING.md#sleigh-trail-and-roof-yeti-0045-dev).
-4. **Add the final truck fight before the Arctic reward.** `BossBrain.Hit` currently advances straight from `Zone.Finale` to
-   `Zone.ArcticExit` and `State.Cleared`. Extend the phase flow so the roof Yeti falls and the bay locks shut before the truck
-   becomes the shared damage target. Santa flies in early and drops ammo presents for the drivers. Reuse the existing ammo-grant
-   rules for collection. The truck primarily rams cars to wreck them and lays a short-lived ice strip at wheel width for the
-   whole phase. Truck HP depletion triggers a single crash and explosion, then the Arctic train payoff and results. Work out the
-   phase boundary, HP allocation, drop cadence and ice lifetime during implementation. Check that room clients agree on the
-   target, ammo drops, one crash and the finish, and that the escape path still works.
+4. **Final truck fight implemented.** `BossBrain` keeps the fight on Frozen Lake with the bay sealed and a separate truck bar.
+   `TruckFinaleScene` flies Santa over the road with three waves of ammo gifts and draws the wheel-width ice using host samples.
+   Room version 13 coordinates gift collection, gun and wheel claims, and the new target. At zero HP the truck slides to a stop
+   and explodes once, then a timed Arctic tow leads to the train and results. The boss sim covers the phase sequence, the new
+   snapshot payload and the escape path. See the [offline gift render](resupply-preview.png) and the
+   [full-build checklist](TESTING.md#final-truck-fight-0046-dev).
 
-This is a suggested implementation order. The previous results audit remains queued. Keep the gift ramp checks in the full
-playthrough. Use Half Grip 0.419 and HalfGripTools 1.0.6, and push each checked step to `gpt-branch-two`.
+Next is a full Half Grip 0.419 playthrough on HalfGripTools 1.0.6, solo and in a two-human room on matching builds. Include the
+gift ramp checks. Gun shot credit now waits for the host in a room. Wheel and rear ram credit and dodge attribution remain part
+of the earlier results audit.
 
 ## Playable baseline (2026-12-05, 0.0.42-dev)
 

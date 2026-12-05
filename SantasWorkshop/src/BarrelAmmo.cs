@@ -16,6 +16,15 @@ namespace HalfGripSantasWorkshop
 
 		internal static int Refill(CarLink player, Gun gun, out bool full)
 		{
+			int amount = FindRack(player, gun, out MagazineManager rack, out full);
+			return amount > 0 ? SpawnEntities(rack, amount) : 0;
+		}
+
+		internal static bool CanRefill(CarLink player) => FindRack(player, null, out _, out _) > 0;
+
+		private static int FindRack(CarLink player, Gun gun, out MagazineManager rack, out bool full)
+		{
+			rack = null;
 			full = false;
 			if (gun == null)
 			{
@@ -34,7 +43,7 @@ namespace HalfGripSantasWorkshop
 				return 0;
 			}
 
-			MagazineManager rack = gun is NPumpActionGun pump && pump.shellHolder != null
+			rack = gun is NPumpActionGun pump && pump.shellHolder != null
 				? pump.shellHolder.GetComponent<MagazineManager>()
 				: gun.GetComponentInChildren<MagazineManager>();
 			if (rack == null || !rack.isActiveAndEnabled)
@@ -49,7 +58,7 @@ namespace HalfGripSantasWorkshop
 			int amount = BarrelRules.AmmoThatFits(requested, rack.entitiesPerMagazine, room);
 			// Grant(2) goes through SpawnEntities, which rejects the whole amount when it exceeds Room.
 			// Offer only what fits, including a single loose shell in a pump shotgun's rack.
-			return amount > 0 ? SpawnEntities(rack, amount) : 0;
+			return amount;
 		}
 	}
 }

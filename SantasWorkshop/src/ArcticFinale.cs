@@ -8,10 +8,8 @@ using Object = UnityEngine.Object;
 namespace HalfGripSantasWorkshop
 {
 	/// <summary>
-	/// The Arctic exit's reward (PLAN P6): once the local driver is on the exit road after the Yeti is beaten, the North Pole
-	/// train runs in on the railway beside the straight and stands at the station as they reach the finish, and Santa's sleigh
-	/// sweeps in low behind it, over the road and up into the sky. Cosmetic and per machine: each plays it for its own driver
-	/// from <see cref="FinaleTimeline"/>. After an escape there is no train.
+	/// The Arctic exit's reward: the North Pole train runs in and stands at the station as the local driver reaches the finish.
+	/// Each machine plays it for its own driver using <see cref="FinaleTimeline"/>.
 	/// </summary>
 	internal sealed class ArcticFinale : MonoBehaviour
 	{
@@ -21,14 +19,11 @@ namespace HalfGripSantasWorkshop
 		private Transform course;
 		private BerkshireConsist train;
 		private Transform trainRoot;
-		private SleighRig sleigh;
-		private AudioSource chuff, bell, whistle, bells;
+		private AudioSource chuff, bell, whistle;
 		private ParticleSystem steam;
-		private Vector3[] flight;
-		private float[] flightArc;
 		private float nextCheck;
 		private bool started, stoodWhistled, failed;
-		private float clock, approach, sleighStart;
+		private float clock, approach;
 
 		internal static void Place(Transform course, TrackManager manager, Shader shader, string folder)
 		{
@@ -38,7 +33,7 @@ namespace HalfGripSantasWorkshop
 			try
 			{
 				finale.Build(course, manager, shader, folder);
-				Mod.Info("Built the Arctic finale (train and sleigh wait out of sight).");
+				Mod.Info("Built the Arctic finale. The train waits out of sight.");
 			}
 			catch (Exception e)
 			{
@@ -58,22 +53,12 @@ namespace HalfGripSantasWorkshop
 			PoseTrain(FinaleTimeline.MaxApproach);
 			trainRoot.gameObject.SetActive(false);
 
-			sleigh = SleighRig.Create(transform, folder, shader);
-			Light glow = sleigh.Nose.gameObject.AddComponent<Light>();
-			glow.type = LightType.Point;
-			glow.color = new Color(1f, .18f, .1f);
-			glow.range = 30f;
-			glow.intensity = 2f;
-			sleigh.gameObject.SetActive(false);
-
 			string arctic = Path.Combine(folder, "arctic");
 			Transform engine = train.Cars[0];
 			chuff = Speaker(engine, SleighAssets.ReadPcm(Path.Combine(arctic, "train-chuff.wav"), "Train chuff", owned), true, .8f);
 			bell = Speaker(engine, SleighAssets.ReadPcm(Path.Combine(arctic, "train-bell.wav"), "Train bell", owned), true, .6f);
 			whistle = Speaker(engine, SleighAssets.ReadPcm(Path.Combine(arctic, "train-whistle.wav"), "Train whistle", owned), false, 1f);
-			bells = Speaker(sleigh.transform, sleigh.Bells, true, .9f);
 			steam = Steam(train.SteamOutlet, Path.Combine(arctic, "steam.png"), shader);
-			BuildFlight();
 		}
 
 		private AudioSource Speaker(Transform parent, AudioClip clip, bool loop, float volume)
@@ -150,29 +135,6 @@ namespace HalfGripSantasWorkshop
 			return particles;
 		}
 
-		/// <summary>The sleigh's line from <see cref="FinaleTimeline.SleighFlight"/>, so it flies at a steady speed.</summary>
-		private void BuildFlight()
-		{
-			var (points, arc) = FinaleTimeline.SleighFlight();
-			flight = Array.ConvertAll(points, p => new Vector3(p.X, p.Y, p.Z));
-			flightArc = arc;
-		}
-
-		private float ArcAt(int linePoint) => FinaleTimeline.ArcTo(flightArc, linePoint);
-
-		private Vector3 Fly(float distance)
-		{
-			int hi = Array.BinarySearch(flightArc, distance);
-			if (hi < 0)
-			{
-				hi = ~hi;
-			}
-			hi = Mathf.Clamp(hi, 1, flight.Length - 1);
-			float span = flightArc[hi] - flightArc[hi - 1];
-			float t = span > 0f ? Mathf.Clamp01((distance - flightArc[hi - 1]) / span) : 0f;
-			return Vector3.Lerp(flight[hi - 1], flight[hi], t);
-		}
-
 		private void PoseTrain(float remaining)
 		{
 			trainRoot.localPosition = new Vector3(FinaleTimeline.StopX + remaining, FinaleTimeline.RailheadHeight, FinaleTimeline.RailZ);
@@ -227,7 +189,6 @@ namespace HalfGripSantasWorkshop
 			float stopTime = FinaleTimeline.StopTime(CourseLayout.FinishLocal - along, speed);
 			approach = FinaleTimeline.Approach(stopTime);
 			float stand = FinaleTimeline.Arrival(approach);
-			sleighStart = stand + FinaleTimeline.SleighLag - ArcAt(FinaleTimeline.SleighBesideEngine) / FinaleTimeline.SleighSpeed;
 			started = true;
 			clock = 0f;
 			trainRoot.gameObject.SetActive(true);
@@ -235,7 +196,7 @@ namespace HalfGripSantasWorkshop
 			chuff.Play();
 			whistle.Play();
 			steam.Play();
-			Mod.Info($"Arctic finale: the train starts {approach:0} units out and stands in {stand:0.0} s; the sleigh leaves at {sleighStart:0.0} s.");
+			Mod.Info($"Arctic finale: the train starts {approach:0} units out and stands in {stand:0.0} s.");
 		}
 
 		private void Play(float dt)
@@ -260,30 +221,6 @@ namespace HalfGripSantasWorkshop
 				bell.loop = false;
 			}
 
-			float flown = (clock - sleighStart) * FinaleTimeline.SleighSpeed;
-			bool flying = flown >= 0f && flown <= flightArc[flightArc.Length - 1];
-			if (flying != sleigh.gameObject.activeSelf)
-			{
-				sleigh.gameObject.SetActive(flying);
-				if (flying)
-				{
-					bells.Play();
-				}
-			}
-			if (flying)
-			{
-				Vector3 here = Fly(flown), ahead = Fly(flown + 12f), further = Fly(flown + 40f);
-				Vector3 heading = ahead - here;
-				// Bank into the turn from how the heading swings over the next stretch of the line.
-				Vector3 flat = Vector3.ProjectOnPlane(heading, Vector3.up), next = Vector3.ProjectOnPlane(further - ahead, Vector3.up);
-				float swing = flat.sqrMagnitude > 0f && next.sqrMagnitude > 0f ? Vector3.SignedAngle(flat, next, Vector3.up) : 0f;
-				sleigh.transform.localPosition = here;
-				if (heading.sqrMagnitude > 0f)
-				{
-					sleigh.transform.localRotation = Quaternion.LookRotation(heading, Vector3.up) * Quaternion.Euler(0f, 0f, Mathf.Clamp(-swing * 1.2f, -28f, 28f));
-				}
-				sleigh.Pose(clock - sleighStart);
-			}
 		}
 
 		private void OnDestroy()

@@ -69,7 +69,7 @@ Owner priorities from 2026-12-05. The Workshop exit, barrel changes and gift haz
 ## Playtest follow-up (2026-12-05)
 
 The owner reported that the tow felt a little slow, carried cars passed through each other, the trailer flopped around and the
-sleigh sparkles were hard to notice. The following changes are queued.
+sleigh sparkles were hard to notice. This pass is implemented in 0.0.43–0.0.46-dev, with a live playtest still pending.
 
 - **Transfer speed and gap.** Give the truck a short nitro boost with blue exhaust flames so it builds a slightly larger lead.
   Make the reindeer a touch faster and give players a small forward launch when the reindeer release them, with enough carried
@@ -83,12 +83,14 @@ sleigh sparkles were hard to notice. The following changes are queued.
 - **Final truck fight (P6).** Santa arrives early and drops ammo presents to the drivers. The bay Yeti stays behind closed doors
   and the pack targets the truck. The truck mainly attacks by ramming and wrecking cars. It leaves a short-lived strip of ice
   behind it throughout the phase, spanning the truck's wheel width. Depleting the truck's HP triggers its crash and explosion,
-  then the Arctic reward. Set the HP allocation, exact phase boundary and timing during implementation.
+  then the Arctic reward. P6 starts at zero roof HP. The new bar represents 24 base damage before the existing per-pack and
+  configuration scales. Santa flies in for the first 7.8 seconds and drops three waves of presents across the three lanes. The
+  ice fades after 2.8 seconds. The truck's crash lasts 1.35 seconds before the reindeer begin the Arctic transfer.
 
 ## The run
 
 About 4 minutes. The track length is set by test drives at the speeds the cars actually reach. As a starting point, 6 to 8 km. Phases
-include the planned final truck fight. The existing times are targets and will need retuning for the extra phase.
+include the final truck fight. The times are playtest targets.
 
 | Phase | Zone | Time | Yeti | What it plays like |
 |---|---|---|---|---|
@@ -184,8 +186,7 @@ All zones are on one continuous road, so where to go is never in question.
 4. **Santa's Workshop**: an interior: the factory floor, conveyors, toy stacks, openings where you glimpse the Yeti on a separate route
    (his own way through the building, not one the cars can follow), out through the loading bay behind him.
 5. **Village finale**: back through the village on a different route to the exit gate.
-6. **Arctic exit**: the road leaves the village above the rail line. The train pulls into the North Pole station. The sleigh flies in
-   low behind it. Then the results.
+6. **Arctic exit**. The road leaves the village above the rail line. The train pulls into the North Pole station, followed by the results.
 
 **The scene doesn't matter** (owner): the track brings its own sky and weather (Open World's `Sky`, `SkyPaint`, `Storms`,
 `StormField`, `Weather`, copied and cut down to a fixed Christmas night with snowfall), and any OST can be played in any scene.
@@ -215,10 +216,9 @@ Set dressing (0.0.20-dev, `DressingPlan.cs`): ice and firs in the Arctic, shopfr
 the Village, the factory front and lamps on the Toy Works road, a shore of cottages round the Frozen Lake and the railway station
 at the exit. [Renders](route-dressing.jpg).
 
-Existing finale (built in 0.0.21-dev, `ArcticFinale.cs`, `FinaleTimeline.cs`): on the exit road after a win, the train runs in from the east on the
-rail to the right of the straight and stands with its locomotive beside the finish and its middle coach at the platform as the
-driver arrives; the sleigh comes in low over the coaches, down the road over the cars and up into the sky. Each machine plays it
-for its own driver. [Renders](arctic-finale.jpg).
+On the exit road after a win, the train runs in from the east. Its locomotive stops beside the finish and its middle coach at the
+platform as the driver arrives. Each machine plays the train arrival for its own driver. Santa's flyover now plays during the
+truck fight. [Original train renders](arctic-finale.jpg).
 
 ## Assets
 
@@ -228,7 +228,7 @@ for its own driver. [Renders](arctic-finale.jpg).
 | Tractor and trailer | Open World's `tools/truck/` (`truck.py`, `kit.py`, `export_cs.py`) | Its own livery. Built up: plow blade, spotlights, roof cage, stacked crates. Rear doors with modelled insides and a hinge, the blacked-out box and the platform. |
 | Barrels, presents, props | New, `kit.py` box modelling | Low poly, pixel-art skins on one atlas. Explosive and debuff variants by skin and glow. |
 | Locomotive and train | New, modelled on the Pere Marquette 1225 (2-8-4 Berkshire, tender) with `kit.py` | Plus 2 to 4 coaches. Steam, a headlamp, a bell and whistle. |
-| Sleigh and reindeer | Open World `gpt-christmas-branch`: `tools/santa/` (sleigh, harness, nose halo, runner sparks, bells) and the winter buck from `DeerMesh` | Reused for the ending's flyover and the respawn tow. |
+| Sleigh and reindeer | Open World `gpt-christmas-branch`, `tools/santa/` and the winter buck from `DeerMesh` | Reused for Santa's resupply flyover and the respawn tow. |
 | Village dressing | Open World's Christmas work (`StreetLampMesh`, `HouseDecorationMesh`, the fir) as reference | Village houses, lamps, the big tree. |
 
 **Sharing Open World's code and assets**: no dependency (owner). The generators (`tools/truck`, `tools/deer`, `tools/santa`), their

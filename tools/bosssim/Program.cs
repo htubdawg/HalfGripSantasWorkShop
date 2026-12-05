@@ -13,6 +13,7 @@ CheckAmmoPickup();
 CheckDebrisStun();
 CheckGiftSpillState();
 CheckZoneAttacks();
+CheckTruckFinale();
 CheckHealthScale();
 CheckReindeerTow();
 CheckBarrelPlayback();
@@ -73,11 +74,11 @@ void CheckWheelRam()
 	Require(boss.Hit(10f, wheelRam: true) && boss.Health == 90f, "A wheel ram did not score with the Yeti protected.");
 	Require(boss.Hit(22f, wheelRam: true) && boss.Health == 80f && boss.Phase == BossBrain.State.Sprinting &&
 		!boss.Hit(10f, wheelRam: true), "A wheel ram skipped the gate or scored during the tow.");
-	Require(BossRoom.ReadWheelRam(BossRoom.WheelRam(BossBrain.Zone.NorthPole, 22f), out var zone, out float damage) &&
-		zone == BossBrain.Zone.NorthPole && damage == 22f, "The wheel ram claim did not read back.");
-	Require(!BossRoom.ReadWheelRam(BossRoom.WheelRam(BossBrain.Zone.Workshop, 22f), out _, out _) &&
-		!BossRoom.ReadWheelRam(BossRoom.WheelRam(zone, float.NaN), out _, out _) &&
-		!BossRoom.ReadWheelRam(BossRoom.Hit(22f), out _, out _), "An invalid wheel ram claim was accepted.");
+	Require(BossRoom.ReadWheelRam(BossRoom.WheelRam(BossBrain.Zone.NorthPole, 22f), out var zone, out float damage, out bool truck) &&
+		zone == BossBrain.Zone.NorthPole && damage == 22f && !truck, "The wheel ram claim did not read back.");
+	Require(!BossRoom.ReadWheelRam(BossRoom.WheelRam(BossBrain.Zone.Workshop, 22f), out _, out _, out _) &&
+		!BossRoom.ReadWheelRam(BossRoom.WheelRam(zone, float.NaN), out _, out _, out _) &&
+		!BossRoom.ReadWheelRam(BossRoom.Hit(22f), out _, out _, out _), "An invalid wheel ram claim was accepted.");
 	Console.WriteLine("Wheel rams scored with the bay protected, stopped at a gate, and used their own room claim.");
 }
 
@@ -266,6 +267,71 @@ Require(end.Phase == BossBrain.State.Chasing && end.Course.LapsCommitted >= 3, "
 Require(end.CurrentZone == BossBrain.Zone.ArcticStart, "The truck changed combat phases without a health gate.");
 Console.WriteLine("Throw timing, pack gap, health gates, first arrival, workshop, victory, timeout and exit passed.");
 
+static void CheckTruckFinale()
+{
+	var boss = new BossBrain(new LoopCourse(), 42);
+	FinishLaunch(boss);
+	for (int i = 0; i < 25000 && !boss.RoofExposed; i++)
+	{
+		if (boss.CanRamWheels)
+		{
+			boss.Hit(66f, wheelRam: true);
+		}
+		boss.Tick(Tick, boss.Distance, boss.Distance - 100f, 90f);
+	}
+	Require(boss.RoofExposed && boss.Hit(800f) && boss.TruckTarget && boss.RoofDefeated && !boss.RoofExposed &&
+		!boss.BayExposed && boss.Door == 0f && boss.Health == BossBrain.MaxHealth && !boss.TruckGone,
+		"Roof damage did not seal the bay and hand off to a fresh truck target.");
+	float start = boss.FinaleDistance;
+	int rams = 0;
+	for (int i = 0; i < 600; i++)
+	{
+		var release = boss.Tick(Tick, boss.Distance - 100f, boss.Distance - 100f, 90f);
+		Require(release == BossBrain.Throw.None || BossBrain.IsTruckAttack(release), "A Yeti attack leaked into the truck fight.");
+		rams += BossBrain.IsTruckAttack(release) ? 1 : 0;
+	}
+	Require(rams >= 2 && boss.Health == 100f, "The truck failed to attack on its own or lost health as it drove.");
+	var spots = new HashSet<(float, float)>();
+	for (int i = 0; i < TruckFinaleRules.GiftCount; i++)
+	{
+		var (distance, lane, drop, land) = TruckFinaleRules.Gift(start, i);
+		Require(spots.Add((distance, lane)) && drop > 0f && land > drop && land < TruckFinaleRules.FlightTime &&
+			BossRoom.ReadResupply(BossRoom.Resupply(i), out int copy) && copy == i,
+			"A Santa gift landed outside the flight or reused another gift's position or index.");
+	}
+	Require(!BossRoom.ReadResupply(BossRoom.Resupply(TruckFinaleRules.GiftCount), out _), "An out-of-range gift claim was accepted.");
+	var snapshot = boss.Capture(boss.Elapsed);
+	snapshot.ResupplyTaken = 0b101;
+	snapshot.TruckIce = new[] { new TruckIcePoint(snapshot.Clock - 0.1f, 100f, 400f, 1f, 0f) };
+	Require(BossRoom.Read(BossRoom.Write(snapshot), out BossSnapshot received) && received.FinaleDistance == start &&
+		received.FinaleAge == snapshot.FinaleAge && received.ResupplyTaken == snapshot.ResupplyTaken &&
+		received.TruckIce.SequenceEqual(snapshot.TruckIce),
+		"The follower received different resupply timing or collected gifts.");
+	var follower = new BossBrain(new LoopCourse(), 19);
+	follower.Follow(received, 0.2f);
+	Require(follower.TruckTarget && follower.RoofDefeated && follower.FinaleAge > snapshot.FinaleAge,
+		"A late-loading follower did not receive the new target and flight clock.");
+	Require(BossRoom.ReadShot(BossRoom.Shot(5, BossBrain.Zone.Finale, BossBrain.State.TruckFight, 8f),
+		out int shot, out var zone, out var phase, out float damage) && shot == 5 && zone == BossBrain.Zone.Finale &&
+		phase == BossBrain.State.TruckFight && damage == 8f, "The gun claim lost its truck target.");
+	Require(boss.Hit(BossBrain.TruckDurability - 1f) && boss.TruckTarget && boss.Health > 0f && boss.Hit(1.01f) &&
+		boss.Phase == BossBrain.State.TruckCrash && !boss.Hit(1f) && boss.Health == 0f,
+		"The shared truck bar failed to trigger exactly one crash.");
+	for (int i = 0; i < 150; i++)
+	{
+		boss.Tick(Tick, boss.Distance, boss.Distance, 90f);
+	}
+	Require(boss.TruckGone && boss.Phase == BossBrain.State.Cleared && boss.CurrentZone == BossBrain.Zone.ArcticExit &&
+		float.IsFinite(boss.ZoneStart(BossBrain.Zone.ArcticExit)), "The crash did not open the Arctic reward road.");
+	const float begin = 50f;
+	float rewardRelease = begin + TruckFinaleRules.RewardTowFlight + TowRules.ReleaseLead;
+	Require(TowRules.RewardProgress(begin, rewardRelease, begin) == 0f &&
+		TowRules.RewardProgress(begin, rewardRelease, rewardRelease - Tick) < 1f &&
+		TowRules.RewardProgress(begin, rewardRelease, rewardRelease) == 1f,
+		"The reward tow did not complete on its own clock after the truck stopped.");
+	Console.WriteLine("Truck finale passed: separate HP, held bay, ram-only attacks, Santa gifts, crash and Arctic release.");
+}
+
 static void CheckHealthScale()
 {
 	foreach (float scale in new[] { 0.25f, 1f, 2f, 4f })
@@ -309,7 +375,7 @@ static void CheckCompleteRun(float speed)
 	{
 		// Close behind the truck the pack eases off to shoot in combat and tags along out of it: it doesn't pass the truck.
 		float drivingSpeed = boss.Distance - player >= 105f || boss.TruckGone ? speed
-			: boss.Phase == BossBrain.State.Chasing ? 52f : Math.Min(speed, boss.Speed);
+			: boss.Fighting ? 52f : Math.Min(speed, boss.Speed);
 		player += drivingSpeed * Tick;
 		float leader = player - 20f;
 		float lastDistance = boss.Distance;
@@ -386,13 +452,14 @@ static void CheckRoomReplay()
 		float clock = host.Elapsed;
 		// The network: 60 to 180 ms one way, every seventh state lost (they are unreliable).
 		float delay = 0.06f + 0.12f * ((i * 37) % 11) / 10f;
-		float speed = host.Phase == BossBrain.State.Chasing && host.Distance - player < 105f ? 52f : 100f;
+		float speed = host.Fighting && host.Distance - player < 105f ? 52f : 100f;
 		player += speed * Tick;
 		host.Tick(Tick, player - 20f, player, speed);
 		if (host.Attack != BossBrain.Throw.None && hostAttack == BossBrain.Throw.None)
 		{
 			hostReleases++;
-			var cue = new AttackCue { Seq = hostReleases, Kind = host.Attack, Start = host.Elapsed - host.AttackTime, TargetDistance = player };
+			var cue = new AttackCue { Seq = hostReleases, Kind = host.Attack, Truck = host.TruckTarget,
+				Start = host.Elapsed - host.AttackTime, TargetDistance = player };
 			toFollower.Add((host.Elapsed + delay, BossRoom.Write(cue)));
 		}
 		hostAttack = host.Attack;
@@ -423,7 +490,7 @@ static void CheckRoomReplay()
 			{
 				follower.Follow(snapshot, now - snapshot.Clock);
 			}
-			else if (BossRoom.Read(data, out AttackCue cue) && follower.BeginAttack(cue.Kind, now - cue.Start))
+			else if (BossRoom.Read(data, out AttackCue cue) && cue.Truck == follower.TruckTarget && follower.BeginAttack(cue.Kind, now - cue.Start))
 			{
 				followerReleases++;
 			}
@@ -549,10 +616,10 @@ static void CheckSixCarRun()
 		float player = -84f;
 		for (int i = 0; player < boss.Course.Finish; i++)
 		{
-			float drivingSpeed = boss.Phase == BossBrain.State.Chasing && boss.Distance - player < 105f ? 52f : 100f;
+			float drivingSpeed = boss.Fighting && boss.Distance - player < 105f ? 52f : 100f;
 			player += drivingSpeed * Tick;
 			float combat = boss.CombatTime;
-			bool fighting = boss.Phase == BossBrain.State.Chasing;
+			bool fighting = boss.Fighting;
 			boss.Tick(Tick, player - 20f, player, drivingSpeed);
 			Require(fighting || boss.CombatTime == combat, "The escape clock ran outside combat.");
 			float gap = boss.Distance - player;

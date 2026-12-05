@@ -6,6 +6,19 @@ the owner's results in `CLAUDE.md`'s Status. See the build sequence in [PLAN.md]
 Setup: HalfGripTools 1.0.6, `SantasWorkshop/` in `<game>\BepInEx\HalfGripMods\`, `Debug.VerboseLog=true` in the mod's cfg. The log is
 `BepInEx\LogOutput.log`.
 
+## Final truck fight (0.0.46-dev)
+
+- Play through Toy Works and the two-Yeti fight. At zero roof HP, watch the roof Yeti fall, check that the bay stays shut, and
+  shoot or ram the truck to reduce its separate bar. Confirm that no more Yeti attacks start.
+- Watch Santa fly in with runner sparkles and drop three waves of ammo. Drive through a present with room in the gun rack.
+  Check that it disappears and only the available ammo slots refill.
+- Drive near the truck during a cutoff or brake check. Take one hit and dodge the next. Cross the wheel-width ice strip and
+  check that grip returns after leaving it or after it melts.
+- Finish the truck. Watch for one crash and explosion, the shared Arctic tow, the train and the results. On a second run, let
+  the combat clock expire and check the escape finish without the train.
+- Run 0.0.46-dev on both machines. Have the follower land the last roof shot, claim a present and finish the truck. Compare the
+  target, cleared presents, ice strip, crash and tow timing on both screens.
+
 ## Sleigh trail and roof Yeti (0.0.45-dev)
 
 - While driving at night, look for two golden sparkle trails from the sleigh's runners during the flyover. Watch them from
@@ -83,7 +96,7 @@ Setup: HalfGripTools 1.0.6, `SantasWorkshop/` in `<game>\BepInEx\HalfGripMods\`,
   steering returns. Check that the host's AI and both humans make it to the new start.
 - Drive through Toy Works after the tow. The finale starts as the first car exits the hall and the roof Yeti is aboard. Confirm
   roof hits count during a truck ram, bay hits do no damage and the bay door starts to close as the barrel leaves.
-- Beat the finale and confirm the Arctic exit tow releases the pack before the train and sleigh encounter. Finish the run.
+- Beat the finale and confirm the Arctic exit tow releases the pack before the train arrives. Finish the run.
 
 ## Short P1 chase
 
@@ -210,8 +223,8 @@ Collect these with the full fight playthrough. The current six-zone prototype lo
       through the hall, check that steering stays available and the phase has no attacks, and check that the Yeti returns
       to the trailer for the finale. In a late clear, verify that driving through before the phase changes still lets the run
       advance after the pack regroups.
-- [ ] Clear the finale and finish the quiet Arctic section for `CHASE CLEARED`. In an escape run, leave health on the Yeti
-      through the village exit and check for `YETI ESCAPED`.
+- [ ] Destroy the truck and finish the quiet Arctic section for `CHASE CLEARED`. For an escape run, let the combat clock
+      expire with the boss alive and check for `YETI ESCAPED`.
 
 ## 0.0.1 regression notes
 
@@ -350,7 +363,7 @@ both `BepInEx\LogOutput.log` files.
   A blue barrel taken by one player disappears for both; an unclaimed one blasts once (the other player's car is hurt by
   the host's blast only, not twice).
 - [ ] A gift stack shot by either player breaks on both screens.
-- [ ] Phase clears, the Workshop drive and the Frozen Lake clear happen at the same moment for both; both see the train and sleigh.
+- [ ] Compare phase clears, the Workshop drive and the truck crash. Both clients should see Santa's P6 resupply and the Arctic train.
 - [ ] The other player passes the truck: they get the frost and brakes, and the truck swerves and rams them on both screens (0.0.36-dev).
   While it rams them, the host's car is not braked.
 - [ ] The other player wrecks: their reindeer tow brings them back.
@@ -374,8 +387,8 @@ both `BepInEx\LogOutput.log` files.
   toward you from the east on the rail to the right of the straight, and the train stand at the station (locomotive by the
   finish stripe, middle coach at the platform) a moment before you cross. Check wheels on the rails, rods following their pins,
   headlamp visibility, steam and the bell, whistle and chuff mix.
-- [ ] Watch the sleigh follow the train in, low over the coaches, cross the platform, come down the road over you and climb away
-  to the north-west. Check the five bucks face the way it flies, the harness, the red nose and its glow, and the sleigh bells.
-- [ ] Say whether the results screen leaves time to see the train and sleigh after the finish, and whether the train arrives too
+- [ ] During the truck fight, watch Santa pass overhead before the crash. Check the five bucks face the way it flies, the
+  harness, the red nose and its glow, and the sleigh bells.
+- [ ] Say whether the results screen leaves time to see the train after the finish, and whether the train arrives too
   early or late at your speed.
 - [ ] After an escape (let the clock run out), drive to the finish: there should be no train.

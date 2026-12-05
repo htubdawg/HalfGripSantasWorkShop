@@ -2,7 +2,7 @@
 
 A Half Grip (Steam app 4163270, Unity, Windows) mod: **Santa's Workshop**, a point-to-point Christmas chase at night raced **cooperatively**.
 Six cars (at least one player, through the Multiplayer mod; the rest AI) chase a Yeti who fights them from the back of a souped-up
-tractor trailer, through five phases, then roll out into the Arctic to see a steam train arrive with Santa's sleigh behind it. Part of
+tractor trailer, take on the truck after Santa resupplies the pack, then roll out into the Arctic to see a steam train arrive. Part of
 the owner's mod pack, `htubdawg/jMods`. Current release: see `SantasWorkshop/mod.json`.
 
 **This file is for any agent working here (Claude, GPT/Codex or another).** Where it says "the agent", that's you. `AGENTS.md` points
@@ -121,6 +121,7 @@ docs/results-card.png      a mock of the per-car results card (tools/dressing/re
 | `SleighAssets.cs`, `SleighHarness.cs`, `SleighRig.cs` | Sleigh assets, five-buck rig, reins and harness |
 | `PackedMesh.cs` | Shared reader for compact truck, Yeti and village mesh data |
 | `FinaleTimeline.cs` | Where the train stops, its approach and braking, and the sleigh's sampled flight line (no Unity types) |
+| `TruckFinaleRules.cs`, `TruckFinaleScene.cs` | P6 resupply timing, gift pickups, and the host's wheel-width ice trail |
 | `ArcticFinale.cs` | The Arctic exit's reward: the train runs in and stands at the station, the sleigh sweeps in behind it |
 | `IceWallPlan.cs` | The Arctic start's ice wall: where it stands, when it breaks and each fragment's flight (no Unity types) |
 | `ArcticStart.cs` | Builds the ice wall and bursts it as the truck reaches it, with its crack and landing thuds; the aurora ribbon round the camera over the Arctic roads |
@@ -286,6 +287,12 @@ differs. It doesn't compile (no game DLLs there): run `tools/check.sh` before th
 - Discussion first when the owner says "discussion only": no code, no commits.
 
 ## Status (keep current)
+
+**Final truck fight (0.0.46-dev, 2026-12-05).** Zero roof HP seals the bay and opens a separate truck bar worth 24 base damage.
+Santa drops three waves of ammo presents. The truck attacks with heavier cutoffs and brake checks and leaves 2.8 seconds of ice
+between its outer tyres. Room version 13 sends the new target, gift claims and host ice samples. Zero truck HP starts a 1.35-second
+crash, followed by one explosion, a clock-driven tow to the Arctic and the train arrival. Both compiles, boss sim and route checks
+passed. See the [live playtest checklist](docs/TESTING.md#final-truck-fight-0046-dev).
 
 **Sleigh trail and roof Yeti defeat (0.0.45-dev, 2026-12-05).** The runner sparkles leave a world-space trail using the existing
 Open World sprite. Exposed gun hits use the Open World red puff on accepted damage. Room version 12 confirms follower shots

@@ -353,8 +353,16 @@ namespace HalfGripSantasWorkshop
 				float returnToCenter = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0.90f, 1.70f, brain.AttackTime));
 				maneuver += 6.5f * pitSide * (outwards - returnToCenter);
 			}
+			if (brain.Phase == BossBrain.State.TruckCrash)
+			{
+				maneuver += Mathf.SmoothStep(0f, 8f, brain.CrashAge / BossBrain.CrashDuration);
+			}
 			var front = path.Sample(brain.Distance, maneuver);
 			Quaternion heading = Quaternion.LookRotation(front.Forward);
+			if (brain.Phase == BossBrain.State.TruckCrash)
+			{
+				heading *= Quaternion.Euler(0f, Mathf.SmoothStep(0f, 36f, brain.CrashAge / BossBrain.CrashDuration), 0f);
+			}
 			bool jumped = !posed || initial || !gameObject.activeSelf || (front.Point - fixedTo).sqrMagnitude > 40f * 40f;
 			if (jumped)
 			{
@@ -639,6 +647,7 @@ namespace HalfGripSantasWorkshop
 		internal Vector3 Rearward => -trailer.forward;
 
 		internal Vector3 RearPoint => trailer.TransformPoint(0f, 0f, Rear);
+		internal Vector3 TruckAimPoint => trailer.TransformPoint(0f, 6f, Rear);
 		internal bool OwnsBody(Rigidbody body) => body != null && (body == tractorBody || body == trailerBody);
 
 		internal Vector3 AimPoint => bones[BossModel.Chest].TransformPoint(new Vector3(0f, 0.7f, 0f));
@@ -658,12 +667,27 @@ namespace HalfGripSantasWorkshop
 			return true;
 		}
 
-		internal bool Strike(CarControllerNew player, CarLink link, BossBrain.Throw kind, float side, float closing, float attackTime)
+		internal bool Strike(CarControllerNew player, CarLink link, BossBrain.Throw kind, float side, float closing, float attackTime, bool heavy)
 		{
 			if (player.rb == null || player.rb.isKinematic || link == null || link.hp <= 0f)
 			{
 				return false;
 			}
+			if (!RamCar(player, kind, side, closing, attackTime, heavy))
+			{
+				return false;
+			}
+			link.TakeCrashDamage(heavy ? 42f : 12f);
+			return true;
+		}
+
+		internal bool RamCar(CarControllerNew player, BossBrain.Throw kind, float side, float closing, float attackTime, bool heavy)
+		{
+			if (player == null || player.rb == null || player.rb.isKinematic)
+			{
+				return false;
+			}
+			float force = heavy ? 1.4f : 1f;
 			Vector3 relative = trailer.InverseTransformPoint(player.transform.position);
 			if (kind == BossBrain.Throw.Cutoff)
 			{
@@ -675,8 +699,7 @@ namespace HalfGripSantasWorkshop
 					return false;
 				}
 				Transform body = besideTractor ? tractor : trailer;
-				player.rb.AddForce(body.right * side * 25f - body.forward * 9f, ForceMode.VelocityChange);
-				link.TakeCrashDamage(12f);
+				player.rb.AddForce((body.right * side * 25f - body.forward * 9f) * force, ForceMode.VelocityChange);
 				return true;
 			}
 			if (relative.y > 4.5f)
@@ -690,7 +713,7 @@ namespace HalfGripSantasWorkshop
 				{
 					return false;
 				}
-				player.rb.AddForce(-trailer.forward * 24f + Vector3.up * 3f, ForceMode.VelocityChange);
+				player.rb.AddForce((-trailer.forward * 24f + Vector3.up * 3f) * force, ForceMode.VelocityChange);
 			}
 			else
 			{
@@ -699,10 +722,40 @@ namespace HalfGripSantasWorkshop
 					return false;
 				}
 				Vector3 at = player.rb.worldCenterOfMass - player.transform.forward * 3.5f;
-				player.rb.AddForceAtPosition(trailer.right * side * 18f, at, ForceMode.VelocityChange);
+				player.rb.AddForceAtPosition(trailer.right * side * (18f * force), at, ForceMode.VelocityChange);
 			}
-			link.TakeCrashDamage(12f);
 			return true;
+		}
+
+		internal bool ShotTruck(Ray ray, float reach, out Vector3 point, out Vector3 normal)
+		{
+			point = normal = default;
+			bool struck = false;
+			float nearest = reach + 0.06f;
+			foreach (Collider collider in bodyColliders)
+			{
+				if (collider.enabled && !collider.isTrigger && collider.Raycast(ray, out RaycastHit hit, nearest))
+				{
+					struck = true;
+					nearest = hit.distance;
+					point = hit.point;
+					normal = hit.normal;
+				}
+			}
+			return struck;
+		}
+
+		internal float TruckBlastReach(Vector3 at)
+		{
+			float nearest = float.PositiveInfinity;
+			foreach (Collider collider in bodyColliders)
+			{
+				if (collider.enabled && !collider.isTrigger)
+				{
+					nearest = Mathf.Min(nearest, Vector3.Distance(at, collider.ClosestPoint(at)));
+				}
+			}
+			return nearest;
 		}
 
 		private static bool CutoffReach(Vector3 relative, float side, float rear, float front)

@@ -31,6 +31,11 @@ namespace HalfGripSantasWorkshop
 		private BossTruck truck;
 		private ChaseBarrel barrel;
 		private ChaseEffects effects;
+		private TruckFinaleScene finale;
+		private bool finaleExploded;
+		private ushort awardedResupply;
+		private readonly float[] nextResupplyClaim = new float[TruckFinaleRules.GiftCount];
+		private readonly HashSet<EnemyController> struckAllies = new HashSet<EnemyController>();
 		private RoofMagic magic;
 		private WorkshopAllies allies;
 		private WorkshopProps props;
@@ -68,6 +73,7 @@ namespace HalfGripSantasWorkshop
 		private PhaseTow phaseTow;
 		private int shotId;
 		private readonly ShotPuff[] pendingShotPuffs = new ShotPuff[128];
+		private readonly HashSet<(ulong Peer, int Id)> peerShots = new HashSet<(ulong, int)>();
 
 		private struct ShotPuff
 		{
@@ -195,6 +201,9 @@ namespace HalfGripSantasWorkshop
 				chase.truck.WheelContact = chase.OnWheelContact;
 				chase.effects = encounter.AddComponent<ChaseEffects>();
 				chase.effects.Build(shader, manager, chase.truck.Tractor);
+				chase.finale = encounter.AddComponent<TruckFinaleScene>();
+				chase.finale.Build(path, folder, shader, chase.effects);
+				chase.effects.Finale = chase.finale;
 				chase.magic = encounter.AddComponent<RoofMagic>();
 				chase.magic.Build(shader, chase.effects, chase.path);
 				chase.barrel = encounter.AddComponent<ChaseBarrel>();
@@ -429,9 +438,10 @@ namespace HalfGripSantasWorkshop
 			{
 				truck.FallRoofYeti(brain.Speed, dt);
 			}
+			TickFinale(driving ? vulnerablePlayer : null, player);
 			effects.Tick(dt);
 			magic.Tick(dt, player, vulnerablePlayer, follower ? null : realCars);
-			if (brain.Phase == BossBrain.State.Chasing)
+			if (brain.Fighting)
 			{
 				// The Workshop Yeti rides the roof through the finale (seated at once on a machine that missed his leap).
 				if (brain.TwoYeti && !truck.RoofSeated && (stage == null || !stage.Playing))
@@ -471,7 +481,11 @@ namespace HalfGripSantasWorkshop
 				else if (!(follower ? remoteRam.RamActive : brain.FrontIceActive) && BossBrain.IsTruckAttack(brain.Attack) &&
 					brain.AttackTime >= BossBrain.ReleaseTime(brain.Attack) && !truckImpact)
 				{
-					truckImpact = truck.Strike(player, vulnerablePlayer, brain.Attack, pitSide, playerSpeed - brain.Speed, brain.AttackTime);
+					truckImpact = truck.Strike(player, vulnerablePlayer, brain.Attack, pitSide, playerSpeed - brain.Speed, brain.AttackTime, brain.TruckTarget);
+				}
+				if (!follower && brain.TruckTarget && BossBrain.IsTruckAttack(brain.Attack) && brain.AttackTime >= BossBrain.ReleaseTime(brain.Attack))
+				{
+					RamAllies();
 				}
 				barrel.Tick(dt, player, vulnerablePlayer, playerDistance);
 				barrel.TouchCars(player, vulnerablePlayer, follower ? null : realCars);
@@ -509,6 +523,105 @@ namespace HalfGripSantasWorkshop
 			}
 		}
 
+		private void TickFinale(CarLink vulnerable, CarControllerNew player)
+		{
+			finale.Resupply(brain);
+			finale.Ice(brain, truck, Clock, role != Role.Follower);
+			if (brain.Phase == BossBrain.State.Cleared && brain.CrashAge > 0f && !finaleExploded)
+			{
+				finaleExploded = true;
+				if (brain.CrashAge <= BossBrain.CrashDuration + 2f)
+				{
+					Vector3 road = path.Sample(brain.Distance, 8f).Point;
+					effects.Explosion(road + Vector3.up * 5f, road, 24f);
+					if (role != Role.Follower)
+					{
+						TextController.EnqueueRandomText(1.5f, "CHASE CLEARED");
+					}
+				}
+			}
+			if (!brain.TruckTarget)
+			{
+				return;
+			}
+			for (int i = 0; i < TruckFinaleRules.GiftCount; i++)
+			{
+				if (vulnerable != null && !rescue.PlayerInTow && finale.NearGift(brain, i, player.rb.position, 5.5f))
+				{
+					if (role != Role.Follower && BarrelAmmo.Refill(vulnerable, null, out _) > 0)
+					{
+						finale.Collect(i);
+						TextController.EnqueueRandomText(0.75f, Loc.T("Ammo!"));
+						continue;
+					}
+					if (role == Role.Follower && Clock >= nextResupplyClaim[i] && BarrelAmmo.CanRefill(vulnerable))
+					{
+						nextResupplyClaim[i] = Clock + 0.55f;
+						Mod.Wire.SendToHost(BossRoom.Resupply(i));
+					}
+				}
+				if (role == Role.Follower)
+				{
+					continue;
+				}
+				foreach (EnemyController ally in realCars)
+				{
+					CarControllerNew car = ally.carController;
+					if (ally.alive && car != null && car.rb != null && !rescue.InTow(car) &&
+						finale.NearGift(brain, i, car.rb.position, 5.5f) && allies.TouchedAmmo(car))
+					{
+						finale.Collect(i);
+						break;
+					}
+				}
+			}
+		}
+
+		private void RamAllies()
+		{
+			foreach (EnemyController ally in realCars)
+			{
+				CarControllerNew car = ally.carController;
+				if (!ally.alive || car == null || car.rb == null || struckAllies.Contains(ally))
+				{
+					continue;
+				}
+				float closing = Vector3.Dot(car.rb.linearVelocity, truck.Tractor.forward) - brain.Speed;
+				if (truck.RamCar(car, brain.Attack, pitSide, closing, brain.AttackTime, heavy: true))
+				{
+					struckAllies.Add(ally);
+					ally.TakeDamage(42f, car.rb.worldCenterOfMass, -truck.Tractor.forward, DamageMarkKind.Impact, -1f, null, true);
+				}
+			}
+		}
+
+		private void ReceiveResupply(int index, ulong from, byte[] message)
+		{
+			if (role == Role.Host)
+			{
+				foreach (Human human in humans)
+				{
+					if (human.Peer == from && human.Seen && human.Car != null &&
+						finale.NearGift(brain, index, human.Car.transform.position, 26f))
+					{
+						finale.Collect(index);
+						Mod.Wire.Send(message, from);
+						return;
+					}
+				}
+			}
+			else if (role == Role.Follower && from == Net.HostId && nextResupplyClaim[index] > 0f && (awardedResupply & (1 << index)) == 0)
+			{
+				awardedResupply |= (ushort)(1 << index);
+				finale.Collect(index);
+				CarLink link = manager.playerCarlink;
+				if (link != null && link.hp > 0f && BarrelAmmo.Refill(link, null, out _) > 0)
+				{
+					TextController.EnqueueRandomText(0.75f, Loc.T("Ammo!"));
+				}
+			}
+		}
+
 		/// <summary>Reserve the next exit on the host and give everyone a predictable grid and release clock.</summary>
 		private void PlanPhaseTow()
 		{
@@ -543,6 +656,8 @@ namespace HalfGripSantasWorkshop
 				{
 					Destination = destination, Drivers = peers.ToArray(), TruckStart = brain.Distance,
 					TruckReady = Mathf.Max(brain.Distance + 1f, start + (destination == BossBrain.Zone.Workshop ? 130f : 60f)),
+					Begin = Clock,
+					Release = brain.TruckGone ? Clock + TruckFinaleRules.RewardTowFlight + TowRules.ReleaseLead : 0f,
 				};
 				towStartedAt = Clock;
 			}
@@ -588,7 +703,9 @@ namespace HalfGripSantasWorkshop
 					}
 				}
 			}
-			float progress = TowRules.TransferProgress(phaseTow.TruckStart, phaseTow.TruckReady, brain.Distance, phaseTow.Release, clock);
+			float progress = phaseTow.Destination == BossBrain.Zone.ArcticExit && brain.TruckGone
+				? TowRules.RewardProgress(phaseTow.Begin, phaseTow.Release, clock)
+				: TowRules.TransferProgress(phaseTow.TruckStart, phaseTow.TruckReady, brain.Distance, phaseTow.Release, clock);
 			localTowProgress = Mathf.Max(localTowProgress, progress);
 			rescue.MoveTransfer(localTowProgress, dt);
 			if (role != Role.Solo)
@@ -663,6 +780,27 @@ namespace HalfGripSantasWorkshop
 					return;
 				}
 			}
+			if (!brain.TruckTarget)
+			{
+				return;
+			}
+			foreach (EnemyController ally in realCars)
+			{
+				CarControllerNew car = ally.carController;
+				if (!ally.alive || car == null || car.rb == null || car.rb.isKinematic)
+				{
+					continue;
+				}
+				float at = allies.DistanceOf(ally);
+				var road = path.Sample(at);
+				float across = Vector3.Dot(car.rb.position - road.Point, Vector3.Cross(Vector3.up, road.Forward));
+				float along = Vector3.Dot(car.rb.linearVelocity, road.Forward);
+				if (brain.TryCutoff(at - brain.Distance, across, along - brain.Speed))
+				{
+					SendCutoff(at, along, across);
+					return;
+				}
+			}
 		}
 
 		private void SendCutoff(float distance, float speed, float lateral)
@@ -677,6 +815,8 @@ namespace HalfGripSantasWorkshop
 
 		private void BroadcastAttack(AttackCue cue)
 		{
+			cue.Truck = brain.TruckTarget;
+			struckAllies.Clear();
 			WarnAttack(cue);
 			if (role == Role.Host)
 			{
@@ -833,6 +973,8 @@ namespace HalfGripSantasWorkshop
 			snapshot.HitchRoll = hitch.z;
 			snapshot.Tow = phaseTow;
 			snapshot.Gifts = props.Capture();
+			snapshot.ResupplyTaken = finale.Taken;
+			snapshot.TruckIce = finale.CaptureIce();
 			return snapshot;
 		}
 
@@ -951,6 +1093,11 @@ namespace HalfGripSantasWorkshop
 				normal = (from - to).normalized;
 				return true;
 			}
+			if (chase.brain.TruckTarget)
+			{
+				Vector3 span = to - from;
+				return span.sqrMagnitude > 0f && chase.truck.ShotTruck(new Ray(from, span.normalized), span.magnitude, out point, out normal);
+			}
 			return chase.truck.RearCrossing(from, to, out point, out normal);
 		}
 
@@ -966,7 +1113,8 @@ namespace HalfGripSantasWorkshop
 			{
 				return;
 			}
-			float distance = chase.brain.RoofExposed ? chase.truck.RoofBlastReach(at) : chase.truck.BlastReach(at, chase.brain.Door);
+			float distance = chase.brain.TruckTarget ? chase.truck.TruckBlastReach(at)
+				: chase.brain.RoofExposed ? chase.truck.RoofBlastReach(at) : chase.truck.BlastReach(at, chase.brain.Door);
 			if (distance < 0f)
 			{
 				return;
@@ -978,7 +1126,11 @@ namespace HalfGripSantasWorkshop
 				return;
 			}
 			float damage = Stats.Get(Stat.WeaponDamage, rpg.damage) * share * RpgBlasts.Scale(rpg) * ShotDamageScale;
-			if (chase.ApplyHit(damage, LocalHuman))
+			if (chase.brain.TruckTarget && chase.role == Role.Follower)
+			{
+				chase.ClaimShot(damage, null, at, Vector3.forward);
+			}
+			else if (chase.ApplyHit(damage, LocalHuman))
 			{
 				TextController.EnqueueRandomText(0.5f, "DIRECT HIT");
 				Mod.Info($"Workshop RPG: blast {distance:0.0} units from the Yeti ({share:P0}) for {damage:0.0}.");
@@ -1235,22 +1387,28 @@ namespace HalfGripSantasWorkshop
 			float damage = Mathf.Min(gun.Damage * ShotDamageScale, 200f);
 			if (exposed && brain.CanDamage && damage > 0f && role == Role.Follower)
 			{
-				Transform frame = truck.HitFrame;
-				int id = ++shotId;
-				pendingShotPuffs[id & (pendingShotPuffs.Length - 1)] = new ShotPuff
-				{
-					Id = id, Until = Clock + 1f, Prefab = gun.bulletHitEffect,
-					Point = frame.InverseTransformPoint(point), Direction = frame.InverseTransformDirection(direction),
-				};
-				Mod.Wire.SendToHost(BossRoom.Shot(id, brain.CurrentZone, brain.Phase, damage));
+				ClaimShot(damage, gun.bulletHitEffect, point, direction);
 				return;
 			}
 
-			bool red = exposed && role != Role.Follower && ApplyHit(gun.Damage * ShotDamageScale, LocalHuman);
+			bool yeti = !brain.TruckTarget;
+			bool red = exposed && role != Role.Follower && ApplyHit(gun.Damage * ShotDamageScale, LocalHuman) && yeti;
 			SpawnShotPuff(gun.bulletHitEffect, point, direction, red);
 		}
 
-		private void ConfirmGunHit(int id, float damage)
+		private void ClaimShot(float damage, GameObject prefab, Vector3 point, Vector3 direction)
+		{
+			Transform frame = truck.HitFrame;
+			int id = ++shotId;
+			pendingShotPuffs[id & (pendingShotPuffs.Length - 1)] = new ShotPuff
+			{
+				Id = id, Until = Clock + 1f, Prefab = prefab,
+				Point = frame.InverseTransformPoint(point), Direction = frame.InverseTransformDirection(direction),
+			};
+			Mod.Wire.SendToHost(BossRoom.Shot(id, brain.CurrentZone, brain.Phase, Mathf.Min(damage, 200f)));
+		}
+
+		private void ConfirmGunHit(int id, float damage, bool yeti)
 		{
 			ref ShotPuff pending = ref pendingShotPuffs[id & (pendingShotPuffs.Length - 1)];
 			if (pending.Id != id || pending.Until <= 0f)
@@ -1261,7 +1419,7 @@ namespace HalfGripSantasWorkshop
 			if (Clock <= pending.Until && truck.gameObject.activeSelf)
 			{
 				Transform frame = truck.HitFrame;
-				SpawnShotPuff(pending.Prefab, frame.TransformPoint(pending.Point), frame.TransformDirection(pending.Direction), red: true);
+				SpawnShotPuff(pending.Prefab, frame.TransformPoint(pending.Point), frame.TransformDirection(pending.Direction), red: yeti);
 			}
 			pending = default;
 		}
@@ -1289,13 +1447,14 @@ namespace HalfGripSantasWorkshop
 				{
 					return false;
 				}
-				Mod.Wire.SendToHost(wheelRam ? BossRoom.WheelRam(brain.CurrentZone, damage) : BossRoom.Hit(Mathf.Min(damage, 200f)));
+				Mod.Wire.SendToHost(wheelRam ? BossRoom.WheelRam(brain.CurrentZone, damage, brain.TruckTarget) : BossRoom.Hit(Mathf.Min(damage, 200f)));
 				if (who == LocalHuman)
 				{
 					stats.Get(LocalHuman, true).Damage += Mathf.Min(damage, 200f);
 				}
 				return true;
 			}
+			var before = brain.Phase;
 			if (!brain.Hit(damage, wheelRam))
 			{
 				return false;
@@ -1308,12 +1467,17 @@ namespace HalfGripSantasWorkshop
 			{
 				stats.Get(LocalHuman, true).Damage += damage;
 			}
-			if (brain.Phase != BossBrain.State.Chasing)
+			if (brain.Phase != before)
 			{
 				barrel.Clear();
 				effects.Clear();
 				magic.Clear();
-				string message = brain.Phase == BossBrain.State.Cleared ? "CHASE CLEARED" : "PHASE CLEARED";
+				string message = brain.Phase switch
+				{
+					BossBrain.State.TruckFight => "TARGET THE TRUCK",
+					BossBrain.State.TruckCrash => "TRUCK GOING DOWN",
+					_ => "PHASE CLEARED",
+				};
 				TextController.EnqueueRandomText(1.5f, message);
 			}
 			return true;
@@ -1702,7 +1866,7 @@ namespace HalfGripSantasWorkshop
 						TakeState(snapshot);
 						break;
 					case BossRoom.Msg.Attack when role == Role.Follower && from == Net.HostId && BossRoom.Read(data, out AttackCue cue):
-						if (cue.Seq != attackSeq && brain.BeginAttack(cue.Kind, Clock - cue.Start))
+						if (cue.Seq != attackSeq && cue.Truck == brain.TruckTarget && brain.BeginAttack(cue.Kind, Clock - cue.Start))
 						{
 							attackSeq = cue.Seq;
 							truckImpact = false;
@@ -1738,21 +1902,27 @@ namespace HalfGripSantasWorkshop
 							Mod.Info($"Workshop pace: {from}'s car tops out at {car.TopSpeed:0} units/s.");
 						}
 						break;
-					case BossRoom.Msg.Hit when role == Role.Host && BossRoom.ReadHit(data, out float damage):
+					case BossRoom.Msg.Hit when role == Role.Host && !brain.TruckTarget && BossRoom.ReadHit(data, out float damage):
 						ApplyHit(damage, from);
 						break;
 					case BossRoom.Msg.Shot when BossRoom.ReadShot(data, out int id, out var shotZone, out var shotPhase, out float shotDamage):
-						if (role == Role.Host && shotZone == brain.CurrentZone && shotPhase == brain.Phase && ApplyHit(shotDamage, from))
+						if (role == Role.Host && shotZone == brain.CurrentZone && shotPhase == brain.Phase && peerShots.Add((from, id)))
 						{
-							Mod.Wire.Send(data, from);
+							if (ApplyHit(shotDamage, from))
+							{
+								Mod.Wire.Send(data, from);
+							}
 						}
 						else if (role == Role.Follower && from == Net.HostId)
 						{
-							ConfirmGunHit(id, shotDamage);
+							ConfirmGunHit(id, shotDamage, shotPhase != BossBrain.State.TruckFight);
 						}
 						break;
-					case BossRoom.Msg.WheelRam when role == Role.Host && BossRoom.ReadWheelRam(data, out var ramZone, out float wheelDamage):
-						if (ramZone == brain.CurrentZone &&
+					case BossRoom.Msg.Resupply when BossRoom.ReadResupply(data, out int gift):
+						ReceiveResupply(gift, from, data);
+						break;
+					case BossRoom.Msg.WheelRam when role == Role.Host && BossRoom.ReadWheelRam(data, out var ramZone, out float wheelDamage, out bool ramTruck):
+						if (ramZone == brain.CurrentZone && ramTruck == brain.TruckTarget &&
 							(!peerWheelRams.TryGetValue(from, out float ready) || brain.Elapsed >= ready) &&
 							ApplyHit(wheelDamage, from, wheelRam: true))
 						{
@@ -1802,13 +1972,14 @@ namespace HalfGripSantasWorkshop
 			brain.Follow(snapshot, now - snapshot.Clock);
 			phaseTow = snapshot.Tow;
 			props.Follow(snapshot.Gifts);
+			finale.Follow(snapshot.ResupplyTaken, snapshot.TruckIce);
 			if (!haveState)
 			{
 				haveState = true;
 				SendCar();
 				Mod.Info($"Workshop room: following the host's chase ({brain.CurrentZone}/{brain.Phase}, {brain.Health:0}%).");
 			}
-			if (before == BossBrain.State.Chasing && brain.Phase != BossBrain.State.Chasing)
+			if (before != brain.Phase && (before is BossBrain.State.Chasing or BossBrain.State.TruckFight or BossBrain.State.TruckCrash))
 			{
 				barrel.Clear();
 				effects.Clear();
@@ -1817,6 +1988,8 @@ namespace HalfGripSantasWorkshop
 				{
 					BossBrain.State.Cleared => "CHASE CLEARED",
 					BossBrain.State.Escaped => "YETI ESCAPED",
+					BossBrain.State.TruckFight => "TARGET THE TRUCK",
+					BossBrain.State.TruckCrash => "TRUCK GOING DOWN",
 					_ => "PHASE CLEARED",
 				};
 				TextController.EnqueueRandomText(1.5f, message);
@@ -1902,6 +2075,8 @@ namespace HalfGripSantasWorkshop
 			{
 				BossBrain.State.Sprinting or BossBrain.State.Regrouping => "REINDEER TOW TO THE NEXT PHASE",
 				BossBrain.State.Workshop => "DRIVE THROUGH THE WORKSHOP",
+				BossBrain.State.TruckFight => "TRUCK " + health + "%",
+				BossBrain.State.TruckCrash => "TRUCK GOING DOWN",
 				BossBrain.State.Cleared => "CHASE CLEARED",
 				BossBrain.State.Escaped => "YETI ESCAPED",
 				_ => "YETI " + health + "%"
@@ -1911,7 +2086,7 @@ namespace HalfGripSantasWorkshop
 			int blocks = (health + 4) / 5;
 			for (int block = 1; block <= 20; block++)
 			{
-				if (BossBrain.IsHealthGate((block - 1) * 5))
+				if (!brain.RoofDefeated && BossBrain.IsHealthGate((block - 1) * 5))
 				{
 					healthBar.Append("<color=#F5BE63>:</color>");
 				}
@@ -1986,6 +2161,12 @@ namespace HalfGripSantasWorkshop
 				}
 				Ray ray = new Ray(origin, direction.normalized);
 				float reach = (__result - origin).magnitude;
+				if (chase.brain.TruckTarget && chase.truck.ShotTruck(ray, reach, out Vector3 shell, out _))
+				{
+					__result = shell;
+					chase.GunHit(__instance, shell, ray.direction, exposed: true);
+					return;
+				}
 				bool rear = chase.truck.Shot(ray, reach, chase.brain.Door, out Vector3 point, out bool exposed);
 				// The finale's roof Yeti stands in the open; a shot that reaches him before the trailer's rear counts.
 				if (chase.brain.RoofExposed && chase.truck.ShotRoof(ray, rear ? Vector3.Distance(origin, point) : reach, out Vector3 roofPoint))

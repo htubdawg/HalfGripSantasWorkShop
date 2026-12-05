@@ -15,6 +15,7 @@
     <Compile Include="../../SantasWorkshop/src/BarrelRules.cs" Link="BarrelRules.cs" />
     <Compile Include="../../SantasWorkshop/src/IceSpill.cs" Link="IceSpill.cs" />
     <Compile Include="../../SantasWorkshop/src/TowRules.cs" Link="TowRules.cs" />
+    <Compile Include="../../SantasWorkshop/src/TruckFinaleRules.cs" Link="TruckFinaleRules.cs" />
     <Compile Include="../../SantasWorkshop/src/BodyPlayback.cs" Link="BodyPlayback.cs" />
     <Compile Include="../../SantasWorkshop/src/WorkshopStageLayout.cs" Link="WorkshopStageLayout.cs" />
   </ItemGroup>
