@@ -6,6 +6,14 @@ the owner's results in `CLAUDE.md`'s Status. See the build sequence in [PLAN.md]
 Setup: HalfGripTools 1.0.6, `SantasWorkshop/` in `<game>\BepInEx\HalfGripMods\`, `Debug.VerboseLog=true` in the mod's cfg. The log is
 `BepInEx\LogOutput.log`.
 
+## Trailer and Yeti gun hits (0.0.77-dev)
+
+- Shoot through the open half from behind and from both rear angles. Visible limbs, head and chest should register during the
+  damage window. Shots through an empty gap should continue to the liner or deck. Shoot the door edge and frame while it opens.
+- Put another car between you and the door and check that it still intercepts the shot. Check ammo barrel and gift brace shots.
+- In Frozen Lake, check shots against the roof Yeti's outline and the final truck target. In a room, check that a follower's Yeti
+  hit gets feedback after the host accepts it.
+
 ## Larger hazards (0.0.76-dev)
 
 - Compare the heavy, explosive and ice barrels to the smaller blue ammo barrel. Check that the larger barrels clear the bay

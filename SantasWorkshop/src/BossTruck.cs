@@ -15,6 +15,8 @@ namespace HalfGripSantasWorkshop
 		private static readonly Bounds RearBumper = new Bounds(new Vector3(0f, 2.5f, Rear - 0.25f), new Vector3(8.56f, 4.4f, 2f));
 
 		private readonly List<Object> assets = new List<Object>();
+		private readonly List<ShotSurface> rearSurfaces = new List<ShotSurface>(6);
+		private ShotSurface baySkin, roofSkin;
 		private readonly List<Transform> wheels = new List<Transform>();
 		private readonly Dictionary<Collider, float> wheelColliders = new Dictionary<Collider, float>();
 		internal Action<Collision> WheelContact;
@@ -85,9 +87,9 @@ namespace HalfGripSantasWorkshop
 			}
 
 			tractor = Part(transform, "Tractor", BossModel.Tractor, materials);
-			trailer = Part(tractor, "Trailer shell", BossModel.Trailer, materials, BossModel.Kingpin);
+			trailer = Part(tractor, "Trailer shell", BossModel.Trailer, materials, BossModel.Kingpin, shotSurface: true);
 			BuildCollisions();
-			Transform frame = Part(trailer, "Rear frame", BossModel.RearFrame, materials);
+			Transform frame = Part(trailer, "Rear frame", BossModel.RearFrame, materials, shotSurface: true);
 			frame.gameObject.layer = LayerMask.NameToLayer("Ignore Raycast");
 			ramTarget = frame.gameObject.AddComponent<BoxCollider>();
 			ramTarget.isTrigger = true;
@@ -102,10 +104,10 @@ namespace HalfGripSantasWorkshop
 			brakeLamp.range = 13f;
 			brakeLamp.intensity = 4f;
 			brakeLamp.enabled = false;
-			Part(trailer, "Blackout liner", BossModel.Blackout, materials);
-			Part(trailer, "Standing platform", BossModel.Platform, materials);
-			leftDoor = Part(trailer, "Left door", BossModel.LeftDoor, materials, BossModel.LeftHinge);
-			Transform rightDoor = Part(trailer, "Right door", BossModel.RightDoor, materials, BossModel.RightHinge);
+			Part(trailer, "Blackout liner", BossModel.Blackout, materials, shotSurface: true);
+			Part(trailer, "Standing platform", BossModel.Platform, materials, shotSurface: true);
+			leftDoor = Part(trailer, "Left door", BossModel.LeftDoor, materials, BossModel.LeftHinge, shotSurface: true);
+			Transform rightDoor = Part(trailer, "Right door", BossModel.RightDoor, materials, BossModel.RightHinge, shotSurface: true);
 			leftDoorCollision = DoorCollision(leftDoor);
 			DoorCollision(rightDoor);
 			foreach (Collider collider in tractorBody.GetComponentsInChildren<Collider>())
@@ -264,7 +266,7 @@ namespace HalfGripSantasWorkshop
 		}
 
 		/// <summary>A skinned Yeti on the trailer at <paramref name="stand"/>, facing out of the rear, and its bones.</summary>
-		private Transform MakeRig(string name, Vector3 stand, Material[] materials, out Transform[] rigBones)
+		private Transform MakeRig(string name, Vector3 stand, Material[] materials, out Transform[] rigBones, out ShotSurface hitSkin)
 		{
 			Transform root = new GameObject(name).transform;
 			root.SetParent(trailer, false);
@@ -284,7 +286,7 @@ namespace HalfGripSantasWorkshop
 				bindposes[i] = bone.worldToLocalMatrix * root.localToWorldMatrix;
 			}
 
-			var body = PackedMesh.ReadMesh(name + " skin", BossModel.Yeti, materials, Scale, assets, bindposes);
+			var body = PackedMesh.ReadMesh(name + " skin", BossModel.Yeti, materials, Scale, assets, bindposes, keepReadable: true);
 			SkinnedMeshRenderer skin = root.gameObject.AddComponent<SkinnedMeshRenderer>();
 			skin.sharedMesh = body.mesh;
 			skin.sharedMaterials = body.materials;
@@ -292,13 +294,14 @@ namespace HalfGripSantasWorkshop
 			skin.quality = SkinQuality.Bone4;
 			// Bounds are in the renderer's local space, including the arm at full stretch.
 			skin.localBounds = new Bounds(new Vector3(0f, 4.1f, 0f), new Vector3(11f, 9.5f, 8f));
+			hitSkin = new ShotSurface(root, body.mesh, assets, skin);
 			return root;
 		}
 
 		private void BuildYeti(Material[] materials)
 		{
-			yeti = MakeRig("Yeti", BossModel.YetiStand * Scale, materials, out bones);
-			roofYeti = MakeRig("Roof Yeti", RoofStand, materials, out roofBones);
+			yeti = MakeRig("Yeti", BossModel.YetiStand * Scale, materials, out bones, out baySkin);
+			roofYeti = MakeRig("Roof Yeti", RoofStand, materials, out roofBones, out roofSkin);
 			roofYeti.gameObject.SetActive(false);
 			underhand = ReadClip(BossModel.Underhand, BossBrain.UnderhandDuration);
 			attackClips.Add(BossBrain.Throw.AmmoRoll, ReadClip(BossModel.AmmoRoll, BossBrain.UnderhandDuration));
@@ -467,6 +470,7 @@ namespace HalfGripSantasWorkshop
 			bool animated = attackClips.TryGetValue(attack, out Quaternion[] keys);
 			keys ??= underhand;
 			ApplyClip(keys, animated || attack == BossBrain.Throw.Underhand ? time : 0f);
+			baySkin.InvalidatePose();
 		}
 
 		/// <summary>The Workshop's Yeti (the second one, who boards the roof): on the hall floor, grabbing or running with the present.</summary>
@@ -546,6 +550,7 @@ namespace HalfGripSantasWorkshop
 			roofYeti.SetParent(trailer, false);
 			roofYeti.SetLocalPositionAndRotation(RoofStand, Quaternion.Euler(0f, 180f, 0f));
 			ApplyClip(roofBones, underhand, 0f);
+			roofSkin.InvalidatePose();
 			RoofSeated = true;
 		}
 
@@ -589,6 +594,7 @@ namespace HalfGripSantasWorkshop
 				_ => underhand,
 			};
 			ApplyClip(roofBones, keys, BossBrain.IsRoofAttack(attack) ? time : 0f);
+			roofSkin.InvalidatePose();
 		}
 
 		internal Vector3 RoofAimPoint => roofBones[BossModel.Chest].TransformPoint(new Vector3(0f, 0.7f, 0f));
@@ -600,19 +606,11 @@ namespace HalfGripSantasWorkshop
 		internal bool ShotRoof(Ray ray, float reach, out Vector3 point)
 		{
 			point = default;
-			if (!RoofSeated)
+			if (!RoofSeated || !roofSkin.Hit(ray, ref reach))
 			{
 				return false;
 			}
-			float hit = reach;
-			TestSphere(ray, RoofAimPoint, 1.8f, 0f, ref hit);
-			TestSphere(ray, RoofHeadAimPoint, 1.03f, 0f, ref hit);
-			TestSphere(ray, RoofGrip, 0.72f, 0f, ref hit);
-			if (!(hit < reach))
-			{
-				return false;
-			}
-			point = ray.GetPoint(hit);
+			point = ray.GetPoint(reach);
 			return true;
 		}
 
@@ -665,6 +663,7 @@ namespace HalfGripSantasWorkshop
 		internal Vector3 RearForward => trailer.forward;
 		internal Vector3 TruckAimPoint => trailer.TransformPoint(0f, 6f, Rear);
 		internal bool OwnsBody(Rigidbody body) => body != null && (body == tractorBody || body == trailerBody);
+		internal bool IsTrailerProxy(Collider collider) => collider.attachedRigidbody == trailerBody && !wheelColliders.ContainsKey(collider);
 
 		internal Vector3 AimPoint => bones[BossModel.Chest].TransformPoint(new Vector3(0f, 0.7f, 0f));
 		internal const float HeavyRamDamage = 42f * BossBrain.AttackDamageScale;
@@ -880,7 +879,7 @@ namespace HalfGripSantasWorkshop
 
 		/// <summary>
 		/// A rocket's step from <paramref name="from"/> to <paramref name="to"/> crossing the trailer's rear face (doors and frame or the
-		/// open half, the same outline as <see cref="Shot"/>) from behind: where it meets it. The rear has no collider of its own.
+		/// open half) from behind: where it meets it. Rockets use this plane to detonate at the doorway.
 		/// </summary>
 		internal bool RearCrossing(Vector3 from, Vector3 to, out Vector3 point, out Vector3 normal)
 		{
@@ -928,61 +927,40 @@ namespace HalfGripSantasWorkshop
 			return Mathf.Max(0f, Vector3.Distance(at, aim) - 1.8f);
 		}
 
-		internal bool Shot(Ray ray, float reach, float door, out Vector3 point, out bool exposed)
+		internal bool UsesRearGeometry(Ray ray) => trailer.InverseTransformPoint(ray.origin).z < Rear &&
+			Vector3.Dot(trailer.forward, ray.direction) > 0f;
+
+		internal bool Shot(Ray ray, float reach, bool bayExposed, out Vector3 point, out bool exposed)
 		{
 			point = default;
 			exposed = false;
-			Vector3 from = trailer.InverseTransformPoint(ray.origin);
-			Vector3 direction = trailer.InverseTransformDirection(ray.direction);
-			if (from.z >= Rear || direction.z <= 0.2f)
+			if (!UsesRearGeometry(ray))
 			{
 				return false;
 			}
-			float t = (Rear - from.z) / direction.z;
-			Vector3 entry = from + t * direction;
-			if (t >= reach || Mathf.Abs(entry.x) > 4.28f || entry.y < 4.19f || entry.y > 13.56f)
+			float nearest = reach;
+			foreach (ShotSurface surface in rearSurfaces)
+			{
+				surface.Hit(ray, ref nearest);
+			}
+			exposed = baySkin.Hit(ray, ref nearest) && bayExposed;
+			if (nearest >= reach)
 			{
 				return false;
 			}
-			point = ray.GetPoint(t);
-			if (door < 1f || entry.x >= 0f || entry.x < -3.9f || entry.y < 4.57f || entry.y > 13.1f)
-			{
-				return true;
-			}
-
-			// These target volumes follow the posed rig. The closed leaf and frame have already
-			// blocked their part of the silhouette at the entry plane.
-			float range = Mathf.Min(reach, t + 6f);
-			float hit = range;
-			TestSphere(ray, AimPoint, 1.8f, t, ref hit);
-			TestSphere(ray, bones[BossModel.Head].TransformPoint(new Vector3(0f, 0.85f, 0.12f)), 1.03f, t, ref hit);
-			TestSphere(ray, bones[BossModel.Hand].TransformPoint(new Vector3(0f, 0.35f, 0f)), 0.72f, t, ref hit);
-			exposed = hit < range;
-			point = ray.GetPoint(exposed ? hit : range);
+			point = ray.GetPoint(nearest);
 			return true;
 		}
 
-		private static void TestSphere(Ray ray, Vector3 center, float radius, float minimum, ref float best)
+		private Transform Part(Transform parent, string name, string model, Material[] materials, Vector3 position = default, bool shotSurface = false)
 		{
-			Vector3 offset = center - ray.origin;
-			float depth = Vector3.Dot(offset, ray.direction);
-			float discriminant = radius * radius - (offset - depth * ray.direction).sqrMagnitude;
-			if (discriminant < 0f)
+			var part = PackedMesh.ReadMesh(name, model, materials, Scale, assets, keepReadable: shotSurface);
+			Transform visual = Attach(parent, name, part.mesh, part.materials, position);
+			if (shotSurface)
 			{
-				return;
+				rearSurfaces.Add(new ShotSurface(visual, part.mesh, assets));
 			}
-			float half = Mathf.Sqrt(discriminant);
-			float first = Mathf.Max(minimum, depth - half);
-			if (depth + half >= first && first < best)
-			{
-				best = first;
-			}
-		}
-
-		private Transform Part(Transform parent, string name, string model, Material[] materials, Vector3 position = default)
-		{
-			var part = PackedMesh.ReadMesh(name, model, materials, Scale, assets);
-			return Attach(parent, name, part.mesh, part.materials, position);
+			return visual;
 		}
 
 		private static Transform Attach(Transform parent, string name, Mesh mesh, Material[] materials, Vector3 position)

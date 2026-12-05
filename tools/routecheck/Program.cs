@@ -627,6 +627,7 @@ Console.WriteLine($"Phase tow direction and synchronized approaches checked. Cro
 Require(maxError <= 5f && maxYaw <= 105f, $"Tow pickup speed changed by {maxError:0.0}; curve turned at {maxYaw:0} degrees/s, {yawLocation}.");
 Console.WriteLine($"Max speed error {maxError:0.0}, peak instantaneous curve tangent yaw {maxYaw:0} degrees/s, {yawLocation}");
 CheckCrossingDirections();
+CheckRearShots();
 var (flight, flightArc) = FinaleTimeline.SleighFlight();
 float lowest = float.PositiveInfinity, headroom = float.PositiveInfinity;
 for (int i = 0; i < flight.Length; i++)
@@ -939,6 +940,60 @@ static void CheckCrossingDirections()
 		Require(anticipated && reachedCrossing && lift == 0f, "The tow pair failed to climb ahead of traffic or settle after it passed.");
 	}
 	Console.WriteLine("Relative-motion clearance passed with a moving car or a moving buck.");
+}
+
+static void CheckRearShots()
+{
+	(float Distance, string Surface) Trace(float x, float y, float door, float reach = 100f)
+	{
+		const float Scale = 3.3f;
+		var origin = new Vector3(x, y, -65f);
+		var best = (Distance: reach, Surface: "clear");
+		foreach (var (name, model, hinge, yaw) in new[]
+		{
+			("shell", BossModel.Trailer, Vector3.zero, 0f), ("frame", BossModel.RearFrame, Vector3.zero, 0f),
+			("liner", BossModel.Blackout, Vector3.zero, 0f), ("deck", BossModel.Platform, Vector3.zero, 0f),
+			("left leaf", BossModel.LeftDoor, BossModel.LeftHinge, BossModel.LeftAngle * door),
+			("right leaf", BossModel.RightDoor, BossModel.RightHinge, 0f),
+		})
+		{
+			using var reader = PackedMesh.Open(model);
+			var vertices = new Vector3[reader.ReadUInt16()];
+			float sin = MathF.Sin(yaw * Mathf.Deg2Rad), cos = MathF.Cos(yaw * Mathf.Deg2Rad);
+			for (int i = 0; i < vertices.Length; i++)
+			{
+				float a = reader.ReadSingle(), b = reader.ReadSingle(), c = reader.ReadSingle();
+				vertices[i] = (hinge + new Vector3(a * cos + c * sin, b, -a * sin + c * cos)) * Scale;
+				reader.ReadBytes(20); // Normal and UV.
+			}
+			int submeshes = reader.ReadByte();
+			float nearest = best.Distance;
+			for (int sub = 0; sub < submeshes; sub++)
+			{
+				reader.ReadByte(); // Material.
+				int indices = reader.ReadUInt16();
+				for (int i = 0; i < indices; i += 3)
+				{
+					var a = vertices[reader.ReadUInt16()];
+					var b = vertices[reader.ReadUInt16()];
+					var c = vertices[reader.ReadUInt16()];
+					ShotSurface.TestTriangle(origin, Vector3.forward, a, b, c, ref nearest);
+				}
+			}
+			if (nearest < best.Distance) best = (nearest, name);
+		}
+		return best;
+	}
+
+	float oldStop = 65f + BossModel.LeftHinge.z * 3.3f + 6f;
+	var (distance, surface) = Trace(-2f, 8f, 1f);
+	Require(surface == "liner" && distance > oldStop,
+		"The open bay shot stopped before the rendered liner.");
+	Require(Trace(-2f, 8f, 0f).Surface == "left leaf" && Trace(-2f, 8f, 0.4f).Surface == "left leaf" &&
+		Trace(-5.1f, 8f, 1f).Surface == "left leaf", "A rear shot missed the closed, ajar or swung-out door mesh.");
+	Require(Trace(0.1f, 8f, 1f).Surface == "right leaf" && Trace(-4.05f, 8f, 1f).Surface == "frame" &&
+		Trace(-2f, 8f, 1f, 18f).Surface == "clear", "A rear shot missed the right leaf or frame, or crossed its reach boundary.");
+	Console.WriteLine($"Rear shot geometry passed: door poses and frame, open bay liner at {distance:0.00} (old cutoff {oldStop:0.00}), and limited reach.");
 }
 
 static TowClearance.Vehicle CarAt(Vector3 position, Vector3 forward, Vector3 velocity, float scale)

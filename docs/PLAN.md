@@ -159,7 +159,7 @@ sleigh sparkles were hard to notice. This pass is implemented in 0.0.43–0.0.46
 
 ## Latest playtest follow-up (2026-12-05)
 
-The owner's latest playtest raised these nine items. The first two passes are in 0.0.75–0.0.76-dev.
+The owner's latest playtest raised these nine items. The first three passes are in 0.0.75–0.0.77-dev.
 
 1. **Reindeer placement.** During a tow, the reindeer still appear roughly ten feet above the car. The driver can only see
    their feet. Keep the pair in front of the car and visible from the cockpit.
@@ -170,8 +170,8 @@ The owner's latest playtest raised these nine items. The first two passes are in
 4. **Roof Yeti difficulty (first pass in 0.0.76-dev).** The frost bolt is larger with a wider and deeper warning and impact
    area. Ice walls are taller, wider and deeper. Check the timing and difficulty before tuning the attack sequence.
 5. **Boss damage (implemented in 0.0.75-dev).** Increased existing barrel, ice wall and scripted truck-hit damage by 10%.
-6. **Yeti and trailer-door hitboxes.** Shots frequently stop where there appears to be empty space. Find what intercepts the
-   shots and make the hittable Yeti and the trailer opening match what the player sees.
+6. **Yeti and trailer-door hitboxes (implemented in 0.0.77-dev).** Rear gunfire checks the visible opening and both animated
+   leaves. Hits on either Yeti follow the posed model. Verify the doorway and shot feedback live.
 7. **Results.** Use the race's existing results screen and replace its columns with the Workshop stats. Remove the separate
    Workshop results card.
 8. **Truck pace logging (implemented in 0.0.75-dev).** The verbose log samples the road estimate, selected target and actual

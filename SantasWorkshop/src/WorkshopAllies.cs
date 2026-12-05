@@ -458,7 +458,7 @@ namespace HalfGripSantasWorkshop
 				}
 				else
 				{
-					clear = truck.Shot(new Ray(origin, direction), ShotRange, brain.Door, out hit, out exposed) &&
+					clear = truck.Shot(new Ray(origin, direction), ShotRange, brain.BayExposed, out hit, out exposed) &&
 						exposed && CanFire(enemy, origin, direction, hit);
 				}
 				if (!clear)
@@ -486,7 +486,9 @@ namespace HalfGripSantasWorkshop
 		private bool RoofShot(EnemyController enemy, Vector3 origin, Vector3 target, out Vector3 hit)
 		{
 			Vector3 direction = (target - origin).normalized;
-			return truck.ShotRoof(new Ray(origin, direction), ShotRange, out hit) && CanFire(enemy, origin, direction, hit);
+			var ray = new Ray(origin, direction);
+			float reach = truck.Shot(ray, ShotRange, false, out Vector3 trailerHit, out _) ? Vector3.Distance(origin, trailerHit) : ShotRange;
+			return truck.ShotRoof(ray, reach, out hit) && CanFire(enemy, origin, direction, hit);
 		}
 
 		private bool CanFire(EnemyController enemy, Vector3 origin, Vector3 direction, Vector3 hit)
@@ -498,11 +500,13 @@ namespace HalfGripSantasWorkshop
 
 		private bool ClearShot(EnemyController shooter, Vector3 origin, Vector3 direction, float distance)
 		{
+			bool rear = truck.UsesRearGeometry(new Ray(origin, direction));
 			int count = Physics.RaycastNonAlloc(origin, direction, sight, distance, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore);
 			for (int i = 0; i < count; i++)
 			{
 				Collider collider = sight[i].collider;
-				if (!collider.transform.IsChildOf(shooter.transform) && !(brain.TruckTarget && truck.OwnsBody(collider.attachedRigidbody)))
+				bool alreadyTested = brain.TruckTarget ? truck.OwnsBody(collider.attachedRigidbody) : rear && truck.IsTrailerProxy(collider);
+				if (!collider.transform.IsChildOf(shooter.transform) && !alreadyTested)
 				{
 					return false;
 				}

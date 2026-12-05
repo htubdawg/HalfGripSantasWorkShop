@@ -289,6 +289,13 @@ differs. It doesn't compile (no game DLLs there): run `tools/check.sh` before th
 
 ## Status (keep current)
 
+**Trailer and Yeti gun hits (0.0.77-dev, 2026-12-05).** Rear gunfire tests the visible trailer shell, both door leaves, frame,
+platform, liner and posed Yeti. The roof Yeti uses the posed mesh too. The old rear-plane test could stop a shot in empty
+space at six units inside the bay. The offline fixture reproduced that cutoff and hit the rendered liner 0.49 game units farther
+along the same ray. Half Grip 0.419 `Gun.FireRay` checks the stock physics hit before the lag-compensated car and tire hits.
+Only the rear trailer's coarse shell and door proxies are filtered from that gun query. Both compiles, the boss sim and route
+check passed. [In-game checks](docs/TESTING.md#trailer-and-yeti-gun-hits-0077-dev) are pending.
+
 **Larger track hazards (0.0.76-dev, 2026-12-05).** Offensive barrels are 25% larger and the ammo barrel about 9% smaller
 with a 13% wider blast radius. The barrel collider and swept contact follow the mesh scale. Eight presents form a pile 3.3
 times as tall and land at spaced positions on one side of the road. The larger frost bolt and ice walls share their revised

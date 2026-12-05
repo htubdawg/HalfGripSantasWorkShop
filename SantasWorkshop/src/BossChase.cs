@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Reflection.Emit;
 using System.Text;
 using HalfGripTools;
 using HarmonyLib;
@@ -2494,16 +2495,62 @@ namespace HalfGripSantasWorkshop
 			}
 		}
 
-		// The post-ray hook follows OpenWorld/src/Patches.cs, DeerShotPatch, at
-		// 008ce305da0c8991e85a5bee0bd0cc6b51bfc48e. The stock ray's end bounds the test,
-		// so the Yeti cannot take a shot through a car or another obstruction.
+		// The gun hook follows OpenWorld/src/Patches.cs, DeerShotPatch, at
+		// 008ce305da0c8991e85a5bee0bd0cc6b51bfc48e.
 		[HarmonyPatch(typeof(Gun), "FireRay")]
 		private static class RearShots
 		{
+			private const float StockReach = 1000f;
+
+			// Half Grip 0.419 first raycasts, then checks lag-compensated car and tyre hits
+			// up to the returned distance. Keep that order for all hits handled by the game.
+			private static IEnumerable<CodeInstruction> Transpiler(IEnumerable<CodeInstruction> instructions)
+			{
+				var original = AccessTools.Method(typeof(Physics), nameof(Physics.Raycast),
+					new[] { typeof(Ray), typeof(RaycastHit).MakeByRefType(), typeof(float), typeof(int) });
+				var replacement = AccessTools.Method(typeof(RearShots), nameof(StockRaycast));
+				foreach (CodeInstruction instruction in instructions)
+				{
+					if (instruction.Calls(original))
+					{
+						yield return new CodeInstruction(OpCodes.Ldarg_0).MoveLabelsFrom(instruction).MoveBlocksFrom(instruction);
+						instruction.operand = replacement;
+					}
+					yield return instruction;
+				}
+			}
+
+			private static bool StockRaycast(Ray ray, out RaycastHit hit, float reach, int layers, Gun gun)
+			{
+				if (!Physics.Raycast(ray, out hit, reach, layers))
+				{
+					return false;
+				}
+				BossChase chase = current;
+				if (!Active(gun, chase) || !chase.truck.gameObject.activeSelf || chase.brain.TruckTarget ||
+					!chase.truck.IsTrailerProxy(hit.collider) || !chase.truck.UsesRearGeometry(ray))
+				{
+					return true;
+				}
+				hit = default;
+				foreach (RaycastHit candidate in Physics.RaycastAll(ray, reach, layers))
+				{
+					if (candidate.distance <= reach && !chase.truck.IsTrailerProxy(candidate.collider))
+					{
+						reach = candidate.distance;
+						hit = candidate;
+					}
+				}
+				return hit.collider != null;
+			}
+
+			private static bool Active(Gun gun, BossChase chase) => !IsRocket(gun) && chase != null && !chase.rescue.PlayerInTow &&
+				chase.manager.raceStarted && !RaceTracker.Ended && !GameManager.raceOver;
+
 			private static bool Prefix(Gun __instance, Vector3 origin, Vector3 direction, ref Vector3 __result)
 			{
 				BossChase chase = current;
-				if (IsRocket(__instance) || chase == null || chase.rescue.PlayerInTow || !chase.manager.raceStarted || RaceTracker.Ended || GameManager.raceOver)
+				if (!Active(__instance, chase))
 				{
 					return true;
 				}
@@ -2512,15 +2559,36 @@ namespace HalfGripSantasWorkshop
 				bool ammo = chase.barrel.AimAtAmmo(ray, out float reach);
 				if (!ammo)
 				{
-					reach = 1000f;
+					reach = StockReach;
 				}
 				int prop = chase.props.Aim(ray, ref reach);
-				if ((!ammo && prop < 0) ||
-					Physics.Raycast(ray, reach, __instance.hitLayers) ||
-					CarTireDamage.Seen(ray, reach, __instance.hitLayers, out _, out _, out _) != null ||
-					(chase.truck.gameObject.activeSelf && chase.truck.Shot(ray, reach, chase.brain.Door, out _, out _)))
+				bool truckHit = false, exposed = false;
+				Vector3 point = default;
+				if (chase.truck.gameObject.activeSelf && !chase.brain.TruckTarget)
+				{
+					truckHit = chase.truck.Shot(ray, reach, chase.brain.BayExposed, out point, out exposed);
+					if (truckHit)
+					{
+						reach = Vector3.Distance(origin, point);
+					}
+					if (chase.brain.RoofExposed && chase.truck.ShotRoof(ray, reach, out Vector3 roofPoint))
+					{
+						point = roofPoint;
+						reach = Vector3.Distance(origin, point);
+						truckHit = exposed = true;
+					}
+				}
+				if ((!truckHit && !ammo && prop < 0) || StockRaycast(ray, out _, reach, __instance.hitLayers, __instance) ||
+					CarTireDamage.Seen(ray, reach, __instance.hitLayers, out _, out _, out _) != null)
 				{
 					return true;
+				}
+				if (truckHit)
+				{
+					__result = point;
+					chase.GunHit(__instance, point, ray.direction, exposed);
+					SoundController.PlayRandomSoundAtPosition(__instance.bulletCollisionSounds, point, 0.6f, 25f, 500f);
+					return false;
 				}
 
 				__result = ray.GetPoint(reach);
@@ -2546,32 +2614,17 @@ namespace HalfGripSantasWorkshop
 			private static void Postfix(Gun __instance, Vector3 origin, Vector3 direction, ref Vector3 __result)
 			{
 				BossChase chase = current;
-				if (IsRocket(__instance) || chase == null || chase.rescue.PlayerInTow || !chase.manager.raceStarted || RaceTracker.Ended || GameManager.raceOver || !chase.truck.gameObject.activeSelf)
+				if (!Active(__instance, chase) || !chase.brain.TruckTarget || !chase.truck.gameObject.activeSelf)
 				{
 					return;
 				}
 				Ray ray = new Ray(origin, direction.normalized);
 				float reach = (__result - origin).magnitude;
-				if (chase.brain.TruckTarget && chase.truck.ShotTruck(ray, reach, out Vector3 shell, out _))
+				if (chase.truck.ShotTruck(ray, reach, out Vector3 shell, out _))
 				{
 					__result = shell;
 					chase.GunHit(__instance, shell, ray.direction, exposed: true);
-					return;
 				}
-				bool rear = chase.truck.Shot(ray, reach, chase.brain.Door, out Vector3 point, out bool exposed);
-				// The finale's roof Yeti stands in the open; a shot that reaches him before the trailer's rear counts.
-				if (chase.brain.RoofExposed && chase.truck.ShotRoof(ray, rear ? Vector3.Distance(origin, point) : reach, out Vector3 roofPoint))
-				{
-					point = roofPoint;
-					exposed = rear = true;
-				}
-				if (!rear)
-				{
-					return;
-				}
-
-				__result = point;
-				chase.GunHit(__instance, point, ray.direction, exposed);
 			}
 		}
 

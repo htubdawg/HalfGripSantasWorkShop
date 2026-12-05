@@ -11,7 +11,7 @@ namespace HalfGripSantasWorkshop
 	internal static class PackedMesh
 	{
 		internal static (Mesh mesh, Material[] materials) ReadMesh(string name, string model, Material[] palette,
-			float scale, List<Object> assets, Matrix4x4[] bindposes = null)
+			float scale, List<Object> assets, Matrix4x4[] bindposes = null, bool keepReadable = false)
 		{
 			using BinaryReader reader = Open(model);
 			int count = reader.ReadUInt16();
@@ -59,7 +59,7 @@ namespace HalfGripSantasWorkshop
 				mesh.SetTriangles(triangles, sub, false);
 			}
 			mesh.RecalculateBounds();
-			mesh.UploadMeshData(true);
+			mesh.UploadMeshData(!keepReadable);
 			return (mesh, materials);
 		}
 
