@@ -97,7 +97,16 @@ namespace HalfGripSantasWorkshop
 			return target;
 		}
 
-		internal void Break(int target) => stacks[target].Broken = true;
+		/// <summary>Breaks a stack; false if there is none of that number or it is already broken (a room's echo).</summary>
+		internal bool Break(int target)
+		{
+			if (target < 0 || target >= stacks.Count || stacks[target].Broken)
+			{
+				return false;
+			}
+			stacks[target].Broken = true;
+			return true;
+		}
 
 		internal void Tick(float dt, float truckBefore, BossBrain brain)
 		{

@@ -51,16 +51,17 @@ namespace HalfGripSantasWorkshop
 			this.effects = effects;
 		}
 
-		internal void Sample(TrackManager manager, float playerDistance, bool playerDriving, List<float> pack)
+		/// <summary>Measures this machine's own AI drivers (<paramref name="cars"/>: never another player's stand-in) into the pack.</summary>
+		internal void Sample(List<EnemyController> cars, CarControllerNew playerCar, float playerDistance, bool playerDriving, List<float> pack)
 		{
-			player = Measure(manager.playerCarController, playerDistance);
+			player = Measure(playerCar, playerDistance);
 			if (!playerDriving)
 			{
 				player.Distance = float.NegativeInfinity;
 			}
 
 			// Keep the original slot when a driver is wrecked. Other cars keep their lane assignments.
-			foreach (EnemyController enemy in manager.Enemies)
+			foreach (EnemyController enemy in cars)
 			{
 				if (enemy == null || !enemy.alive)
 				{

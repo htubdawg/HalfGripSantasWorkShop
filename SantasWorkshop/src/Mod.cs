@@ -1,3 +1,4 @@
+using System;
 using BepInEx.Configuration;
 using BepInEx.Logging;
 using HalfGripTools;
@@ -15,6 +16,9 @@ namespace HalfGripSantasWorkshop
 		internal static ConfigEntry<bool> TestMode;
 		internal static ConfigEntry<bool> Verbose;
 		internal static ConfigEntry<float> HealthScale;
+
+		/// <summary>This mod's room channel (HalfGripTools' <c>ctx.Net</c>, carried by the Multiplayer mod). Unused outside a room.</summary>
+		internal static ModNet Wire;
 
 		/// <summary>A detail line for the log: only written when Debug.VerboseLog is on.</summary>
 		internal static void Info(string text)
@@ -34,6 +38,17 @@ namespace HalfGripSantasWorkshop
 				"Multiply the shared Yeti health for the next chase. The fight already adds 60% for each car past the first, AI included. In a room the host's setting applies.",
 				new AcceptableValueRange<float>(BossBrain.MinHealthScale, BossBrain.MaxHealthScale)));
 
+			Wire = ctx.Net;
+			try
+			{
+				ctx.Net.OnReceive(BossRoom.Received);
+			}
+			catch (Exception e)
+			{
+				Log.LogWarning("Santa's Workshop could not listen to the room (the chase runs on each machine alone): " + e.Message);
+				Wire = null;
+			}
+
 			MapEntry.Ensure();
 			ctx.OnSceneLoaded(scene =>
 			{
@@ -41,6 +56,7 @@ namespace HalfGripSantasWorkshop
 				Track.OnSceneLoaded(scene, ctx.Folder, ctx.Harmony);
 			});
 			SceneManager.sceneUnloaded += Track.OnSceneUnloaded;
+			SceneManager.sceneUnloaded += ForgetRoomMessages;
 			ctx.OnUnload(MapEntry.Remove);
 			ctx.PatchAll();
 		}
@@ -48,7 +64,11 @@ namespace HalfGripSantasWorkshop
 		public override void Unload()
 		{
 			SceneManager.sceneUnloaded -= Track.OnSceneUnloaded;
+			SceneManager.sceneUnloaded -= ForgetRoomMessages;
 			Track.Unload();
 		}
+
+		/// <summary>A message held from the last race would carry its clock into the next.</summary>
+		private static void ForgetRoomMessages(Scene scene) => BossRoom.Reset();
 	}
 }

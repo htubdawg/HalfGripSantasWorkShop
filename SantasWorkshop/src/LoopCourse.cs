@@ -136,6 +136,10 @@ namespace HalfGripSantasWorkshop
 
 		internal int LapsCommitted { get; private set; }
 
+		/// <summary>Every fork decided so far, in order (true: the exit). The room's host sends these so each machine drives the same road.</summary>
+		internal IReadOnlyList<bool> Decisions => decisions;
+		private readonly List<bool> decisions = new List<bool>();
+
 		internal float Start => pieces[0].Start;
 		internal float End => pieces[pieces.Count - 1].Start + pieces[pieces.Count - 1].Length;
 
@@ -158,22 +162,37 @@ namespace HalfGripSantasWorkshop
 			bool changed = false;
 			while (pieces[pieces.Count - 1].Tentative && position >= NextFork - CommitLead)
 			{
-				Piece lap = pieces[pieces.Count - 1];
-				pieces.RemoveAt(pieces.Count - 1);
-				if (exit)
-				{
-					TakeExit();
-				}
-				else
-				{
-					lap.Tentative = false;
-					pieces.Add(lap);
-					LapsCommitted++;
-					AddLap();
-				}
+				Decide(exit);
 				changed = true;
 			}
 			return changed;
+		}
+
+		/// <summary>
+		/// Settles the next fork as the room's host did, whatever this machine's position (a follower replays the host's
+		/// <see cref="Decisions"/>). False once the exit to the finish is taken.
+		/// </summary>
+		internal bool Decide(bool exit)
+		{
+			if (!pieces[pieces.Count - 1].Tentative)
+			{
+				return false;
+			}
+			Piece lap = pieces[pieces.Count - 1];
+			pieces.RemoveAt(pieces.Count - 1);
+			decisions.Add(exit);
+			if (exit)
+			{
+				TakeExit();
+			}
+			else
+			{
+				lap.Tentative = false;
+				pieces.Add(lap);
+				LapsCommitted++;
+				AddLap();
+			}
+			return true;
 		}
 
 		private void TakeExit()

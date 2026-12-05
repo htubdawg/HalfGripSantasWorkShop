@@ -103,7 +103,8 @@ docs/trailer-preview.jpg   the assembled truck and open, empty and closed views 
 | `PointToPoint.cs` | Workshop-only open path sampling, race progress and AI braking after the finish |
 | `MiniMapCompatibility.cs` | Keeps the Workshop route open in the optional MiniMap GPS and screen map |
 | `BossBrain.cs` | Chase speed, attack schedule, shared health and zone gates without Unity dependencies |
-| `BossChase.cs` | Scene lifetime, pack sampling, gun and ram damage, and stock HUD hooks |
+| `BossChase.cs` | Scene lifetime, pack sampling, gun and ram damage, stock HUD hooks; solo, room host or follower role |
+| `BossRoom.cs` | Room messages for the fight: host state ticks, attack cues, hit, gift and ammo claims, Hello (no Unity types) |
 | `BossTruck.cs` | Truck path pose, articulated collision bodies, rear door, hit volumes and skinned Yeti |
 | `WorkshopAllies.cs` | AI formation, traffic spacing, barrel avoidance, ammo collection and rear-bay shots |
 | `DressingPlan.cs` | Every scenery piece along the roads, by zone theme, fitted clear of the roads, grid, gifts and hall (no Unity types) |
@@ -191,6 +192,13 @@ an offline sim in `tools/` can compile and run it (as Open World's `deersim`, `r
 - Maps: `RunConfig.maps` lists them (HalfGripRefs' `scenedumps/0.419/maps.txt`). Open World adds its map as a copy of an existing entry
   with its own track index (`MapEntry.cs`). Which game scene the track is built in doesn't matter (owner): it brings its own sky and
   weather (copied from Open World) and any OST can be played in any scene.
+
+- **Multiplayer room races** (Multiplayer mod at `47d3bab`): the host's race clock (`TrackManager.TimeSinceRaceStart`) is shared,
+  each client's corrected once a second (`ClockSync`), and the countdown waits for the host. AI cars are real only on the host;
+  clients get kinematic stand-ins for them. Every other human's car is a stand-in too, and **all stand-ins sit in
+  `manager.Enemies`** with a `RemoteCar` component (internal: `GetComponent("RemoteCar")`, its `IsAi` field). The Multiplayer mod
+  routes damage done to a stand-in (`EnemyController.TakeDamage`, `AreaBlast`) to its owner, so a blast run on two machines hurts
+  twice. HalfGripTools' `ModNet.OnReceive` calls back on the main thread; `SendToHost` sends nothing on the host.
 
 - Stadium's `TrackManager.Awake` caches five AI grid transforms. Its `Start` prepares the race, spawns one AI per cached
   transform and starts the countdown. Move the existing transforms and replace the lap and AI paths in the scene-load callback.
@@ -611,3 +619,23 @@ Owner's answers (2026-12-05), **recorded as notes only: the owner said not to bu
 - Also from the same feedback, still to build when the owner says: smooth the truck's motion (pose it every frame or interpolate the
   kinematic bodies) and the two-Yeti Workshop pickup (the second Yeti jumps from the Workshop onto the trailer roof). The jump and
   magic clips need Blender, which the cloud session lacks: ask the owner how to author them before starting.
+
+**BossRoom, host authority (0.0.24-dev, 2026-12-05):** The owner said to continue the plan (fight tuning stays unbuilt). In a room
+the host runs the fight as before and every other machine now builds a **follower** chase instead of none (`BossChase` role
+Solo/Host/Follower, `BossRoom` messages on the mod's `ctx.Net` channel, pattern copied from Open World's `DeerRoom` at `008ce30`).
+The host sends a state ten times a second (truck distance and speed, health, phase, zone, door, combat time, field size, CFG
+scale and the road's fork decisions; reliably when phase, zone, forks or field change) and each attack as it starts, aimed at one
+of the humans 0–260 units behind the truck in turn (kind, start on the shared race clock, the target's distance, speed and
+lane). A follower replays the forks (`LoopCourse.Decide`), eases its truck toward the host's (`BossBrain.Follow`/`FollowTick`)
+and plays wind-ups, releases, dash lights and lane marks from the cue. Its gun and ram hits go to the host as claims
+(the host applies them; the next state carries the health), gift stacks break locally and through the host for all, and a taken
+ammo barrel is cleared everywhere. Follower barrel blasts are visual only (the host's blast should reach the follower's car
+through its stand-in: unverified). The host's AI ignore the other humans' stand-ins, which count in the pack and the field; the truck paces the
+furthest-forward human. Late loaders say Hello (repeated every 2 s until a state comes). Rescue, ice and the front-pass brakes
+stay per machine; only the host's driver is rammed. **Checked:** both 0.419 compiles (stand-in and the real HalfGripTools 1.0.6,
+built from its `v1.0.6` tag) with zero errors and warnings; `tools/bosssim` room replay (host and follower brains through the real
+messages, 60–180 ms late, every seventh plain state lost, half the hits as claims: same forks and finish, phase within 0.28 s,
+truck within 9 units and no step more than 0.76 units off its speed, 8/8 attacks, 685 claims settled, both cleared);
+`tools/routecheck`. **Not run in game; never tried with two humans.** Known gaps: if the host finishes or leaves first, the
+follower's truck coasts on its last state; the host's front-ram swerve isn't sent; a follower's front pass brings frost and brakes
+but no ram. Two-human checklist in `docs/TESTING.md` ("Two-human room").

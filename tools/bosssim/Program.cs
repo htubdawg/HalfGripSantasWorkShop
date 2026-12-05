@@ -16,6 +16,7 @@ CheckHealthScale();
 CheckReindeerTow();
 CheckLaunch();
 CheckFrontRam();
+CheckRoomReplay();
 
 void CheckLaunch()
 {
@@ -291,6 +292,119 @@ static void CheckCompleteRun(float speed)
 
 // Owner (2026-12-05): with six cars (4.0x health) the escape clock ran out at the Frozen Lake. Only combat counts now, so a
 // six-car pack doing modest damage clears every zone, and the drives between loops leave the clock alone.
+// A room: the host's brain decides, a follower's brain is fed its states and attacks through BossRoom's messages, late and with
+// some states lost, and sends its hits back. Both must agree on the road, the phase, the health and the attacks.
+static void CheckRoomReplay()
+{
+	var host = new BossBrain(new LoopCourse(), 42);
+	var follower = new BossBrain(new LoopCourse(), 7);
+	host.SetFieldCars(4);
+	var toFollower = new List<(float At, byte[] Data)>();
+	var toHost = new List<(float At, byte[] Data)>();
+	float player = -84f, nextState = 0f, mismatch = 0f, worstMismatch = 0f, worstGap = 0f;
+	int sent = 0, hostReleases = 0, followerReleases = 0, claims = 0;
+	BossBrain.Throw hostAttack = BossBrain.Throw.None;
+	BossBrain.State sentPhase = host.Phase;
+	BossBrain.Zone sentZone = host.CurrentZone;
+	int sentForks = 0;
+	float worstStep = 0f;
+	for (int i = 0; player < host.Course.Finish; i++)
+	{
+		float clock = host.Elapsed;
+		// The network: 60 to 180 ms one way, every seventh state lost (they are unreliable).
+		float delay = 0.06f + 0.12f * ((i * 37) % 11) / 10f;
+		float speed = host.Phase == BossBrain.State.Chasing && host.Distance - player < 105f ? 52f : 100f;
+		player += speed * Tick;
+		host.Tick(Tick, player + 20f, player - 20f, player, speed);
+		if (host.Attack != BossBrain.Throw.None && hostAttack == BossBrain.Throw.None)
+		{
+			hostReleases++;
+			var cue = new AttackCue { Seq = hostReleases, Kind = host.Attack, Start = host.Elapsed - host.AttackTime, TargetDistance = player };
+			toFollower.Add((host.Elapsed + delay, BossRoom.Write(cue)));
+		}
+		hostAttack = host.Attack;
+		if (host.Elapsed >= nextState)
+		{
+			nextState = host.Elapsed + BossRoom.StateInterval;
+			// As in the game, a state that carries a new phase, zone or fork goes reliably.
+			bool changed = host.Phase != sentPhase || host.CurrentZone != sentZone || host.Course.Decisions.Count != sentForks;
+			sentPhase = host.Phase;
+			sentZone = host.CurrentZone;
+			sentForks = host.Course.Decisions.Count;
+			if (++sent % 7 != 0 || changed)
+			{
+				toFollower.Add((host.Elapsed + delay, BossRoom.Write(host.Capture(host.Elapsed))));
+			}
+		}
+		// The follower, on the same shared race clock.
+		float now = host.Elapsed;
+		for (int m = 0; m < toFollower.Count; m++)
+		{
+			if (toFollower[m].At > now)
+			{
+				continue;
+			}
+			byte[] data = toFollower[m].Data;
+			toFollower.RemoveAt(m--);
+			if (BossRoom.Read(data, out BossSnapshot snapshot))
+			{
+				follower.Follow(snapshot, now - snapshot.Clock);
+			}
+			else if (BossRoom.Read(data, out AttackCue cue) && follower.BeginAttack(cue.Kind, now - cue.Start))
+			{
+				followerReleases++;
+			}
+			else
+			{
+				Require(BossRoom.Kind(data) == BossRoom.Msg.Attack, "A host message did not read back.");
+			}
+		}
+		float before = follower.Distance;
+		follower.FollowTick(Tick);
+		if (i > 50 && !follower.TruckGone)
+		{
+			worstStep = Math.Max(worstStep, Math.Abs(follower.Distance - before - follower.Speed * Tick));
+		}
+		// The follower's driver lands half the team's hits; they reach the host as claims.
+		float gap = host.Distance - player;
+		if (follower.CanDamage && gap is >= 65f and <= 220f && i % 2 == 0)
+		{
+			toHost.Add((now + delay, BossRoom.Hit(5f * Tick * 2f)));
+		}
+		if (host.CanDamage && gap is >= 65f and <= 220f && i % 2 == 1)
+		{
+			host.Hit(5f * Tick * 2f);
+		}
+		for (int m = 0; m < toHost.Count; m++)
+		{
+			if (toHost[m].At <= now)
+			{
+				Require(BossRoom.ReadHit(toHost[m].Data, out float damage), "A hit claim did not read back.");
+				claims += host.Hit(damage) ? 1 : 0;
+				toHost.RemoveAt(m--);
+			}
+		}
+		bool agree = host.Phase == follower.Phase && host.CurrentZone == follower.CurrentZone;
+		mismatch = agree ? 0f : mismatch + Tick;
+		worstMismatch = Math.Max(worstMismatch, mismatch);
+		if (agree && i > 50 && !host.TruckGone)
+		{
+			worstGap = Math.Max(worstGap, Math.Abs(host.Distance - follower.Distance));
+		}
+		Require(i < 80000, "The room run did not finish.");
+	}
+	Require(host.Phase == BossBrain.State.Cleared && follower.Phase == BossBrain.State.Cleared, "Host and follower did not both clear the chase.");
+	Require(host.Course.Decisions.SequenceEqual(follower.Course.Decisions) && follower.Course.Finish == host.Course.Finish,
+		"The follower unrolled a different road from the host's.");
+	Require(Math.Abs(host.Health - follower.Health) < 0.01f, "The follower showed different health at the end.");
+	Require(worstMismatch <= 0.4f, $"The follower's phase or zone lagged the host's by {worstMismatch:0.00} s.");
+	Require(worstGap <= 12f, $"The follower's truck was {worstGap:0.0} units from the host's.");
+	Require(worstStep <= 1f, $"The follower's truck jumped {worstStep:0.00} units in one step beyond its speed.");
+	Require(followerReleases >= hostReleases - 2 && claims > 100, $"The follower played {followerReleases} of the host's {hostReleases} attacks, or its hits ({claims}) were not counted.");
+	Console.WriteLine($"Room replay: follower kept the host's road ({host.Course.Decisions.Count} forks), phase within {worstMismatch:0.00} s, " +
+		$"truck within {worstGap:0.0} units (steps within {worstStep:0.00} of its speed), {followerReleases}/{hostReleases} attacks, {claims} hit claims settled.");
+}
+
 static void CheckSixCarRun()
 {
 	foreach (float dps in new[] { 4f, 6f })

@@ -40,7 +40,7 @@ namespace HalfGripSantasWorkshop
 		}
 
 		private bool Running => isActiveAndEnabled && manager != null && manager.raceStarted &&
-			!RaceTracker.Ended && !GameManager.raceOver && BossChase.SupportsLocalFight;
+			!RaceTracker.Ended && !GameManager.raceOver && BossChase.Running;
 
 		internal bool PlayerInTow => IsTowed(manager.playerCarController);
 

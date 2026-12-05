@@ -53,7 +53,7 @@ namespace HalfGripSantasWorkshop
 		private readonly LoopCourse course;
 		private readonly Rng rng;
 		/// <summary>The host's CFG scale, read once when the chase starts.</summary>
-		internal float ConfigScale { get; }
+		internal float ConfigScale { get; private set; }
 		/// <summary>Cars in the field, AI included. Grows as the stock grid spawns after the scene callback.</summary>
 		internal int FieldCars { get; private set; } = 1;
 		/// <summary>Owner (2026-12-04): each car past the first adds 60% health, so six cars face 4.0x.</summary>
@@ -269,6 +269,124 @@ namespace HalfGripSantasWorkshop
 				nextAttack = Elapsed + (CurrentZone == Zone.Finale ? FinaleAttackInterval : AttackInterval);
 			}
 			return Throw.None;
+		}
+
+		// ---- a room: the host sends, the other machines follow (BossRoom) -------------------------------------------
+
+		/// <summary>The host's state as it sends it, its race clock attached.</summary>
+		internal BossSnapshot Capture(float clock)
+		{
+			var decisions = course.Decisions;
+			bool[] forks = new bool[decisions.Count];
+			for (int i = 0; i < forks.Length; i++)
+			{
+				forks[i] = decisions[i];
+			}
+			return new BossSnapshot
+			{
+				Clock = clock, Distance = Distance, Speed = Speed, Health = Health, CombatTime = CombatTime, Door = Door,
+				ConfigScale = ConfigScale, Phase = Phase, Zone = CurrentZone, FieldCars = FieldCars, TruckGone = TruckGone,
+				Decisions = forks,
+			};
+		}
+
+		/// <summary>
+		/// A follower takes the host's state, <paramref name="age"/> seconds old by the shared race clock. The road's forks are
+		/// replayed first, so the truck's distance means the same road here. Small differences in the truck's place are eased out
+		/// over a few ticks; a big one (the first state, a stall) is taken at once.
+		/// </summary>
+		internal void Follow(BossSnapshot s, float age)
+		{
+			if (s.Decisions != null)
+			{
+				for (int i = course.Decisions.Count; i < s.Decisions.Length; i++)
+				{
+					course.Decide(s.Decisions[i]);
+				}
+			}
+			age = Math.Clamp(age, 0f, 0.5f);
+			float target = s.Distance + (s.TruckGone ? 0f : s.Speed * age);
+			float error = target - Distance;
+			if (Math.Abs(error) > 40f || !following)
+			{
+				Distance = target;
+				correction = 0f;
+			}
+			else
+			{
+				// Spread over the next steps (FollowTick), so the truck never jumps between states.
+				correction = error;
+			}
+			following = true;
+			Speed = s.Speed;
+			Health = s.Health;
+			CombatTime = s.CombatTime + (s.Phase == State.Chasing ? age : 0f);
+			Door = s.Door;
+			if (s.Phase != State.Chasing)
+			{
+				Attack = Throw.None;
+				CancelFrontIce();
+			}
+			if (s.Phase != Phase && s.Phase == State.Chasing)
+			{
+				frontPassUsed = false;
+			}
+			Phase = s.Phase;
+			CurrentZone = s.Zone;
+			FieldCars = Math.Max(FieldCars, s.FieldCars);
+			ConfigScale = Math.Clamp(s.ConfigScale, MinHealthScale, MaxHealthScale);
+			TruckGone = s.TruckGone;
+		}
+
+		private bool following;
+		private float correction;
+
+		/// <summary>A follower starts the host's attack, <paramref name="since"/> seconds into it by the shared clock.</summary>
+		internal bool BeginAttack(Throw kind, float since)
+		{
+			if (Phase != State.Chasing || since >= UnderhandDuration)
+			{
+				return false;
+			}
+			Attack = kind;
+			AttackTime = Math.Max(0f, since);
+			return true;
+		}
+
+		/// <summary>
+		/// A follower's step between the host's states: the truck carries on at the host's speed and the attack plays on the
+		/// shared clock. Returns the attack released during this step exactly once, as <see cref="Tick"/> does on the host.
+		/// </summary>
+		internal Throw FollowTick(float dt)
+		{
+			Elapsed += dt;
+			if (TruckGone)
+			{
+				return Throw.None;
+			}
+			float ease = correction * Math.Min(1f, 6f * dt);
+			correction -= ease;
+			Distance += Speed * dt + ease;
+			if (Phase != State.Chasing)
+			{
+				return Throw.None;
+			}
+			CombatTime += dt;
+			// A follower's driver who passes gets the frost and brakes, but no ram (the host's truck rams the host's driver):
+			// the frost lifts as the rig goes by (TryFrontPass).
+			frontRamSpent = true;
+			if (Attack == Throw.None)
+			{
+				return Throw.None;
+			}
+			float previous = AttackTime;
+			AttackTime += dt;
+			Throw released = previous < UnderhandRelease && AttackTime >= UnderhandRelease ? Attack : Throw.None;
+			if (AttackTime >= UnderhandDuration)
+			{
+				Attack = Throw.None;
+			}
+			return released;
 		}
 
 		private Throw NextSpecial()

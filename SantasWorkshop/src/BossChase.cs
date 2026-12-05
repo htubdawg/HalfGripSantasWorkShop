@@ -9,9 +9,14 @@ using Object = UnityEngine.Object;
 
 namespace HalfGripSantasWorkshop
 {
-	/// <summary>Runs the boss encounter in solo and on the host of a one-human room.</summary>
+	/// <summary>
+	/// Runs the boss encounter: alone, or in a room as its host (the authority, <see cref="BossRoom"/>) or as a follower that shows
+	/// the host's fight and sends it this machine's hits.
+	/// </summary>
 	internal sealed class BossChase : MonoBehaviour
 	{
+		private enum Role { Solo, Host, Follower }
+
 		private const float ShotDamageScale = 0.34f;
 		private const float RamDamageScale = 0.5f;
 		private const float IceBraking = 125f;
@@ -44,6 +49,26 @@ namespace HalfGripSantasWorkshop
 		private int registeredCars = 1;
 		private BossBrain.State shownPhase;
 		private BossBrain.Zone shownZone;
+		private Role role;
+		private float nextState, nextHello;
+		private bool haveState, roomWarned;
+		private float stateClock = float.NegativeInfinity;
+		private BossBrain.State sentPhase;
+		private BossBrain.Zone sentZone;
+		private int sentForks, sentField;
+		/// <summary>The current attack's number: the host counts them, a follower keeps the last it was sent.</summary>
+		private int attackSeq;
+		private readonly List<Human> humans = new List<Human>(TestRoute.GridSize);
+		private readonly List<EnemyController> standIns = new List<EnemyController>(TestRoute.GridSize);
+		private readonly List<EnemyController> realCars = new List<EnemyController>(TestRoute.GridSize);
+
+		/// <summary>Another player's car as the host sees it (the Multiplayer mod's stand-in), measured along the road.</summary>
+		private struct Human
+		{
+			internal EnemyController Car;
+			internal float Distance, Speed, Lateral;
+			internal bool Seen;
+		}
 
 		/// <summary>The Arctic finale plays unless this machine's chase is still on or the Yeti got away. Rooms without a local fight get it.</summary>
 		internal static bool FinaleAllowed => current == null || current.brain.Phase == BossBrain.State.Cleared;
@@ -51,13 +76,34 @@ namespace HalfGripSantasWorkshop
 		/// <summary>The local truck's tractor distance, or NaN where this machine runs no chase (the Arctic ice wall reads it).</summary>
 		internal static float TruckDistance => current != null && current.active ? current.brain.Distance : float.NaN;
 
-		internal static bool SupportsLocalFight => !Net.InRoom || (Net.IsHost && Net.Players.Count <= 1);
+		/// <summary>This machine runs a chase now (the reindeer rescue goes with it).</summary>
+		internal static bool Running => current != null && current.active;
+
+		/// <summary>
+		/// Alone, or a room's host: the fight is decided here. A room's follower needs the room's channel to show the host's fight;
+		/// without it there is no chase on that machine.
+		/// </summary>
+		private static Role RoleHere(out bool supported)
+		{
+			supported = true;
+			if (!Net.InRoom)
+			{
+				return Role.Solo;
+			}
+			if (Mod.Wire == null)
+			{
+				supported = Net.IsHost && Net.Players.Count <= 1;
+				return Role.Solo;
+			}
+			return Net.IsHost ? Role.Host : Role.Follower;
+		}
 
 		internal static void Place(Transform course, TrackManager manager, ChasePath path, Shader shader, int floorLayer, string folder)
 		{
-			if (!SupportsLocalFight)
+			Role role = RoleHere(out bool supported);
+			if (!supported)
 			{
-				Mod.Info("The Workshop chase is available in solo and in a room with one human.");
+				Mod.Log.LogWarning("The Workshop chase needs the room's channel in a room with more than one human: no chase on this machine.");
 				return;
 			}
 
@@ -68,6 +114,7 @@ namespace HalfGripSantasWorkshop
 			{
 				chase.manager = manager;
 				chase.path = path;
+				chase.role = role;
 				ulong seed = BitConverter.ToUInt64(Guid.NewGuid().ToByteArray(), 0);
 				chase.brain = new BossBrain(chase.path.Course, seed, Mod.HealthScale.Value);
 				chase.playerDistance = path.Project(manager.playerCarController.transform.position, 0f);
@@ -76,17 +123,24 @@ namespace HalfGripSantasWorkshop
 				chase.effects.Build(shader, manager);
 				chase.barrel = encounter.AddComponent<ChaseBarrel>();
 				chase.barrel.Build(chase.path, shader, floorLayer, chase.effects);
+				// A follower's barrel blasts are only seen: the host's blast reaches this car through its stand-in there.
+				chase.barrel.Blasts = role != Role.Follower;
+				chase.barrel.Taken = chase.AmmoTaken;
 				chase.props = encounter.AddComponent<WorkshopProps>();
 				chase.props.Build(path, shader);
 				chase.rescue = encounter.AddComponent<WorkshopRescue>();
 				chase.rescue.Setup(manager, path, shader);
-				chase.allies = new WorkshopAllies(chase.path, chase.brain, chase.truck, chase.barrel, chase.effects);
+				chase.allies = role == Role.Follower ? null : new WorkshopAllies(chase.path, chase.brain, chase.truck, chase.barrel, chase.effects);
 				chase.truck.Pose(chase.path, chase.brain, initial: true);
 				chase.stage = PlaceStage(encounter.transform, path, chase.truck, shader);
 				encounter.AddComponent<DashLights>().Setup(manager, chase.brain, folder);
 				chase.active = true;
 				current = chase;
-				Mod.Info($"Built the Santa's Workshop Yeti chase (barrel seed {seed}, CFG health scale {chase.brain.ConfigScale}).");
+				if (role == Role.Follower)
+				{
+					chase.SendHello();
+				}
+				Mod.Info($"Built the Santa's Workshop Yeti chase as {role} (barrel seed {seed}, CFG health scale {chase.brain.ConfigScale}).");
 			}
 			catch (Exception e)
 			{
@@ -121,10 +175,17 @@ namespace HalfGripSantasWorkshop
 			{
 				return;
 			}
-			if (!SupportsLocalFight)
+			try
 			{
-				gameObject.SetActive(false);
-				return;
+				ReadRoom();
+			}
+			catch (Exception e)
+			{
+				if (!roomWarned)
+				{
+					roomWarned = true;
+					Mod.Log.LogWarning("Santa's Workshop could not read a room message: " + e);
+				}
 			}
 			if (!manager.raceStarted || RaceTracker.Ended || GameManager.raceOver)
 			{
@@ -136,6 +197,7 @@ namespace HalfGripSantasWorkshop
 			try
 			{
 				Drive(Time.fixedDeltaTime);
+				SendState();
 			}
 			catch (Exception e)
 			{
@@ -157,6 +219,7 @@ namespace HalfGripSantasWorkshop
 			float lateral = Vector3.Dot(position - axis.Point, Vector3.Cross(Vector3.up, axis.Forward));
 			bool driving = vulnerablePlayer != null && vulnerablePlayer.hp > 0f && player.rb != null && !player.rb.isKinematic;
 			bool onRoad = Mathf.Abs(lateral) <= TestRoute.HalfWidth && Mathf.Abs(position.y - axis.Point.y) < 4.5f;
+			bool follower = role == Role.Follower;
 			bool frontPass = brain.TryFrontPass(playerDistance - brain.Distance, driving && onRoad);
 			if (!driving)
 			{
@@ -166,7 +229,7 @@ namespace HalfGripSantasWorkshop
 			{
 				icePassSide = lateral >= 0f ? -1f : 1f;
 				effects.FreezeDriver(position);
-				TextController.EnqueueRandomText(0.8f, "ICED! TRUCK RAM INCOMING");
+				TextController.EnqueueRandomText(0.8f, follower ? "ICED!" : "ICED! TRUCK RAM INCOMING");
 				Mod.Info("Workshop chase: truck started a front ram.");
 			}
 			else if (!brain.FrontIceActive)
@@ -179,14 +242,28 @@ namespace HalfGripSantasWorkshop
 			BossBrain.State state = brain.Phase;
 			BossBrain.Zone zone = brain.CurrentZone;
 			float truckBefore = brain.Distance;
-			var (median, leader) = SamplePack();
-			float chaseSpeed = brain.FrontIceActive ? Vector3.ProjectOnPlane(player.rb.linearVelocity, Vector3.up).magnitude : playerSpeed;
-			BossBrain.Throw release = brain.Tick(dt, median, leader, playerDistance, chaseSpeed);
+			BossBrain.Throw release;
+			if (follower)
+			{
+				release = brain.FollowTick(dt);
+				if (!haveState && Time.realtimeSinceStartup >= nextHello)
+				{
+					SendHello();
+				}
+			}
+			else
+			{
+				var (median, leader) = SamplePack(dt);
+				float chaseSpeed = brain.FrontIceActive ? Vector3.ProjectOnPlane(player.rb.linearVelocity, Vector3.up).magnitude : playerSpeed;
+				var (focus, focusSpeed) = Focus(playerDistance, chaseSpeed);
+				release = brain.Tick(dt, median, leader, focus, focusSpeed);
+			}
 			props.Tick(dt, truckBefore, brain);
 			bool visible = !brain.TruckGone;
 			if (visible)
 			{
-				float targetLane = brain.FrontRamActive ? lateral : icePassSide * BarrelRules.LaneWidth;
+				// A follower's truck takes no ram lane of its own: the host's truck rams the host's driver.
+				float targetLane = follower ? 0f : brain.FrontRamActive ? lateral : icePassSide * BarrelRules.LaneWidth;
 				truck.Pose(path, brain, pitSide, targetLane, dt);
 			}
 			if (visible != truck.gameObject.activeSelf)
@@ -197,9 +274,9 @@ namespace HalfGripSantasWorkshop
 			effects.Tick(dt, position);
 			if (brain.Phase == BossBrain.State.Chasing)
 			{
-				if (previous == BossBrain.Throw.None && brain.Attack != BossBrain.Throw.None)
+				if (!follower && previous == BossBrain.Throw.None && brain.Attack != BossBrain.Throw.None)
 				{
-					WarnAttack(brain.Attack, playerSpeed, lateral);
+					StartAttack(playerSpeed, lateral);
 				}
 				const float BreathCue = 0.62f;
 				if (brain.Attack == BossBrain.Throw.Snow && previousAttackTime < BreathCue && brain.AttackTime >= BreathCue)
@@ -223,7 +300,7 @@ namespace HalfGripSantasWorkshop
 					truckImpact = truck.Strike(player, vulnerablePlayer, brain.Attack, pitSide, playerSpeed - brain.Speed);
 				}
 				barrel.Tick(dt, player, vulnerablePlayer, playerDistance);
-				allies.CollectAmmo();
+				allies?.CollectAmmo();
 				if (vulnerablePlayer != null)
 				{
 					CheckRam(player);
@@ -234,18 +311,74 @@ namespace HalfGripSantasWorkshop
 				barrel.Clear();
 				effects.Clear();
 			}
-			ApplyHit(allies.Attack());
+			if (allies != null)
+			{
+				ApplyHit(allies.Attack());
+			}
 			if (state != brain.Phase || zone != brain.CurrentZone)
 			{
 				Mod.Info($"Workshop chase: {zone}/{state} to {brain.CurrentZone}/{brain.Phase} at {brain.Distance:0} units.");
 			}
 		}
 
-		private void WarnAttack(BossBrain.Throw attack, float speed, float lateral)
+		/// <summary>
+		/// The host's new attack: aimed at one of the human drivers close behind the truck (in turn), shown here and sent to the
+		/// room so every machine marks the same lane.
+		/// </summary>
+		private void StartAttack(float playerSpeed, float lateral)
 		{
+			attackSeq = (attackSeq + 1) & 0xFFFF;
+			var cue = new AttackCue
+			{
+				Seq = attackSeq, Kind = brain.Attack, Start = Clock - brain.AttackTime,
+				TargetDistance = playerDistance, TargetSpeed = playerSpeed, TargetLateral = lateral,
+			};
+			bool localInReach = !rescue.PlayerInTow && InReach(playerDistance);
+			int candidates = localInReach ? 1 : 0;
+			foreach (Human human in humans)
+			{
+				candidates += human.Seen && InReach(human.Distance) ? 1 : 0;
+			}
+			if (candidates > 0)
+			{
+				int pick = attackSeq % candidates;
+				if (!(localInReach && pick-- == 0))
+				{
+					foreach (Human human in humans)
+					{
+						if (human.Seen && InReach(human.Distance) && pick-- == 0)
+						{
+							cue.TargetDistance = human.Distance;
+							cue.TargetSpeed = human.Speed;
+							cue.TargetLateral = human.Lateral;
+							break;
+						}
+					}
+				}
+			}
+			WarnAttack(cue);
+			if (role == Role.Host)
+			{
+				Mod.Wire.Send(BossRoom.Write(cue));
+			}
+		}
+
+		/// <summary>The race clock the room shares, or 0 before the start (the stock clock is meaningless until then).</summary>
+		private float Clock => manager.raceStarted ? manager.TimeSinceRaceStart : 0f;
+
+		private bool InReach(float distance)
+		{
+			float gap = brain.Distance - distance;
+			return gap >= 0f && gap <= 260f;
+		}
+
+		private void WarnAttack(AttackCue cue)
+		{
+			BossBrain.Throw attack = cue.Kind;
+			float lateral = cue.TargetLateral, speed = cue.TargetSpeed;
 			if (BossBrain.IsBarrel(attack))
 			{
-				barrel.Warn(attack, playerDistance, speed, lateral, brain.Distance, brain.Speed);
+				barrel.Warn(attack, cue.TargetDistance, speed, lateral, brain.Distance, brain.Speed);
 				return;
 			}
 
@@ -254,7 +387,7 @@ namespace HalfGripSantasWorkshop
 			if (attack == BossBrain.Throw.Ice || attack == BossBrain.Throw.Snow)
 			{
 				specialLane = Mathf.Clamp(Mathf.Round(lateral / BarrelRules.LaneWidth), -1f, 1f) * BarrelRules.LaneWidth;
-				specialTarget = playerDistance + Mathf.Max(12f, speed * (BossBrain.UnderhandRelease + 0.2f));
+				specialTarget = cue.TargetDistance + Mathf.Max(12f, speed * (BossBrain.UnderhandRelease + 0.2f));
 				barrel.WarnSlick(specialTarget, specialLane);
 			}
 
@@ -320,6 +453,16 @@ namespace HalfGripSantasWorkshop
 
 		private bool ApplyHit(float damage)
 		{
+			if (role == Role.Follower)
+			{
+				// The host decides: its next state carries the health and any gate this hit reached.
+				if (!brain.CanDamage || !(damage > 0f))
+				{
+					return false;
+				}
+				Mod.Wire.SendToHost(BossRoom.Hit(Mathf.Min(damage, 200f)));
+				return true;
+			}
 			if (!brain.Hit(damage))
 			{
 				return false;
@@ -334,9 +477,11 @@ namespace HalfGripSantasWorkshop
 			return true;
 		}
 
-		private (float Median, float Leader) SamplePack()
+		private (float Median, float Leader) SamplePack(float dt)
 		{
 			pack.Clear();
+			SplitStandIns();
+			MeasureHumans(dt);
 			int registered = 1;
 			bool playerDriving = !rescue.PlayerInTow && (manager.playerCarlink == null || manager.playerCarlink.hp > 0f);
 			if (playerDriving)
@@ -351,7 +496,14 @@ namespace HalfGripSantasWorkshop
 				}
 				registered++;
 			}
-			allies.Sample(manager, playerDistance, playerDriving, pack);
+			allies.Sample(realCars, manager.playerCarController, playerDistance, playerDriving, pack);
+			foreach (Human human in humans)
+			{
+				if (human.Seen)
+				{
+					pack.Add(human.Distance);
+				}
+			}
 			registeredCars = Math.Max(registeredCars, registered);
 			if (registeredCars > brain.FieldCars)
 			{
@@ -361,6 +513,248 @@ namespace HalfGripSantasWorkshop
 			pack.Sort();
 			return (pack.Count == 0 ? playerDistance : (pack[pack.Count / 2] + pack[(pack.Count - 1) / 2]) * 0.5f,
 				BossBrain.PackLeader(pack));
+		}
+
+		/// <summary>The Multiplayer mod's stand-ins (other players' cars) apart from this machine's own AI drivers.</summary>
+		private void SplitStandIns()
+		{
+			standIns.Clear();
+			realCars.Clear();
+			foreach (EnemyController enemy in manager.Enemies)
+			{
+				if (enemy != null)
+				{
+					(IsStandIn(enemy) ? standIns : realCars).Add(enemy);
+				}
+			}
+		}
+
+		/// <summary>The other players' places on the road, their speeds taken from how far they moved (a stand-in's body is kinematic).</summary>
+		private void MeasureHumans(float dt)
+		{
+			for (int i = humans.Count - 1; i >= 0; i--)
+			{
+				if (humans[i].Car == null || !standIns.Contains(humans[i].Car))
+				{
+					humans.RemoveAt(i);
+				}
+			}
+			foreach (EnemyController car in standIns)
+			{
+				int index = HumanIndex(car);
+				Human human = index >= 0 ? humans[index] : new Human { Car = car };
+				Vector3 position = car.transform.position;
+				float distance = human.Seen ? path.Project(position, human.Distance) : path.Project(position, brain.Distance - 60f);
+				float speed = human.Seen && dt > 0f ? (distance - human.Distance) / dt : 0f;
+				var axis = path.Sample(distance);
+				human.Speed = human.Seen ? Mathf.Lerp(human.Speed, speed, 0.25f) : speed;
+				human.Distance = distance;
+				human.Lateral = Vector3.Dot(position - axis.Point, Vector3.Cross(Vector3.up, axis.Forward));
+				human.Seen = car.alive;
+				if (index >= 0)
+				{
+					humans[index] = human;
+				}
+				else
+				{
+					humans.Add(human);
+				}
+			}
+		}
+
+		private int HumanIndex(EnemyController car)
+		{
+			for (int i = 0; i < humans.Count; i++)
+			{
+				if (humans[i].Car == car)
+				{
+					return i;
+				}
+			}
+			return -1;
+		}
+
+		/// <summary>
+		/// The human the truck paces and picks its attack gap from: the furthest along the road, so the truck stays passable for
+		/// the leader. This machine's own driver while the truck is busy ramming them.
+		/// </summary>
+		private (float Distance, float Speed) Focus(float localDistance, float localSpeed)
+		{
+			float distance = localDistance, speed = localSpeed;
+			if (brain.FrontIceActive)
+			{
+				return (distance, speed);
+			}
+			bool localOut = rescue.PlayerInTow || (manager.playerCarlink != null && manager.playerCarlink.hp <= 0f);
+			foreach (Human human in humans)
+			{
+				if (human.Seen && (localOut || human.Distance > distance))
+				{
+					distance = human.Distance;
+					speed = human.Speed;
+					localOut = false;
+				}
+			}
+			return (distance, speed);
+		}
+
+		// ---- the room ---------------------------------------------------------------------------------------------
+
+		private void SendHello()
+		{
+			nextHello = Time.realtimeSinceStartup + 2f;
+			Mod.Wire?.SendToHost(BossRoom.Hello());
+			Mod.Info("Workshop room: asked the host for the chase.");
+		}
+
+		/// <summary>The host's state, ten times a second; at once and reliably when the phase, zone, road or field changes.</summary>
+		private void SendState()
+		{
+			if (role != Role.Host)
+			{
+				return;
+			}
+			int forks = brain.Course.Decisions.Count;
+			bool changed = sentPhase != brain.Phase || sentZone != brain.CurrentZone || sentForks != forks || sentField != brain.FieldCars;
+			if (!changed && Time.time < nextState)
+			{
+				return;
+			}
+			nextState = Time.time + BossRoom.StateInterval;
+			sentPhase = brain.Phase;
+			sentZone = brain.CurrentZone;
+			sentForks = forks;
+			sentField = brain.FieldCars;
+			Mod.Wire.Send(BossRoom.Write(brain.Capture(Clock)), Net.Everyone, changed);
+		}
+
+		private void ReadRoom()
+		{
+			List<(ulong From, byte[] Data)> list = role == Role.Solo ? null : BossRoom.Take();
+			if (list == null)
+			{
+				return;
+			}
+			foreach ((ulong from, byte[] data) in list)
+			{
+				switch (BossRoom.Kind(data))
+				{
+					case BossRoom.Msg.Hello when role == Role.Host:
+						Mod.Wire.Send(BossRoom.Write(brain.Capture(Clock)), from);
+						Mod.Info($"Workshop room: sent the chase to {from}.");
+						break;
+					case BossRoom.Msg.State when role == Role.Follower && BossRoom.Read(data, out BossSnapshot snapshot):
+						TakeState(snapshot);
+						break;
+					case BossRoom.Msg.Attack when role == Role.Follower && BossRoom.Read(data, out AttackCue cue):
+						if (cue.Seq != attackSeq && brain.BeginAttack(cue.Kind, Clock - cue.Start))
+						{
+							attackSeq = cue.Seq;
+							truckImpact = false;
+							WarnAttack(cue);
+						}
+						break;
+					case BossRoom.Msg.Hit when role == Role.Host && BossRoom.ReadHit(data, out float damage):
+						ApplyHit(damage);
+						break;
+					case BossRoom.Msg.Prop when BossRoom.ReadProp(data, out int prop):
+						if (props.Break(prop) && role == Role.Host)
+						{
+							Mod.Wire.Send(data);
+						}
+						break;
+					case BossRoom.Msg.Ammo when BossRoom.ReadAmmo(data, out int seq):
+						if (seq == attackSeq)
+						{
+							barrel.Clear();
+							if (role == Role.Host)
+							{
+								Mod.Wire.Send(data);
+							}
+						}
+						break;
+				}
+			}
+		}
+
+		private void TakeState(BossSnapshot snapshot)
+		{
+			float now = manager.raceStarted ? Clock : snapshot.Clock;
+			if (snapshot.Clock < stateClock)
+			{
+				return; // an older unreliable state that came late
+			}
+			stateClock = snapshot.Clock;
+			BossBrain.State before = brain.Phase;
+			brain.Follow(snapshot, now - snapshot.Clock);
+			if (!haveState)
+			{
+				haveState = true;
+				Mod.Info($"Workshop room: following the host's chase ({brain.CurrentZone}/{brain.Phase}, {brain.Health:0}%).");
+			}
+			if (before == BossBrain.State.Chasing && brain.Phase != BossBrain.State.Chasing)
+			{
+				barrel.Clear();
+				effects.Clear();
+				string message = brain.Phase switch
+				{
+					BossBrain.State.Cleared => "CHASE CLEARED",
+					BossBrain.State.Escaped => "YETI ESCAPED",
+					_ => "PHASE CLEARED",
+				};
+				TextController.EnqueueRandomText(1.5f, message);
+			}
+		}
+
+		/// <summary>A gift stack shot here: broken at once, and settled by the host for the room.</summary>
+		private void BreakProp(int prop)
+		{
+			if (!props.Break(prop))
+			{
+				return;
+			}
+			if (role == Role.Follower)
+			{
+				Mod.Wire.SendToHost(BossRoom.Prop(prop));
+			}
+			else if (role == Role.Host)
+			{
+				Mod.Wire.Send(BossRoom.Prop(prop));
+			}
+		}
+
+		/// <summary>This machine's driver (or, on the host, an AI teammate) took the ammo barrel: it goes on every machine.</summary>
+		private void AmmoTaken()
+		{
+			if (role == Role.Follower)
+			{
+				Mod.Wire.SendToHost(BossRoom.Ammo(attackSeq));
+			}
+			else if (role == Role.Host)
+			{
+				Mod.Wire.Send(BossRoom.Ammo(attackSeq));
+			}
+		}
+
+		private static readonly List<(EnemyController Car, bool StandIn)> standInCache = new List<(EnemyController, bool)>();
+
+		/// <summary>Another player's car in a room: the Multiplayer mod's kinematic stand-in (its class is internal, so found by name).</summary>
+		internal static bool IsStandIn(EnemyController enemy)
+		{
+			for (int i = standInCache.Count - 1; i >= 0; i--)
+			{
+				if (standInCache[i].Car == null)
+				{
+					standInCache.RemoveAt(i);
+				}
+				else if (standInCache[i].Car == enemy)
+				{
+					return standInCache[i].StandIn;
+				}
+			}
+			bool standIn = Net.InRoom && enemy.GetComponent("RemoteCar") != null;
+			standInCache.Add((enemy, standIn));
+			return standIn;
 		}
 
 		private string Board()
@@ -444,7 +838,7 @@ namespace HalfGripSantasWorkshop
 				__result = ray.GetPoint(reach);
 				if (prop >= 0)
 				{
-					chase.props.Break(prop);
+					chase.BreakProp(prop);
 				}
 				else
 				{
@@ -578,7 +972,7 @@ namespace HalfGripSantasWorkshop
 		}
 
 		private static bool IsWorkshopAlly(EnemyController enemy) =>
-			current != null && enemy != null && enemy.trackManager == current.manager;
+			current != null && current.allies != null && enemy != null && enemy.trackManager == current.manager && !IsStandIn(enemy);
 
 		[HarmonyPatch(typeof(StatusInfo), "Update")]
 		private static class StatusBoard
@@ -630,7 +1024,10 @@ namespace HalfGripSantasWorkshop
 				{
 					return true;
 				}
-				chase.brain.Escape();
+				if (chase.role != Role.Follower)
+				{
+					chase.brain.Escape();
+				}
 				chase.barrel.Clear();
 				chase.effects.Clear();
 				TextController.EnqueueRandomText(2f, chase.brain.Phase == BossBrain.State.Cleared ? "CHASE CLEARED" : "YETI ESCAPED");

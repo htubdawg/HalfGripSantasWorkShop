@@ -37,6 +37,12 @@ namespace HalfGripSantasWorkshop
 		private float warningStart, warningEnd;
 		private Vector3 origin, previous;
 		private bool live;
+
+		/// <summary>Whether this machine's fuse blasts hurt cars. A room's follower only shows its blast (the host's reaches its car).</summary>
+		internal bool Blasts = true;
+
+		/// <summary>Called when a car on this machine takes the ammo barrel, so the room can clear it everywhere.</summary>
+		internal System.Action Taken;
 		private bool ammoFullShown;
 		private bool ammoRangeShown;
 		private bool touchingAmmo;
@@ -213,7 +219,10 @@ namespace HalfGripSantasWorkshop
 				live = false;
 				barrel.gameObject.SetActive(false);
 				marker.gameObject.SetActive(false);
-				AreaBlast.Apply(position, BlastRadius, IsAmmo ? 18f : 26f, 4f, BlastSource.World);
+				if (Blasts)
+				{
+					AreaBlast.Apply(position, BlastRadius, IsAmmo ? 18f : 26f, 4f, BlastSource.World);
+				}
 				effects.Explosion(position, path.Sample(StopDistance, lane).Point);
 				return;
 			}
@@ -271,6 +280,7 @@ namespace HalfGripSantasWorkshop
 				return false;
 			}
 			Clear();
+			Taken?.Invoke();
 			return true;
 		}
 
@@ -294,6 +304,7 @@ namespace HalfGripSantasWorkshop
 			if (granted > 0)
 			{
 				Clear();
+				Taken?.Invoke();
 				Mod.Info($"Ammo barrel refilled {granted} rack slot(s).");
 				TextController.EnqueueRandomText(0.75f, Loc.T("Ammo!"));
 			}

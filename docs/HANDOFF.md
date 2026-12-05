@@ -1,6 +1,19 @@
 # Handoff
 
-## Now (2026-12-05, 0.0.23-dev on `claude-branch-one`)
+## Now (2026-12-05, 0.0.24-dev on `claude-branch-one`)
+
+- **0.0.24-dev, `BossRoom` (priority 2 below), built:** a room's other machines now follow the host's fight instead of having none
+  (CLAUDE.md Status "BossRoom"). `BossRoom.cs` is the pure message layer (state, attack cue, hit, prop, ammo, Hello; inbox held
+  across the network thread like Open World's `DeerRoom`); `BossChase` has a Solo/Host/Follower role; `BossBrain.Capture`,
+  `Follow`, `BeginAttack`, `FollowTick` and `LoopCourse.Decide`/`Decisions` carry the host's state to a follower. Checked: both
+  compiles (stand-in, and the real HalfGripTools 1.0.6 built from `v1.0.6` in a scratch clone), `tools/bosssim` with the new room
+  replay, `tools/routecheck`. Nothing run in game, no two-human room ever tried.
+- **Waiting on the owner:** a two-human room for the [checklist](TESTING.md#two-human-room-0024-dev-bossroom) (ask who the second
+  player can be, plan priority 3), and their solo run of 0.0.23-dev/0.0.24-dev (solo should behave exactly as 0.0.23-dev).
+- **Known gaps to fix after the room test:** the follower's truck coasts on its last state if the host finishes or leaves first;
+  the host's front-ram swerve isn't sent; a follower's front pass gets frost and brakes but no ram; the follower's truck lags up to
+  ~9 units during the host's hard braking (states carry speed, not acceleration).
+- Next step: the owner's room or solo report; else, if the owner gives the go-ahead, the fight-tuning notes below.
 
 - **Owner feedback, fight tuning** (CLAUDE.md Status, "Owner feedback 2026-12-05"): tailgating is safe, the truck is jittery and
   slow, and a second Yeti should board from the Workshop onto the trailer roof with ice magic. Causes and the owner's answers

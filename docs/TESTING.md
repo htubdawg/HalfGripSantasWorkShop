@@ -174,6 +174,24 @@ The owner tested the 0.95 km loop in-game and reported that it looked good.
       portal clears the truck, the drivable shoulders and the existing interior geometry.
 - [ ] Restart and leave the course. Check that scenery rebuilds once and clears with the course.
 
+## Two-human room (0.0.24-dev, `BossRoom`)
+
+Needs a host and one other player in a room (one machine loading slower is enough). Turn on `[Debug] VerboseLog` on both and keep
+both `BepInEx\LogOutput.log` files.
+
+- [ ] Both reach the grid and the race starts. The other player's log says `Built the Santa's Workshop Yeti chase as Follower` and
+  `Workshop room: following the host's chase`; the host's says `as Host` and `sent the chase to ...`.
+- [ ] Both see one truck burst through the ice wall at green and drive the same road (the same laps and exits at the forks).
+  Say whether the truck moves smoothly on the other player's screen or jumps.
+- [ ] The board shows the same zone, health and `CHASE` time on both screens. Shots and rams from either player lower it.
+- [ ] Attacks: both see the same wind-up, the same marked lane and the barrel at the same time. The Yeti aims at either player in
+  turn. A blue barrel taken by one player disappears for both; an unclaimed one blasts once (the other player's car is hurt by
+  the host's blast only, not twice).
+- [ ] A gift stack shot by either player breaks on both screens.
+- [ ] Phase clears, the Workshop drive and the Frozen Lake clear happen at the same moment for both; both see the train and sleigh.
+- [ ] The other player passes the truck: they get the frost and brakes (no ram on their side; the ram is the host's only).
+- [ ] The other player wrecks: their reindeer tow brings them back.
+
 ## Arctic and finale checks after placement
 
 - [ ] (0.0.22-dev) On the grid before green, look in the mirror: an ice wall stands across the road behind the back row and

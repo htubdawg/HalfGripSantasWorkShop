@@ -1,0 +1,284 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+
+namespace HalfGripSantasWorkshop
+{
+	/// <summary>What the room's host sends of its chase: enough for another machine to show the same truck, phase and health.</summary>
+	internal struct BossSnapshot
+	{
+		/// <summary>The host's race clock when it was taken (<c>TrackManager.TimeSinceRaceStart</c>, which the Multiplayer mod keeps shared).</summary>
+		public float Clock;
+		public float Distance, Speed, Health, CombatTime, Door, ConfigScale;
+		public BossBrain.State Phase;
+		public BossBrain.Zone Zone;
+		public int FieldCars;
+		public bool TruckGone;
+		/// <summary>The host's fork decisions so far, in order (true: the exit), so every machine unrolls the same road.</summary>
+		public bool[] Decisions;
+	}
+
+	/// <summary>An attack as the host started it: what, when (race clock) and at whom (that car's place on the road then).</summary>
+	internal struct AttackCue
+	{
+		public int Seq;
+		public BossBrain.Throw Kind;
+		public float Start, TargetDistance, TargetSpeed, TargetLateral;
+	}
+
+	/// <summary>
+	/// The Yeti fight in a room: the host is the authority on the boss (health, phase, attacks, the truck's place, barrels), the
+	/// pattern of Open World's <c>DeerRoom</c> (OpenWorld/src/DeerRoom.cs at 008ce305da0c8991e85a5bee0bd0cc6b51bfc48e): the other
+	/// machines send the host claims (hits, gift stacks, an ammo barrel taken) and the host settles them and tells everybody.
+	/// A machine that builds its chase late says Hello and gets the whole state back. Owner (2026-12-04): no one joins mid-race, so
+	/// only loading differences are covered.
+	///
+	/// The host sends a <see cref="BossSnapshot"/> ten times a second (unreliable: a lost one is replaced by the next) and each
+	/// attack once as it starts (reliable). Wind-ups, releases and dash lights follow from the attack and the shared race clock.
+	///
+	/// This file only reads and writes the messages and holds them between the network's thread and the chase (no Unity types:
+	/// <c>tools/bosssim</c> replays a host and a follower through it).
+	/// </summary>
+	internal static class BossRoom
+	{
+		/// <summary>The first byte of every Workshop message (the mod's own channel, so only for telling a stray packet apart).</summary>
+		internal const byte Tag = 0xB5;
+
+		/// <summary>The messages' layout. Raise it with any change to what they carry.</summary>
+		internal const byte Version = 1;
+
+		/// <summary>How often the host sends its state, in seconds.</summary>
+		internal const float StateInterval = 0.1f;
+
+		internal enum Msg : byte
+		{
+			/// <summary>Follower to host: send me everything (its chase is built).</summary>
+			Hello = 1,
+			/// <summary>Host to all: the boss's state.</summary>
+			State = 2,
+			/// <summary>Host to all: an attack started.</summary>
+			Attack = 3,
+			/// <summary>Follower to host: damage this machine's car or gun did to the Yeti.</summary>
+			Hit = 4,
+			/// <summary>Either way: a gift stack broken (the host passes a follower's on).</summary>
+			Prop = 5,
+			/// <summary>Either way: the ammo barrel of attack N was taken (the host passes a follower's on).</summary>
+			Ammo = 6,
+		}
+
+		internal static byte[] Hello() => new byte[] { Tag, Version, (byte)Msg.Hello };
+
+		/// <summary>The kind of a message, or 0 if it is not a Workshop message of this layout.</summary>
+		internal static Msg Kind(byte[] data)
+		{
+			return data != null && data.Length >= 3 && data[0] == Tag && data[1] == Version ? (Msg)data[2] : 0;
+		}
+
+		internal static byte[] Write(BossSnapshot s)
+		{
+			using MemoryStream m = new MemoryStream(64);
+			using BinaryWriter w = Start(m, Msg.State);
+			w.Write(s.Clock);
+			w.Write(s.Distance);
+			w.Write(s.Speed);
+			w.Write(s.Health);
+			w.Write(s.CombatTime);
+			w.Write(s.Door);
+			w.Write(s.ConfigScale);
+			w.Write((byte)s.Phase);
+			w.Write((byte)s.Zone);
+			w.Write((byte)Math.Clamp(s.FieldCars, 0, 255));
+			w.Write(s.TruckGone);
+			int count = Math.Min(s.Decisions?.Length ?? 0, 255);
+			w.Write((byte)count);
+			for (int i = 0; i < count; i += 8)
+			{
+				byte bits = 0;
+				for (int b = 0; b < 8 && i + b < count; b++)
+				{
+					bits |= (byte)(s.Decisions[i + b] ? 1 << b : 0);
+				}
+				w.Write(bits);
+			}
+			return m.ToArray();
+		}
+
+		internal static bool Read(byte[] data, out BossSnapshot s)
+		{
+			s = default;
+			if (Kind(data) != Msg.State)
+			{
+				return false;
+			}
+			try
+			{
+				using BinaryReader r = Body(data);
+				s.Clock = r.ReadSingle();
+				s.Distance = r.ReadSingle();
+				s.Speed = r.ReadSingle();
+				s.Health = r.ReadSingle();
+				s.CombatTime = r.ReadSingle();
+				s.Door = r.ReadSingle();
+				s.ConfigScale = r.ReadSingle();
+				byte phase = r.ReadByte(), zone = r.ReadByte();
+				s.FieldCars = r.ReadByte();
+				s.TruckGone = r.ReadBoolean();
+				int count = r.ReadByte();
+				s.Decisions = new bool[count];
+				for (int i = 0; i < count; i += 8)
+				{
+					byte bits = r.ReadByte();
+					for (int b = 0; b < 8 && i + b < count; b++)
+					{
+						s.Decisions[i + b] = (bits & (1 << b)) != 0;
+					}
+				}
+				s.Phase = (BossBrain.State)phase;
+				s.Zone = (BossBrain.Zone)zone;
+				return phase <= (byte)BossBrain.State.Escaped && zone <= (byte)BossBrain.Zone.ArcticExit &&
+					Finite(s.Clock) && Finite(s.Distance) && Finite(s.Speed) && Finite(s.Health) && Finite(s.CombatTime) &&
+					Finite(s.Door) && Finite(s.ConfigScale);
+			}
+			catch (EndOfStreamException)
+			{
+				return false;
+			}
+		}
+
+		internal static byte[] Write(AttackCue a)
+		{
+			using MemoryStream m = new MemoryStream(32);
+			using BinaryWriter w = Start(m, Msg.Attack);
+			w.Write((ushort)a.Seq);
+			w.Write((byte)a.Kind);
+			w.Write(a.Start);
+			w.Write(a.TargetDistance);
+			w.Write(a.TargetSpeed);
+			w.Write(a.TargetLateral);
+			return m.ToArray();
+		}
+
+		internal static bool Read(byte[] data, out AttackCue a)
+		{
+			a = default;
+			if (Kind(data) != Msg.Attack)
+			{
+				return false;
+			}
+			try
+			{
+				using BinaryReader r = Body(data);
+				a.Seq = r.ReadUInt16();
+				byte kind = r.ReadByte();
+				a.Start = r.ReadSingle();
+				a.TargetDistance = r.ReadSingle();
+				a.TargetSpeed = r.ReadSingle();
+				a.TargetLateral = r.ReadSingle();
+				a.Kind = (BossBrain.Throw)kind;
+				return kind > (byte)BossBrain.Throw.None && kind <= (byte)BossBrain.Throw.Pit &&
+					Finite(a.Start) && Finite(a.TargetDistance) && Finite(a.TargetSpeed) && Finite(a.TargetLateral);
+			}
+			catch (EndOfStreamException)
+			{
+				return false;
+			}
+		}
+
+		internal static byte[] Hit(float damage)
+		{
+			using MemoryStream m = new MemoryStream(8);
+			using BinaryWriter w = Start(m, Msg.Hit);
+			w.Write(damage);
+			return m.ToArray();
+		}
+
+		internal static bool ReadHit(byte[] data, out float damage)
+		{
+			damage = 0f;
+			if (Kind(data) != Msg.Hit || data.Length < 7)
+			{
+				return false;
+			}
+			damage = BitConverter.ToSingle(data, 3);
+			// One claim is one shot or ram: nothing in the fight does more than this.
+			return Finite(damage) && damage > 0f && damage <= 200f;
+		}
+
+		internal static byte[] Prop(int index) => new byte[] { Tag, Version, (byte)Msg.Prop, (byte)index };
+
+		internal static bool ReadProp(byte[] data, out int index)
+		{
+			index = Kind(data) == Msg.Prop && data.Length >= 4 ? data[3] : -1;
+			return index >= 0;
+		}
+
+		internal static byte[] Ammo(int seq) => new byte[] { Tag, Version, (byte)Msg.Ammo, (byte)(seq & 0xFF), (byte)((seq >> 8) & 0xFF) };
+
+		internal static bool ReadAmmo(byte[] data, out int seq)
+		{
+			seq = Kind(data) == Msg.Ammo && data.Length >= 5 ? data[3] | data[4] << 8 : -1;
+			return seq >= 0;
+		}
+
+		private static BinaryWriter Start(MemoryStream m, Msg kind)
+		{
+			BinaryWriter w = new BinaryWriter(m);
+			w.Write(Tag);
+			w.Write(Version);
+			w.Write((byte)kind);
+			return w;
+		}
+
+		private static BinaryReader Body(byte[] data) => new BinaryReader(new MemoryStream(data, 3, data.Length - 3));
+
+		private static bool Finite(float value) => !float.IsNaN(value) && !float.IsInfinity(value);
+
+		// ---- the network's thread ----------------------------------------------------------------------------------
+
+		/// <summary>The most messages held unread (a chase not built yet reads none): the oldest go.</summary>
+		private const int InboxMost = 512;
+
+		private static readonly List<(ulong From, byte[] Data)> inbox = new List<(ulong, byte[])>();
+
+		/// <summary>Messages come on the network's own thread or the main one: held here until the chase reads them.</summary>
+		internal static void Received(ulong from, byte[] data)
+		{
+			if (Kind(data) == 0)
+			{
+				return;
+			}
+			lock (inbox)
+			{
+				if (inbox.Count >= InboxMost)
+				{
+					inbox.RemoveAt(0);
+				}
+				inbox.Add((from, data));
+			}
+		}
+
+		/// <summary>The messages come since the last call, in the order they came (null if none).</summary>
+		internal static List<(ulong From, byte[] Data)> Take()
+		{
+			lock (inbox)
+			{
+				if (inbox.Count == 0)
+				{
+					return null;
+				}
+				var list = new List<(ulong, byte[])>(inbox);
+				inbox.Clear();
+				return list;
+			}
+		}
+
+		/// <summary>Forgets what was held for the last race (a new scene).</summary>
+		internal static void Reset()
+		{
+			lock (inbox)
+			{
+				inbox.Clear();
+			}
+		}
+	}
+}

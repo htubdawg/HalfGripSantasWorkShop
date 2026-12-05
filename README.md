@@ -1,6 +1,6 @@
 # Santa's Workshop
 
-Version **0.0.23-dev** · for Half Grip 0.419 · needs [HalfGripTools](https://github.com/4l3x4nd3r0/HalfGripTools) 1.0.6
+Version **0.0.24-dev** · for Half Grip 0.419 · needs [HalfGripTools](https://github.com/4l3x4nd3r0/HalfGripTools) 1.0.6
 
 A cooperative Christmas chase at night for [Half Grip](https://store.steampowered.com/app/4163270/). Six cars (players through the
 Multiplayer mod, the rest AI) chase a Yeti who fights from the back of a souped-up tractor trailer, from the Arctic through the
@@ -34,14 +34,14 @@ North Pole, Santa's Village and Santa's Workshop, in five phases. Bring his shar
 1. Install [HalfGripTools](https://github.com/4l3x4nd3r0/HalfGripTools) 1.0.6.
 2. Copy the `SantasWorkshop` folder into `<game>\BepInEx\HalfGripMods\`, or install it with the
    [jMods](https://github.com/htubdawg/jMods) pack.
-3. Start the game. `BepInEx\LogOutput.log` should contain `Loaded Santa's Workshop 0.0.23-dev`.
+3. Start the game. `BepInEx\LogOutput.log` should contain `Loaded Santa's Workshop 0.0.24-dev`.
 
 No other mod is required. The [Multiplayer mod](https://github.com/4l3x4nd3r0/HalfGripMods) adds the room and map picker.
 
 ## Play
 
-- **Room:** host a room and pick Santa's Workshop in the Multiplayer map picker. Today the fight runs on the host only, so play it as
-  the only human with AI filling the grid.
+- **Room:** host a room and pick Santa's Workshop in the Multiplayer map picker. The host runs the Yeti fight and the AI; every
+  other player sees the host's truck, attacks and health and their hits count (0.0.24-dev, not yet tried with two humans).
 - **Solo:** set `[Map] TestMode = true` and start a race.
 - Equip a gun before starting. Follow the [full-fight playthrough](docs/TESTING.md#full-fight-playthrough) when testing.
 
