@@ -180,7 +180,7 @@ namespace HalfGripSantasWorkshop
 				chase.threat = new Threat(seed);
 				chase.brain.Pace = new TruckPace(Physics.gravity.magnitude, TestRoute.HalfWidth);
 				chase.playerDistance = path.Project(manager.playerCarController.transform.position, 0f);
-				chase.truck = BossTruck.Create(encounter.transform, shader, folder);
+				chase.truck = BossTruck.Create(encounter.transform, shader, folder, floorLayer, simulateTrailer: role != Role.Follower);
 				chase.truck.WheelContact = chase.OnWheelContact;
 				chase.effects = encounter.AddComponent<ChaseEffects>();
 				chase.effects.Build(shader, manager);
@@ -398,7 +398,8 @@ namespace HalfGripSantasWorkshop
 					ramLane = RamLane(lateral);
 				}
 				bool ramming = follower ? remoteRam.RamActive : brain.FrontIceActive && ramTarget != NoHuman;
-				truck.Pose(path, brain, pitSide, follower ? remoteRam.RamLane : ramLane, dt, ramming: ramming);
+				truck.Pose(path, brain, pitSide, follower ? remoteRam.RamLane : ramLane, dt, ramming: ramming,
+					remoteHitch: new Vector3(remoteRam.HitchPitch, remoteRam.HitchYaw, remoteRam.HitchRoll));
 			}
 			if (visible != truck.gameObject.activeSelf)
 			{
@@ -772,6 +773,10 @@ namespace HalfGripSantasWorkshop
 			snapshot.RamActive = brain.FrontIceActive && ramTarget != NoHuman;
 			snapshot.RamTarget = ramTarget == LocalHuman ? Net.LocalId : ramTarget;
 			snapshot.RamLane = ramLane;
+			Vector3 hitch = truck.HitchAngles;
+			snapshot.HitchPitch = hitch.x;
+			snapshot.HitchYaw = hitch.y;
+			snapshot.HitchRoll = hitch.z;
 			snapshot.Tow = phaseTow;
 			return snapshot;
 		}

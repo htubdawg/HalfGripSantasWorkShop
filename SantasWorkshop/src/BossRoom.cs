@@ -25,6 +25,8 @@ namespace HalfGripSantasWorkshop
 		public ulong RamTarget;
 		public bool RamActive;
 		public float RamLane;
+		/// <summary>The simulated trailer's orientation relative to its tractor at the shared kingpin.</summary>
+		public float HitchPitch, HitchYaw, HitchRoll;
 		public PhaseTow Tow;
 	}
 
@@ -109,7 +111,7 @@ namespace HalfGripSantasWorkshop
 		internal const byte Tag = 0xB5;
 
 		/// <summary>The messages' layout and meaning. Raise it with any change to what they carry.</summary>
-		internal const byte Version = 7;
+		internal const byte Version = 8;
 
 		/// <summary>How often the host sends its state, in seconds.</summary>
 		internal const float StateInterval = 0.1f;
@@ -193,6 +195,9 @@ namespace HalfGripSantasWorkshop
 			w.Write(s.RamTarget);
 			w.Write(s.RamActive);
 			w.Write(s.RamLane);
+			w.Write(s.HitchPitch);
+			w.Write(s.HitchYaw);
+			w.Write(s.HitchRoll);
 			int drivers = s.Tow.Drivers?.Length ?? 0;
 			w.Write((byte)drivers);
 			if (drivers > 0)
@@ -243,6 +248,9 @@ namespace HalfGripSantasWorkshop
 				s.RamTarget = r.ReadUInt64();
 				s.RamActive = r.ReadBoolean();
 				s.RamLane = r.ReadSingle();
+				s.HitchPitch = r.ReadSingle();
+				s.HitchYaw = r.ReadSingle();
+				s.HitchRoll = r.ReadSingle();
 				int drivers = r.ReadByte();
 				if (drivers > 0)
 				{
@@ -274,7 +282,8 @@ namespace HalfGripSantasWorkshop
 				s.Zone = (BossBrain.Zone)zone;
 				return phase <= (byte)BossBrain.State.Escaped && zone <= (byte)BossBrain.Zone.ArcticExit &&
 					Finite(s.Clock) && Finite(s.Distance) && Finite(s.Speed) && Finite(s.Health) && Finite(s.CombatTime) &&
-					Finite(s.Door) && Finite(s.ConfigScale) && Finite(s.RamLane);
+					Finite(s.Door) && Finite(s.ConfigScale) && Finite(s.RamLane) &&
+					Finite(s.HitchPitch) && Finite(s.HitchYaw) && Finite(s.HitchRoll);
 			}
 			catch (EndOfStreamException)
 			{

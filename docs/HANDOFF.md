@@ -1,6 +1,12 @@
 # Handoff
 
-## Now (2026-12-05, 0.0.39-dev on `gpt-branch-two`)
+## Now (2026-12-05, 0.0.40-dev on `gpt-branch-two`)
+
+- The trailer now rides a physical fifth wheel behind the scripted tractor, with raycast tandem grip and correction for kingpin
+  stretch. The hitch moved back 0.8 m and allows ±75° yaw, ±2° roll and ±0.5° pitch. The geometry sweep found at least 0.39 game
+  units at the upper cab and 0.12 under the hall in the sampled poses before allowing for pin stretch. Host angles drive room
+  followers' solid trailers (room version 8). Both compiles, boss sim and route check passed. The route checker still has its
+  existing unused-variable warning. Check live handling, collisions and room playback using [TESTING.md](TESTING.md#physical-trailer-hitch-0040-dev).
 
 - Combat wheel rams are built. The truck's outer wheels have dedicated contact surfaces. A clean bumper hit works with the doors
   shut, and plows and spikes add damage. The axle bonus grows to 15% toward the cab. Followers show `WHEEL RAM` immediately and
@@ -20,17 +26,12 @@
 - The two-Yeti fight now starts at the Workshop interior exit (once the roof Yeti is aboard). The roof remains exposed during truck
   rams and the bay door starts closing on each barrel drop. Both compiles, the boss sim and route check passed. In-game checks are
   in TESTING.md.
-- Next, give the trailer a constrained physical hitch. Transfer ram banking still needs a driving window that works with the
-  synchronized tow. Add stronger cutoff and sideswipe reactions, and consider a bay Yeti knockback swipe. Spilled gifts
+- Next, add stronger cutoff and sideswipe reactions, and consider a bay Yeti knockback swipe. Transfer ram banking still needs a
+  driving window that works with the synchronized tow. Spilled gifts
   become physics obstacles for up to 15 seconds and break when the truck hits them. See [PLAN.md](PLAN.md#next-gameplay-pass).
   The owner confirmed ordinary bumper hits count, with stronger plow/spike hits, and trailer physics runs throughout the race.
-- Trailer reference: Open World's [`TruckBody.cs` at `008ce305`](https://github.com/htubdawg/HalfGripOpenWorld/blob/008ce305da0c8991e85a5bee0bd0cc6b51bfc48e/OpenWorld/src/TruckBody.cs)
-  has a fifth-wheel `ConfigurableJoint` with locked translation, ±12° pitch, ±80° yaw and ±3° roll, plus raycast tyre grip and a
-  correction when the kingpin stretches. Use those limits as a starting point and check actual tractor/trailer shell clearance at
-  full articulation. The Workshop's `BossTruck.Pose` currently poses both bodies kinematically. Adapt the hitch and tyre behavior
-  to the scripted tractor and use the solved trailer pose for the collision body, visuals, bay and roof attack origins. In a room,
-  keep the host authoritative and carry the trailer pose through the existing `BossRoom` snapshots so followers see the same swing.
-  Check both turn directions, hard side hits, grid launch, transfers, the Workshop exit and two-human synchronization in game.
+- `TruckHitch.cs` adapts Open World's [`TruckBody.cs` at `008ce305`](https://github.com/htubdawg/HalfGripOpenWorld/blob/008ce305da0c8991e85a5bee0bd0cc6b51bfc48e/OpenWorld/src/TruckBody.cs)
+  to the flat course and kinematic tractor. Watch the tight Toy Works clearance and hard side contacts when the owner drives it.
 - The earlier rear-frame plow/spike hit still damages the exposed bay Yeti, with `RAM HIT` feedback during combat.
 - Results audit at `eaa81df`, queued behind the gameplay priorities: a follower credits its hit claim before the host accepts it;
   the dodge check uses proximity to the target distance rather than the target's identity, so a nearby driver can be credited.

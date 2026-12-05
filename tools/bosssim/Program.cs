@@ -554,8 +554,15 @@ static void CheckRoomRam()
 	FinishLaunch(host);
 	BossSnapshot sent = host.Capture(12.5f);
 	sent.RamSeq = 7; sent.RamTarget = 0xABCDEF0123UL; sent.RamActive = true; sent.RamLane = -11f;
+	sent.HitchPitch = -0.4f;
+	sent.HitchYaw = 42f;
+	sent.HitchRoll = 1.8f;
 	Require(BossRoom.Read(BossRoom.Write(sent), out BossSnapshot got) && got.RamSeq == 7 && got.RamTarget == sent.RamTarget && got.RamActive &&
 		got.RamLane == -11f && got.Distance == sent.Distance, "The state lost the ram's fields.");
+	Require(got.HitchPitch == sent.HitchPitch && got.HitchYaw == sent.HitchYaw && got.HitchRoll == sent.HitchRoll,
+		"The state lost the host trailer's hitch angles.");
+	sent.HitchYaw = float.NaN;
+	Require(!BossRoom.Read(BossRoom.Write(sent), out BossSnapshot _), "A non-finite trailer orientation made it through the wire.");
 	Require(BossRoom.ReadRamDone(BossRoom.RamDone(263, true), out int doneSeq, out bool hit) && doneSeq == 7 && hit, "RamDone didn't survive the wire.");
 	Require(BossRoom.ReadBurst(BossRoom.Burst(70001, BossRoom.BurstKind.Slick, 1f, 2f, 3f), out int burstSeq, out BossRoom.BurstKind kind, out float x, out float y, out float z) &&
 		burstSeq == (70001 & 0xFFFF) && kind == BossRoom.BurstKind.Slick && x == 1f && y == 2f && z == 3f, "Burst didn't survive the wire.");

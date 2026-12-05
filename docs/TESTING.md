@@ -6,6 +6,15 @@ the owner's results in `CLAUDE.md`'s Status. See the build sequence in [PLAN.md]
 Setup: HalfGripTools 1.0.6, `SantasWorkshop/` in `<game>\BepInEx\HalfGripMods\`, `Debug.VerboseLog=true` in the mod's cfg. The log is
 `BepInEx\LogOutput.log`.
 
+## Physical trailer hitch (0.0.40-dev)
+
+- Watch the full rig at green, around a left and a right bend, and through a phase transfer. The trailer should follow and swing
+  at the hitch without separating, crossing the cab, or rocking over. Hit the trailer hard from each side and watch it settle.
+- Follow it through Toy Works. Check for clearance under the hall, the Yeti's leap onto the moving roof, and barrels clearing the
+  door. Ram a rear tyre on a bend and check that contact matches the visible wheel.
+- Use 0.0.40-dev on both machines. Compare the trailer swing, doors, and wheel positions when it brakes, turns, or takes a side hit
+  on the host. The follower should see the same swing with a short playback delay.
+
 ## Combat wheel rams (0.0.39-dev)
 
 - With a plain bumper, strike an outer tyre with the trailer doors shut. Look for `WHEEL RAM` and a drop in the shared bar.

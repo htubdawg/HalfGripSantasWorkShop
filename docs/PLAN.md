@@ -58,9 +58,10 @@ Owner priorities from 2026-12-05. The Workshop exit and barrel changes are imple
 - **Ram the wheels (combat built in 0.0.39-dev).** Ordinary clean bumper hits count. A plow or spike does more damage, and wheels
   closer to the cab take a little more. Qualifying hits show `WHEEL RAM`. The transfer damage bank still needs a driving window
   that fits the synchronized reindeer tow. The host would settle the bank and apply it once on phase entry.
-- **Reactive truck and constrained trailer.** Run trailer physics throughout the race. Keep roll tightly bounded and give the hitch
-  generous yaw up to an anti-jackknife stop. In combat, the truck reacts strongly to overtaking attempts with cutoffs or sideswipes.
-  Consider a close-range bay Yeti swipe that launches cars back, with a readable wind-up.
+- **Constrained trailer (0.0.40-dev).** The trailer is physics-driven throughout the race, with an anti-jackknife stop at 75° in each
+  direction and a tight roll limit. The host sends the articulation to each driver in a room.
+- **Reactive truck.** In combat, the truck reacts strongly to overtaking attempts with cutoffs or sideswipes. Consider a close-range
+  bay Yeti swipe that launches cars back, with a readable wind-up.
 - **Readable gift hazards.** A visibly leaning stack of oversized gifts sits on a roadside loading ramp with a bright brace. Shooting
   the brace topples the pile into the truck's lane. The spilled gifts are temporary physics obstacles for the pack, for at most 15 seconds.
   Gifts break when the truck hits them, clearing those pieces for the drivers behind it. Keep the spill to part of the road.

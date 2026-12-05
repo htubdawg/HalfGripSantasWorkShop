@@ -111,6 +111,7 @@ docs/results-card.png      a mock of the per-car results card (tools/dressing/re
 | `BodyPlayback.cs` | Open World's playback of a physics body another machine holds (its `TrafficRoom.Playback`): the barrel's copy where it isn't held (no Unity types) |
 | `TruckPace.cs` | The truck's combat speed and pull from the field's car figures: 90% of the slowest car through the road ahead (no Unity types) |
 | `BossTruck.cs` | Truck path pose, articulated collision bodies, rear door, hit volumes and skinned Yeti |
+| `TruckHitch.cs` | Physical fifth wheel and tandem grip, hitch limits and follower playback |
 | `WorkshopAllies.cs` | AI formation, traffic spacing, barrel avoidance, ammo collection and rear-bay shots |
 | `DressingPlan.cs` | Every scenery piece along the roads, by zone theme, fitted clear of the roads, grid, gifts and hall (no Unity types) |
 | `RouteDressing.cs` | Builds the dressing plan from the kits, with box colliders (a mesh collider for the factory front); the street lamps as one batched mesh |
@@ -285,6 +286,12 @@ differs. It doesn't compile (no game DLLs there): run `tools/check.sh` before th
 - Discussion first when the owner says "discussion only": no code, no commits.
 
 ## Status (keep current)
+
+**Physical trailer hitch (0.0.40-dev, 2026-12-05):** The tractor follows the scripted road and the host's trailer rides a physical
+fifth wheel with raycast tandem grip. The limits are ±75° yaw, ±2° roll and ±0.5° pitch. The hitch sits 0.8 m farther back on the
+tractor deck for clearance. The trailer, doors, Yetis and attack origins use the solved orientation. Room followers receive the
+angles in state updates (room version 8). Both compiles, the boss sim, route check and articulation clearance sweep passed.
+Unity collision response, hall clearance at speed and room playback still need [an in-game drive](docs/TESTING.md#physical-trailer-hitch-0040-dev).
 
 **Combat wheel rams (0.0.39-dev, 2026-12-05):** Front bumper hits on the truck's outer tyres deal damage even with the bay shut.
 Plow contacts and spike strikes do more damage, with a bonus of up to 15% nearer the cab. `WHEEL RAM` appears immediately.
