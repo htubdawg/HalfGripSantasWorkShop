@@ -33,8 +33,8 @@ stand: don't reopen them.
 - **Threat targeting**: the Yeti aims mostly at whoever hurts him most, but spreads attacks around.
 - **Respawn**: a wrecked car is reset and **a few reindeer drag it back to the pack**, then unhook and fly away.
 - **Tire rams score during active combat.** Reindeer tow the pack on combat transfers, and each fight starts at its normal health gate.
-- **The Arctic exit is driven.** After the final truck fight, the drivers stay in control and drive to the finish. There is no
-  reindeer tow from P6 to the exit (owner).
+- **The final tow ends before the Arctic exit turnoff.** After the final truck fight, the reindeer carry the players to just
+  before the turnoff. The players regain control there and drive the exit to the finish (owner).
 - **Lose condition**: the Yeti gets away with health left.
 - **The Yeti is beaten before the village exit.** The Arctic ending is a short reward: no fighting.
 - **The train is an original steam locomotive based on the real Pere Marquette 1225** (a 2-8-4 Berkshire), not the film's.
@@ -87,7 +87,8 @@ sleigh sparkles were hard to notice. This pass is implemented in 0.0.43–0.0.46
   behind it throughout the phase, spanning the truck's wheel width. Depleting the truck's HP triggers its crash and explosion,
   then the Arctic reward. P6 starts at zero roof HP. The new bar represents 24 base damage before the existing per-pack and
   configuration scales. Santa flies in for the first 7.8 seconds and drops three waves of presents across the three lanes. The
-  ice fades after 2.8 seconds. The truck's crash lasts 1.35 seconds. Drivers stay in control on the way to the Arctic exit.
+  ice fades after 2.8 seconds. The truck's crash lasts 1.35 seconds. The reindeer then tow the players to just before the
+  Arctic exit turnoff.
 
 ## Pending playtest changes (2026-12-05)
 
@@ -145,8 +146,8 @@ sleigh sparkles were hard to notice. This pass is implemented in 0.0.43–0.0.46
 
 ## Ending, audio and tow playtest follow-up (0.0.72-dev)
 
-- **Remove the Arctic exit tow.** The owner reiterated the earlier instruction to keep drivers in control after the last
-  phase. The tow still starts in 0.0.72-dev. Remove the automatic pickup and let the pack drive directly to the exit.
+- **End the final tow just before the exit turnoff.** After the last fight, the reindeer take the players to just before the
+  turn onto the Arctic exit road. Give control back before the turn so the players drive it and continue to the finish.
 - **Turn down the train and opening ice-wall break.** Both are still far too loud after the earlier reduction. Lower both
   in the cockpit mix and check them with the engine and music audible.
 - **Keep the two reindeer together.** In one tow, one deer flew roughly 10 feet above the car while the other stayed at
@@ -169,7 +170,7 @@ include the final truck fight. The times are playtest targets.
 | P4 | Santa's Workshop | 2:25–3:10 | Thief | Inside. The Yeti vanishes from view. The cars drive the workshop floor (the indoor breather) and catch the tail end of him stealing presents and driving off. |
 | P5 | Workshop exit into the finale | 3:10–3:50 | Two Yetis | The roof Yeti throws frost bolts and raises ice walls and is the one to hit. The invulnerable bay Yeti cracks the door for each barrel drop and shuts it immediately. Truck attacks continue. The roof Yeti falls off when his phase HP runs out. |
 | P6 | Before the Arctic exit | TBD | Bay sealed | Santa drops ammo presents. The pack attacks the truck as it rams cars and lays a short-lived ice trail. At zero HP the truck crashes and explodes. |
-| P7 | Arctic exit | TBD | Beaten | The pack drives out under its own control and sees the train arriving at the North Pole. |
+| P7 | Arctic exit | TBD | Beaten | The reindeer release the players just before the exit turnoff. The players drive the exit and see the train arriving at the North Pole. |
 
 **Phase gates**: the earlier combat phases use shares of the Yeti's health. The new last fight targets the truck and ends at
 zero truck HP. Between combat zones, the truck shuts its doors and sprints on the road. Reindeer gather the drivers into a pack,

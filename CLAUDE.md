@@ -292,9 +292,10 @@ differs. It doesn't compile (no game DLLs there): run `tools/check.sh` before th
 
 ## Status (keep current)
 
-**Owner playtest report (0.0.72-dev, 2026-12-05).** The automatic exit tow still runs despite the owner's earlier
-instruction. Both the train and opening wall break remain too loud. In one tow, one buck was about 10 feet above the car
-and its partner was at the normal height. The bucks still climb and descend sharply, and the car does not rotate with them.
+**Owner playtest report (0.0.72-dev, 2026-12-05).** The owner clarified that the final tow should release players just
+before the Arctic exit turnoff so they can drive the turn themselves. Both the train and opening wall break remain too loud.
+In one tow, one buck was about 10 feet above the car and its partner was at the normal height. The bucks still climb and
+descend sharply, and the car does not rotate with them.
 The owner also asked to allow wheelspin during the tow if feasible, with wheel speed on the speedometer. Recorded as
 [pending work](docs/PLAN.md#ending-audio-and-tow-playtest-follow-up-0072-dev).
 
