@@ -2,6 +2,8 @@
 
 ## Next session (2026-12-05, `gpt-branch-two`)
 
+For notes-only and documentation-only changes, review the diff and skip compilation, per the owner. See [AGENTS.md](../AGENTS.md).
+
 The [pending playtest changes](PLAN.md#pending-playtest-changes-2026-12-05) cover smooth phase flights with a shared arrival,
 the trailer staying tilted with wheels appearing below the road after a turn, a slightly slower Arctic tow, quieter train and
 ice wall effects, and several low Santa flyovers before he joins the train. Implementation and the [live checks](TESTING.md#pending-playtest-changes)

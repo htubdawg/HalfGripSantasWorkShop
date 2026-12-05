@@ -258,7 +258,8 @@ an offline sim in `tools/` can compile and run it (as Open World's `deersim`, `r
 Cloud session setup: the repos side by side in `/home/user` (`HalfGripRefs` with capitals, this repo, and Open World cloned read-only
 for reference). .NET 8 SDK and Python 3 are there. Chromium and Playwright are preinstalled for renders.
 
-- **Compile before every push (zero errors is the bar)**, against the game with the stand-in HalfGripTools:
+- **Review the diff for notes-only and documentation-only changes.** Skip compilation for these edits.
+- **Compile before pushing code or build changes (zero errors is the bar)**, against the game with the stand-in HalfGripTools:
   ```bash
   dotnet build tools/halfgriptools-stub -c Release -o /tmp/hgt -p:GameDir=/home/user/HalfGripRefs/game
   tools/check.sh /home/user/HalfGripRefs/game /tmp/hgt/HalfGripTools.dll
@@ -289,6 +290,9 @@ differs. It doesn't compile (no game DLLs there): run `tools/check.sh` before th
 - Discussion first when the owner says "discussion only": no code, no commits.
 
 ## Status (keep current)
+
+**Notes-only checks (2026-12-05).** The owner asked to skip compilation when only adding repo notes. The agent instructions and
+plan now call for a diff review on documentation-only changes. This update was checked with `git diff --check` and a diff review.
 
 **Owner playtest follow-up (2026-12-05).** The owner reported abrupt, fast motion during phase tows, a trailer that stays tilted
 after turns with tires appearing buried, and loud train and wall effects. The owner also asked for a slightly slower ending tow

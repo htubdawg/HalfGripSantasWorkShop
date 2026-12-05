@@ -8,8 +8,8 @@ Points easy to miss:
 - **Don't reopen the owner's decisions** in `docs/PLAN.md`. Ask if one seems not to work.
 - **No dependency on Open World or any other mod.** Copy code and assets in, with a note saying where each came from (repo, path,
   commit).
-- **HalfGripTools 1.0.6, C# 10, netstandard2.1.** Compile with `tools/check.sh` (zero errors) before every push. The commands are in
-  `CLAUDE.md`, "Checking changes".
+- **HalfGripTools 1.0.6, C# 10, netstandard2.1.** Compile with `tools/check.sh` (zero errors) before pushing code or build changes.
+  For notes-only and documentation-only changes, review the diff and skip compilation. See `CLAUDE.md`, "Checking changes".
 - **Update `CLAUDE.md`'s Status and `docs/HANDOFF.md` in the same commit as the change**, and push every finished step.
 - Push current track work to `gpt-branch-two`. Wait for the owner to request pull requests before opening any, regardless of the milestone workflow in `CLAUDE.md` or `docs/PLAN.md`. Never push to `main`.
 - Verify intermediate changes offline and keep in-game notes in `docs/TESTING.md`. Ask the owner to test only when a playable build

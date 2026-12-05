@@ -319,7 +319,8 @@ Push finished work to `gpt-branch-two` and run offline checks along the way. Whe
 
 ## Checks
 
-- `tools/check.sh` after every change (zero errors). See `CLAUDE.md`, "Checking changes".
+- `tools/check.sh` before pushing code or build changes (zero errors). Review the diff for documentation-only edits.
+  See `CLAUDE.md`, "Checking changes".
 - `tools/bosssim`: runs `BossBrain` and the truck's gap control against pretend packs (fast, slow, a lone player with AI) for the run
   time, the phase timing and that each phase starts with the pack there.
 - `dotnet run --project tools/routecheck -c Release -- legs.csv`: checks lap lengths, corner radii, clearance between roads
