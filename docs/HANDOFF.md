@@ -4,7 +4,12 @@
 
 For notes-only and documentation-only changes, review the diff and skip compilation, per the owner. See [AGENTS.md](../AGENTS.md).
 
-The development build is 0.0.63-dev on `gpt-branch-two`. AI drive and brake using the live route's bends, recover toward the
+The development build is 0.0.64-dev on `gpt-branch-two`. Ice barrel bands, wind-up and warnings are sky blue, with deeper blue
+for ammo. Oversized roadside piles tilt toward the road and have a wider, brighter brace. Inspected the
+[barrel render](barrel-colours.jpg) and [gift render](gift-ramps.jpg). Both mod compiles, boss sim and route check passed.
+See [TESTING.md](TESTING.md#barrel-colors-and-roadside-presents-0064-dev) for the live checks.
+
+In 0.0.63-dev, AI drive and brake using the live route's bends, recover toward the
 center and ignore off-road cars for spacing. In P5 they close up, spread out and try clear shots at the roof Yeti's head and
 chest. Both mod compiles, boss sim and route check passed. No live run has located the remaining trouble spots or measured
 shot frequency. See [the AI loop and roof-shot checks](TESTING.md#ai-loop-driving-and-roof-shots-0063-dev).
@@ -33,8 +38,7 @@ The sim checks the clock at six and seven minutes and verifies that room message
 The route check still has an unused-variable warning. In-game verification is pending in
 [TESTING.md](TESTING.md#roof-yeti-ice-attacks-and-escape-timer-0059-dev). Use matching builds in rooms (protocol 19).
 
-Continue the [combat and AI playtest follow-up](PLAN.md#combat-and-ai-playtest-follow-up-2026-12-05). Next are sky-blue ice barrels and the roadside gift piles.
-Dash alignment and timing depend on the owner's decision to keep the indicators.
+Continue the [combat and AI playtest follow-up](PLAN.md#combat-and-ai-playtest-follow-up-2026-12-05). Dash alignment and timing depend on the owner's decision to keep the indicators.
 
 In 0.0.58-dev, the Arctic tow spends 4.0 s in flight before the 0.9 s landing at 38 units/s. The host schedules the common handoff.
 Both Half Grip 0.419 mod compiles, the boss sim

@@ -6,6 +6,14 @@ the owner's results in `CLAUDE.md`'s Status. See the build sequence in [PLAN.md]
 Setup: HalfGripTools 1.0.6, `SantasWorkshop/` in `<game>\BepInEx\HalfGripMods\`, `Debug.VerboseLog=true` in the mod's cfg. The log is
 `BepInEx\LogOutput.log`.
 
+## Barrel colors and roadside presents (0.0.64-dev)
+
+- From the cockpit at night, distinguish the sky-blue ice barrel from the deeper blue ammo barrel through the wind-up, rollout
+  and contact. Check that the sky-blue road warning matches the ice hazard.
+- Approach the oversized gift piles on both shoulders, shoot the bright brace, and check that the three gifts spill onto the
+  near side with a clear lane left. Check that truck contact removes individual presents and the rest clear within 15 seconds.
+
+
 ## AI loop driving and roof shots (0.0.63-dev)
 
 - Let all five teammates run with you for at least one extra lap in each combat zone, then take its exit. Pay particular

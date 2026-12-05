@@ -291,6 +291,12 @@ differs. It doesn't compile (no game DLLs there): run `tools/check.sh` before th
 
 ## Status (keep current)
 
+**Ice barrel color and roadside gift piles (0.0.64-dev, 2026-12-05).** Ice uses a light sky blue for the barrel bands, road warning
+and wind-up light. Ammo uses deeper blue. The roadside stacks have a broad base, two boxes with increasing lean toward the road,
+and a larger shootable brace. The spill still uses three pieces on the near side. Inspected the [barrel colors](docs/barrel-colours.jpg)
+and [gift pile](docs/gift-ramps.jpg) offline. Both Half Grip 0.419 compiles, the boss sim and route check passed. The
+[live checks](docs/TESTING.md#barrel-colors-and-roadside-presents-0064-dev) cover cockpit readability, brace hits and debris.
+
 **AI corner approach and roof shots (0.0.63-dev, 2026-12-05).** Workshop AI steer on the live course and now set their speed
 from its upcoming bends and their own car stats. Shorter lookahead reduces corner cutting. Off-road cars no longer hold the
 formation, and cars returning to the road aim for its center. In P5 teammates close up, spread laterally and check sightlines

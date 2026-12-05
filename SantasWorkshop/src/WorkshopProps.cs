@@ -10,13 +10,13 @@ namespace HalfGripSantasWorkshop
 		private const float Shoulder = TestRoute.HalfWidth + 3f;
 		private const float Lifetime = 15f;
 		private const float ToppleTime = 0.45f;
-		private static readonly Vector3 BraceCenter = new Vector3(0f, 3.28f, -2.42f);
-		private static readonly Vector3 BraceSize = new Vector3(5.7f, 0.36f, 0.38f);
+		private static readonly Vector3 BraceCenter = new Vector3(0f, 3.12f, -2.94f);
+		private static readonly Vector3 BraceSize = new Vector3(6.65f, 0.42f, 0.40f);
 		private static readonly (Vector3 Center, Vector3 Size, float Lean, float Lane, float Ahead)[] Gifts =
 		{
-			(new Vector3(0.20f, 2.73f, 0f), new Vector3(4.8f, 2.60f, 4.1f), 12f, 5f, 8f),
-			(new Vector3(-0.66f, 5.08f, 0.18f), new Vector3(3.45f, 2.25f, 3.2f), 21f, 10f, 12f),
-			(new Vector3(2.65f, 2.42f, 2.32f), new Vector3(2.4f, 2f, 2.2f), -8f, 15f, 5f),
+			(new Vector3(0.72f, 3.02f, 0f), new Vector3(6.5f, 3.45f, 5.45f), 12f, 6f, 8f),
+			(new Vector3(-0.65f, 6.25f, 0.22f), new Vector3(4.45f, 4.25f, 3.8f), 26f, 11f, 13f),
+			(new Vector3(-2.65f, 9.22f, -0.24f), new Vector3(3.65f, 2.45f, 3.2f), 41f, 16f, 5f),
 		};
 
 		private sealed class Stack

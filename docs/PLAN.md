@@ -127,10 +127,10 @@ sleigh sparkles were hard to notice. This pass is implemented in 0.0.43–0.0.46
   or when the fuse expires. In a room the host confirms one burst for the current barrel. Check both paths in solo and in a room.
 - **AI shots at the roof Yeti (P5, implemented in 0.0.63-dev).** The AI closes up with more lateral separation and tries the
   head and chest with full line-of-sight checks. Verify the roof shots and per-car hit credit during the playtest.
-- **Ice barrel colour.** Recolour the green ice barrel to a light sky blue that reads clearly beside the deeper blue ammo
-  barrel. Check that drivers can tell the two apart at night and at chase speed.
-- **Roadside presents.** Rework the shootable stack into an oversized, crooked, Dr. Seuss–style pile. Use exaggerated box
-  sizes and a strong leaning silhouette that reads from the road. Keep the bright shootable brace and the partial-road spill.
+- **Ice barrel colour (implemented in 0.0.64-dev).** Sky-blue bands, wind-up light and road warning identify ice. The ammo
+  barrel keeps a deeper blue. Check the two colors at night and at chase speed.
+- **Roadside presents (implemented in 0.0.64-dev).** The hazards form an oversized three-box pile with increasing lean
+  toward the road. The bright brace still starts the partial-road spill.
 - **Dash indicators (decision pending).** The lights are misaligned and flash too briefly. If kept, align them under the
   stock pair by the shifter and hold their colour from the wind-up until the attack passes or the next attack begins,
   whichever comes first. Removing the indicators is still on the table.

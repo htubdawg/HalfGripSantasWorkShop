@@ -104,6 +104,8 @@ namespace HalfGripSantasWorkshop
 		private float RolloutSpeed => IsAmmo ? AmmoRollSpeed : 32f;
 		private float StopDistance => rollStart - 0.5f * RolloutSpeed * AmmoRollTime;
 
+		internal static readonly Color IceBlue = new Color(0.58f, 0.88f, 1f);
+
 		private Material Warning => attack switch
 		{
 			BossBrain.Throw.AmmoRoll => ammoPaint,
@@ -130,16 +132,16 @@ namespace HalfGripSantasWorkshop
 			paint.EnableKeyword("_EMISSION");
 			paint.SetColor("_EmissionColor", new Color(0.8f, 0.29f, 0.01f));
 
-			ammoPaint = Material(shader, new Color(0.32f, 0.87f, 1f));
+			ammoPaint = Material(shader, new Color(0.10f, 0.32f, 0.91f));
 			ammoPaint.EnableKeyword("_EMISSION");
-			ammoPaint.SetColor("_EmissionColor", new Color(0.14f, 0.6f, 0.85f));
+			ammoPaint.SetColor("_EmissionColor", new Color(0.055f, 0.17f, 0.70f));
 
 			model = BarrelMesh();
 			attackMaterials = new[] { wood, hoops };
 			ammoMaterials = new[] { wood, ammoPaint };
 			fuseMaterials = new[] { wood, paint };
 			explosivePaint = Glow(shader, new Color(1f, 0.19f, 0.12f));
-			iceBarrelPaint = Glow(shader, new Color(0.43f, 0.93f, 0.20f));
+			iceBarrelPaint = Glow(shader, IceBlue);
 			explosiveMaterials = new[] { wood, explosivePaint };
 			iceBarrelMaterials = new[] { wood, iceBarrelPaint };
 			barrel = Display("Barrel", model, attackMaterials);
@@ -835,7 +837,7 @@ namespace HalfGripSantasWorkshop
 		internal void WarnSlick(float target, float targetLane)
 		{
 			lane = targetLane;
-			markerRenderer.sharedMaterial = ammoPaint;
+			markerRenderer.sharedMaterial = iceBarrelPaint;
 			Mark(target - 13f, target + 13f);
 		}
 

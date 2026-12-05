@@ -423,7 +423,7 @@ namespace HalfGripSantasWorkshop
 			if (barrelLamp.enabled)
 			{
 				barrelLamp.color = brain.Attack == BossBrain.Throw.Explosive
-					? new Color(1f, 0.12f, 0.04f) : new Color(0.35f, 1f, 0.08f);
+					? new Color(1f, 0.12f, 0.04f) : ChaseBarrel.IceBlue;
 				float bright = Mathf.Clamp01(brain.AttackTime / 0.28f);
 				barrelLamp.intensity = bright * (4f + Mathf.PingPong(brain.AttackTime * 13f, 2f));
 			}
