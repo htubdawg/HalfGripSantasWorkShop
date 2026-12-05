@@ -22,6 +22,7 @@ CheckTruckPace();
 CheckThreat();
 CheckTailgate();
 CheckRoomRam();
+CheckResults();
 
 void CheckLaunch()
 {
@@ -614,6 +615,39 @@ static void CheckTailgate()
 		}
 		Require(boss.CurrentZone == next, "The tailgate test's truck didn't arrive.");
 	}
+}
+
+static void CheckResults()
+{
+	// The results table: rows by key, humans first with this machine's on top, medals by time only when the Yeti was beaten.
+	var stats = new RunStats();
+	var me = stats.Get(42UL, true, "Host");
+	var elf = stats.Get(RunStats.AiKey | 7UL, false);
+	var other = stats.Get(99UL, true, "Guest");
+	Require(elf.Name == "Elf 1" && stats.Get(RunStats.AiKey | 8UL, false).Name == "Elf 2", "AI rows weren't named in turn.");
+	var order = stats.Ordered(99UL);
+	Require(order[0] == other && order[1] == me && !order[2].Human && order.Count == 4, "The results weren't humans first, this machine on top.");
+	Require(RunStats.MedalFor(300f, true) == RunStats.Medal.Gold && RunStats.MedalFor(400f, true) == RunStats.Medal.Silver &&
+		RunStats.MedalFor(500f, true) == RunStats.Medal.Bronze && RunStats.MedalFor(300f, false) == RunStats.Medal.None &&
+		RunStats.MedalFor(float.NaN, true) == RunStats.Medal.None, "The medals don't follow the time and the outcome.");
+	Require(RunStats.Clock(293.46f) == "4:53.4" && RunStats.Clock(float.NaN) == "-", $"The clock reads {RunStats.Clock(293.46f)}.");
+
+	// Through the room message and back, and junk refused.
+	me.Damage = 412.5f;
+	me.Dodges = 6;
+	me.Respawns = 1;
+	me.Time = 351.25f;
+	Require(BossRoom.ReadResult(BossRoom.Result(me), out var copy) && copy.Key == 42UL && copy.Human && copy.Name == "Host" &&
+		copy.Damage == 412.5f && copy.Dodges == 6 && copy.Respawns == 1 && copy.Time == 351.25f, "A results row didn't survive the message.");
+	var driving = new RunStats.Row { Key = 5UL, Human = true, Name = new string('x', 40) };
+	Require(BossRoom.ReadResult(BossRoom.Result(driving), out var still) && float.IsNaN(still.Time) && still.Name.Length == 24 && !still.Finished,
+		"A row still driving or with a long name didn't come through.");
+	var bad = new RunStats.Row { Key = 5UL, Human = true, Damage = float.NaN };
+	Require(!BossRoom.ReadResult(BossRoom.Result(bad), out _) && !BossRoom.ReadResult(BossRoom.Hit(3f), out _), "A broken results row was accepted.");
+	var other2 = new RunStats();
+	other2.Take(copy);
+	Require(other2.Find(42UL)?.Damage == 412.5f && other2.Find(42UL)?.Name == "Host", "A sent row wasn't taken.");
+	Console.WriteLine("Results: rows, order, medals, clock and the room message passed.");
 }
 
 static void CheckZoneAttacks()

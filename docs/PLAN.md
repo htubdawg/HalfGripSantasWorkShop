@@ -128,7 +128,7 @@ replaced by the time to beat (the lose condition).
   In a room the reindeer replace the Multiplayer mod's own wreck rule for each machine's own driver (2026-12-05); the host's AI
   follow the room's rule. A driver more than 400 units behind the pack's tail when a phase is over is fetched the same way, without
   being healed (owner, 2026-12-05).
-- **Results**: damage dealt, dodges, respawns and the time, per car. A medal for the time.
+- **Results**: damage dealt, dodges, respawns and the time, per car. A medal for the time. (Built 0.0.36-dev: `RunStats`, `ResultsCard`.)
 
 ## Track and zones
 

@@ -90,6 +90,7 @@ docs/yeti-throws-preview.jpg   throw wind-ups and releases through the open left
 docs/truck-livery.png      the livery and accessories, full and 4x pixelated
 docs/trailer-preview.jpg   the assembled truck and open, empty and closed views of its rear
 docs/workshop-hall.jpg     the Toy Works hall from the road, the aisle, the factory windows, the roof and outside
+docs/results-card.png      a mock of the per-car results card (tools/dressing/results-card-mock.html)
 ```
 
 ### src/ (keep this table current as files are added)
@@ -138,6 +139,8 @@ docs/workshop-hall.jpg     the Toy Works hall from the road, the aisle, the fact
 | `DashLights.cs` | Local cockpit attack indicators timed to the boss wind-up |
 | `Rng.cs` | Seeded barrel selection |
 | `RpgBlasts.cs` | The optional RPG mod's rockets (by name): burst at the truck's open rear, blast the Yeti, capped at a shotgun load's damage |
+| `RunStats.cs` | The results: per car damage, dodges, respawns, time; medals by time (no Unity types) |
+| `ResultsCard.cs` | Draws the results table after this machine's driver finishes |
 | `RoofMagic.cs` | The finale's roof Yeti's ice magic: frost bolts at a lane and short ice walls behind the truck |
 | `Threat.cs` | Whom each attack aims at: half the time the human who hurt the Yeti most in 20 s, else spread, never twice running (no Unity types) |
 
@@ -999,4 +1002,19 @@ new hall check (nothing over the road below 14.2, lowest 14.27 against the trail
 the road edge; the factory windows open); `tools/bosssim`; rendered with the new three.js preview `tools/workshop/hall.mjs` together
 with GPT's dressing GLB and factory front, and looked at ([sheet](docs/workshop-hall.jpg)). Not run in game: brightness at night
 with the game's lights and pixelization, frame rate (one mesh, about 15k vertices).
+
+**Per-car results (0.0.36-dev):** the last item of the owner's list (PLAN "Results"). `RunStats` (no Unity types) keeps a row per car:
+damage it did the Yeti (this machine's accepted hits alone or on the host, the hits it sent as a follower; each AI teammate's shots on
+the host), dodges (an attack aimed at the driver, ammo rolls aside, that leaves the car unhurt 2.5 s after its release), respawns (the
+car's health reaching zero; AI wrecks on the host) and its time on the race clock at the finish (AI: when their drive distance passes
+the finish). Medal by time, only when the Yeti was beaten: gold to 5:45, silver to 6:45, bronze beyond (`RunStats.GoldTime`/
+`SilverTime`; the offline runs finish in 330–395 s; tuning waits on the owner). `ResultsCard` draws the table with IMGUI on the left of
+the screen 4 s after this machine's driver crosses the line (the train and sleigh stay in view) for 40 s, updating as the others finish:
+this driver on top, the other humans, then the AI as Elf 1 to 5. In a room every machine sends its own row every 3 s (`BossRoom.Msg.Result`,
+reliably; its name read from the Multiplayer mod's Steam persona by name), the host also the AI's; a human's row is taken only from that
+human's machine, the AI's only from the host. Checked: both 0.419 compiles (stand-in and real HalfGripTools 1.0.6) with zero errors and
+warnings; `tools/bosssim` new `CheckResults` (row order, Elf names, medals, the clock, the message round trip, a long name cut, a broken
+row refused) and every earlier check; `tools/routecheck`; the card's layout mocked in Chromium with the same columns and colours and
+looked at ([mock](docs/results-card.png); IMGUI itself can't be drawn outside the game). Not run in game: whether the stock results
+screen or the room's scene change cuts the card short, the font and size at pixelization 4.
 

@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using UnityEngine;
 
@@ -329,8 +330,24 @@ namespace HalfGripSantasWorkshop
 			return Mathf.Min(target, Mathf.Max(0f, lead.Speed + (gap - FollowingSpace) * 1.2f));
 		}
 
+		/// <summary>The teammate whose shot <see cref="Attack"/> last returned (for the results).</summary>
+		internal EnemyController LastShooter { get; private set; }
+
+		/// <summary>Each teammate with its distance along the drive (for the results' finish times).</summary>
+		internal void Each(Action<EnemyController, float> visit)
+		{
+			foreach (Driver driver in drivers)
+			{
+				if (driver.Enemy != null)
+				{
+					visit(driver.Enemy, driver.Position.Distance);
+				}
+			}
+		}
+
 		internal float Attack()
 		{
+			LastShooter = null;
 			rearDistance = path.Project(truck.RearPoint, brain.Distance);
 			if (!brain.CanDamage || brain.Elapsed < nextShot)
 			{
@@ -376,6 +393,7 @@ namespace HalfGripSantasWorkshop
 				{
 					SoundController.PlayRandomSoundAtPosition(gun.shootSounds, origin, gun.shootSoundVolume, 25f, 500f);
 				}
+				LastShooter = enemy;
 				return ShotDamage;
 			}
 			return 0f;

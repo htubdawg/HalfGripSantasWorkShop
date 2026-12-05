@@ -132,6 +132,8 @@ namespace HalfGripSantasWorkshop
 			RamDone = 11,
 			/// <summary>The barrel's holder to all, reliably: a car set barrel N off (a blast or a slick at a point).</summary>
 			Burst = 12,
+			/// <summary>Any machine to all, reliably: a results row (its own driver's; the host's also the AI's).</summary>
+			Result = 13,
 		}
 
 		/// <summary>How a barrel went off when a car touched it.</summary>
@@ -284,6 +286,48 @@ namespace HalfGripSantasWorkshop
 			damage = BitConverter.ToSingle(data, 3);
 			// One claim is one shot or ram: nothing in the fight does more than this.
 			return Finite(damage) && damage > 0f && damage <= 200f;
+		}
+
+		internal static byte[] Result(RunStats.Row row)
+		{
+			using MemoryStream m = new MemoryStream(64);
+			using BinaryWriter w = Start(m, Msg.Result);
+			w.Write(row.Key);
+			w.Write(row.Human);
+			w.Write(row.Damage);
+			w.Write((ushort)System.Math.Min(row.Dodges, ushort.MaxValue));
+			w.Write((ushort)System.Math.Min(row.Respawns, ushort.MaxValue));
+			w.Write(row.Time);
+			string name = row.Name ?? "";
+			w.Write(name.Length > 24 ? name.Substring(0, 24) : name);
+			return m.ToArray();
+		}
+
+		internal static bool ReadResult(byte[] data, out RunStats.Row row)
+		{
+			row = null;
+			if (Kind(data) != Msg.Result)
+			{
+				return false;
+			}
+			try
+			{
+				using BinaryReader r = Body(data);
+				row = new RunStats.Row
+				{
+					Key = r.ReadUInt64(), Human = r.ReadBoolean(), Damage = r.ReadSingle(), Dodges = r.ReadUInt16(), Respawns = r.ReadUInt16(),
+					Time = r.ReadSingle(), Name = r.ReadString(),
+				};
+				if (row.Name.Length > 24)
+				{
+					row.Name = row.Name.Substring(0, 24);
+				}
+				return Finite(row.Damage) && row.Damage >= 0f && (float.IsNaN(row.Time) || (Finite(row.Time) && row.Time >= 0f));
+			}
+			catch (System.Exception e) when (e is EndOfStreamException || e is System.FormatException)
+			{
+				return false;
+			}
 		}
 
 		internal static byte[] Burst(int seq, BurstKind kind, float x, float y, float z)

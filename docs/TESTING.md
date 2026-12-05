@@ -193,6 +193,9 @@ The owner tested the 0.95 km loop in-game and reported that it looked good.
 - [ ] The Toy Works hall ([preview](workshop-hall.jpg)): a timber barn inside, snowy gable roof outside, garlands with coloured bulbs
   along both walls, pennants over the road, moonlit windows on the left. Nothing touches the truck, the factory windows still show the
   Yeti's grab, the frame rate holds.
+- [ ] Cross the finish: about 4 s later a results card on the left ([mock](results-card.png)) lists you, any other players and the
+  Elves with damage, dodges, respawns, time and a medal (only if the Yeti was beaten). It stays about 40 s, filling in as others finish.
+  Say whether the game's own results screen covers it or cuts it short.
 
 ## Respawns, barrels, grip, start, ice sound (0.0.32-dev)
 

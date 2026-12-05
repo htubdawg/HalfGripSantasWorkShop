@@ -5,7 +5,9 @@
 - Owner's list, "do all of these immediately", in order: RPG rockets (done), tailgating attacks (done), smooth truck (done), room ram
   cue (done, CLAUDE.md Status "Room ram cue"), two Yetis with the roof Yeti's ice magic (done, Status "Two Yetis"; the owner's rule:
   the bay Yeti hides, can't be hurt and cracks the doors for fewer barrels),
-  the Workshop building rework (done, Status "Workshop hall rework", [sheet](workshop-hall.jpg)), then per-car results **last** (next).
+  the Workshop building rework (done, Status "Workshop hall rework", [sheet](workshop-hall.jpg)), per-car results (done, Status
+  "Per-car results", [mock](results-card.png)). **The whole list is built.** Next: the owner's playtest of 0.0.36-dev (checklist in
+  TESTING.md "Owner's list (0.0.36-dev)"); no new feature work without the owner.
 - Unseen: the roof Yeti, frost bolt and ice wall weren't rendered (no Blender; plain boxes for the ice). Look at them in the first
   playtest.
 - Owner on barrels: the fuse is too long and the bots drive right through them. Built (CLAUDE.md Status "Barrels act on touch, AI take

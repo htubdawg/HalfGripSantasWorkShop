@@ -34,6 +34,11 @@ namespace HalfGripSantasWorkshop
 		private WorkshopAllies allies;
 		private WorkshopProps props;
 		private WorkshopRescue rescue;
+		private readonly RunStats stats = new RunStats();
+		private ResultsCard card;
+		private readonly HashSet<EnemyController> wreckedAi = new HashSet<EnemyController>();
+		private bool localFinished, localWrecked, aimedAtMe;
+		private float dodgeAt = -1f, dodgeHp, nextResultSend;
 		private WorkshopStage stage;
 		private float specialTarget, specialLane, pitSide;
 		private float icePassSide;
@@ -184,6 +189,9 @@ namespace HalfGripSantasWorkshop
 				chase.props.Build(path, shader);
 				chase.rescue = encounter.AddComponent<WorkshopRescue>();
 				chase.rescue.Setup(manager, path, shader);
+				chase.card = encounter.AddComponent<ResultsCard>();
+				chase.card.Setup(chase.stats, () => chase.brain.Phase == BossBrain.State.Cleared, LocalHuman);
+				chase.stats.Get(LocalHuman, true, role == Role.Solo ? "You" : LocalName());
 				chase.allies = role == Role.Follower ? null : new WorkshopAllies(chase.path, chase.brain, chase.truck, chase.barrel, chase.effects);
 				chase.barrel.Burst = chase.SendBurst;
 				WorkshopAllies allies = chase.allies;
@@ -275,6 +283,7 @@ namespace HalfGripSantasWorkshop
 					Mod.Log.LogWarning("Santa's Workshop could not read a room message: " + e);
 				}
 			}
+			TrackResults();
 			// The host's own finish ends the race for its car only: the Multiplayer mod keeps the scene running until every player
 			// is over the line, and those players' fight is the host's (it alone sends the state).
 			localDone = role == Role.Host && manager.raceStarted && RaceTracker.Ended && !GameManager.raceOver && OthersRacing();
@@ -454,7 +463,12 @@ namespace HalfGripSantasWorkshop
 			}
 			if (allies != null)
 			{
-				ApplyHit(allies.Attack(), NoHuman);
+				float allyDamage = allies.Attack();
+				EnemyController shooter = allies.LastShooter;
+				if (ApplyHit(allyDamage, NoHuman) && shooter != null)
+				{
+					AiRow(shooter).Damage += allyDamage;
+				}
 			}
 			if (state != brain.Phase || zone != brain.CurrentZone)
 			{
@@ -810,6 +824,95 @@ namespace HalfGripSantasWorkshop
 			}
 		}
 
+		// ---- results ---------------------------------------------------------------------------------------------------
+
+		/// <summary>This machine's name in a room (the Steam persona the Multiplayer mod uses, read by name), else "You".</summary>
+		private static string LocalName()
+		{
+			try
+			{
+				object name = AccessTools.TypeByName("Steamworks.SteamClient")?.GetProperty("Name")?.GetValue(null);
+				if (name is string text && text.Length > 0)
+				{
+					return text;
+				}
+			}
+			catch (Exception e)
+			{
+				Mod.Info("Workshop results: no Steam name (" + e.Message + ").");
+			}
+			return "You";
+		}
+
+		private RunStats.Row AiRow(EnemyController enemy) => stats.Get(RunStats.AiKey | (uint)enemy.GetInstanceID(), false);
+
+		/// <summary>Respawns, dodges and finish times for the results; in a room each machine sends its rows every 3 s.</summary>
+		private void TrackResults()
+		{
+			RunStats.Row me = stats.Get(LocalHuman, true);
+			CarLink link = manager.playerCarlink;
+			bool wrecked = link != null && link.hp <= 0f;
+			if (wrecked && !localWrecked && manager.raceStarted && !localFinished)
+			{
+				me.Respawns++;
+			}
+			localWrecked = wrecked;
+			if (dodgeAt >= 0f && Time.time >= dodgeAt)
+			{
+				if (link != null && link.hp >= dodgeHp - 0.5f && !rescue.PlayerInTow)
+				{
+					me.Dodges++;
+				}
+				dodgeAt = -1f;
+			}
+			if (!localFinished && manager.raceStarted && RaceTracker.Ended)
+			{
+				localFinished = true;
+				me.Time = Clock;
+				card.Open();
+				Mod.Info($"Workshop results: over the line at {RunStats.Clock(me.Time)}, {me.Damage:0} damage, {me.Dodges} dodges, {me.Respawns} respawns.");
+			}
+			if (role != Role.Follower && allies != null && manager.raceStarted)
+			{
+				foreach (EnemyController enemy in realCars)
+				{
+					if (enemy == null)
+					{
+						continue;
+					}
+					RunStats.Row row = AiRow(enemy);
+					if (!enemy.alive && wreckedAi.Add(enemy) && !row.Finished)
+					{
+						row.Respawns++;
+					}
+					else if (enemy.alive)
+					{
+						wreckedAi.Remove(enemy);
+					}
+				}
+				float clock = Clock;
+				allies.Each((enemy, distance) =>
+				{
+					RunStats.Row row = AiRow(enemy);
+					if (!row.Finished && distance >= path.Finish)
+					{
+						row.Time = clock;
+					}
+				});
+			}
+			if (role != Role.Solo && manager.raceStarted && Mod.Wire != null && Time.unscaledTime >= nextResultSend)
+			{
+				nextResultSend = Time.unscaledTime + 3f;
+				foreach (RunStats.Row row in stats.Rows)
+				{
+					if (row.Key == LocalHuman || (role == Role.Host && !row.Human))
+					{
+						Mod.Wire.Send(BossRoom.Result(row), Net.Everyone, true);
+					}
+				}
+			}
+		}
+
 		private bool InReach(float distance)
 		{
 			float gap = brain.Distance - distance;
@@ -819,6 +922,8 @@ namespace HalfGripSantasWorkshop
 		private void WarnAttack(AttackCue cue)
 		{
 			BossBrain.Throw attack = cue.Kind;
+			// For the results: an attack aimed at this machine's driver that leaves the car unhurt is a dodge (an ammo roll is a gift).
+			aimedAtMe = attack != BossBrain.Throw.AmmoRoll && !rescue.PlayerInTow && !localFinished && Mathf.Abs(cue.TargetDistance - playerDistance) < 25f;
 			float lateral = cue.TargetLateral, speed = cue.TargetSpeed;
 			if (BossBrain.IsBarrel(attack))
 			{
@@ -849,6 +954,12 @@ namespace HalfGripSantasWorkshop
 
 		private void ReleaseAttack(BossBrain.Throw attack, float lateral)
 		{
+			if (aimedAtMe && manager.playerCarlink != null)
+			{
+				aimedAtMe = false;
+				dodgeAt = Time.time + 2.5f;
+				dodgeHp = manager.playerCarlink.hp;
+			}
 			if (BossBrain.IsBarrel(attack))
 			{
 				// In the finale the Yeti in the bay only cracks a leaf open to push a barrel out.
@@ -934,6 +1045,10 @@ namespace HalfGripSantasWorkshop
 					return false;
 				}
 				Mod.Wire.SendToHost(BossRoom.Hit(Mathf.Min(damage, 200f)));
+				if (who == LocalHuman)
+				{
+					stats.Get(LocalHuman, true).Damage += Mathf.Min(damage, 200f);
+				}
 				return true;
 			}
 			if (!brain.Hit(damage))
@@ -943,6 +1058,10 @@ namespace HalfGripSantasWorkshop
 			if (who != NoHuman)
 			{
 				threat.Record(who, brain.Elapsed, damage);
+			}
+			if (who == LocalHuman)
+			{
+				stats.Get(LocalHuman, true).Damage += damage;
 			}
 			if (brain.Phase != BossBrain.State.Chasing)
 			{
@@ -1319,6 +1438,13 @@ namespace HalfGripSantasWorkshop
 			{
 				switch (BossRoom.Kind(data))
 				{
+					case BossRoom.Msg.Result when BossRoom.ReadResult(data, out RunStats.Row row):
+						// A human's row only from that human's machine; the AI's only from the host, whose AI they are.
+						if (row.Human ? row.Key == from && from != LocalHuman : from == Net.HostId && role == Role.Follower)
+						{
+							stats.Take(row);
+						}
+						break;
 					case BossRoom.Msg.Hello when role == Role.Host:
 						Mod.Wire.Send(BossRoom.Write(Snapshot()), from);
 						Mod.Info($"Workshop room: sent the chase to {from}.");
