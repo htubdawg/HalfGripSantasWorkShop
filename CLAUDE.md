@@ -286,6 +286,18 @@ differs. It doesn't compile (no game DLLs there): run `tools/check.sh` before th
 
 ## Status (keep current)
 
+**Owner follow-up and results audit (2026-12-05, `gpt-branch-two`):** Start the two-Yeti fight at the Workshop interior exit.
+Keep the roof Yeti's ice attacks and discuss turn-responsive movement. The bay Yeti stays immune and shuts the door immediately
+after each barrel. Increase attack areas. Prompt players to ram during transfers and apply capped damage to the next phase's starting
+HP. The current ram check requires an exposed bay and the transfer board only says `FOLLOW THE TRUCK OUT`. The green barrel is a
+grip-reducing sap slick. Make roadside presents read as a precarious pile that spills into the road. See `docs/PLAN.md` for the pending
+design and `docs/HANDOFF.md` for current behavior. No gameplay implementation in this notes pass.
+
+Two results findings at `eaa81df` to revisit after the gameplay priorities. `BossChase.ApplyHit` credits follower damage on send, even
+when the host rejects the claim. `BossChase.WarnAttack` identifies the local dodge candidate by proximity to the target distance, so
+the HP check can credit the wrong driver. `tools/check.sh` against Half Grip 0.419 and HalfGripTools 1.0.6, `tools/bosssim` and
+`tools/routecheck` passed. The route checker emitted one unused-variable warning. No in-game verification.
+
 **Scaffold:** 0.0.1 (2026-12-03). Santa's Workshop (track index 29) loads a generated 3,125-unit loop in Stadium with the
 Mountain Night weather and music. The solo grid uses the five stock AI cars and the lap count is set to one. `Map.TestMode`
 enables it in solo runs. Checked against Half Grip 0.419 with HalfGripTools 1.0.6 and the compile stand-in, with zero errors and

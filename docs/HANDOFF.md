@@ -1,6 +1,19 @@
 # Handoff
 
-## Now (2026-12-05, 0.0.36-dev in progress on `claude-branch-one`)
+## Now (2026-12-05, 0.0.36-dev on `gpt-branch-two`)
+
+- Owner's next priorities are the two-Yeti start at the Workshop interior exit, larger areas of effect, a prompted and capped ram bonus
+  carried into the next phase, and clearer roadside gift hazards. See [PLAN.md](PLAN.md#next-gameplay-pass) for the decisions and design
+  proposals. This pass recorded the discussion only.
+- Current behavior: the green barrel leaves a four-second sap patch on contact or at the end of its roll. It applies a `0.55` grip
+  multiplier with up to 2.5 seconds of carryover after leaving the patch. The barrel has no direct damage. The between-phase board
+  says `FOLLOW THE TRUCK OUT`. The existing plow/spike ram only damages an exposed bay Yeti, with `RAM HIT` feedback during combat.
+- Results audit at `eaa81df`, queued behind the gameplay priorities: a follower credits its hit claim before the host accepts it;
+  the dodge check uses proximity to the target distance rather than the target's identity, so a nearby driver can be credited.
+  The mod compiled against Half Grip 0.419 and HalfGripTools 1.0.6 with zero warnings and errors. Boss sim and route checks passed
+  (one unused-variable warning in the route checker). Results scoring and the card still need in-game verification.
+
+## Previous development build (`claude-branch-one` at `eaa81df`)
 
 - Owner's list, "do all of these immediately", in order: RPG rockets (done), tailgating attacks (done), smooth truck (done), room ram
   cue (done, CLAUDE.md Status "Room ram cue"), two Yetis with the roof Yeti's ice magic (done, Status "Two Yetis"; the owner's rule:

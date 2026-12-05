@@ -43,6 +43,27 @@ stand: don't reopen them.
 - **The standings board shows the Yeti's health** (with a mark at each phase gate) and the zone, in place of the standings.
 - **Claudeinoid** access comes from the owner when the Yeti work starts.
 
+## Next gameplay pass
+
+Owner priorities from 2026-12-05. Gameplay changes are pending.
+
+- **Two Yetis at the Workshop exit.** Start the phase immediately after the pack starts emerging from the Workshop interior.
+  Both Yetis attack. Keep the roof Yeti's frost bolts and ice walls and make him the damage target. The Yeti in the bay stays
+  invulnerable, cracks the door to drop barrels and shuts it immediately after each drop. Consider a small lean and recovery on
+  bends, with a bracing pose in sharper turns. Keep the aim and the tell readable through turns.
+- **Larger areas of effect.** Increase the affected areas and match the road markings and impact effects to the real coverage.
+  Start by testing a red blast around two lanes across (currently 1.5) and a wider, clearly green sap splash. Leave an escape lane
+  for combined attacks. Exact widths are open.
+- **Ram during transfers.** Tell drivers to ram the truck between combat phases. Those hits bank a limited amount of shared damage
+  and deduct it from the next phase's starting HP. Proposed feedback: a visible rear target, a board prompt while damage can be
+  banked, immediate confirmation for a qualifying hit, and a clear cap indicator. Start with a small fraction of the next phase's
+  own HP and space out repeat hits so a sustained scrape doesn't fill it. The host settles the bank and applies it once on phase entry.
+  The cap, qualifying equipment and exact prompt are open.
+- **Readable gift hazards.** The existing three-box stacks tumble into the road when shot and briefly slow the truck if it crosses
+  the debris in time. Proposed replacement: a visibly leaning stack of oversized gifts on a roadside loading ramp, with a bright
+  brace holding it up. Shooting the brace lets the pile topple visibly into the truck's lane. Keep the spill to part of the road and
+  give the truck a visible reaction so the cause and payoff read on the first encounter.
+
 ## The run
 
 About 4 minutes. The track length is set by test drives at the speeds the cars actually reach. As a starting point, 6 to 8 km. Phases
@@ -54,12 +75,12 @@ are listed as the owner gave them. Times are targets.
 | P2 | North Pole | 0:45–1:35 | Thrower, harder | Faster throws, several lanes at once. Explosive barrels and barrels that apply a debuff (see Attacks). Shootable props start appearing. |
 | P3 | Santa's Village | 1:35–2:25 | Blizzard | Snow cuts visibility, ice patches cut grip, brake-checks and PIT moves. The doors shut while he sets up a ram. |
 | P4 | Santa's Workshop | 2:25–3:10 | Thief | Inside. The Yeti vanishes from view. The cars drive the workshop floor (the indoor breather) and catch the tail end of him stealing presents and driving off. |
-| P5 | Village finale | 3:10–3:50 | Enraged | Two Yetis (owner, 2026-12-05): the roof Yeti (from the Workshop) throws frost bolts and raises ice walls and is the one to hit; the bay Yeti hides behind doors ajar, immune, and drops barrels less often; rams. Beaten before the exit. |
+| P5 | Workshop exit into the finale | 3:10–3:50 | Two Yetis | The roof Yeti throws frost bolts and raises ice walls and is the one to hit. The invulnerable bay Yeti cracks the door for each barrel drop and shuts it immediately. Truck attacks continue. Beaten before the Arctic exit. |
 | P6 | Arctic exit | 3:50–4:15 | Beaten | No fighting. The pack leaves the village and sees the train arriving at the North Pole with Santa's sleigh close behind. |
 
 **Phase gates**: each phase has its share of the Yeti's health. When it runs out, he is immune (a roar, the doors slam) and the truck
-sprints to the next zone. A group that is fast to deal damage gets a breather; one that is slow reaches the next zone with him still
-fighting the old phase. **The next phase starts when most of the pack has arrived, not just the leader.**
+heads to the next zone. The transfer gives drivers a window to ram the truck for capped damage to the next phase. Combat normally
+resumes when the first car reaches the next loop. The finale begins at the Workshop interior exit.
 
 **Fail**: if the Yeti reaches the village exit with health left, he gets away. That ending is a short scene (the truck disappearing
 into the dark), then the results.
@@ -91,7 +112,7 @@ Each one has a wind-up on the Yeti and truck and its own dash light (colour and 
 | Ammo rollout | P1–P5 | Low release with blue bands and a ground marker that flashes amber near detonation | Front-of-pack hit grants ammo and removes the barrel. Unclaimed barrels explode after a 1 s fuse (owner, 2026-12-05). |
 | Rolling barrels | P1–P5 | Underhand crouch | A heavy barrel rolls down the lane and can shove a car or be deflected on impact. Jump it or change lanes. |
 | Explosive barrel | P2–P5 | Lit fuse, red glow | Blast 1.5 lanes across at the landing point |
-| Debuff barrel | P2–P5 | Green glow | Splash in the lane (sap or tinsel: less grip or steering for a few seconds) |
+| Sap barrel | P2–P5 | Green glow | Leaves a green slick on contact or when the roll ends. The patch lasts four seconds and applies a 0.55 grip multiplier, which can linger for 2.5 seconds after crossing it. No direct damage. |
 | Snow cloud | P3, P5 | Chest-beat, frost breath | Visibility drops for a few seconds |
 | Ice slick | P3, P5 | Ground-pound on the platform | Ice patch laid behind the truck, less grip |
 | Brake-check / PIT | P3, P5 | Doors slam, the truck's brake lights flash | Ram on the car behind |
