@@ -898,3 +898,12 @@ launcher (`IsRocket`), so a trigger pull doesn't also count as a bullet. Followe
 break gift stacks or take ammo barrels. Checked: the 0.419 compile (stand-in) with zero errors and warnings. Not run in game, and
 the actual numbers (the shotgun card's capacity and loads) are only known at run time: the verbose log's `Workshop RPG:` line.
 
+**Tailgating attacks (0.0.36-dev):** the owner's 2026-12-05 answer, built. `BossBrain.Tick`: a car (the truck's focus: this machine's driver
+alone, the furthest-forward human in a room) 58–125 units behind the tractor (the trailer's rear is about 55 behind it, so from just off
+the rear doors out to five car lengths) for 2 s (`CloseGap`, `CloseMinGap`, `CloseHold`) gets a close attack, up to 1.5 s before the next
+ordinary one would be due: the heavy barrel off the back (`Underhand`, its usual dash light and lane mark), alternating with a brake-check
+in the zones that have them (Village and finale). `CloseAttack`/`CloseTarget` aim it at the car close behind (`BossChase.CloseCandidate`),
+not by threat. Checked: `tools/bosssim` new `CheckTailgate` (60 and 115 units: 7 and 4+ close attacks in 24 s, drops only in the Arctic and
+at the Pole, drops and brake-checks in the Village; none at 30 units alongside or 130 at range) and every earlier check; the 0.419
+compile. Not run in game.
+

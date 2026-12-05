@@ -429,7 +429,8 @@ namespace HalfGripSantasWorkshop
 					threatCandidates.Add(human.Peer);
 				}
 			}
-			int pick = threat.Pick(threatCandidates, brain.Elapsed);
+			int pick = brain.CloseAttack ? CloseCandidate(localInReach) : threat.Pick(threatCandidates, brain.Elapsed);
+			int chosen = pick;
 			if (pick >= 0 && !(localInReach && pick-- == 0))
 			{
 				foreach (Human human in humans)
@@ -443,15 +444,42 @@ namespace HalfGripSantasWorkshop
 					}
 				}
 			}
-			if (threatCandidates.Count > 1)
+			if (threatCandidates.Count > 1 && chosen >= 0)
 			{
-				Mod.Info($"Workshop threat: attack {attackSeq} aimed at {threat.Last} of {threatCandidates.Count} in reach.");
+				Mod.Info($"Workshop threat: attack {attackSeq} aimed at {threatCandidates[chosen]} of {threatCandidates.Count} in reach{(brain.CloseAttack ? " (tailgater)" : "")}.");
 			}
 			WarnAttack(cue);
 			if (role == Role.Host)
 			{
 				Mod.Wire.Send(BossRoom.Write(cue));
 			}
+		}
+
+		/// <summary>A tailgater's attack goes to the driver close behind (nearest where the brain saw them), not by threat.</summary>
+		private int CloseCandidate(bool localInReach)
+		{
+			int best = -1, index = 0;
+			float bestGap = float.PositiveInfinity;
+			if (localInReach)
+			{
+				best = 0;
+				bestGap = Mathf.Abs(playerDistance - brain.CloseTarget);
+				index = 1;
+			}
+			foreach (Human human in humans)
+			{
+				if (human.Seen && InReach(human.Distance))
+				{
+					float gap = Mathf.Abs(human.Distance - brain.CloseTarget);
+					if (gap < bestGap)
+					{
+						best = index;
+						bestGap = gap;
+					}
+					index++;
+				}
+			}
+			return best;
 		}
 
 		/// <summary>

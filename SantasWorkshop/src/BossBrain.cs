@@ -41,6 +41,15 @@ namespace HalfGripSantasWorkshop
 		private const float TransferBraking = 96f;
 		private const float ExitDistance = 120f;
 		private const int MaxAttackBarrelsWithoutAmmo = 2;
+		/// <summary>
+		/// Owner (2026-12-05): tailgating was safe, since attacks only came 72–240 units behind the tractor. A car closer than
+		/// <see cref="CloseGap"/> (five car lengths, 70 units, past the trailer's rear about 55 behind) but not alongside (<see cref="CloseMinGap"/>)
+		/// for <see cref="CloseHold"/> seconds gets one of the existing attacks up close: a heavy barrel dropped off the back, or a
+		/// brake-check where the zone has them.
+		/// </summary>
+		internal const float CloseGap = 125f, CloseMinGap = 58f, CloseHold = 2f;
+		/// <summary>A close attack may come this much sooner than the next ordinary one, so sitting close never buys a rest.</summary>
+		private const float CloseEarly = 1.5f;
 
 		// The workshop is a breather. Its health floor matches the preceding combat zone.
 		private static readonly float[] HealthFloors = { 80f, 55f, 30f, 30f, 0f };
@@ -95,6 +104,13 @@ namespace HalfGripSantasWorkshop
 		private bool sprintGoalSet;
 		private int rollsWithoutAmmo;
 		private int specialIndex;
+		private float tailgateTime;
+		private int closeAttacks;
+
+		/// <summary>The current attack answers a tailgater (aimed at the car close behind, not spread by threat).</summary>
+		internal bool CloseAttack { get; private set; }
+		/// <summary>Where the tailgater was when the close attack started.</summary>
+		internal float CloseTarget { get; private set; }
 
 		internal BossBrain(LoopCourse course, ulong seed, float healthScale = 1f)
 		{
@@ -258,6 +274,9 @@ namespace HalfGripSantasWorkshop
 			float goalDoor = FrontIceActive || IsTruckAttack(Attack) ? 0f : Math.Clamp(Elapsed - doorReadyAt, 0f, 1f);
 			Door = MoveToward(Door, goalDoor, 3f * dt);
 
+			bool tailgating = !FrontIceActive && gap >= CloseMinGap && gap < CloseGap;
+			tailgateTime = tailgating ? tailgateTime + dt : 0f;
+
 			if (Attack != Throw.None)
 			{
 				float previous = AttackTime;
@@ -266,14 +285,32 @@ namespace HalfGripSantasWorkshop
 				if (AttackTime >= UnderhandDuration)
 				{
 					Attack = Throw.None;
+					CloseAttack = false;
 				}
 				return released;
+			}
+
+			if (tailgateTime >= CloseHold && Elapsed >= nextAttack - CloseEarly)
+			{
+				// Brake-checks only where the zone already uses them (the Village and the finale); elsewhere, and every other time,
+				// the heavy barrel straight off the back.
+				bool brake = Array.IndexOf(CurrentZone == Zone.NorthPole ? NorthPoleAttacks : CurrentZone == Zone.ArcticStart ? Array.Empty<Throw>() : WinterAttacks,
+					Throw.BrakeCheck) >= 0 && (closeAttacks & 1) == 1;
+				Attack = brake ? Throw.BrakeCheck : Throw.Underhand;
+				closeAttacks++;
+				CloseAttack = true;
+				CloseTarget = playerDistance;
+				tailgateTime = 0f;
+				AttackTime = 0f;
+				nextAttack = Elapsed + (CurrentZone == Zone.Finale ? FinaleAttackInterval : AttackInterval);
+				return Throw.None;
 			}
 
 			if (!FrontIceActive && Elapsed >= nextAttack && gap >= 72f && gap <= 240f)
 			{
 				bool ammoRoll = (rng.Next() & 1UL) == 0UL || rollsWithoutAmmo >= MaxAttackBarrelsWithoutAmmo;
 				Attack = ammoRoll ? Throw.AmmoRoll : NextSpecial();
+				CloseAttack = false;
 				rollsWithoutAmmo = ammoRoll ? 0 : rollsWithoutAmmo + 1;
 				AttackTime = 0f;
 				nextAttack = Elapsed + (CurrentZone == Zone.Finale ? FinaleAttackInterval : AttackInterval);

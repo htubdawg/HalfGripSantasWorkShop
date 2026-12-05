@@ -174,6 +174,14 @@ The owner tested the 0.95 km loop in-game and reported that it looked good.
       portal clears the truck, the drivable shoulders and the existing interior geometry.
 - [ ] Restart and leave the course. Check that scenery rebuilds once and clears with the course.
 
+## Owner's list (0.0.36-dev)
+
+- [ ] With the RPG mod: fire a rocket into the open door half. It bursts at the doors, DIRECT HIT, and the Yeti's health drops; into
+  the closed leaf or with both doors shut, a burst but no damage. The verbose log's `Workshop RPG:` line gives the shotgun and RPG loads
+  and the scale.
+- [ ] Sit right behind the trailer (within about five car lengths) for two seconds: a barrel comes off the back with the dash light and
+  lane mark; in the Village and on the Frozen Lake every other one is a brake-check. Hanging back further gets the ordinary attacks.
+
 ## Respawns, barrels, grip, start, ice sound (0.0.32-dev)
 
 - [ ] Wreck on purpose (a solo run from the multiplayer map picker counts as a room). After about a second the reindeer lift the car

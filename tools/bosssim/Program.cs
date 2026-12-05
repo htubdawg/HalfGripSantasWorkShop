@@ -20,6 +20,7 @@ CheckFrontRam();
 CheckRoomReplay();
 CheckTruckPace();
 CheckThreat();
+CheckTailgate();
 
 void CheckLaunch()
 {
@@ -521,6 +522,66 @@ static void CheckSixCarRun()
 		Require(boss.Phase == BossBrain.State.Cleared && boss.CombatTime < boss.Elapsed - 30f,
 			"The six-car run didn't clear, or the drives between loops counted as combat.");
 		Console.WriteLine($"Six cars at {dps} damage/s: cleared with {boss.CombatTime:0}s of combat in a {boss.Elapsed:0}s run.");
+	}
+}
+
+static void CheckTailgate()
+{
+	// A car sitting 60 units behind the tractor (just off the trailer's rear) used to get no attacks at all.
+	BossBrain boss = new BossBrain(new LoopCourse(), 21);
+	FinishLaunch(boss);
+	var arctic = Close(boss, 60f, 24f);
+	Require(arctic.Count >= 4 && arctic.All(a => a == BossBrain.Throw.Underhand), $"A tailgater in the Arctic got {arctic.Count} close attacks ({string.Join(",", arctic)}).");
+
+	BossBrain alongside = new BossBrain(new LoopCourse(), 21);
+	FinishLaunch(alongside);
+	Require(Close(alongside, 30f, 24f).Count == 0, "A car alongside the trailer got a tailgating attack.");
+	BossBrain far = new BossBrain(new LoopCourse(), 21);
+	FinishLaunch(far);
+	Require(Close(far, 130f, 24f).Count == 0, "A car at the ordinary range got a tailgating attack.");
+	BossBrain trailing = new BossBrain(new LoopCourse(), 21);
+	FinishLaunch(trailing);
+	Require(Close(trailing, 115f, 24f).Count >= 4, "A car four car lengths off the rear got no close attacks.");
+
+	// The Village has brake-checks: close attacks alternate the drop and the brake-check.
+	Require(boss.Hit(30f), "Could not open the tailgate test's phase.");
+	Arrive(boss, BossBrain.Zone.NorthPole);
+	var pole = Close(boss, 60f, 16f);
+	Require(pole.Count >= 2 && pole.All(a => a == BossBrain.Throw.Underhand), "The North Pole's close attacks weren't drops.");
+	Require(boss.Hit(50f), "Could not reach the tailgate test's village.");
+	Arrive(boss, BossBrain.Zone.Village);
+	var village = Close(boss, 60f, 24f);
+	Require(village.Contains(BossBrain.Throw.BrakeCheck) && village.Contains(BossBrain.Throw.Underhand), $"The Village's close attacks were {string.Join(",", village)}.");
+	Console.WriteLine($"Tailgating: {arctic.Count} drops in 24 s in the Arctic, {village.Count} drops and brake-checks in the Village, none alongside or at range.");
+
+	// Close attacks seen while a car holds `gap` behind the tractor for `seconds`.
+	static List<BossBrain.Throw> Close(BossBrain boss, float gap, float seconds)
+	{
+		var list = new List<BossBrain.Throw>();
+		float end = boss.Elapsed + seconds;
+		while (boss.Elapsed < end)
+		{
+			BossBrain.Throw before = boss.Attack;
+			float player = boss.Distance - gap;
+			boss.Tick(Tick, player, player, boss.Speed);
+			if (before == BossBrain.Throw.None && boss.Attack != BossBrain.Throw.None && boss.CloseAttack)
+			{
+				Require(Math.Abs(boss.CloseTarget - (boss.Distance - gap)) < 5f, "The close attack lost its tailgater.");
+				list.Add(boss.Attack);
+			}
+		}
+		return list;
+	}
+
+	static void Arrive(BossBrain boss, BossBrain.Zone next)
+	{
+		float deadline = boss.Elapsed + 80f;
+		while (boss.CurrentZone != next && boss.Elapsed < deadline)
+		{
+			float regroup = boss.ZoneStart(next) + 30f;
+			boss.Tick(Tick, regroup, boss.Distance - 130f, 0f);
+		}
+		Require(boss.CurrentZone == next, "The tailgate test's truck didn't arrive.");
 	}
 }
 
