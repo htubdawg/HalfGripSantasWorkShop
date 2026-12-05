@@ -292,6 +292,11 @@ differs. It doesn't compile (no game DLLs there): run `tools/check.sh` before th
 
 ## Status (keep current)
 
+**Ending audio and paired clearance (0.0.73-dev, 2026-12-05).** Halved the locomotive chuff, bell and whistle and the
+opening wall crack and landing thud source gains. A single traffic clearance offset now lifts both reindeer together.
+Both Half Grip 0.419 compiles, the boss sim and the route check passed. Live mix and tow checks are pending. Continue
+the remaining-lap tow, smooth flight and car alignment, and the wheelspin investigation in [HANDOFF.md](docs/HANDOFF.md).
+
 **Owner playtest report (0.0.72-dev, 2026-12-05).** The owner clarified that the reindeer should pick up each player where
 they are after the final fight, follow the rest of their lap, and release them just before the Arctic exit turnoff. Both the
 train and opening wall break remain too loud.

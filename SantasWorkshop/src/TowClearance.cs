@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using UnityEngine;
 
@@ -50,39 +51,46 @@ namespace HalfGripSantasWorkshop
 		internal static Box Buck(Vector3 root, Vector3 right, Vector3 up, Vector3 forward) =>
 			new Box(root + up * 2.5f, right * 1.3f, up * 4f, forward * 4.2f);
 
-		/// <summary>Anticipate closing traffic and still enforce clearance from the actual displayed poses.</summary>
-		internal static float VerticalOffset(Box buck, Vector3 velocity, IReadOnlyList<Vehicle> vehicles, float previous, float dt)
+		/// <summary>Give both bucks one lift, even when traffic is only in one buck's path.</summary>
+		internal static float VerticalOffset(ReadOnlySpan<(Box Bounds, Vector3 Velocity)> bucks, IReadOnlyList<Vehicle> vehicles,
+			float previous, float dt)
 		{
 			float settled = Mathf.Max(0f, previous - SettleSpeed * dt);
 			float offset = settled;
-			for (int i = 0; i < vehicles.Count; i++)
+			foreach (var (buck, velocity) in bucks)
 			{
-				Vehicle car = vehicles[i];
-				Vector3 motion = velocity - car.Velocity;
-				if (!ContactWindow(buck, car, motion, LookAhead, out float enter, out float exit))
-				{
-					continue;
-				}
-				var (below, above) = ClearanceInterval(buck, car);
-				if (Clip(below - settled, above - settled, motion.y, ref enter, ref exit))
-				{
-					float weight = 1f - enter / LookAhead;
-					offset = Mathf.Max(offset, (above - motion.y * enter) * weight * weight * (3f - 2f * weight));
-				}
-			}
-			// Making room for one car can expose a second above it. Recheck the field until the hoof clearance settles.
-			for (int pass = 0; pass < vehicles.Count; pass++)
-			{
-				float before = offset;
 				for (int i = 0; i < vehicles.Count; i++)
 				{
 					Vehicle car = vehicles[i];
-					if (ContactWindow(buck, car, Vector3.zero, 0f, out _, out _))
+					Vector3 motion = velocity - car.Velocity;
+					if (!ContactWindow(buck, car, motion, LookAhead, out float enter, out float exit))
 					{
-						var (below, above) = ClearanceInterval(buck, car);
-						if (below < offset && offset < above)
+						continue;
+					}
+					var (below, above) = ClearanceInterval(buck, car);
+					if (Clip(below - settled, above - settled, motion.y, ref enter, ref exit))
+					{
+						float weight = 1f - enter / LookAhead;
+						offset = Mathf.Max(offset, (above - motion.y * enter) * weight * weight * (3f - 2f * weight));
+					}
+				}
+			}
+			// Lifting both bucks can bring either one into a higher car. Each pass clears at least one more overlap.
+			for (int pass = 0; pass < bucks.Length * vehicles.Count; pass++)
+			{
+				float before = offset;
+				foreach (var (buck, _) in bucks)
+				{
+					for (int i = 0; i < vehicles.Count; i++)
+					{
+						Vehicle car = vehicles[i];
+						if (ContactWindow(buck, car, Vector3.zero, 0f, out _, out _))
 						{
-							offset = above;
+							var (below, above) = ClearanceInterval(buck, car);
+							if (below < offset && offset < above)
+							{
+								offset = above;
+							}
 						}
 					}
 				}

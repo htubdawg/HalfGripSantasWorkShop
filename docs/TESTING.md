@@ -6,6 +6,13 @@ the owner's results in `CLAUDE.md`'s Status. See the build sequence in [PLAN.md]
 Setup: HalfGripTools 1.0.6, `SantasWorkshop/` in `<game>\BepInEx\HalfGripMods\`, `Debug.VerboseLog=true` in the mod's cfg. The log is
 `BepInEx\LogOutput.log`.
 
+## Ending audio and paired reindeer (0.0.73-dev)
+
+- Keep the normal music and engine levels. Listen to the opening wall crack and ice landings from the grid, then to the
+  train's chuff, bell and whistle on the Arctic exit. Check that all cues are audible without drowning out the cockpit mix.
+- Clear a phase with another car crossing one buck's path. Check that both reindeer climb and descend together with their
+  traces attached. Repeat during departure and from both views in a matching two-driver room.
+
 ## Reindeer clearance (0.0.72-dev)
 
 - Clear a phase with cars bunched and one facing away. Watch both when a buck moves toward a car and when a car closes

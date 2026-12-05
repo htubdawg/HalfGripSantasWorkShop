@@ -4,13 +4,19 @@
 
 For notes-only and documentation-only changes, review the diff and skip compilation, per the owner. See [AGENTS.md](../AGENTS.md).
 
-The owner reported five follow-ups for 0.0.72-dev. See the [plan](PLAN.md#ending-audio-and-tow-playtest-follow-up-0072-dev).
-After the final truck fight, the reindeer pick up each player wherever they are, follow the remainder of their lap, and
-release them just before the Arctic exit turnoff. Lower the train and ice-wall break further. Keep the two reindeer together,
-smooth their climbs and descents, and align the car's rotation with their movement. Investigate player-controlled wheelspin
-and a wheel-speed reading while towed. These items are pending implementation.
+In 0.0.73-dev, the train chuff, bell and whistle and the opening ice wall crack and fragment thuds use half their prior
+source gains. Each reindeer pair shares its traffic clearance lift. Both Half Grip 0.419 compiles, the boss sim and the route
+check passed. The tight North Pole route check covers both bucks through departure, including 140 ms of stand-in playback
+delay. The [live checks](TESTING.md#ending-audio-and-paired-reindeer-0073-dev) are pending.
 
-The development build is 0.0.72-dev on `gpt-branch-two`. Phase-tow reindeer now clear the displayed local and remote cars.
+Continue the [playtest follow-up](PLAN.md#ending-audio-and-tow-playtest-follow-up-0072-dev). The final tow still needs to
+follow each player's remaining lap from their pickup point and release before the Arctic exit fork. The pair's clearance
+correction can still make a sharp climb, and the car's alignment through a climb and descent needs work. In Half Grip 0.419,
+`CarControllerNew.UpdateWheelSpin` derives visual spin from rolling speed and tire force. `SpeedDashboard.Update` reads
+the chassis's forward speed. A tow keeps the car body kinematic, so player-driven wheelspin and a matching dashboard
+reading need a separate check of how to represent airborne driven-wheel speed.
+
+In 0.0.72-dev, phase-tow reindeer now clear the displayed local and remote cars.
 Each buck anticipates nearby chassis and adjusts its height while the car follows its synchronized path. Both Half Grip 0.419
 compiles, the boss sim and the route check passed. The route check reproduced the tight North Pole overlap and tested the
 adjusted poses through fly-off, both with and without simulated stand-in lag. The largest immediate correction in that

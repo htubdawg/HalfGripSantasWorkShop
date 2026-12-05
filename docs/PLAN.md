@@ -150,10 +150,10 @@ sleigh sparkles were hard to notice. This pass is implemented in 0.0.43–0.0.46
 - **Complete each player's lap on the final tow.** Pick up each player from their position when the last fight ends. Follow
   the remaining lap route, then give control back just before the Arctic exit turnoff so the player drives the turn and
   continues to the finish. Check players picked up at different points around the lap.
-- **Turn down the train and opening ice-wall break.** Both are still far too loud after the earlier reduction. Lower both
-  in the cockpit mix and check them with the engine and music audible.
-- **Keep the two reindeer together.** In one tow, one deer flew roughly 10 feet above the car while the other stayed at
-  its normal height. Keep the pair visually aligned during clearance maneuvers.
+- **Turn down the train and opening ice-wall break (implemented in 0.0.73-dev).** The train chuff, bell and whistle and
+  the opening wall crack and fragment thuds use half their 0.0.72-dev source gains. Check with the engine and music audible.
+- **Keep the two reindeer together (implemented in 0.0.73-dev).** Both bucks use one vertical clearance offset based on
+  traffic in either buck's path. Check their formation during the tow and as they fly away.
 - **Smooth the tow and align the car with the team.** The deer still climb and descend sharply, and the car does not
   rotate with their movement. Smooth the climbs and descents while keeping clearance, and have the car follow the team's turns.
 - **Allow wheelspin during tows if feasible.** Check whether players can spin the driven wheels while being carried. If

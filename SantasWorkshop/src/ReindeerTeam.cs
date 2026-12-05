@@ -209,7 +209,7 @@ namespace HalfGripSantasWorkshop
 			private readonly Transform[][] bones = new Transform[2][];
 			private readonly LineRenderer[] traces = new LineRenderer[2];
 			private readonly Vector3[] previousBucks = new Vector3[2];
-			private readonly float[] clearanceOffsets = new float[2];
+			private float clearanceOffset;
 			private bool drawn;
 			private Vector3 departurePosition;
 			private Quaternion departureHeading;
@@ -255,15 +255,19 @@ namespace HalfGripSantasWorkshop
 			{
 				root.SetPositionAndRotation(position, heading);
 				Vector3 right = heading * Vector3.right, up = heading * Vector3.up, forward = heading * Vector3.forward;
+				Span<(TowClearance.Box Bounds, Vector3 Velocity)> bucks = stackalloc (TowClearance.Box, Vector3)[2];
 				for (int i = 0; i < bones.Length; i++)
 				{
-					Transform[] rig = bones[i];
 					Vector3 nominal = position + heading * TowClearance.BuckOffset(i);
 					Vector3 velocity = drawn && dt > 0f ? Vector3.ClampMagnitude((nominal - previousBucks[i]) / dt, 500f) : Vector3.zero;
 					previousBucks[i] = nominal;
-					var bounds = TowClearance.Buck(nominal, right, up, forward);
-					clearanceOffsets[i] = TowClearance.VerticalOffset(bounds, velocity, vehicles, clearanceOffsets[i], dt);
-					rig[0].parent.position = nominal + Vector3.up * clearanceOffsets[i];
+					bucks[i] = (TowClearance.Buck(nominal, right, up, forward), velocity);
+				}
+				clearanceOffset = TowClearance.VerticalOffset(bucks, vehicles, clearanceOffset, dt);
+				for (int i = 0; i < bones.Length; i++)
+				{
+					Transform[] rig = bones[i];
+					rig[0].parent.position = previousBucks[i] + Vector3.up * clearanceOffset;
 					model.Gallop(rig, strideTime, i == 0 ? 0.32f : 2.71f);
 
 					var rope = traces[i];

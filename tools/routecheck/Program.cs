@@ -820,7 +820,8 @@ static void CheckTowVehicleClearance(ChasePath path, PhaseFlight[] flights, floa
 	var headings = new Vector3[slots];
 	var previousCars = new Vector3[slots];
 	var previousBucks = new Vector3[slots, 2];
-	var lifts = new float[slots, 2];
+	var lifts = new float[slots];
+	var bucks = new (TowClearance.Box Bounds, Vector3 Velocity)[2];
 	int uncorrected = 0;
 	float highestLift = 0f, sharpestRise = 0f;
 	string riseAt = "";
@@ -871,21 +872,23 @@ static void CheckTowVehicleClearance(ChasePath path, PhaseFlight[] flights, floa
 				Vector3 nominal = root + right * offset.x + up * offset.y + forward * offset.z;
 				TowClearance.Box bounds = TowClearance.Buck(nominal, right, up, forward);
 				Vector3 velocity = frame == 0 ? Vector3.zero : Vector3.ClampMagnitude((nominal - previousBucks[slot, buck]) / Step, 500f);
-				float lift = TowClearance.VerticalOffset(bounds, velocity, cars, lifts[slot, buck], Step);
-				highestLift = Math.Max(highestLift, lift);
-				if (frame > 0 && lift - lifts[slot, buck] > sharpestRise)
-				{
-					sharpestRise = lift - lifts[slot, buck];
-					riseAt = $"{clock:0.00}s slot {slot}/{buck} ({lifts[slot, buck]:0.00} -> {lift:0.00})";
-				}
-				foreach (var car in cars)
-				{
-					if (BuckTouchesCar(bounds, car, 0f)) uncorrected++;
-					Require(!BuckTouchesCar(bounds, car, lift), $"The North Pole tow buck crossed a car at {clock:0.00}s, slot {slot}, delay {roomDelay}.");
-				}
-				lifts[slot, buck] = lift;
+				bucks[buck] = (bounds, velocity);
 				previousBucks[slot, buck] = nominal;
 			}
+			float lift = TowClearance.VerticalOffset(bucks, cars, lifts[slot], Step);
+			highestLift = Math.Max(highestLift, lift);
+			if (frame > 0 && lift - lifts[slot] > sharpestRise)
+			{
+				sharpestRise = lift - lifts[slot];
+				riseAt = $"{clock:0.00}s slot {slot} ({lifts[slot]:0.00} -> {lift:0.00})";
+			}
+			foreach (var (bounds, _) in bucks)
+			foreach (var car in cars)
+			{
+				if (BuckTouchesCar(bounds, car, 0f)) uncorrected++;
+				Require(!BuckTouchesCar(bounds, car, lift), $"The North Pole tow pair crossed a car at {clock:0.00}s, slot {slot}, delay {roomDelay}.");
+			}
+			lifts[slot] = lift;
 		}
 	}
 	Require(uncorrected > 0, "The tight North Pole tow did not reproduce the previous deer/car overlap.");
@@ -909,22 +912,31 @@ static void CheckCrossingDirections()
 {
 	const float Step = 0.02f;
 	var vehicles = new TowClearance.Vehicle[1];
+	var bucks = new (TowClearance.Box Bounds, Vector3 Velocity)[2];
 	foreach (bool movingBuck in new[] { true, false })
 	{
 		float lift = 0f;
-		bool anticipated = false;
+		bool anticipated = false, reachedCrossing = false;
 		for (int frame = 0; frame < 100; frame++)
 		{
 			Vector3 moving = Vector3.right * (frame * Step * 48f - 28f);
 			Vector3 velocity = Vector3.right * 48f;
-			vehicles[0] = CarAt(movingBuck ? Vector3.zero : moving, Vector3.forward, movingBuck ? Vector3.zero : velocity, 1.5f);
-			var buck = TowClearance.Buck(movingBuck ? moving : Vector3.zero, Vector3.right, Vector3.up, Vector3.forward);
-			lift = TowClearance.VerticalOffset(buck, movingBuck ? velocity : Vector3.zero, vehicles, lift, Step);
-			bool needsLift = BuckTouchesCar(buck, vehicles[0], 0f);
-			anticipated |= !needsLift && lift > 0f && frame < 29;
-			Require(!BuckTouchesCar(buck, vehicles[0], lift), "A moving buck and car overlapped during a perpendicular crossing.");
+			vehicles[0] = CarAt((movingBuck ? Vector3.zero : moving) + Vector3.forward * 16f, Vector3.forward,
+				movingBuck ? Vector3.zero : velocity, 1.5f);
+			Vector3 root = movingBuck ? moving : Vector3.zero;
+			for (int buck = 0; buck < bucks.Length; buck++)
+			{
+				var bounds = TowClearance.Buck(root + TowClearance.BuckOffset(buck), Vector3.right, Vector3.up, Vector3.forward);
+				bucks[buck] = (bounds, movingBuck ? velocity : Vector3.zero);
+			}
+			lift = TowClearance.VerticalOffset(bucks, vehicles, lift, Step);
+			bool needsLift = BuckTouchesCar(bucks[0].Bounds, vehicles[0], 0f) || BuckTouchesCar(bucks[1].Bounds, vehicles[0], 0f);
+			reachedCrossing |= needsLift;
+			anticipated |= !reachedCrossing && lift > 0f;
+			Require(!BuckTouchesCar(bucks[0].Bounds, vehicles[0], lift) && !BuckTouchesCar(bucks[1].Bounds, vehicles[0], lift),
+				"A tow pair and car overlapped during a perpendicular crossing.");
 		}
-		Require(anticipated && lift == 0f, "The buck failed to climb ahead of traffic or settle after it passed.");
+		Require(anticipated && reachedCrossing && lift == 0f, "The tow pair failed to climb ahead of traffic or settle after it passed.");
 	}
 	Console.WriteLine("Relative-motion clearance passed with a moving car or a moving buck.");
 }

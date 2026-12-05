@@ -14,7 +14,7 @@ namespace HalfGripSantasWorkshop
 	internal sealed class ArcticFinale : MonoBehaviour
 	{
 		private const float CheckInterval = 0.2f;
-		private const float ChuffVolume = 0.64f;
+		private const float ChuffVolume = 0.32f;
 		private readonly List<Object> owned = new List<Object>();
 		private TrackManager manager;
 		private Transform course;
@@ -61,8 +61,8 @@ namespace HalfGripSantasWorkshop
 			string arctic = Path.Combine(folder, "arctic");
 			Transform engine = train.Cars[0];
 			chuff = Speaker(engine, SleighAssets.ReadPcm(Path.Combine(arctic, "train-chuff.wav"), "Train chuff", owned), true, ChuffVolume);
-			bell = Speaker(engine, SleighAssets.ReadPcm(Path.Combine(arctic, "train-bell.wav"), "Train bell", owned), true, 0.48f);
-			whistle = Speaker(engine, SleighAssets.ReadPcm(Path.Combine(arctic, "train-whistle.wav"), "Train whistle", owned), false, 0.8f);
+			bell = Speaker(engine, SleighAssets.ReadPcm(Path.Combine(arctic, "train-bell.wav"), "Train bell", owned), true, 0.24f);
+			whistle = Speaker(engine, SleighAssets.ReadPcm(Path.Combine(arctic, "train-whistle.wav"), "Train whistle", owned), false, 0.4f);
 			steam = Steam(train.SteamOutlet, Path.Combine(arctic, "steam.png"), shader);
 			try
 			{
