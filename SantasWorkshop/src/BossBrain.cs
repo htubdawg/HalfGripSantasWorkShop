@@ -489,6 +489,15 @@ namespace HalfGripSantasWorkshop
 			if (!TwoYeti && tailgateTime >= CloseHold && Elapsed >= nextAttack - CloseEarly)
 			{
 				Attack = Throw.Underhand;
+				if (CurrentZone == Zone.NorthPole)
+				{
+					// Early drops take ordinary attack slots. Honor the same ammo limit even when a driver stays close.
+					if (rollsWithoutAmmo >= MaxAttackBarrelsWithoutAmmo)
+					{
+						Attack = Throw.AmmoRoll;
+					}
+					rollsWithoutAmmo = Attack == Throw.AmmoRoll ? 0 : rollsWithoutAmmo + 1;
+				}
 				CloseAttack = true;
 				CloseTarget = playerDistance;
 				tailgateTime = 0f;

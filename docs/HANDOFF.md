@@ -4,7 +4,12 @@
 
 For notes-only and documentation-only changes, review the diff and skip compilation, per the owner. See [AGENTS.md](../AGENTS.md).
 
-The development build is 0.0.70-dev on `gpt-branch-two`. The [playtest follow-up](PLAN.md#transition-and-co-op-playtest-follow-up-2026-12-05)
+The development build is 0.0.71-dev on `gpt-branch-two`. At the North Pole, tailgate drops now count toward the two-hazard
+limit before an ammo drop. The boss sim reproduced 65 seconds without ammo before the fix and recorded a longest interval
+of 10.0 s at close range afterward. Both Half Grip 0.419 compiles, the boss sim and route check passed.
+The [in-game check](TESTING.md#north-pole-ammo-cadence-0071-dev) is pending.
+
+In 0.0.70-dev the [playtest follow-up](PLAN.md#transition-and-co-op-playtest-follow-up-2026-12-05)
 now gives human drivers priority on ammo barrels, reserves any spare barrel for one low-ammo ally, checks room drivers when
 allies change lanes and restores the original ammo blue. Both Half Grip 0.419 compiles, the boss sim and route check passed.
 The [material preview](restored-ammo-blue.jpg) was inspected. [In-game checks](TESTING.md#ally-spacing-and-ammo-barrels-0070-dev)

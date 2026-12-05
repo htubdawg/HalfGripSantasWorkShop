@@ -132,6 +132,8 @@ sleigh sparkles were hard to notice. This pass is implemented in 0.0.43–0.0.46
 
 ## Transition and co-op playtest follow-up (2026-12-05)
 
+- **North Pole ammo cadence (fixed in 0.0.71-dev).** Early drops at close range count toward the two-hazard limit before ammo.
+  Check a sustained close chase and a chase at regular attack range.
 - **Deer phase through cars during phase transitions.** Check the full path from pickup through release. Include the reindeer
   and the cars in clearance checks so a moving deer cannot pass through a car and a moving car cannot pass through a deer.
   Verify both directions in solo and multiplayer.

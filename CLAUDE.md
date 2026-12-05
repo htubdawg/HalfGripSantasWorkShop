@@ -291,6 +291,12 @@ differs. It doesn't compile (no game DLLs there): run `tools/check.sh` before th
 
 ## Status (keep current)
 
+**North Pole ammo cadence (0.0.71-dev, 2026-12-05).** The owner saw Phase 2 go 30 seconds or more without an ammo barrel.
+Early tailgate drops bypassed the ordinary ammo counter. The boss sim reproduced 65 seconds with 19 hazard drops and zero
+ammo at a steady close gap. The North Pole now counts early drops toward the two-hazard limit and schedules ammo in the
+next drop when that limit is reached. The sim kept ammo gaps at or below 10.0 s at 60 and 100 game units behind the tractor
+and 16.5 s at 160 units. Both 0.419 compiles, the boss sim and route check passed. [Live check](docs/TESTING.md#north-pole-ammo-cadence-0071-dev) pending.
+
 **Ally spacing and ammo rollout (0.0.70-dev, 2026-12-05).** Physical contact let any bot take a barrel even when the
 pickup planner deferred to a human. The planner is now the only ally claim path. On-road humans who can reach the barrel
 get priority, with a 0.25 s allowance for delayed room updates. One ally with three rounds or fewer can collect an unreserved

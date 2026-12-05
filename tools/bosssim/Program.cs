@@ -27,6 +27,7 @@ CheckRoomReplay();
 CheckTruckPace();
 CheckThreat();
 CheckTailgate();
+CheckNorthPoleAmmoCadence();
 CheckRoomRam();
 CheckResults();
 
@@ -942,7 +943,8 @@ static void CheckTailgate()
 	Require(boss.Hit(30f), "Could not open the tailgate test's phase.");
 	Arrive(boss, BossBrain.Zone.NorthPole);
 	var pole = Close(boss, 60f, 16f);
-	Require(pole.Count >= 2 && pole.All(a => a == BossBrain.Throw.Underhand), "The North Pole's close attacks weren't drops.");
+	Require(pole.Contains(BossBrain.Throw.Underhand) && pole.Contains(BossBrain.Throw.AmmoRoll) && pole.All(BossBrain.IsBarrel),
+		"The North Pole's close attacks should include both heavy and ammo drops.");
 	Require(boss.Hit(50f), "Could not reach the tailgate test's village.");
 	Arrive(boss, BossBrain.Zone.Village);
 	var village = Close(boss, 60f, 24f);
@@ -1171,6 +1173,50 @@ static void CheckZoneAttacks()
 			}
 		}
 		Require(expected.All(seen.Contains) && boss.CanDamage, "The phase did not release its planned attacks.");
+	}
+}
+
+static void CheckNorthPoleAmmoCadence()
+{
+	foreach (float gap in new[] { 60f, 100f, 160f })
+	{
+		var boss = new BossBrain(new LoopCourse(), 21);
+		FinishLaunch(boss);
+		while (!boss.CanDamage)
+		{
+			float player = boss.Distance - gap;
+			boss.Tick(Tick, player, player, boss.Speed);
+		}
+		Require(boss.Hit(30f), "Could not clear the Arctic for the North Pole ammo check.");
+		float deadline = boss.Elapsed + 110f;
+		while (boss.CurrentZone != BossBrain.Zone.NorthPole && boss.Elapsed < deadline)
+		{
+			boss.Tick(Tick, boss.ZoneStart(BossBrain.Zone.NorthPole) + 30f, boss.Distance - gap, boss.Speed);
+		}
+		Require(boss.CurrentZone == BossBrain.Zone.NorthPole, "The North Pole ammo check did not reach the second phase.");
+		float start = boss.Elapsed, lastAmmo = start, longestGap = 0f;
+		int ammo = 0, hazards = 0, consecutiveHazards = 0;
+		while (boss.Elapsed - start < 65f)
+		{
+			float player = boss.Distance - gap;
+			BossBrain.Throw released = boss.Tick(Tick, player, player, boss.Speed);
+			if (released == BossBrain.Throw.AmmoRoll)
+			{
+				longestGap = Math.Max(longestGap, boss.Elapsed - lastAmmo);
+				lastAmmo = boss.Elapsed;
+				ammo++;
+				consecutiveHazards = 0;
+			}
+			else if (released != BossBrain.Throw.None)
+			{
+				hazards++;
+				Require(++consecutiveHazards <= 2, $"North Pole at {gap} units behind released three hazards before ammo.");
+			}
+		}
+		longestGap = Math.Max(longestGap, boss.Elapsed - lastAmmo);
+		Require(longestGap <= 17f && hazards > 0,
+			$"North Pole at {gap} units behind: {ammo} ammo releases, {hazards} hazards, up to {longestGap:0.0}s without ammo.");
+		Console.WriteLine($"North Pole at {gap:0} units behind: {ammo} ammo releases, {hazards} hazards, longest dry spell {longestGap:0.0}s.");
 	}
 }
 

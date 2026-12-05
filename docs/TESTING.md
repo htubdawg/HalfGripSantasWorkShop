@@ -6,6 +6,12 @@ the owner's results in `CLAUDE.md`'s Status. See the build sequence in [PLAN.md]
 Setup: HalfGripTools 1.0.6, `SantasWorkshop/` in `<game>\BepInEx\HalfGripMods\`, `Debug.VerboseLog=true` in the mod's cfg. The log is
 `BepInEx\LogOutput.log`.
 
+## North Pole ammo cadence (0.0.71-dev)
+
+- In Phase 2, follow just behind the trailer for 45–60 seconds and watch the barrel releases. An ammo barrel should follow
+  at most two hazard drops when the truck keeps attacking. Repeat farther back within attack range and compare the release
+  timing on both machines in a matching two-driver room.
+
 ## Ally spacing and ammo barrels (0.0.70-dev)
 
 - Approach the same ammo barrel as an ally at close range with a depleted rack. Repeat as the joining driver in a matching
