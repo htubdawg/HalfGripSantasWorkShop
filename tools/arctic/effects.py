@@ -1,4 +1,4 @@
-"""Build original Arctic effect sprites and mono train cues."""
+"""Build original Arctic effect sprites, mono train cues and the ice wall's break and landing sounds."""
 from math import cos, exp, pi, sin, tau
 from pathlib import Path
 import random
@@ -103,6 +103,74 @@ def chuffs():
     return samples
 
 
+def fade_ends(samples, start=.002, end=.04):
+    """Ramp both ends to silence so the clip starts and stops without a click."""
+    lead, tail = int(RATE * start), int(RATE * end)
+    count = len(samples)
+    for i in range(lead):
+        samples[i] *= i / lead
+    for i in range(tail):
+        samples[count - 1 - i] *= i / tail
+    return samples
+
+
+def ice_crack():
+    """The wall giving way: a sharp crack, glassy shards ringing, a low groan and a crumble of small pieces."""
+    rng = random.Random(1204)
+    count = int(RATE * 1.8)
+    samples = [0.0] * count
+    previous = 0.0
+    for i in range(count):
+        t = i / RATE
+        noise = rng.uniform(-1, 1)
+        # A difference of white noise keeps the crack bright, without the hiss of a long tail.
+        bright = noise - previous
+        previous = noise
+        crack = 1.3 * bright * exp(-t * 26) + .55 * noise * exp(-t * 9)
+        groan = exp(-t * 5.5) * min(1, t * 160) * (.85 * sin(tau * 52 * t) + .5 * sin(tau * 83 * t + 1.1 * sin(tau * 3 * t)))
+        samples[i] = crack + groan
+    # Shards ring at their own inharmonic pitches, each starting a moment apart.
+    for hz, strength, decay in ((1870, .26, 7), (2630, .22, 9), (3410, .2, 11), (4720, .15, 13), (5930, .12, 16), (7390, .08, 19)):
+        start = rng.uniform(0, .07)
+        for i in range(int(RATE * start), count):
+            elapsed = i / RATE - start
+            samples[i] += strength * min(1, elapsed * 900) * exp(-elapsed * decay) * sin(tau * hz * elapsed)
+    # Small pieces crumbling off, thinning out.
+    for _ in range(90):
+        start = .04 + 1.5 * rng.random() ** 1.8
+        hz = rng.uniform(1900, 6400)
+        strength = rng.uniform(.05, .2) * exp(-start * 1.2)
+        decay = rng.uniform(45, 90)
+        for i in range(int(RATE * start), min(count, int(RATE * (start + .12)))):
+            elapsed = i / RATE - start
+            samples[i] += strength * exp(-elapsed * decay) * (sin(tau * hz * elapsed) + .6 * rng.uniform(-1, 1))
+    return fade_ends(samples, end=.25)
+
+
+def ice_thud():
+    """A fragment landing on the snow: a falling low thump with a short crunch."""
+    rng = random.Random(1205)
+    count = int(RATE * .6)
+    samples = [0.0] * count
+    roll = 0.0
+    for i in range(count):
+        t = i / RATE
+        noise = rng.uniform(-1, 1)
+        roll = .8 * roll + .2 * noise
+        # The pitch falls from 74 to 44 Hz as the block settles.
+        phase = tau * (44 * t + 30 * (1 - exp(-t * 14)) / 14)
+        thump = exp(-t * 11) * min(1, t * 400) * sin(phase)
+        crunch = exp(-t * 28) * (1.1 * roll + .35 * noise)
+        samples[i] = 1.2 * thump + crunch
+    for _ in range(14):
+        start = rng.uniform(0, .16)
+        hz = rng.uniform(2100, 5200)
+        for i in range(int(RATE * start), min(count, int(RATE * (start + .05)))):
+            elapsed = i / RATE - start
+            samples[i] += .14 * exp(-elapsed * 80) * sin(tau * hz * elapsed)
+    return fade_ends(samples, end=.12)
+
+
 def preview(images, path):
     plate = Image.new("RGBA", (1120, 430), (12, 22, 43, 255))
     glow, flakes, puffs = images
@@ -128,5 +196,7 @@ if __name__ == "__main__":
     write_wave("train-bell", [bell(i / RATE) for i in range(RATE * 5)], .76)
     write_wave("train-whistle", [whistle(i / RATE) for i in range(RATE * 3)], .82)
     write_wave("train-chuff", chuffs(), .70)
+    write_wave("ice-crack", ice_crack(), .9)
+    write_wave("ice-thud", ice_thud(), .8)
     if len(sys.argv) > 1:
         preview(images, Path(sys.argv[1]))

@@ -119,7 +119,7 @@ docs/trailer-preview.jpg   the assembled truck and open, empty and closed views 
 | `FinaleTimeline.cs` | Where the train stops, its approach and braking, and the sleigh's sampled flight line (no Unity types) |
 | `ArcticFinale.cs` | The Arctic exit's reward: the train runs in and stands at the station, the sleigh sweeps in behind it |
 | `IceWallPlan.cs` | The Arctic start's ice wall: where it stands, when it breaks and each fragment's flight (no Unity types) |
-| `ArcticStart.cs` | Builds the ice wall and bursts it as the truck reaches it; the aurora ribbon round the camera over the Arctic roads |
+| `ArcticStart.cs` | Builds the ice wall and bursts it as the truck reaches it, with its crack and landing thuds; the aurora ribbon round the camera over the Arctic roads |
 | `WorkshopProps.cs` | Shootable gift stacks and debris that slows the truck |
 | `WorkshopStage.cs`, `WorkshopStageLayout.cs`, `WorkshopDressingModels.cs` | Drive-through factory, scenery, conveyor and the Yeti's present grab |
 | `WorkshopRescue.cs`, `TowRules.cs` | Player and AI wreck recovery, pack rendezvous, and driving handoff |
@@ -750,3 +750,15 @@ emissive material for the lantern glass and bulbs, and a 0.33 × 15.8 capsule ro
 spots filled, nearest dressing 3.6 units beyond the road edge); `tools/bosssim`; rendered in the three.js preview from the exported
 mesh (routecheck's fifth file) and looked at ([sheet](docs/street-lamps.jpg)). Not run in game: frame rate (about 124k triangles
 more), how bright the bulbs read at night at pixelization 4.
+
+**Ice wall sounds (0.0.30-dev, 2026-12-05):** the owner said to continue the plan (stay on `claude-branch-one`); no report on
+0.0.28/0.0.29 yet. Closed the 0.0.22-dev gap "no ice sound": `tools/arctic/effects.py` synthesizes `arctic/ice-crack.wav` (1.8 s:
+a bright noise crack, six inharmonic shard tones, a 52/83 Hz groan and a thinning crumble of small clicks) and `ice-thud.wav`
+(0.6 s: a thump falling 74 → 44 Hz with a short crunch), 24 kHz mono like the train cues; the existing sprites and train cues
+regenerate byte for byte. `ArcticStart` plays the crack from the wall's middle at the break and each fragment's thud at
+`IceWallPlan.LandTime` (now shared with `Pose`), on the piece, pitched 0.82–1.10 by index; 3D, linear roll-off, no mixer group (as
+the finale). A sound failure leaves the wall breaking silently. The house-lights plan item needed nothing: the Village kit's
+facades and cottages already carry eaves bulbs. Checked: the 0.419 compile (stand-in) with zero errors and warnings;
+`tools/routecheck` (new: each fragment is in the air 0.05 s before its thud and down at it, landings 0.37–1.23 s); `tools/bosssim`;
+waveforms and spectrograms plotted and looked at ([plot](docs/ice-wall-sounds.png)); not listened to (no audio in the cloud
+session). Not run in game: loudness against the engines and music.

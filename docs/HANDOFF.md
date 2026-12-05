@@ -1,20 +1,20 @@
 # Handoff
 
-## Now (2026-12-05, 0.0.29-dev on `claude-branch-one`)
+## Now (2026-12-05, 0.0.30-dev on `claude-branch-one`)
 
-- **0.0.28-dev, Workshop boarding and physics barrels** (owner report after 0.0.27-dev): built (CLAUDE.md Status "Workshop
-  boarding, physics barrels"). `BossBrain` (`DriveToWorkshop`, `HallAnchor`/`BoardPoint`/`BoardStart`, `WorkshopScene`, `TimeLimit`
-  360), `WorkshopStageLayout` (scene timing, take-off, crawl speed), `WorkshopStage.PoseScene`, `BossTruck.LeapYeti`, `ChaseBarrel`
-  (all barrels rigidbodies, `Size` 1.6, ammo fuse 1 s). Checked: stand-in compile, `tools/bosssim` (Workshop scene asserts in the
-  complete runs), `tools/routecheck` (boarding road and take-off). Checklist in [TESTING.md](TESTING.md#workshop-boarding-physics-barrels-0028-dev).
-  Watch for: whether the leap reads at pixelization 4, cars catching the crawl, shoved explosives blowing away from their ring,
-  barrels clipping the doors at release.
-- **0.0.29-dev, street lamps** (owner: continue): finished (CLAUDE.md Status "Street lamps"). `StreetLampMesh`, `DressingPlan.Lamps`,
-  `RouteDressing.PlaceLamps`, `VillageAssets.Own`. Checked: stand-in compile, `tools/routecheck` (footprint, kerb fill), `tools/bosssim`,
-  three.js render ([sheet](street-lamps.jpg)): `dotnet run --project tools/routecheck -c Release -- legs.csv placements.json - - lamp.json`,
-  then `node tools/dressing/render.mjs <three> legs.csv placements.json <views> <out> - - lamp.json`. Checklist in TESTING.md.
-- Next step: the owner's run of 0.0.29-dev (Workshop boarding, physics barrels, lamps). Without a report, the plan's next open
-  items: tailgating attacks and smooth truck motion wait on the owner's go-ahead; the Workshop building rework waits on the owner.
+- **0.0.30-dev, ice wall sounds** (owner: continue the plan, stay on `claude-branch-one`): built (CLAUDE.md Status "Ice wall
+  sounds"). `tools/arctic/effects.py` (`ice_crack`, `ice_thud`, `fade_ends`) writes `SantasWorkshop/arctic/ice-crack.wav` and
+  `ice-thud.wav`; `ArcticStart.BuildSounds` plays the crack at the break and each fragment's thud at `IceWallPlan.LandTime`.
+  Checked: stand-in compile (0/0), `tools/routecheck` (thud timing against the sampled flight), `tools/bosssim`, the
+  [waveform plot](ice-wall-sounds.png). Not listened to; not run in game. Checklist line in [TESTING.md](TESTING.md#ice-wall-sounds-0030-dev).
+- The plan's house lights need nothing more: the Village kit's facades and cottages already have eaves bulbs (`tools/village/build.py`
+  `bulbs`). The plan's own sky and weather copy is not needed while the owner is happy with Mountain Night's snowy night profile
+  (`MountainSnowyNightProfile`); don't start it unasked.
+- **0.0.29-dev, street lamps** and **0.0.28-dev, Workshop boarding and physics barrels**: unchanged, still awaiting the owner's run
+  ([lamps](TESTING.md#street-lamps-0029-dev), [boarding](TESTING.md#workshop-boarding-physics-barrels-0028-dev)).
+- Next step: the owner's run of 0.0.28–0.0.30. Every plan item that doesn't wait on the owner is now built. Waiting on the owner's
+  go-ahead: tailgating attacks, smooth truck motion, the two-Yeti pickup (needs Blender), the Workshop building rework, the room
+  ram cue (after a two-human room test, or sooner if asked), and a two-human room test itself.
 
 ## Earlier (0.0.27-dev)
 

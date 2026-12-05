@@ -64,6 +64,15 @@ namespace HalfGripSantasWorkshop
 			return (vSide, vUp, vForward, ax / length, ay / length, az / length, 160f + 260f * u1);
 		}
 
+		/// <summary>Seconds from the break until the fragment comes down on the snow, where its landing thud plays.</summary>
+		internal static float LandTime(int piece)
+		{
+			var (_, startUp) = Rest(piece);
+			float up = Launch(piece).Up;
+			float drop = Math.Max(0f, startUp - RestHeight);
+			return (up + (float)Math.Sqrt(up * up + 2f * Gravity * drop)) / Gravity;
+		}
+
 		/// <summary>
 		/// Offset from the fragment's rest place (across, up, forward along the road) and its spin angle in degrees, at a time
 		/// after the break: a ballistic arc, a slide to a stop on landing, a rest, then a slow sink into the snow.
@@ -72,8 +81,7 @@ namespace HalfGripSantasWorkshop
 		{
 			var (_, startUp) = Rest(piece);
 			var v = Launch(piece);
-			float drop = Math.Max(0f, startUp - RestHeight);
-			float land = (v.Up + (float)Math.Sqrt(v.Up * v.Up + 2f * Gravity * drop)) / Gravity;
+			float land = LandTime(piece);
 			float horizontal = (float)Math.Sqrt(v.Side * v.Side + v.Forward * v.Forward);
 			float slide = horizontal / Friction;
 			float t = Math.Max(0f, time);

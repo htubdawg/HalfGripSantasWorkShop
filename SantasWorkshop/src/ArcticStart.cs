@@ -8,7 +8,8 @@ namespace HalfGripSantasWorkshop
 {
 	/// <summary>
 	/// The Arctic start (PLAN P1): an ice wall across the staging road hides the parked truck behind the grid and bursts
-	/// when the truck's bumper reaches it at green, and the northern lights hang over the Arctic roads. Cosmetic, per machine.
+	/// when the truck's bumper reaches it at green, with a crack as it goes and a thud where each fragment lands, and the
+	/// northern lights hang over the Arctic roads. Cosmetic, per machine.
 	/// </summary>
 	internal sealed class ArcticStart : MonoBehaviour
 	{
@@ -31,6 +32,9 @@ namespace HalfGripSantasWorkshop
 		private Transform wall;
 		private float breakClock = -1f, greenClock = -1f;
 		private bool wallDone;
+		private AudioSource crack;
+		private AudioSource[] thuds;
+		private float[] landTimes;
 
 		private Transform aurora;
 		private Mesh auroraMesh;
@@ -52,6 +56,20 @@ namespace HalfGripSantasWorkshop
 			{
 				start.DropWall();
 				Mod.Log.LogWarning("Could not build the Arctic ice wall: " + e);
+			}
+			if (start.wall != null)
+			{
+				try
+				{
+					start.BuildSounds(Path.Combine(folder, "arctic"));
+				}
+				catch (Exception e)
+				{
+					// The wall still breaks, silently.
+					start.crack = null;
+					start.thuds = null;
+					Mod.Log.LogWarning("Could not load the ice wall's sounds: " + e);
+				}
 			}
 			try
 			{
@@ -91,6 +109,43 @@ namespace HalfGripSantasWorkshop
 				var launch = IceWallPlan.Launch(i);
 				axes[i] = new Vector3(launch.AxisX, launch.AxisY, launch.AxisZ);
 			}
+		}
+
+		/// <summary>
+		/// The crack plays from the wall's middle; each fragment carries its own thud for its landing, pitched a little apart
+		/// (fixed by its index) so eight landings don't sound like one sample.
+		/// </summary>
+		private void BuildSounds(string arctic)
+		{
+			AudioClip crackClip = SleighAssets.ReadPcm(Path.Combine(arctic, "ice-crack.wav"), "Ice wall crack", owned);
+			AudioClip thudClip = SleighAssets.ReadPcm(Path.Combine(arctic, "ice-thud.wav"), "Ice fragment thud", owned);
+			var middle = new GameObject("Ice wall crack");
+			middle.transform.SetParent(wall, false);
+			middle.transform.localPosition = Vector3.up * (IceWallPlan.Height * 0.5f);
+			crack = Speaker(middle, crackClip, 1f, 60f, 1400f);
+			thuds = new AudioSource[pieces.Length];
+			landTimes = new float[pieces.Length];
+			for (int i = 0; i < pieces.Length; i++)
+			{
+				thuds[i] = Speaker(pieces[i].gameObject, thudClip, 0.75f, 30f, 900f);
+				thuds[i].pitch = 0.82f + 0.07f * (i % 5);
+				landTimes[i] = IceWallPlan.LandTime(i);
+			}
+		}
+
+		private static AudioSource Speaker(GameObject host, AudioClip clip, float volume, float near, float far)
+		{
+			AudioSource source = host.AddComponent<AudioSource>();
+			source.clip = clip;
+			source.loop = false;
+			source.volume = volume;
+			source.playOnAwake = false;
+			source.spatialBlend = 1f;
+			source.rolloffMode = AudioRolloffMode.Linear;
+			source.minDistance = near;
+			source.maxDistance = far;
+			source.dopplerLevel = 0f;
+			return source;
 		}
 
 		private void BuildAurora(ChasePath path, Shader fallback, string file)
@@ -190,8 +245,23 @@ namespace HalfGripSantasWorkshop
 				}
 				breakClock = 0f;
 				Mod.Info("The truck burst through the Arctic ice wall.");
+				if (crack != null)
+				{
+					crack.Play();
+				}
 			}
+			float before = breakClock;
 			breakClock += Time.deltaTime;
+			if (thuds != null)
+			{
+				for (int i = 0; i < thuds.Length; i++)
+				{
+					if (before < landTimes[i] && breakClock >= landTimes[i])
+					{
+						thuds[i].Play();
+					}
+				}
+			}
 			for (int i = 0; i < pieces.Length; i++)
 			{
 				var pose = IceWallPlan.Pose(i, breakClock);

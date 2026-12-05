@@ -322,6 +322,7 @@ Console.WriteLine($"Set dressing: {dressing.Count} pieces, nearest {closest:0.0}
 		backRow = Math.Min(backRow, TestRoute.GridSlot(slot).x - 7f);
 	}
 	float reach = float.NegativeInfinity, showing = float.PositiveInfinity, wide = 0f;
+	float firstLand = float.PositiveInfinity, lastLand = 0f;
 	for (int i = 0; i < IceWallPlan.Count; i++)
 	{
 		var (side, up) = IceWallPlan.Rest(i);
@@ -339,6 +340,13 @@ Console.WriteLine($"Set dressing: {dressing.Count} pieces, nearest {closest:0.0}
 			}
 			settled = pose.Forward;
 		}
+		// The landing thud plays at LandTime: the fragment must be in the air just before it and on the snow from then on.
+		float land = IceWallPlan.LandTime(i);
+		Require(land > 0.2f && land < 2.5f, $"Ice fragment {i + 1} lands {land:0.00} s after the break.");
+		Require(up + IceWallPlan.Pose(i, land - 0.05f).Up > IceWallPlan.RestHeight + 0.2f, $"Ice fragment {i + 1} is down before its thud.");
+		Require(Math.Abs(up + IceWallPlan.Pose(i, land + 0.001f).Up - IceWallPlan.RestHeight) < 0.01f, $"Ice fragment {i + 1} isn't down at its thud.");
+		firstLand = Math.Min(firstLand, land);
+		lastLand = Math.Max(lastLand, land);
 		var end = IceWallPlan.Pose(i, IceWallPlan.Lifetime);
 		showing = Math.Min(showing, up + end.Up + IceWallPlan.PieceReach);
 		var mid = IceWallPlan.Pose(i, 0.5f);
@@ -363,7 +371,7 @@ Console.WriteLine($"Set dressing: {dressing.Count} pieces, nearest {closest:0.0}
 	}
 	Require(wallGap >= 1f, $"A dressing piece stands {wallGap:0.0} units from the ice wall.");
 	Console.WriteLine($"Arctic start: wall {IceWallPlan.WallDistance - bumper:0} units ahead of the parked truck, breaks {IceWallPlan.BreakDelay:0.00} s after green, " +
-		$"fragments rest by {reach:0} (back row {backRow:0}), {wide:0} units wide at most, dressing {wallGap:0.0} units clear.");
+		$"fragments land {firstLand:0.00}–{lastLand:0.00} s and rest by {reach:0} (back row {backRow:0}), {wide:0} units wide at most, dressing {wallGap:0.0} units clear.");
 }
 
 // Arctic finale: the train stands with the locomotive by the finish and the middle coach at the platform, it starts on laid

@@ -174,6 +174,12 @@ The owner tested the 0.95 km loop in-game and reported that it looked good.
       portal clears the truck, the drivable shoulders and the existing interior geometry.
 - [ ] Restart and leave the course. Check that scenery rebuilds once and clears with the course.
 
+## Ice wall sounds (0.0.30-dev)
+
+- [ ] From the grid at green: a sharp crack with ringing shards as the truck bursts the wall behind you, then a few low thuds
+  as the pieces land behind the back row (about 0.4 to 1.2 s later). Say whether it is too loud or quiet against the engines
+  and music, and whether it sounds like ice.
+
 ## Street lamps (0.0.29-dev)
 
 - [ ] Drive the North Pole and Village loops at night, pixelization 4: lamps with wreaths and warm bulbs stand in the gaps between

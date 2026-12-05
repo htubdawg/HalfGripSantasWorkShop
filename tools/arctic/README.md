@@ -8,7 +8,7 @@ The [editable GLBs](models/) and the generated [game meshes](../../SantasWorksho
 | Arctic scenery | Snowbank, stepped ice shelf and an ice-spire cluster. Each has a ground pivot. |
 | Berkshire train | Original low-poly interpretation of Pere Marquette 1225 with a 2-8-4 wheel arrangement, tender and repeatable passenger coach. The assembled GLB shows two coaches. Individual GLBs include the rolling stock bodies, axle sets and coupling rods. |
 | North Pole railway | Repeatable 6 m straight rail section with 1.435 m gauge and railheads at 0.30 m. The station is an 18 m platform with a heated shelter. Its open boarding edge is on the local −X side. |
-| Atmosphere and train effects | A horizontally tileable aurora curtain, three snow sprites and three steam puffs, plus original bell, whistle and chuff recordings synthesized as 24 kHz mono PCM. |
+| Atmosphere and train effects | A horizontally tileable aurora curtain, three snow sprites and three steam puffs, plus original bell, whistle and chuff recordings and the ice wall's crack and fragment thud, synthesized as 24 kHz mono PCM ([waveforms](../../docs/ice-wall-sounds.png)). |
 
 ## Assembly
 
