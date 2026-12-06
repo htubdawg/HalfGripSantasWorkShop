@@ -30,6 +30,9 @@ namespace HalfGripSantasWorkshop
 		private Vector3 fixedFrom, fixedTo, plannedPosition, plannedVelocity;
 		private Quaternion fixedFromRotation, fixedToRotation, trailerFrom, trailerTo;
 		private bool posed;
+		private Bounds cabBounds, trailerBounds;
+		private readonly List<TowClearance.Vehicle> wreckBounds = new List<TowClearance.Vehicle>(2);
+		internal IReadOnlyList<TowClearance.Vehicle> WreckBounds => wreckBounds;
 		private float frontRamOffset;
 		private BoxCollider rearBumperCollider;
 		private Light brakeLamp, barrelLamp;
@@ -87,6 +90,8 @@ namespace HalfGripSantasWorkshop
 			tractor = Part(transform, "Tractor", BossModel.Tractor, materials);
 			trailer = Part(tractor, "Trailer shell", BossModel.Trailer, materials, BossModel.Kingpin, shotSurface: true);
 			BuildCollisions();
+			cabBounds = LocalBounds(tractorBody);
+			trailerBounds = LocalBounds(trailerBody);
 			GameObject brake = new GameObject("Truck brake flash");
 			brake.transform.SetParent(trailer, false);
 			brake.transform.localPosition = new Vector3(0f, 3f, Rear - 1.1f);
@@ -245,6 +250,17 @@ namespace HalfGripSantasWorkshop
 			return proxy.transform;
 		}
 
+		private static Bounds LocalBounds(Rigidbody body)
+		{
+			Bounds extent = default;
+			foreach (BoxCollider box in body.GetComponents<BoxCollider>())
+			{
+				extent.Encapsulate(box.center - box.size * 0.5f);
+				extent.Encapsulate(box.center + box.size * 0.5f);
+			}
+			return extent;
+		}
+
 		private static void PlaceBody(Rigidbody body, Vector3 position, Quaternion rotation, bool reset)
 		{
 			if (reset)
@@ -328,7 +344,7 @@ namespace HalfGripSantasWorkshop
 			return keys;
 		}
 
-		internal void Pose(ChasePath path, BossBrain brain, float pitSide = 0f, float targetLane = 0f, float dt = 0f,
+		internal void Pose(ChasePath path, BossBrain brain, float targetLane = 0f, float dt = 0f,
 			bool initial = false, bool? ramming = null, Vector3 remoteHitch = default, float cutoffSweep = 0f)
 		{
 			ToStep();
@@ -336,10 +352,6 @@ namespace HalfGripSantasWorkshop
 			float ramLane = frontRam ? Mathf.Clamp(targetLane, -BarrelRules.LaneWidth, BarrelRules.LaneWidth) : 0f;
 			frontRamOffset = Mathf.MoveTowards(frontRamOffset, ramLane, 18f * dt);
 			float maneuver = frontRamOffset;
-			if (!frontRam && brain.Attack == BossBrain.Throw.Pit)
-			{
-				maneuver += BossBrain.CutoffOffset(brain.AttackTime, 7f * pitSide);
-			}
 			if (!frontRam && brain.Attack == BossBrain.Throw.Cutoff)
 			{
 				maneuver += BossBrain.CutoffOffset(brain.AttackTime, cutoffSweep);
@@ -403,7 +415,7 @@ namespace HalfGripSantasWorkshop
 				wheel.localRotation = Quaternion.Euler(wheelAngle, 0f, 0f);
 			}
 			bool flashBrakes = (int)(brain.AttackTime * 9f) % 2 == 0;
-			brakeLamp.enabled = brain.Attack == BossBrain.Throw.BrakeCheck
+			brakeLamp.enabled = brain.Attack is BossBrain.Throw.BrakeCheck or BossBrain.Throw.Cutoff
 				? BossBrain.Braking(brain.AttackTime) || (brain.AttackTime < BossBrain.BrakeRelease && flashBrakes)
 				: BossBrain.IsTruckAttack(brain.Attack) && flashBrakes;
 			PoseYeti(BossBrain.IsRoofAttack(brain.Attack) ? BossBrain.Throw.None : brain.Attack, brain.AttackTime);
@@ -460,6 +472,10 @@ namespace HalfGripSantasWorkshop
 
 		internal void PoseWreck(TruckWreck wreck, float age, Vector3 hitchAngles)
 		{
+			if (wreckBounds.Count != 0)
+			{
+				return;
+			}
 			Vector3 start = new Vector3(wreck.X, wreck.Y, wreck.Z);
 			Vector3 velocity = new Vector3(wreck.VelocityX, 0f, wreck.VelocityZ);
 			Quaternion heading = Quaternion.Euler(0f, wreck.Yaw, 0f);
@@ -482,10 +498,29 @@ namespace HalfGripSantasWorkshop
 				trailerBody.collisionDetectionMode = CollisionDetectionMode.ContinuousSpeculative;
 				trailerBody.isKinematic = true;
 			}
-			PlaceBody(tractorBody, at, rotation, reset: false);
-			PlaceBody(trailerBody, at + rotation * TruckHitch.Origin(relative), rotation * relative, reset: false);
+			Vector3 trailerAt = at + rotation * TruckHitch.Origin(relative);
+			Quaternion trailerRotation = rotation * relative;
+			bool settled = age >= TruckFinaleRules.WreckSlideTime;
+			PlaceBody(tractorBody, at, rotation, reset: settled);
+			PlaceBody(trailerBody, trailerAt, trailerRotation, reset: settled);
+			if (settled)
+			{
+				fixedFrom = fixedTo;
+				fixedFromRotation = fixedToRotation;
+				trailerFrom = trailerTo;
+				wreckBounds.Add(WreckBox(cabBounds, at, rotation));
+				wreckBounds.Add(WreckBox(trailerBounds, trailerAt, trailerRotation));
+			}
 			brakeLamp.enabled = barrelLamp.enabled = false;
 			ToStep();
+		}
+
+		private static TowClearance.Vehicle WreckBox(Bounds bounds, Vector3 at, Quaternion rotation)
+		{
+			Vector3 forward = rotation * Vector3.forward;
+			var body = new TowClearance.Box(at + rotation * bounds.center,
+				rotation * Vector3.right * bounds.extents.x, rotation * Vector3.up * bounds.extents.y, forward * bounds.extents.z);
+			return new TowClearance.Vehicle(body, forward, Vector3.zero);
 		}
 
 		private void PoseYeti(BossBrain.Throw attack, float time)

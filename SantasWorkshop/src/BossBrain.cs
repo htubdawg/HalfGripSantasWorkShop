@@ -9,7 +9,7 @@ namespace HalfGripSantasWorkshop
 		internal enum State { Chasing, Sprinting, Regrouping, Workshop, Cleared, Escaped, TruckFight, TruckCrash }
 		internal enum Zone { ArcticStart, NorthPole, Village, Workshop, Finale, ArcticExit }
 		/// <summary>The attacks. <see cref="FrostBolt"/> and <see cref="IceWall"/> are the roof Yeti's ice magic (the finale).</summary>
-		internal enum Throw { None, AmmoRoll, Underhand, Explosive, IceBarrel, Snow, Ice, BrakeCheck, Pit, FrostBolt, IceWall, Cutoff }
+		internal enum Throw { None, AmmoRoll, Underhand, Explosive, IceBarrel, Snow, Ice, BrakeCheck, FrostBolt, IceWall, Cutoff }
 
 		internal const float MaxHealth = 100f;
 		internal const float TruckDurability = 24f;
@@ -22,9 +22,9 @@ namespace HalfGripSantasWorkshop
 		internal const float TimeLimit = 420f;
 		internal const float UnderhandRelease = 23f / 24f;
 		internal const float UnderhandDuration = 45f / 24f;
-		internal const float CutoffRelease = 0.55f;
-		internal const float CutoffHold = 1.28f;
-		private const float SwerveInterval = 5f;
+		internal const float CutoffRelease = 0.88f;
+		internal const float CutoffPeak = 1.58f;
+		internal const float CutoffDuration = 2.4f;
 		internal const float BrakeRelease = 0.65f;
 		private const float BrakeEnd = 1.4f;
 		private const float FirstAttack = 3f;
@@ -74,11 +74,11 @@ namespace HalfGripSantasWorkshop
 		/// (<see cref="Throw.None"/> marks a barrel slot: ammo and a hazard by turns). Brake checks depend on the pack's position.
 		/// </summary>
 		private static readonly Throw[] TwoYetiAttacks = { Throw.FrostBolt, Throw.None, Throw.IceWall,
-			Throw.FrostBolt, Throw.None, Throw.IceWall, Throw.Pit };
+			Throw.FrostBolt, Throw.None, Throw.IceWall };
 		private static readonly Throw[] TwoYetiHazards = { Throw.Explosive, Throw.IceBarrel, Throw.Underhand };
 		/// <summary>How far the trailer's doors open in the two-Yeti phase, to drop a barrel: a crack.</summary>
 		internal const float DoorAjar = 0.4f;
-		private static readonly Throw[] WinterAttacks = { Throw.Snow, Throw.Ice, Throw.Pit,
+		private static readonly Throw[] WinterAttacks = { Throw.Snow, Throw.Ice,
 			Throw.Explosive, Throw.IceBarrel, Throw.Underhand };
 		private readonly LoopCourse course;
 		private readonly Rng rng;
@@ -146,19 +146,18 @@ namespace HalfGripSantasWorkshop
 		/// trailer's Yeti hides.
 		/// </summary>
 		internal bool TwoYeti => CurrentZone == Zone.Finale;
-		internal static bool IsTruckAttack(Throw kind) => kind is Throw.BrakeCheck or Throw.Pit or Throw.Cutoff;
+		internal static bool IsTruckAttack(Throw kind) => kind is Throw.BrakeCheck or Throw.Cutoff;
 		internal static float ReleaseTime(Throw kind) => kind switch
 		{
 			Throw.Cutoff => CutoffRelease,
 			Throw.BrakeCheck => BrakeRelease,
 			_ => UnderhandRelease,
 		};
+		internal static float AttackDuration(Throw kind) => kind == Throw.Cutoff ? CutoffDuration : UnderhandDuration;
 		internal static bool Braking(float time) => time >= BrakeRelease && time < BrakeEnd;
 		internal static bool IsRoofAttack(Throw kind) => kind is Throw.FrostBolt or Throw.IceWall;
 		internal static bool IsBarrel(Throw kind) => kind is Throw.AmmoRoll or Throw.Underhand or Throw.Explosive or Throw.IceBarrel;
 		private float nextAttack = FirstAttack;
-		private float nextCutoff, nextSwerve;
-		private float swerveSide;
 		private float nextBrake;
 		private float spillClearsAt;
 		private float doorReadyAt = 1f;
@@ -227,23 +226,26 @@ namespace HalfGripSantasWorkshop
 
 		internal void EndFrontRam() => frontRamAt = -1f;
 
-		private bool CanSweep => Fighting && !Launching && !FrontRamActive && Attack == Throw.None && Elapsed >= spillClearsAt;
-		internal bool CanCutoff => CanSweep && Elapsed >= nextCutoff && (!TruckTarget || Elapsed < nextSwerve);
+		internal bool CanCutoff => Fighting && !Launching && !FrontRamActive && Attack == Throw.None &&
+			Speed >= 42f && Elapsed >= nextBrake && Elapsed >= spillClearsAt;
 
-		/// <summary>Pick a driver who will still be beside the rig as it moves into the passing lane.</summary>
+		/// <summary>Pick a car that will overlap the trailer after the truck brakes into its path.</summary>
 		internal float CutoffScore(float lead, float lateral, float closing, float acrossSpeed, out float sweep)
 		{
+			const float aimAt = 1.25f;
+			float brakingTime = aimAt - BrakeRelease;
+			float speedLost = Math.Max(0f, Speed - 14f);
+			float ramp = Math.Min(brakingTime, speedLost / ChaseBraking);
+			float projectedLead = lead + closing * aimAt + 0.5f * ChaseBraking * ramp * ramp + speedLost * (brakingTime - ramp);
 			float side = lateral < 0f ? -1f : 1f;
-			float projectedLead = lead + closing * 0.85f;
-			float projectedOffset = (lateral + acrossSpeed * 0.85f) * side;
-			sweep = side * Math.Clamp(projectedOffset - 7f, 4f, 10f);
-			if (lead < -65f || lead > 13f || Math.Abs(lateral) < 7f || Math.Abs(lateral) > 21f ||
-				projectedLead < -47f || projectedLead > 8f || projectedOffset < 7f || projectedOffset > 20f ||
-				closing < (TruckTarget ? -12f : 2f))
+			float projectedOffset = (lateral + acrossSpeed * aimAt) * side;
+			sweep = side * Math.Clamp(projectedOffset - 2f, 5f, 16f);
+			if (lead < -66f || lead > 5f || Math.Abs(lateral) < 6.5f ||
+				projectedLead < -49f || projectedLead > 4f || projectedOffset < 6.5f || projectedOffset > 21f)
 			{
 				return float.PositiveInfinity;
 			}
-			return Math.Abs(projectedLead + 20f) * 0.25f + Math.Abs(projectedOffset - 13f);
+			return Math.Abs(projectedLead + 26f) * 0.35f + Math.Abs(projectedOffset - 12f);
 		}
 
 		internal bool TryCutoff(float score)
@@ -252,36 +254,14 @@ namespace HalfGripSantasWorkshop
 			{
 				return false;
 			}
-			BeginCutoff();
+			BeginBrake(Throw.Cutoff);
 			return true;
-		}
-
-		/// <summary>The truck alternates sides during P6 even while the drivers hang back.</summary>
-		internal float TrySwerve()
-		{
-			if (!TruckTarget || !CanSweep || Elapsed < nextSwerve)
-			{
-				return 0f;
-			}
-			BeginCutoff();
-			nextSwerve = Elapsed + SwerveInterval;
-			swerveSide = -swerveSide;
-			return swerveSide * 7f;
-		}
-
-		private void BeginCutoff()
-		{
-			Attack = Throw.Cutoff;
-			AttackTime = 0f;
-			CloseAttack = false;
-			nextCutoff = Elapsed + (TruckTarget ? 2.6f : 5f);
-			nextAttack = Math.Max(nextAttack, Elapsed + UnderhandDuration + CloseEarly + 0.5f);
 		}
 
 		internal static float CutoffOffset(float time, float sweep)
 		{
-			float push = Math.Clamp((time - CutoffRelease) / 0.60f, 0f, 1f);
-			float recovery = Math.Clamp((time - CutoffHold) / (UnderhandDuration - CutoffHold), 0f, 1f);
+			float push = Math.Clamp((time - CutoffRelease) / (CutoffPeak - CutoffRelease), 0f, 1f);
+			float recovery = Math.Clamp((time - CutoffPeak) / (CutoffDuration - CutoffPeak), 0f, 1f);
 			return sweep * (push * push * (3f - 2f * push) - recovery * recovery * (3f - 2f * recovery));
 		}
 
@@ -303,13 +283,18 @@ namespace HalfGripSantasWorkshop
 			{
 				return false;
 			}
-			Attack = Throw.BrakeCheck;
+			BeginBrake(Throw.BrakeCheck);
+			return true;
+		}
+
+		private void BeginBrake(Throw attack)
+		{
+			Attack = attack;
 			AttackTime = 0f;
 			CloseAttack = false;
 			tailgateTime = 0f;
 			nextBrake = Elapsed + (TruckTarget ? 4f : 8f);
 			nextAttack = Elapsed + (TruckTarget ? 4f : TwoYeti ? FinaleAttackInterval : AttackInterval);
-			return true;
 		}
 
 		/// <summary>Return the attack released during this tick exactly once.</summary>
@@ -406,7 +391,7 @@ namespace HalfGripSantasWorkshop
 				roadSpeed = RoadSpeed(Distance, cap, RoadBraking);
 				targetSpeed = roadSpeed;
 			}
-			else if (Attack == Throw.BrakeCheck && Braking(AttackTime + dt))
+			else if ((Attack is Throw.BrakeCheck or Throw.Cutoff) && Braking(AttackTime + dt))
 			{
 				targetSpeed = Math.Min(targetSpeed, 14f);
 			}
@@ -429,7 +414,7 @@ namespace HalfGripSantasWorkshop
 				AttackTime += dt;
 				float releaseAt = ReleaseTime(Attack);
 				Throw released = previous < releaseAt && AttackTime >= releaseAt ? Attack : Throw.None;
-				if (AttackTime >= UnderhandDuration)
+				if (AttackTime >= AttackDuration(Attack))
 				{
 					Attack = Throw.None;
 					CloseAttack = false;
@@ -494,7 +479,7 @@ namespace HalfGripSantasWorkshop
 		{
 			float roadSpeed = RoadSpeed(Distance, CruiseSpeed, RoadBraking);
 			float speed = roadSpeed;
-			if (Attack == Throw.BrakeCheck && Braking(AttackTime + dt))
+			if ((Attack is Throw.BrakeCheck or Throw.Cutoff) && Braking(AttackTime + dt))
 			{
 				speed = Math.Min(speed, 14f);
 			}
@@ -513,7 +498,7 @@ namespace HalfGripSantasWorkshop
 				float previous = AttackTime;
 				AttackTime += dt;
 				float releaseAt = ReleaseTime(Attack);
-				if (AttackTime >= UnderhandDuration)
+				if (AttackTime >= AttackDuration(Attack))
 				{
 					Attack = Throw.None;
 				}
@@ -611,7 +596,7 @@ namespace HalfGripSantasWorkshop
 		/// <summary>A follower starts the host's attack, <paramref name="since"/> seconds into it by the shared clock.</summary>
 		internal bool BeginAttack(Throw kind, float since)
 		{
-			if (!Fighting || since >= UnderhandDuration)
+			if (!Fighting || since >= AttackDuration(kind))
 			{
 				return false;
 			}
@@ -654,7 +639,7 @@ namespace HalfGripSantasWorkshop
 			AttackTime += dt;
 			float releaseAt = ReleaseTime(Attack);
 			Throw released = previous < releaseAt && AttackTime >= releaseAt ? Attack : Throw.None;
-			if (AttackTime >= UnderhandDuration)
+			if (AttackTime >= AttackDuration(Attack))
 			{
 				Attack = Throw.None;
 			}
@@ -746,9 +731,7 @@ namespace HalfGripSantasWorkshop
 					Health = MaxHealth;
 					spillClearsAt = 0f;
 					nextAttack = Elapsed + 3f;
-					nextCutoff = Elapsed + 2f;
-					nextSwerve = Elapsed + SwerveInterval;
-					swerveSide = 1f;
+					nextBrake = Math.Max(nextBrake, Elapsed + 2f);
 				}
 				else
 				{

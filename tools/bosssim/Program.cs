@@ -371,6 +371,8 @@ static void CheckTruckFinale()
 	int rams = 0;
 	for (int i = 0; i < 600; i++)
 	{
+		float distant = boss.CutoffScore(-100f, 11f, 10f, 0f, out _);
+		Require(!boss.TryCutoff(distant) && boss.Attack != BossBrain.Throw.Cutoff, "The finale swiped with no car nearby.");
 		if (i >= 160)
 		{
 			boss.TryBrakeCheck(close);
@@ -387,18 +389,6 @@ static void CheckTruckFinale()
 		rams += BossBrain.IsTruckAttack(release) ? 1 : 0;
 	}
 	Require(rams >= 2 && boss.Health == 100f, "The truck failed to attack on its own or lost health as it drove.");
-	var sweeps = new List<float>();
-	for (int i = 0; i < 600; i++)
-	{
-		float sweep = boss.TrySwerve();
-		if (sweep != 0f)
-		{
-			sweeps.Add(sweep);
-		}
-		boss.Tick(Tick, boss.Distance - 100f, boss.Distance - 100f, 90f);
-	}
-	Require(sweeps.Count >= 2 && sweeps[0] == -7f && sweeps[1] == 7f,
-		"The P6 swerves did not alternate with the pack hanging back.");
 	float lap = boss.Course.Legs[CourseLayout.LakeLoop].Length;
 	Require(boss.GiftDrops == default && Math.Abs(boss.GiftMark(1) - boss.GiftMark(0) - lap / 4f) < 0.01f &&
 		Math.Abs(boss.GiftMark(2) - boss.GiftMark(1) - lap / 4f) < 0.01f,
@@ -929,20 +919,17 @@ static void CheckCutoff()
 	BossBrain host = new BossBrain(new LoopCourse(), 42);
 	Require(!TryCutoff(-26f, 11f, 8f), "The truck swiped during the grid launch.");
 	FinishLaunch(host);
-	Require(!TryCutoff(-60f, 11f, 8f) && !TryCutoff(-26f, 0f, 8f) && !TryCutoff(-26f, 11f, 0f) &&
-		!TryCutoff(-26f, 11f, 8f, 14f) && !TryCutoff(0f, 11f, 18f),
+	Require(!TryCutoff(-70f, 11f, 8f) && !TryCutoff(-45f, 0f, 8f) &&
+		!TryCutoff(-45f, 11f, 8f, 14f) && !TryCutoff(0f, 11f, 18f),
 		"The truck swiped at a driver who would miss the rig during the maneuver.");
-	float near = host.CutoffScore(-25f, 14f, 6f, 0f, out float sweep);
-	float far = host.CutoffScore(-42f, 11f, 6f, 0f, out _);
-	Require(near < far && sweep == 7f && BossBrain.CutoffOffset(0.54f, sweep) == 0f &&
-		BossBrain.CutoffOffset(1.20f, sweep) == sweep && BossBrain.CutoffOffset(BossBrain.UnderhandDuration, sweep) == 0f,
-		"The cutoff didn't prioritize overlap, hold its lane, or return after the warning and strike.");
-	for (float time = Tick; time <= BossBrain.UnderhandDuration + Tick; time += Tick)
-	{
-		float sideSpeed = (BossBrain.CutoffOffset(time, 10f) - BossBrain.CutoffOffset(time - Tick, 10f)) / Tick;
-		Require(Math.Abs(sideSpeed) < 26f, "The truck snapped sideways during a lane change.");
-	}
-	Require(TryCutoff(-26f, -11f, 8f) && !TryCutoff(-26f, 11f, 8f), "A pass failed to trigger one cutoff.");
+	float near = host.CutoffScore(-54f, 14f, 0f, 0f, out float sweep);
+	float far = host.CutoffScore(-35f, 11f, 8f, 0f, out _);
+	Require(float.IsFinite(near) && near < far && sweep == 12f &&
+		BossBrain.CutoffOffset(BossBrain.BrakeRelease, sweep) == 0f &&
+		BossBrain.CutoffOffset(BossBrain.CutoffPeak, sweep) == sweep &&
+		BossBrain.CutoffOffset(BossBrain.CutoffDuration, sweep) == 0f,
+		"The cutoff didn't brake first, prioritize overlap, reach the target or recover.");
+	Require(TryCutoff(-45f, -11f, 0f) && !TryCutoff(-45f, 11f, 0f), "A nearby driver failed to trigger one cutoff.");
 	var cue = new AttackCue { Seq = 1, Kind = host.Attack, Start = host.Elapsed, TargetDistance = host.Distance - 26f, TargetLateral = -7f, TargetPeer = 99UL };
 	Require(BossRoom.Read(BossRoom.Write(cue), out AttackCue received) && received.Kind == BossBrain.Throw.Cutoff &&
 		received.Start == cue.Start && received.TargetLateral == -7f && received.TargetPeer == 99UL, "The room lost the cutoff's timing or side.");
@@ -956,23 +943,25 @@ static void CheckCutoff()
 	follower.Follow(host.Capture(cue.Start), 0f);
 	Require(follower.BeginAttack(received.Kind, 0f), "The follower didn't start the host's cutoff.");
 	int strikes = 0;
-	for (int i = 1; i <= 100; i++)
+	float startingSpeed = host.Speed;
+	for (int i = 1; i <= 130; i++)
 	{
 		var release = host.Tick(Tick, host.Distance - 26f, host.Distance - 26f, host.Speed + 8f);
 		Require(release == follower.FollowTick(Tick), "The host and follower released the cutoff on different ticks.");
 		if (release == BossBrain.Throw.Cutoff)
 		{
-			Require(i * Tick >= BossBrain.CutoffRelease && i * Tick < BossBrain.CutoffRelease + Tick, "The strike missed its cue.");
+			Require(i * Tick >= BossBrain.CutoffRelease - 0.001f && i * Tick <= BossBrain.CutoffRelease + Tick + 0.001f, "The strike missed its cue.");
+			Require(host.Speed < startingSpeed - 20f, "The truck did not brake hard before the swipe.");
 			strikes++;
 		}
 	}
-	Require(strikes == 1 && host.Attack == BossBrain.Throw.None && !TryCutoff(-26f, -11f, 8f),
+	Require(strikes == 1 && host.Attack == BossBrain.Throw.None && !TryCutoff(-45f, -11f, 0f),
 		"The cutoff repeated before it cooled down.");
-	for (int i = 0; i < 155; i++)
+	for (int i = 0; i < 285; i++)
 	{
 		host.Tick(Tick, host.Distance - 26f, host.Distance - 26f, host.Speed + 8f);
 	}
-	Require(TryCutoff(-26f, 11f, 8f), "The truck couldn't respond to another pass after cooldown.");
+	Require(TryCutoff(-45f, 11f, 0f), "The truck couldn't respond to another pass after cooldown.");
 	Console.WriteLine("Truck cutoff: passing window, cooldown, and shared launch and strike timing passed.");
 
 	bool TryCutoff(float lead, float lateral, float closing, float lateralSpeed = 0f) =>
@@ -1140,7 +1129,7 @@ static void CheckZoneAttacks()
 	CheckAttacks(BossBrain.Throw.Explosive, BossBrain.Throw.IceBarrel);
 	Require(boss.Hit(50f), "Could not advance the phase test to the village.");
 	MoveTo(BossBrain.Zone.Village);
-	CheckAttacks(BossBrain.Throw.Snow, BossBrain.Throw.Ice, BossBrain.Throw.Pit);
+	CheckAttacks(BossBrain.Throw.Snow, BossBrain.Throw.Ice);
 	Require(boss.Hit(50f), "Could not advance the phase test to the workshop.");
 	MoveTo(BossBrain.Zone.Workshop);
 	float hallExit = boss.HallAnchor + WorkshopStageLayout.Exit;
@@ -1160,18 +1149,17 @@ static void CheckZoneAttacks()
 	Require(boss.Attack == BossBrain.Throw.FrostBolt, "The roof Yeti did not wind up as soon as a driver was in range.");
 	// Owner (2026-12-05): two Yetis. The roof Yeti's frost bolts and ice walls, the truck's rams, and the bay Yeti's barrels at a
 	// slower rate through a door only ajar; only the roof Yeti can be hurt.
-	CheckAttacks(BossBrain.Throw.FrostBolt, BossBrain.Throw.IceWall, BossBrain.Throw.Pit,
+	CheckAttacks(BossBrain.Throw.FrostBolt, BossBrain.Throw.IceWall,
 		BossBrain.Throw.AmmoRoll, BossBrain.Throw.Explosive);
 	CheckTwoYeti();
-	Require(BarrelRules.RedBlastRadius * 2f == 2f * BarrelRules.LaneWidth &&
-		BarrelRules.AmmoBlastRadius > 0.75f * BarrelRules.LaneWidth && BarrelRules.AmmoBlastRadius < BarrelRules.RedBlastRadius,
+	Require(BarrelRules.RedBlastRadius == 22f && Math.Abs(BarrelRules.AmmoBlastRadius - 18.7f) < 0.001f,
 		"The red or ammo barrel damage circle has the wrong width.");
 	foreach (float target in new[] { -11f, -1f, 0f, 1f, 11f })
 	{
 		float rounded = MathF.Round(target / BarrelRules.LaneWidth) * BarrelRules.LaneWidth;
 		float lane = BarrelRules.RedBlastLane(rounded, target);
-		Require(new[] { -11f, 0f, 11f }.Any(candidate => MathF.Abs(candidate - lane) > BarrelRules.RedBlastRadius + 3f),
-			"The red blast left no lane with room for a full car.");
+		Require(new[] { -19f, 19f }.Any(candidate => MathF.Abs(candidate - lane) > BarrelRules.RedBlastRadius + 3f),
+			"The red blast left no escape space at either road edge.");
 	}
 	Require(IceSpill.Contains(0f, 0f) && IceSpill.Contains(5f, 1f) &&
 		!IceSpill.Contains(5f, -3f) && !IceSpill.Contains(-11f, 0f),

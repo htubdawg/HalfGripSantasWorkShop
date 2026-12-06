@@ -6,6 +6,20 @@ the owner's results in `CLAUDE.md`'s Status. See the build sequence in [PLAN.md]
 Setup: HalfGripTools 1.0.6, `SantasWorkshop/` in `<game>\BepInEx\HalfGripMods\`, `Debug.VerboseLog=true` in the mod's cfg. The log is
 `BepInEx\LogOutput.log`.
 
+## Ice attacks, truck swipes and wreck clearance (0.0.88-dev)
+
+- [ ] In a two-player room, place one car in a snow cloud or frost-bolt impact and the other outside it. Confirm the affected
+  driver gets an opaque snowy whiteout for three seconds and the other driver can still see the road.
+- [ ] Hit an ice barrel and drive over a ground-pound slick. Look for a splattered outline and check that grip returns at its edge.
+  Clip a heavy rolling barrel and compare the contact with a lighter timed barrel.
+- [ ] Drive near the blast ring for a red barrel and let an ammo barrel time out. Compare the visible explosion, warning and
+  damage at the edge. Check the bigger explosion when the truck goes down.
+- [ ] Approach on either side of the truck, including on a bend. Watch it brake, then sweep toward the car alongside. Pull
+  away or hang back to check the dodge and recovery. Check the same maneuver from the host and guest.
+- [ ] Destroy the truck on the exit approach with cars behind it. Watch the cab and trailer stay overturned while the
+  reindeer and cars clear them. Check both the tow and the release into the Arctic exit in solo and in a two-player room.
+- [ ] Listen to the opening ice wall crack and fragment landings from the grid and from behind the truck.
+
 ## Truck movement and vehicle contact (0.0.87-dev)
 
 - [ ] At green, watch the truck pass between the grid columns. Repeat at chase speed with a side ram, a front ram and a

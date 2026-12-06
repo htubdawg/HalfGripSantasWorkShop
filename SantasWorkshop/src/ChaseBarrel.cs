@@ -25,7 +25,7 @@ namespace HalfGripSantasWorkshop
 		private const float RollSpeed = 44f;
 		private const float RollDuration = 2.8f;
 		/// <summary>Owner (2026-12-05): every barrel is a physics body on the road. The heavy roll stays the heaviest.</summary>
-		private const float AttackBarrelMass = 650f;
+		private const float AttackBarrelMass = 1100f;
 		private const float RolloutMass = 260f;
 		/// <summary>The ammo, explosive and ice rollouts slow to a stop near where the old scripted roll stopped (v0 / damping).</summary>
 		private const float RolloutDamping = 2f / AmmoRollTime;

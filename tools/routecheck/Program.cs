@@ -642,6 +642,7 @@ Require(maxError <= 5f && maxYaw <= 105f, $"Tow pickup speed changed by {maxErro
 Console.WriteLine($"Max speed error {maxError:0.0}, peak instantaneous curve tangent yaw {maxYaw:0} degrees/s, {yawLocation}");
 CheckCrossingDirections();
 CheckArcticTow(path, course.ZoneStart(BossBrain.Zone.ArcticExit));
+CheckWreckClearance();
 CheckRearShots();
 var (flight, flightArc) = FinaleTimeline.SleighFlight();
 float lowest = float.PositiveInfinity, headroom = float.PositiveInfinity;
@@ -937,6 +938,44 @@ static float CheckTowVehicleClearance(string section, Func<int, float, (Vector3 
 	return highestAngle;
 
 	float SlotTime(int slot, float clock) => Math.Max(0f, clock - (slot == 1 ? roomDelay : 0f));
+}
+
+static void CheckWreckClearance()
+{
+	Vector3 rigForward = new Vector3(0.6f, 0f, 0.8f);
+	Vector3 rigRight = new Vector3(0.8f, 0f, -0.6f);
+	var body = new TowClearance.Box(Vector3.up * 5f, rigRight * 7f, Vector3.up * 5f, rigForward * 26f);
+	var wreck = new TowClearance.Vehicle(body, rigForward, Vector3.zero);
+	var obstacle = new[] { wreck };
+	var bucks = new (TowClearance.Box Bounds, Vector3 Velocity)[2];
+	(float Lead, float Lift, float LiftSpeed) clearance = default;
+	float previous = 0f;
+	for (int z = -85; z <= 85; z++)
+	{
+		Vector3 car = new Vector3(0f, 2.8f, z);
+		float lift = TowClearance.WreckLift(car, obstacle);
+		Require(Math.Abs(lift - previous) < 0.5f, "The car snapped vertically as it passed the wreck.");
+		for (int buck = 0; buck < bucks.Length; buck++)
+		{
+			Vector3 root = car + Vector3.up * (1.1f + lift) + TowClearance.BuckOffset(buck);
+			bucks[buck] = (TowClearance.Buck(root, Vector3.right, Vector3.up, Vector3.forward),
+				new Vector3(0f, (lift - previous) * 50f, 50f));
+		}
+		clearance = TowClearance.Place(bucks, obstacle, Vector3.forward, Vector3.zero, clearance, 0.02f, attached: true);
+		foreach (var (bounds, _) in bucks)
+		{
+			var ahead = new TowClearance.Box(bounds.Center + Vector3.forward * clearance.Lead, bounds.Right, bounds.Up, bounds.Forward);
+			Require(!BuckTouchesCar(ahead, wreck, clearance.Lift), "A buck intersected the overturned rig.");
+		}
+		previous = lift;
+		if (Mathf.Abs(Vector3.Dot(car, rigRight)) <= 7f && Mathf.Abs(Vector3.Dot(car, rigForward)) <= 26f)
+		{
+			Require(car.y + lift >= 15f, "The towed car failed to clear the overturned rig.");
+		}
+	}
+	Require(previous == 0f, "The car stayed lifted after clearing the wreck.");
+	Require(TowClearance.WreckLift(new Vector3(0f, 16f, 0f), obstacle) == 0f, "A car above the wreck climbed again.");
+	Console.WriteLine("Arctic wreck clearance: both bucks and the car cleared a yawed trailer, and the car returned to tow height.");
 }
 
 static void CheckArcticTow(ChasePath path, float grid)

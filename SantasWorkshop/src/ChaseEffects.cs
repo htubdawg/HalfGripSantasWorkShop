@@ -13,9 +13,8 @@ namespace HalfGripSantasWorkshop
 		private readonly List<Object> assets = new List<Object>();
 		private ParticleSystem flame, sparks, smoke, frost, breath;
 		private readonly ParticleSystem[] nitro = new ParticleSystem[2];
-		private Mesh chip, slickMesh;
-		private MeshRenderer slickRenderer;
-		private Transform iceSpill;
+		private Mesh chip;
+		private Transform slick, iceSpill, snowShell;
 		private Material ice, allyTracer, waveMaterial;
 		private TrackManager manager;
 		private GameObject stockBlast;
@@ -26,12 +25,7 @@ namespace HalfGripSantasWorkshop
 		private Vector3 slickCenter, slickForward;
 		private Vector3 spillCenter, spillForward, spillRight;
 		private float spillDistance;
-		private float slickLeft, spillLeft, fogLeft, frostLeft;
-		private bool fogApplied;
-		private bool previousFog;
-		private Color previousFogColor;
-		private float previousFogStart, previousFogEnd;
-		private FogMode previousFogMode;
+		private float slickLeft, spillLeft, snowLeft, frostLeft;
 		internal TruckFinaleScene Finale { private get; set; }
 
 		internal float Grip(Vector3 position, bool localDriver)
@@ -79,8 +73,8 @@ namespace HalfGripSantasWorkshop
 		{
 			Vector3 offset = position - slickCenter;
 			return slickLeft > 0f && Mathf.Abs(offset.y) < 3f &&
-				Mathf.Abs(Vector3.Dot(offset, slickForward)) <= 13f &&
-				Mathf.Abs(Vector3.Dot(offset, Vector3.Cross(Vector3.up, slickForward))) <= 5f;
+				IceSpill.Contains(Vector3.Dot(offset, Vector3.Cross(Vector3.up, slickForward)) / IceSpill.SlickWidthScale,
+					Vector3.Dot(offset, slickForward) / IceSpill.SlickLengthScale);
 		}
 
 		internal void Build(Shader shader, TrackManager trackManager, Transform tractor)
@@ -91,9 +85,9 @@ namespace HalfGripSantasWorkshop
 			chip.triangles = new[] { 0, 2, 3, 0, 3, 4, 0, 4, 5, 0, 5, 2, 1, 3, 2, 1, 4, 3, 1, 5, 4, 1, 2, 5 };
 			chip.RecalculateNormals();
 			assets.Add(chip);
-			flame = Emitter("Blast fireball", MakeMaterial(shader, new Color(1f, 0.39f, 0.07f), 2.8f), 11f, 0.44f, 4.2f, -0.20f);
-			sparks = Emitter("Blast sparks", MakeMaterial(shader, new Color(1f, 0.68f, 0.22f), 3f), 23f, 0.72f, 0.48f, 1.1f);
-			smoke = Emitter("Blast smoke", MakeMaterial(shader, new Color(0.24f, 0.27f, 0.33f), 0.1f), 6f, 1.7f, 3.2f, -0.38f);
+			flame = Emitter("Blast fireball", MakeMaterial(shader, new Color(1f, 0.39f, 0.07f), 2.8f), 22f, 0.44f, 8.4f, -0.20f);
+			sparks = Emitter("Blast sparks", MakeMaterial(shader, new Color(1f, 0.68f, 0.22f), 3f), 46f, 0.72f, 0.96f, 1.1f);
+			smoke = Emitter("Blast smoke", MakeMaterial(shader, new Color(0.24f, 0.27f, 0.33f), 0.1f), 12f, 1.7f, 6.4f, -0.38f);
 			frost = Emitter("Frost burst", MakeMaterial(shader, new Color(0.63f, 0.87f, 1f), 0.7f), 11f, 1.25f, 1.15f, 0.25f);
 			breath = Emitter("Yeti frost breath", MakeMaterial(shader, new Color(0.68f, 0.87f, 1f), 1.15f), 12f, 0.65f, 0.49f, -0.08f);
 			var breathShape = breath.shape;
@@ -119,22 +113,11 @@ namespace HalfGripSantasWorkshop
 			ice = MakeMaterial(shader, new Color(0.26f, 0.71f, 0.9f), 0.45f);
 			allyTracer = MakeMaterial(shader, new Color(0.55f, 0.86f, 1f), 2f);
 
-			GameObject slick = new GameObject("Workshop slick");
-			slick.transform.SetParent(transform, false);
-			slickMesh = new Mesh { name = "Workshop slick patch" };
-			assets.Add(slickMesh);
-			slick.AddComponent<MeshFilter>().sharedMesh = slickMesh;
-			slickRenderer = slick.AddComponent<MeshRenderer>();
-			slickRenderer.sharedMaterial = ice;
-			slick.SetActive(false);
-
-			iceSpill = new GameObject("Barrel ice spill").transform;
-			iceSpill.SetParent(transform, false);
-			iceSpill.gameObject.AddComponent<MeshFilter>().sharedMesh = SpillMesh();
-			var spillRenderer = iceSpill.gameObject.AddComponent<MeshRenderer>();
-			spillRenderer.sharedMaterial = MakeMaterial(shader, new Color(0.48f, 0.77f, 0.93f), 0.55f);
-			spillRenderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
-			iceSpill.gameObject.SetActive(false);
+			Mesh puddle = SpillMesh();
+			slick = EffectMesh("Workshop slick", puddle, ice);
+			slick.localScale = new Vector3(IceSpill.SlickWidthScale, 1f, IceSpill.SlickLengthScale);
+			iceSpill = EffectMesh("Barrel ice spill", puddle, MakeMaterial(shader, new Color(0.48f, 0.77f, 0.93f), 0.55f));
+			snowShell = BuildSnowShell(shader);
 
 			wave = new GameObject("Barrel shock ring").transform;
 			wave.SetParent(transform, false);
@@ -177,7 +160,7 @@ namespace HalfGripSantasWorkshop
 			else
 			{
 				GameObject made = Object.Instantiate(stockBlast, center, Quaternion.identity, transform);
-				made.transform.localScale = Vector3.one * 1.15f;
+				made.transform.localScale = Vector3.one * 2.30f;
 				Transform carParts = made.transform.Find("CarParticles");
 				if (carParts != null)
 				{
@@ -296,16 +279,84 @@ namespace HalfGripSantasWorkshop
 			slickCenter = center;
 			slickForward = forward;
 			slickLeft = 4f;
-			Vector3 right = Vector3.Cross(Vector3.up, forward);
 			Vector3 lift = center + Vector3.up * 0.075f;
-			TestRoute.Surface patch = new TestRoute.Surface();
-			patch.Quad(lift - right * 5f - forward * 13f, lift + right * 5f - forward * 13f,
-				lift - right * 5f + forward * 13f, lift + right * 5f + forward * 13f);
-			slickMesh.SetVertices(patch.Vertices);
-			slickMesh.SetTriangles(patch.Triangles, 0);
-			slickMesh.RecalculateNormals();
-			slickRenderer.gameObject.SetActive(true);
+			slick.SetPositionAndRotation(lift, Quaternion.LookRotation(forward));
+			slick.gameObject.SetActive(true);
 			Burst(frost, lift + Vector3.up, 24);
+		}
+
+		private Transform EffectMesh(string name, Mesh mesh, Material material)
+		{
+			var effect = new GameObject(name);
+			effect.transform.SetParent(transform, false);
+			effect.AddComponent<MeshFilter>().sharedMesh = mesh;
+			var render = effect.AddComponent<MeshRenderer>();
+			render.sharedMaterial = material;
+			render.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+			render.receiveShadows = false;
+			effect.SetActive(false);
+			return effect.transform;
+		}
+
+		/// <summary>Draw the opaque snowy shell from inside the local driver's car.</summary>
+		private Transform BuildSnowShell(Shader shader)
+		{
+			const int slices = 48, rings = 24;
+			const float radius = 18f;
+			int stride = slices + 1;
+			var vertices = new Vector3[stride * (rings + 1)];
+			var uv = new Vector2[vertices.Length];
+			var triangles = new int[slices * rings * 6];
+			int next = 0;
+			for (int row = 0; row <= rings; row++)
+			{
+				float latitude = (row / (float)rings - 0.5f) * Mathf.PI;
+				for (int column = 0; column <= slices; column++)
+				{
+					float longitude = column * (2f * Mathf.PI / slices);
+					int i = row * stride + column;
+					vertices[i] = radius * new Vector3(Mathf.Sin(longitude) * Mathf.Cos(latitude),
+						Mathf.Sin(latitude), Mathf.Cos(longitude) * Mathf.Cos(latitude));
+					uv[i] = new Vector2(column / (float)slices, row / (float)rings);
+					if (row < rings && column < slices)
+					{
+						triangles[next++] = i;
+						triangles[next++] = i + stride;
+						triangles[next++] = i + 1;
+						triangles[next++] = i + 1;
+						triangles[next++] = i + stride;
+						triangles[next++] = i + stride + 1;
+					}
+				}
+			}
+			var mesh = new Mesh { name = "Inside of snowy sphere", vertices = vertices, uv = uv, triangles = triangles };
+			mesh.RecalculateNormals();
+			assets.Add(mesh);
+
+			const int width = 128, height = 64;
+			var texture = new Texture2D(width, height, TextureFormat.RGB24, false)
+			{
+				name = "Snow whiteout",
+				filterMode = FilterMode.Point,
+			};
+			var pixels = new Color32[width * height];
+			for (int y = 0; y < height; y++)
+			{
+				for (int x = 0; x < width; x++)
+				{
+					float cloud = Mathf.PerlinNoise(x / 16f, y / 14f);
+					float fleck = Mathf.PerlinNoise(x * 0.81f, y * 0.77f);
+					pixels[y * width + x] = Color.Lerp(new Color(0.72f, 0.81f, 0.88f),
+						new Color(0.95f, 0.97f, 1f), cloud * 0.65f + fleck * 0.35f);
+				}
+			}
+			texture.SetPixels32(pixels);
+			texture.Apply(false, true);
+			assets.Add(texture);
+			Shader unlit = Shader.Find("Universal Render Pipeline/Unlit");
+			Material material = MakeMaterial(unlit != null ? unlit : shader, Color.white, 0.35f);
+			material.mainTexture = texture;
+			return EffectMesh("Local snow whiteout", mesh, material);
 		}
 
 		private Mesh SpillMesh()
@@ -356,41 +407,36 @@ namespace HalfGripSantasWorkshop
 		{
 			frostLeft = Mathf.Max(frostLeft, seconds);
 			Burst(frost, position + Vector3.up, 30);
-			UpdateFog();
+			DrawWhiteout();
 		}
 
 		internal void Snow(Vector3 center, bool caught)
 		{
 			Burst(frost, center, 64);
-			if (!caught)
+			if (caught)
 			{
-				return;
+				snowLeft = 3f;
+				DrawWhiteout();
 			}
-			fogLeft = 3f;
-			UpdateFog();
 		}
 
-		private void UpdateFog()
+		private void LateUpdate()
 		{
-			if (fogLeft <= 0f && frostLeft <= 0f)
+			if (snowLeft > 0f || frostLeft > 0f)
 			{
-				RestoreFog();
-				return;
+				DrawWhiteout();
 			}
-			if (!fogApplied)
+		}
+
+		private void DrawWhiteout()
+		{
+			CarControllerNew car = manager.playerCarController;
+			bool active = (snowLeft > 0f || frostLeft > 0f) && car != null && car.isActiveAndEnabled;
+			if (active)
 			{
-				fogApplied = true;
-				previousFog = RenderSettings.fog;
-				previousFogColor = RenderSettings.fogColor;
-				previousFogStart = RenderSettings.fogStartDistance;
-				previousFogEnd = RenderSettings.fogEndDistance;
-				previousFogMode = RenderSettings.fogMode;
+				snowShell.position = car.transform.position + Vector3.up * 2f;
 			}
-			RenderSettings.fog = true;
-			RenderSettings.fogMode = FogMode.Linear;
-			RenderSettings.fogColor = new Color(0.46f, 0.58f, 0.69f);
-			RenderSettings.fogStartDistance = 8f;
-			RenderSettings.fogEndDistance = frostLeft > 0f ? 72f : 104f;
+			snowShell.gameObject.SetActive(active);
 		}
 
 		internal void Tick(float dt)
@@ -408,24 +454,14 @@ namespace HalfGripSantasWorkshop
 				slickLeft -= dt;
 				if (slickLeft <= 0f)
 				{
-					slickRenderer.gameObject.SetActive(false);
+					slick.gameObject.SetActive(false);
 				}
 			}
-			if (frostLeft > 0f)
+			frostLeft = Mathf.Max(0f, frostLeft - dt);
+			snowLeft = Mathf.Max(0f, snowLeft - dt);
+			if (frostLeft == 0f && snowLeft == 0f && snowShell.gameObject.activeSelf)
 			{
-				frostLeft = Mathf.Max(0f, frostLeft - dt);
-				if (frostLeft == 0f)
-				{
-					UpdateFog();
-				}
-			}
-			if (fogLeft > 0f)
-			{
-				fogLeft = Mathf.Max(0f, fogLeft - dt);
-				if (fogLeft == 0f)
-				{
-					UpdateFog();
-				}
+				snowShell.gameObject.SetActive(false);
 			}
 		}
 
@@ -493,31 +529,20 @@ namespace HalfGripSantasWorkshop
 
 		internal void Clear()
 		{
-			slickLeft = spillLeft = frostLeft = 0f;
-			fogLeft = 0f;
+			slickLeft = spillLeft = frostLeft = snowLeft = 0f;
 			breath.Clear();
-			slickRenderer.gameObject.SetActive(false);
+			slick.gameObject.SetActive(false);
 			iceSpill.gameObject.SetActive(false);
-			RestoreFog();
-		}
-
-		private void RestoreFog()
-		{
-			if (!fogApplied)
-			{
-				return;
-			}
-			fogApplied = false;
-			RenderSettings.fog = previousFog;
-			RenderSettings.fogMode = previousFogMode;
-			RenderSettings.fogColor = previousFogColor;
-			RenderSettings.fogStartDistance = previousFogStart;
-			RenderSettings.fogEndDistance = previousFogEnd;
+			snowShell.gameObject.SetActive(false);
 		}
 
 		private void OnDisable()
 		{
-			RestoreFog();
+			if (snowShell != null)
+			{
+				snowLeft = frostLeft = 0f;
+				snowShell.gameObject.SetActive(false);
+			}
 			if (wave != null)
 			{
 				wave.gameObject.SetActive(false);

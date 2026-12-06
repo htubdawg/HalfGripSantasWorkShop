@@ -289,6 +289,15 @@ differs. It doesn't compile (no game DLLs there): run `tools/check.sh` before th
 
 ## Status (keep current)
 
+**Owner playtest follow-up (2026-12-06, 0.0.88-dev).** A snow cloud or frost-bolt hit draws an opaque snowy sphere around the
+affected local car for three seconds. Both ground ice attacks leave an irregular puddle with grip loss inside its outline.
+Red and unclaimed ammo blast radii doubled to 22 and 18.7 units, and the fireball, shock ring and truck crash explosion doubled.
+The heavy rolling barrel increased from 650 to 1,100 mass units, and the opening ice wall crack and fragment thuds are 25% quieter.
+The host chooses an alongside car for a brake-and-swipe, using its expected position after braking. The overturned cab and
+trailer stay at their settled positions, and the final tow lifts cars and reindeer clear. Both 0.419 compiles, the boss sim and
+the route check passed. Reviewed an [offline preview](docs/snow-and-ice-preview.jpg) of the snow and puddles. The matching-build
+room protocol is 31. The [live checks](docs/TESTING.md#ice-attacks-truck-swipes-and-wreck-clearance-0088-dev) are pending.
+
 **Owner clarification (2026-12-06), truck movement and contact (0.0.87-dev).** The ram feedback concerned how the truck moves.
 The truck now steers into lane changes and closes on a moving driver after a front-ram warning. Brake checks slow the truck
 itself. Removed scripted pushes, crash damage, driver freezing and grid or nose collision bypasses from truck encounters.

@@ -46,7 +46,7 @@ namespace HalfGripSantasWorkshop
 		private bool localFinished, localWrecked, aimedAtMe;
 		private float dodgeAt = -1f, dodgeHp, nextResultSend;
 		private WorkshopStage stage;
-		private float specialTarget, specialLane, pitSide, cutoffSweep;
+		private float specialTarget, specialLane, cutoffSweep;
 		private float playerDistance;
 		private Ram plow;
 		private Collider plowBlade;
@@ -214,7 +214,7 @@ namespace HalfGripSantasWorkshop
 				chase.props = encounter.AddComponent<WorkshopProps>();
 				chase.props.Build(shader, floorLayer, chase.truck, chase.brain, authority: role != Role.Follower);
 				chase.rescue = encounter.AddComponent<WorkshopRescue>();
-				chase.rescue.Setup(manager, path, shader, chase.TowLimit, chase.SetReleasedDistance);
+				chase.rescue.Setup(manager, path, shader, chase.truck, chase.TowLimit, chase.SetReleasedDistance);
 				chase.guidance = encounter.AddComponent<RouteGuidance>();
 				chase.guidance.Build(path, shader);
 				chase.stats.Get(LocalHuman, true, role == Role.Solo ? "You" : LocalName());
@@ -387,10 +387,9 @@ namespace HalfGripSantasWorkshop
 					leader = Mathf.Max(leader, brain.ZoneStart(phaseTow.Destination));
 				}
 				var (focus, focusSpeed) = Focus(playerDistance, playerSpeed);
-				float swerve = towing ? 0f : brain.TrySwerve();
-				if (swerve != 0f)
+				if (!towing)
 				{
-					SendCutoff(new AttackCue { TargetDistance = brain.Distance, TargetLateral = swerve, TargetPeer = NoHuman });
+					StartCutoff(driving && onRoad ? player.rb : null);
 				}
 				AttackCue brake = towing ? default : StartBrakeCheck(driving && onRoad, position, playerSpeed, lateral);
 				float paceDistance = brain.Distance;
@@ -403,19 +402,16 @@ namespace HalfGripSantasWorkshop
 					brake.Start = Clock - brain.AttackTime;
 					BroadcastAttack(brake);
 				}
-				if (!towing && previous == BossBrain.Throw.None)
-				{
-					StartCutoff(driving && onRoad ? player.rb : null);
-				}
 			}
 			guidance.UpdateGates();
 			guidance.PointDriver(player.transform, playerDistance, playerSpeed);
 			props.Tick(Clock);
-			bool visible = !brain.TruckGone;
-			if (brain.Phase == BossBrain.State.TruckCrash)
+			bool wrecked = brain.Phase is BossBrain.State.TruckCrash or BossBrain.State.Cleared;
+			bool visible = !brain.TruckGone || wrecked;
+			if (wrecked)
 			{
 				Vector3 hitch = follower ? new Vector3(remoteRam.HitchPitch, remoteRam.HitchYaw, remoteRam.HitchRoll) : truck.HitchAngles;
-				truck.PoseWreck(wreck, brain.CrashAge, hitch);
+				truck.PoseWreck(wreck, Mathf.Min(brain.CrashAge, BossBrain.CrashDuration), hitch);
 			}
 			else if (visible)
 			{
@@ -425,7 +421,7 @@ namespace HalfGripSantasWorkshop
 					ramLane = RamLane(lateral);
 				}
 				bool ramming = follower ? remoteRam.RamActive : brain.FrontRamActive && ramTarget != NoHuman;
-				truck.Pose(path, brain, pitSide, follower ? remoteRam.RamLane : ramLane, dt, ramming: ramming, cutoffSweep: cutoffSweep,
+				truck.Pose(path, brain, follower ? remoteRam.RamLane : ramLane, dt, ramming: ramming, cutoffSweep: cutoffSweep,
 					remoteHitch: new Vector3(remoteRam.HitchPitch, remoteRam.HitchYaw, remoteRam.HitchRoll));
 			}
 			if (visible != truck.gameObject.activeSelf)
@@ -434,7 +430,7 @@ namespace HalfGripSantasWorkshop
 			}
 			effects.Nitro(visible && phaseTow.Drivers != null ? brain.TransferBoost(phaseTow.TruckStart) : 0f);
 			stage?.Tick(dt, playerDistance, brain);
-			if (visible && brain.RoofDefeated)
+			if (!brain.TruckGone && brain.RoofDefeated)
 			{
 				truck.FallRoofYeti(brain.Speed, dt);
 			}
@@ -466,7 +462,7 @@ namespace HalfGripSantasWorkshop
 				}
 				if (release != BossBrain.Throw.None)
 				{
-					ReleaseAttack(release, lateral);
+					ReleaseAttack(release, lateral, driving && onRoad);
 				}
 				barrel.Tick(dt, player, vulnerablePlayer, playerDistance);
 				TakeBarrelIfTouching();
@@ -511,7 +507,7 @@ namespace HalfGripSantasWorkshop
 			{
 				finaleExploded = true;
 				Vector3 origin = new Vector3(wreck.X, wreck.Y, wreck.Z);
-				effects.Explosion(origin + Vector3.up * 5f, origin, 24f);
+				effects.Explosion(origin + Vector3.up * 5f, origin, 48f);
 			}
 			if (!brain.TruckTarget)
 			{
@@ -947,17 +943,14 @@ namespace HalfGripSantasWorkshop
 					Rank(human.Distance, human.Lateral, human.Speed, human.SideSpeed, human.Peer);
 				}
 			}
-			if (brain.TruckTarget)
+			foreach (EnemyController ally in realCars)
 			{
-				foreach (EnemyController ally in realCars)
+				if (ally.alive && ally.carController != null)
 				{
-					if (ally.alive && ally.carController != null)
+					Rigidbody body = ally.carController.rb;
+					if (body != null && !body.isKinematic && !rescue.InTow(ally.carController))
 					{
-						Rigidbody body = ally.carController.rb;
-						if (body != null && !body.isKinematic)
-						{
-							Consider(body, allies.DistanceOf(ally), NoHuman);
-						}
+						Consider(body, allies.DistanceOf(ally), NoHuman);
 					}
 				}
 			}
@@ -971,12 +964,19 @@ namespace HalfGripSantasWorkshop
 				var road = path.Sample(at);
 				Vector3 right = Vector3.Cross(Vector3.up, road.Forward);
 				float across = Vector3.Dot(body.position - road.Point, right);
-				float along = Vector3.Dot(body.linearVelocity, road.Forward);
-				Rank(at, across, along, Vector3.Dot(body.linearVelocity, right), peer);
+				if (Mathf.Abs(body.position.y - road.Point.y) < 4.5f)
+				{
+					float along = Vector3.Dot(body.linearVelocity, road.Forward);
+					Rank(at, across, along, Vector3.Dot(body.linearVelocity, right), peer);
+				}
 			}
 
 			void Rank(float at, float across, float along, float acrossSpeed, ulong peer)
 			{
+				if (Mathf.Abs(across) > TestRoute.HalfWidth)
+				{
+					return;
+				}
 				float score = brain.CutoffScore(at - brain.Distance, across, along - brain.Speed, acrossSpeed, out float sweep);
 				if (float.IsFinite(score) && (score < best || (score == best && peer < cue.TargetPeer)))
 				{
@@ -1436,7 +1436,7 @@ namespace HalfGripSantasWorkshop
 				return;
 			}
 
-			pitSide = lateral < 0f ? -1f : 1f;
+			float side = lateral < 0f ? -1f : 1f;
 			cutoffSweep = attack == BossBrain.Throw.Cutoff ? lateral : 0f;
 			if (attack == BossBrain.Throw.Ice || attack == BossBrain.Throw.Snow || BossBrain.IsRoofAttack(attack))
 			{
@@ -1450,7 +1450,7 @@ namespace HalfGripSantasWorkshop
 					wallLanes.Add(specialLane);
 					if ((cue.Seq & 1) == 0)
 					{
-						wallLanes.Add(specialLane == 0f ? pitSide * BarrelRules.LaneWidth : 0f);
+						wallLanes.Add(specialLane == 0f ? side * BarrelRules.LaneWidth : 0f);
 					}
 					barrel.WarnRoof(specialTarget, RoofMagic.BlockWidth, RoofMagic.BlockDepth, wallLanes);
 				}
@@ -1472,7 +1472,7 @@ namespace HalfGripSantasWorkshop
 				BossBrain.Throw.FrostBolt => "FROST BOLT",
 				BossBrain.Throw.IceWall => "ICE WALL",
 				BossBrain.Throw.BrakeCheck => "BRAKE CHECK",
-				BossBrain.Throw.Cutoff => pitSide < 0f ? "TRUCK SWERVING LEFT" : "TRUCK SWERVING RIGHT",
+				BossBrain.Throw.Cutoff => lateral < 0f ? "BRAKE CHECK / LEFT SWIPE" : "BRAKE CHECK / RIGHT SWIPE",
 				_ => "SIDE SWIPE"
 			};
 			if (attack != BossBrain.Throw.BrakeCheck || aimedAtMe)
@@ -1481,7 +1481,7 @@ namespace HalfGripSantasWorkshop
 			}
 		}
 
-		private void ReleaseAttack(BossBrain.Throw attack, float lateral)
+		private void ReleaseAttack(BossBrain.Throw attack, float lateral, bool driving)
 		{
 			if (aimedAtMe && manager.playerCarlink != null)
 			{
@@ -1515,7 +1515,7 @@ namespace HalfGripSantasWorkshop
 				}
 				else
 				{
-					bool caught = Mathf.Abs(lateral - specialLane) < 7f && Mathf.Abs(playerDistance - specialTarget) < 30f;
+					bool caught = driving && Mathf.Abs(lateral - specialLane) < 7f && Mathf.Abs(playerDistance - specialTarget) < 30f;
 					effects.Snow(target.Point + Vector3.up * 2.5f, caught);
 				}
 			}
@@ -2075,6 +2075,10 @@ namespace HalfGripSantasWorkshop
 			BossBrain.State before = brain.Phase;
 			brain.Follow(snapshot, now - snapshot.Clock);
 			wreck = snapshot.Wreck;
+			if (snapshot.Phase == BossBrain.State.Cleared)
+			{
+				truck.PoseWreck(wreck, BossBrain.CrashDuration, new Vector3(snapshot.HitchPitch, snapshot.HitchYaw, snapshot.HitchRoll));
+			}
 			phaseTow = snapshot.Tow;
 			props.Follow(snapshot.Gifts);
 			finale.Follow(snapshot.ResupplyTaken, snapshot.TruckIce);

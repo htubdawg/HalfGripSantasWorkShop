@@ -6,17 +6,17 @@ namespace HalfGripSantasWorkshop
 	internal static class BarrelRules
 	{
 		internal const float LaneWidth = 11f;
-		internal const float AmmoBlastRadius = LaneWidth * 0.85f;
-		internal const float RedBlastRadius = LaneWidth;
+		internal const float AmmoBlastRadius = LaneWidth * 1.7f;
+		internal const float RedBlastRadius = LaneWidth * 2f;
 		internal const int AllyRefillAt = 3;
 		private const float HumanClaimBuffer = 0.25f;
 
 		/// <summary>Keep the barrel available through a human's estimated arrival, with room for delayed room updates.</summary>
 		internal static bool ReserveAmmoForHuman(float humanArrival, float timeLeft) => humanArrival <= timeLeft + HumanClaimBuffer;
 
-		/// <summary>Offset a middle-lane red barrel so at least one outer lane has room to escape.</summary>
+		/// <summary>Shift a middle-lane blast so the far edge of the road has room to escape.</summary>
 		internal static float RedBlastLane(float lane, float targetLateral) =>
-			lane == 0f ? (targetLateral < 0f ? -0.5f : 0.5f) * LaneWidth : lane;
+			lane == 0f ? (targetLateral < 0f ? -LaneWidth : LaneWidth) : lane;
 
 		internal static bool CanClaimAmmo(float carDistance, float rolloutDistance)
 		{

@@ -114,8 +114,8 @@ sleigh sparkles were hard to notice. This pass is implemented in 0.0.43–0.0.46
   outlines every block's footprint in the same road frame as the wall. Check the alignment on straights and bends from the driver's seat.
 - **Ice bolt readability and dodge window (implemented in 0.0.59-dev).** The frost breath starts earlier and the warning stays
   visible through the 0.65 s flight. The bolt aims for the driver's predicted position at impact and checks the marked area when it lands.
-- **Final truck fight (P6) swerves (implemented in 0.0.62-dev).** The truck warns and alternates left and right about every
-  five seconds, including when the pack hangs back. Check that drivers can read the warning and have room to react.
+- **Final truck fight (P6) swipes (revised in 0.0.88-dev).** The host looks for a car that will be alongside after the
+  truck brakes. The truck flashes its brake lights, brakes hard and steers toward that side. Check the strike on both sides.
 - **Escape timer (implemented in 0.0.59-dev).** The limit is seven minutes of combat.
 - **AI loop completion (first fix in 0.0.63-dev).** The AI drives the live loop, but its previous speed cap came from Stadium's
   nominal racing line. It now brakes for bends on the live branch, shortens its steering lookahead on bends and ignores off-road

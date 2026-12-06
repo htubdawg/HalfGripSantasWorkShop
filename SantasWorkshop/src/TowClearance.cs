@@ -73,6 +73,25 @@ namespace HalfGripSantasWorkshop
 			}
 		}
 
+		/// <summary>Start climbing before the chassis reaches the wreck and descend once the whole car clears it.</summary>
+		internal static float WreckLift(Vector3 point, IReadOnlyList<Vehicle> wreck)
+		{
+			const float carReach = 9f; // Enclose the chassis and its tilt even when it crosses the rig at an angle.
+			const float climbDistance = 46f;
+			float lift = 0f;
+			foreach (Vehicle part in wreck)
+			{
+				Vector3 offset = point - part.Body.Center;
+				float side = Mathf.Max(0f, Mathf.Abs(Vector3.Dot(offset, part.Side)) - part.Body.Radius(part.Side));
+				float along = Mathf.Max(0f, Mathf.Abs(Vector3.Dot(offset, part.Forward)) - part.Body.Radius(part.Forward));
+				float gap = Mathf.Sqrt(side * side + along * along);
+				float top = part.Body.Center.y + part.Body.Radius(Vector3.up);
+				float gain = Mathf.SmoothStep(1f, 0f, (gap - carReach) / climbDistance);
+				lift = Mathf.Max(lift, (top + 5f - point.y) * gain);
+			}
+			return lift;
+		}
+
 		internal static Vector3 BuckOffset(int index) => new Vector3(index == 0 ? -2.65f : 2.65f, 0.15f + index * 0.24f, TeamLead + index * 0.4f);
 
 		/// <summary>Enclose both gallop poses, including antlers, at the rig's 3.3 × 1.06 scale.</summary>

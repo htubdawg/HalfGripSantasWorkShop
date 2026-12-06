@@ -25,6 +25,7 @@ namespace HalfGripSantasWorkshop
 		private TrackManager manager;
 		private ChasePath path;
 		private ReindeerTeam reindeer;
+		private BossTruck truck;
 		private Func<float> towLimit;
 		private Action<CarControllerNew, EnemyController, float> carReleased;
 		private readonly List<float> tail = new List<float>(TestRoute.GridSize);
@@ -62,11 +63,13 @@ namespace HalfGripSantasWorkshop
 			internal CollisionDetectionMode CollisionMode;
 		}
 
-		internal void Setup(TrackManager track, ChasePath route, Shader shader, Func<float> frontLimit, Action<CarControllerNew, EnemyController, float> onCarReleased)
+		internal void Setup(TrackManager track, ChasePath route, Shader shader, BossTruck bossTruck, Func<float> frontLimit,
+			Action<CarControllerNew, EnemyController, float> onCarReleased)
 		{
 			reindeer = new ReindeerTeam(shader);
 			manager = track;
 			path = route;
+			truck = bossTruck;
 			towLimit = frontLimit;
 			carReleased = onCarReleased;
 			current = this;
@@ -133,6 +136,7 @@ namespace HalfGripSantasWorkshop
 		{
 			// Read all the displayed poses together after the local tows and the room stand-ins have moved.
 			vehiclePoses.Clear();
+			vehiclePoses.AddRange(truck.WreckBounds);
 			SampleVehicle(manager.playerCarController);
 			foreach (EnemyController enemy in manager.Enemies)
 			{
@@ -441,6 +445,10 @@ namespace HalfGripSantasWorkshop
 					// The host sees remote pickups a little late. Blend from the owner's actual body pose.
 					float settled = Mathf.SmoothStep(0f, 1f, rescue.TransferAge / 0.8f);
 					position += rescue.FlightCorrection * (1f - settled);
+				}
+				if (!flightGrid.HasValue)
+				{
+					position.y += TowClearance.WreckLift(position, truck.WreckBounds);
 				}
 				Vector3 step = position - body.position;
 				Vector3 before = Vector3.ProjectOnPlane(body.rotation * Vector3.forward, Vector3.up);
