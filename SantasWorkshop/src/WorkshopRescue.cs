@@ -393,6 +393,7 @@ namespace HalfGripSantasWorkshop
 		{
 			var car = rescue.Car;
 			int slot = rescue.Slot;
+			distance = path.Course.RewardPickupDistance(distance);
 			var road = path.Sample(distance);
 			Vector3 offset = car.rb.position - road.Point;
 			Vector3 right = Vector3.Cross(Vector3.up, road.Forward);

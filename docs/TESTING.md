@@ -6,6 +6,13 @@ the owner's results in `CLAUDE.md`'s Status. See the build sequence in [PLAN.md]
 Setup: HalfGripTools 1.0.6, `SantasWorkshop/` in `<game>\BepInEx\HalfGripMods\`, `Debug.VerboseLog=true` in the mod's cfg. The log is
 `BepInEx\LogOutput.log`.
 
+## Arctic exit after lapping (0.0.85-dev)
+
+- [ ] In a two-player room, let the truck lap one driver on Frozen Lake before destroying it. Both cars should be picked up
+  where they are and carried along the rest of their current laps. Watch for the lapped driver to reach the next exit without
+  being carried through another circuit.
+- [ ] Drive both cars down the Arctic exit road. On both screens, confirm both finish through the stripe and appear in the results.
+
 ## Reindeer flight and wheelspin (0.0.84-dev)
 
 - [ ] Follow a tight North Pole transfer and the Arctic exit tow from the cockpit. Watch for a gradual climb and descent as

@@ -14,6 +14,7 @@ CheckDebrisStun();
 CheckGiftSpillState();
 CheckZoneAttacks();
 CheckTruckFinale();
+CheckArcticRewardPickups();
 CheckHealthScale();
 CheckReindeerTow();
 CheckTowsBehindTruck();
@@ -65,6 +66,44 @@ void CheckLaunch()
 	}
 	Require(!truck.Launching && truck.Distance > 60f, "The launch failed to clear the grid before entering combat.");
 	Console.WriteLine("Rolling launch cleared the stationary grid without waiting for the player.");
+}
+
+static void CheckArcticRewardPickups()
+{
+	var course = new LoopCourse();
+	for (int zone = 0; zone < 3; zone++)
+	{
+		Require(course.Decide(true), "The reward pickup test could not reach Frozen Lake.");
+	}
+	float lap = course.Legs[CourseLayout.LakeLoop].Length;
+	float connector = course.ZoneStart(BossBrain.Zone.Finale);
+	float firstFork = course.NextFork;
+	// The connector merges late in the first traversal. Pick up on its actual stretch of Lake road.
+	float earlyPickup = firstFork - (lap - CourseLayout.Merge(3)) * 0.5f;
+	Require(course.RewardPickupDistance(earlyPickup) == earlyPickup, "The tow reindexed Frozen Lake before the exit opened.");
+	Require(course.Decide(false) && course.Decide(false) && course.Decide(true), "Could not open the Arctic exit after two extra laps.");
+	float exit = course.ZoneStart(BossBrain.Zone.ArcticExit);
+	float beforeExit = exit - (firstFork - earlyPickup);
+	var original = course.Sample(earlyPickup);
+	var lifted = course.Sample(course.RewardPickupDistance(earlyPickup));
+	Require(Math.Abs(course.RewardPickupDistance(earlyPickup) - beforeExit) < 0.02f &&
+		Math.Abs(course.RewardPickupDistance(earlyPickup + lap) - beforeExit) < 0.02f &&
+		Math.Abs(course.RewardPickupDistance(beforeExit) - beforeExit) < 0.02f &&
+		Math.Abs(original.X - lifted.X) < 0.02f && Math.Abs(original.Z - lifted.Z) < 0.02f,
+		"The final tow moved an already-lapped car at pickup or planned an extra lap.");
+	Require(course.RewardPickupDistance(connector) == connector && course.RewardPickupDistance(exit + 100f) == exit + 100f,
+		"The final tow reindexed a driver off Frozen Lake.");
+
+	var host = new BossBrain(course, 42);
+	var guest = new BossBrain(new LoopCourse(), 7);
+	Require(BossRoom.Read(BossRoom.Write(host.Capture(0f)), out BossSnapshot snapshot), "The guest did not receive the Arctic route.");
+	guest.Follow(snapshot, 0.14f);
+	float landing = TowRules.TransferSlot(exit, 2).Distance;
+	var atLanding = course.Sample(landing);
+	Require(Math.Abs(guest.Course.RewardPickupDistance(earlyPickup) - beforeExit) < 0.02f &&
+		Math.Abs(guest.Course.Project(atLanding.X, atLanding.Z, landing) - landing) < 0.1f,
+		"The follower put a lapped driver on an earlier lap after release.");
+	Console.WriteLine("Arctic reward tow: two lapped pickups retain their positions and use the final copy of Frozen Lake.");
 }
 
 void CheckWheelRam()

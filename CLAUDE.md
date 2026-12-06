@@ -289,6 +289,12 @@ differs. It doesn't compile (no game DLLs there): run `tools/check.sh` before th
 
 ## Status (keep current)
 
+**Arctic exit tow after lapping (0.0.85-dev).** A lapped car on Frozen Lake keeps its physical pickup point and takes the next
+exit. The host sets the release clock from the longest remaining tow, including drivers behind the leader. The room tracks
+towed stand-ins on the exit lap at release so their finish progress follows the correct fork. Both Half Grip 0.419 compiles,
+the boss sim and the route check passed. The boss sim replayed pickups from two earlier laps with the same world position.
+[Live checks](docs/TESTING.md#arctic-exit-after-lapping-0085-dev) are pending.
+
 **Reindeer flight and wheelspin (0.0.84-dev).** The pair anticipates nearby cars earlier and eases its shared climb and descent.
 Cars pitch and bank in phase tows and level off for release. The player's driven wheels use a local free-spin estimate from
 throttle, gearing and brakes while the tow moves the car. The cockpit dial and numeric speed display use that estimate during

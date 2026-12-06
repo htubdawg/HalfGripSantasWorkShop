@@ -689,9 +689,7 @@ namespace HalfGripSantasWorkshop
 				};
 				if (brain.TruckGone)
 				{
-					float span = TowRules.RewardApproach(start) - phaseTow.PackStart;
-					phaseTow.Release = phaseTow.Begin + TowRules.RewardCruiseTime(span) + TowRules.ReleaseLead;
-					PlanRewardFormation(frontLimit);
+					PlanRewardFormation(start, frontLimit);
 					TextController.EnqueueRandomText(1.5f, "CHASE CLEARED");
 				}
 				else
@@ -763,7 +761,7 @@ namespace HalfGripSantasWorkshop
 			return true;
 		}
 
-		private void PlanRewardFormation(float frontLimit)
+		private void PlanRewardFormation(float grid, float frontLimit)
 		{
 			var starts = new (float Distance, float Lane, float Speed, float SideSpeed)?[TowRules.TransferSlots];
 			if (!localDone)
@@ -795,6 +793,26 @@ namespace HalfGripSantasWorkshop
 				}
 			}
 			phaseTow.Lifts = TowRules.FormationLifts(starts);
+			float approach = TowRules.RewardApproach(grid);
+			float front = float.NegativeInfinity, span = 0f;
+			for (int slot = 0; slot < starts.Length; slot++)
+			{
+				if (starts[slot] is { } pickup)
+				{
+					float rowStart = pickup.Distance - TowRules.TransferSlot(0f, slot).Distance;
+					front = Math.Max(front, rowStart);
+					span = Math.Max(span, approach - rowStart);
+				}
+			}
+			if (float.IsNegativeInfinity(front))
+			{
+				span = approach - phaseTow.PackStart;
+			}
+			else
+			{
+				phaseTow.PackStart = Math.Min(approach, front);
+			}
+			phaseTow.Release = phaseTow.Begin + TowRules.RewardCruiseTime(span) + TowRules.ReleaseLead;
 		}
 
 		private (float Distance, float Lane, float Speed, float SideSpeed)? FormationStart(CarControllerNew car, float distance,
@@ -804,6 +822,7 @@ namespace HalfGripSantasWorkshop
 			{
 				return null;
 			}
+			distance = path.Course.RewardPickupDistance(distance);
 			var road = path.Sample(distance);
 			Vector3 offset = car.rb.position - road.Point;
 			Vector3 right = Vector3.Cross(Vector3.up, road.Forward);
@@ -1845,8 +1864,7 @@ namespace HalfGripSantasWorkshop
 				Vector3 position = car.transform.position;
 				bool wasInFlight = human.InPhaseFlight;
 				int slot = phaseTow.Drivers == null ? -1 : Array.IndexOf(phaseTow.Drivers, human.Peer);
-				human.InPhaseFlight = slot >= 0 && phaseTow.Destination != BossBrain.Zone.ArcticExit &&
-					(phaseTow.Active(Clock) || wasInFlight && position.y > 5f);
+				human.InPhaseFlight = slot >= 0 && (phaseTow.Active(Clock) || wasInFlight && position.y > 5f);
 				float hint = wasInFlight && slot >= 0
 					? TowRules.TransferSlot(brain.ZoneStart(phaseTow.Destination), slot).Distance
 					: human.Seen ? human.Distance : brain.Distance - 60f;

@@ -145,8 +145,8 @@ sleigh sparkles were hard to notice. This pass is implemented in 0.0.43–0.0.46
 
 ## Ending, audio and tow playtest follow-up (0.0.72-dev)
 
-- **Complete each player's lap on the final tow.** Pick up each player from their position when the last fight ends. Follow
-  the remaining lap route, then give control back just before the Arctic exit turnoff so the player drives the turn and
+- **Complete each player's lap on the final tow (lapped cars fixed in 0.0.85-dev).** Pick up each player from their position
+  when the last fight ends. Follow the remaining lap route, then give control back just before the Arctic exit turnoff so the player drives the turn and
   continues to the finish. Check players picked up at different points around the lap.
 - **Turn down the train and opening ice-wall break (implemented in 0.0.73-dev).** The train chuff, bell and whistle and
   the opening wall crack and fragment thuds use half their 0.0.72-dev source gains. Check with the engine and music audible.

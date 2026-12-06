@@ -321,6 +321,18 @@ namespace HalfGripSantasWorkshop
 			return (piece.Leg, piece.From + within);
 		}
 
+		/// <summary>Use the final copy of a Frozen Lake pickup so the tow takes the next exit even if the truck lapped the car.</summary>
+		internal float RewardPickupDistance(float distance)
+		{
+			float exit = ZoneStart(BossBrain.Zone.ArcticExit);
+			if (!float.IsFinite(exit))
+			{
+				return distance;
+			}
+			var (leg, local) = Locate(distance);
+			return leg == CourseLayout.LakeLoop ? Unrolled(leg, local, exit) : distance;
+		}
+
 		/// <summary>The point and unit direction at an unrolled distance. The staging straight extends behind the grid.</summary>
 		internal (float X, float Z, float Fx, float Fz) Sample(float distance)
 		{

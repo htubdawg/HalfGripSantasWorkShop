@@ -4,6 +4,11 @@
 
 For notes-only and documentation-only changes, review the diff and skip compilation, per the owner. See [AGENTS.md](../AGENTS.md).
 
+0.0.85-dev fixes the Arctic exit tow for cars the truck lapped on Frozen Lake. The tow plans from the car's actual pickup point
+on the final copy of the loop, and multiplayer stand-ins resume tracking on the exit lap. Both Half Grip 0.419 compiles,
+the boss sim and the route check passed. The
+[live check](TESTING.md#arctic-exit-after-lapping-0085-dev) covers both the tow and the guest's finish.
+
 0.0.84-dev smooths the reindeer pair's clearance movement and tilts the carried cars through phase flights. Local player
 wheelspin and the cockpit speedometer follow a free-spin estimate during the tow. Both 0.419 compiles, the boss sim and route
 check passed. The [live checks](TESTING.md#reindeer-flight-and-wheelspin-0084-dev) cover climbs, cockpit view, wheel response,
