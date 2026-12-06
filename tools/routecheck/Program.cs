@@ -355,14 +355,48 @@ Require(dressing.Count is > 1500 and < 4000, $"Unexpected amount of dressing ({d
 	foreach (int legIndex in new[] { CourseLayout.PoleLoop, CourseLayout.VillageLoop })
 	{
 		CourseLeg town = legs[legIndex];
+		float limit = legIndex == CourseLayout.VillageLoop ? 43f : 30f;
 		int count = dressing.Count(p => p.Piece == Scenery.StreetLamp && Enumerable.Range(0, town.X.Length)
-			.Any(i => (town.X[i] - p.X) * (town.X[i] - p.X) + (town.Z[i] - p.Z) * (town.Z[i] - p.Z) < 30f * 30f));
+			.Any(i => (town.X[i] - p.X) * (town.X[i] - p.X) + (town.Z[i] - p.Z) * (town.Z[i] - p.Z) < limit * limit));
 		Require(count * 3 >= town.Length / (DressingPlan.LampSpacing * 0.5f), $"Too few street lamps fit along {town.Name} ({count}).");
 		int slots = (int)(legs[legIndex].Length / (DressingPlan.LampSpacing * 0.5f));
 		Console.WriteLine($"Street lamps on {legs[legIndex].Name}: {count} of {slots} kerb spots, {body.T.Count / 3 + bulbs.T.Count / 3} triangles each.");
 	}
 }
 Console.WriteLine($"Set dressing: {dressing.Count} pieces, nearest {closest:0.0} units beyond the road edge, factory front over the road.");
+
+// The union should leave only four open ends, the two sides of each connector where the wall tapers away.
+foreach (bool lake in new[] { false, true })
+{
+	var walls = CourseWallPlan.Build(lake);
+	var endpoints = new List<(System.Numerics.Vector2 Point, float Height, int Uses)>();
+	foreach (var wall in walls)
+	{
+		Count(wall.A, wall.HeightA);
+		Count(wall.B, wall.HeightB);
+		var middle = (wall.A + wall.B) * 0.5f;
+		foreach (CourseLeg leg in legs)
+		{
+			float distance = leg.Nearest(middle.X, middle.Y, 0f, leg.Length).Error;
+			Require(distance >= 30f * 30f, $"A village wall cuts into {leg.Name} at {middle}, {MathF.Sqrt(distance):0.0} units from its center.");
+		}
+	}
+	var ends = endpoints.Where(end => end.Uses != 2).ToArray();
+	Require(ends.Length == 4 && ends.All(end => end.Uses == 1 && end.Height < 0.01f),
+		$"Village wall has unexpected ends or branches: {string.Join(", ", ends)}.");
+	Console.WriteLine($"{(lake ? "Frozen Lake" : "Village Streets")} walls: {walls.Count} joined segments and four tapered connector ends.");
+
+	void Count(System.Numerics.Vector2 point, float height)
+	{
+		int match = endpoints.FindIndex(end => System.Numerics.Vector2.DistanceSquared(end.Point, point) < 0.02f * 0.02f);
+		if (match < 0) endpoints.Add((point, height, 1));
+		else
+		{
+			var end = endpoints[match];
+			endpoints[match] = (end.Point, end.Height, end.Uses + 1);
+		}
+	}
+}
 
 // Arctic start: the ice wall stands between the parked truck and the grid, covers the road, keeps off the dressing, breaks
 // just after green, and its fragments come to rest well behind the back row and sink out of sight before it is removed.
@@ -946,6 +980,12 @@ static void CheckWreckClearance()
 	Vector3 rigRight = new Vector3(0.8f, 0f, -0.6f);
 	var body = new TowClearance.Box(Vector3.up * 5f, rigRight * 7f, Vector3.up * 5f, rigForward * 26f);
 	var wreck = new TowClearance.Vehicle(body, rigForward, Vector3.zero);
+	Require(wreck.CoversReset(ResetCar(rigRight * 4f), 5f) &&
+		wreck.CoversReset(ResetCar(rigForward * -33f), 5f) &&
+		wreck.CoversReset(ResetCar(Vector3.up * 12f), 5f) &&
+		!wreck.CoversReset(ResetCar(rigRight * 23f), 5f) &&
+		!wreck.CoversReset(ResetCar(rigForward * -46f), 5f),
+		"Reset clearance failed for the inside, roof, sides or rear of an angled trailer.");
 	var obstacle = new[] { wreck };
 	var bucks = new (TowClearance.Box Bounds, Vector3 Velocity)[2];
 	(float Lead, float Lift, float LiftSpeed) clearance = default;
@@ -975,7 +1015,10 @@ static void CheckWreckClearance()
 	}
 	Require(previous == 0f, "The car stayed lifted after clearing the wreck.");
 	Require(TowClearance.WreckLift(new Vector3(0f, 16f, 0f), obstacle) == 0f, "A car above the wreck climbed again.");
-	Console.WriteLine("Arctic wreck clearance: both bucks and the car cleared a yawed trailer, and the car returned to tow height.");
+	Console.WriteLine("Trailer clearance: tow and reset footprints cleared the angled rig.");
+
+	static TowClearance.Box ResetCar(Vector3 at) =>
+		new TowClearance.Box(at, Vector3.right * 3.1f, Vector3.up * 2f, Vector3.forward * 7.8f);
 }
 
 static void CheckArcticTow(ChasePath path, float grid)

@@ -116,6 +116,7 @@ namespace HalfGripSantasWorkshop
 			PathManager line = BuildLine();
 			Shader shader = ground.GetComponent<MeshRenderer>().sharedMaterial.shader;
 			BuildSurfaces(line, ground.gameObject.layer, shader);
+			CourseWalls.Place(root.transform, shader, assets);
 
 			// Prepare the generated course first. Any failure before this point leaves Stadium intact.
 			Hide(ground);

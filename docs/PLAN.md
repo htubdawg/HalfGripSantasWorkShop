@@ -217,6 +217,8 @@ Implemented in 0.0.92-dev. The [playtest checklist](TESTING.md#workshop-playtest
 
 ## Playtest follow-up on gifts, village walls and Reset (2026-12-06)
 
+Implemented in 0.0.93-dev. [In-game checklist](TESTING.md#gifts-village-walls-and-reset-0093-dev)
+
 1. **Present stack hits.** The roadside present stacks are difficult to shoot down. A shot that hits
    anywhere on an intact stack should trigger the existing spill. Check hits on the top, sides and lower boxes,
    as well as the brace.

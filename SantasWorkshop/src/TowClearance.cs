@@ -71,6 +71,14 @@ namespace HalfGripSantasWorkshop
 				Side = Vector3.Cross(Vector3.up, Forward);
 				Velocity = velocity;
 			}
+
+			/// <summary>Include the hollow body and overhead space when checking a proposed reset on the ground.</summary>
+			internal bool CoversReset(Box car, float endClearance)
+			{
+				Vector3 offset = car.Center - Body.Center;
+				return Mathf.Abs(Vector3.Dot(offset, Side)) <= Body.Radius(Side) + car.Radius(Side) + 1f &&
+					Mathf.Abs(Vector3.Dot(offset, Forward)) <= Body.Radius(Forward) + car.Radius(Forward) + endClearance;
+			}
 		}
 
 		/// <summary>Start climbing before the chassis reaches the wreck and descend once the whole car clears it.</summary>

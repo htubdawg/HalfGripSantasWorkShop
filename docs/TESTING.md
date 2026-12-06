@@ -6,6 +6,16 @@ the owner's results in `CLAUDE.md`'s Status. See the build sequence in [PLAN.md]
 Setup: HalfGripTools 1.0.6, `SantasWorkshop/` in `<game>\BepInEx\HalfGripMods\`, `Debug.VerboseLog=true` in the mod's cfg. The log is
 `BepInEx\LogOutput.log`.
 
+## Gifts, village walls and Reset (0.0.93-dev)
+
+- [ ] Shoot the top, side and lowest boxes of intact roadside stacks from different angles. Check that the brace also
+  works and that each stack spills once. In a room, have the guest take the shot and confirm the host sees the spill.
+- [ ] Graze either wall on Village Streets and Frozen Lake at driving speed. Try the straights, bends, and both ends
+  of each junction. Check that the car can recover, stays clear of houses and lamps, and can take the open exit.
+- [ ] Use Reset next to and directly behind the tractor trailer on a straight and through a bend. Confirm the entire
+  car lands clear of the rig, faces along the active lap, and can drive away. Repeat with the trailer doors open,
+  near the wreck, and as a guest.
+
 ## Workshop playtest follow-up (0.0.92-dev)
 
 Use matching builds in a two-player room, then check the grid again with one human.

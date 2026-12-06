@@ -115,6 +115,7 @@ docs/results-card.png      a mock of the per-car results card (tools/dressing/re
 | `TruckHitch.cs` | Physical fifth wheel and tandem grip, hitch limits and follower playback |
 | `WorkshopAllies.cs` | AI formation, traffic spacing, barrel avoidance, ammo collection and rear-bay shots |
 | `DressingPlan.cs` | Every scenery piece along the roads, by zone theme, fitted clear of the roads, grid, gifts and hall (no Unity types) |
+| `CourseWallPlan.cs`, `CourseWalls.cs` | Joined road boundaries at Village Streets and Frozen Lake, with smooth collision and scenery-themed faces |
 | `RouteDressing.cs` | Builds the dressing plan from the kits, with box colliders (a mesh collider for the factory front); the street lamps as one batched mesh |
 | `StreetLampMesh.cs` | Open World's decorated street lamp (post, wreath, ribbon, bulbs), managed maths so the route check can build it |
 | `VillageAssets.cs`, `VillageModels.cs`, `ArcticModels.cs` | Shared scenery library and packed mesh data for the Village and Arctic |
@@ -290,10 +291,13 @@ differs. It doesn't compile (no game DLLs there): run `tools/check.sh` before th
 
 ## Status (keep current)
 
-**Owner playtest report (2026-12-06).** Present stacks are difficult to shoot down, small off-line knocks in the village can
-stop cars against houses or lamp posts, and Reset can place the car inside the trailer. The
-[planned follow-up](docs/PLAN.md#playtest-follow-up-on-gifts-village-walls-and-reset-2026-12-06) covers full-stack hit detection,
-themed course walls and safe reset placement. The causes still need investigation.
+**Gifts, village walls and Reset (2026-12-06, 0.0.93-dev).** The gift ray previously checked only the brace. It now checks the
+actual boxes as well, including their lean and ribbons. Joined masonry walls and ice banks put houses and lamp posts behind
+a smooth, low-friction collision surface on Village Streets and Frozen Lake. Stock Reset checks enemies as cars and falls
+back to the initial point if it exhausts its scan. The Workshop now tests the full car footprint against the live cab and
+trailer, including at that fallback. Both 0.419 compiles, the boss sim and route check passed. Inspected the
+[offline wall preview](docs/village-course-walls.jpg). Room protocol is 32. [In-game checks](docs/TESTING.md#gifts-village-walls-and-reset-0093-dev)
+are pending.
 
 **Workshop playtest follow-up (2026-12-06, 0.0.92-dev).** The final tow names the destroyed truck and Arctic exit. The outer
 blizzard shell is opaque and its four inner layers are still half opaque. The roof Yeti raises a shot-blocking ice barrier at

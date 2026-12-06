@@ -2239,6 +2239,7 @@ namespace HalfGripSantasWorkshop
 		{
 			private const int ResetIndex = 40, SampleCount = 42;
 			private static PathManager activePath;
+			private static Bounds carBounds;
 
 			private static bool Prefix(PlayerResetLogic __instance, CarControllerNew ___player, PathManager ___path,
 				out (List<Vector3> Samples, float RayHeight) __state)
@@ -2260,8 +2261,35 @@ namespace HalfGripSantasWorkshop
 
 				// Give the stock reset its normal obstacle checks, with the actual driven lap as its scan line.
 				float first = chase.path.Course.Start;
-				float distance = Mathf.Clamp(chase.path.Project(___player.transform.position, chase.playerDistance),
-					first + 12f, chase.path.Course.End - 12f);
+				float last = chase.path.Course.End - 12f;
+				float distance = Mathf.Clamp(chase.path.Project(___player.transform.position, chase.playerDistance), first + 12f, last);
+				carBounds = ResetFootprint(___player);
+				if (BlockedAt(distance))
+				{
+					// Stock Reset falls back to its initial sample after 20 failed probes. Make that sample safe too.
+					bool found = false;
+					for (float offset = 8f; offset <= 192f; offset += 8f)
+					{
+						float behind = distance - offset, ahead = distance + offset;
+						if (behind >= first + 12f && !BlockedAt(behind))
+						{
+							distance = behind;
+							found = true;
+							break;
+						}
+						if (ahead <= last && !BlockedAt(ahead))
+						{
+							distance = ahead;
+							found = true;
+							break;
+						}
+					}
+					if (!found)
+					{
+						TextController.EnqueueRandomText(1f, "RESET BLOCKED");
+						return false;
+					}
+				}
 				float spacing = Mathf.Min(6f, (distance - first) / ResetIndex);
 				var samples = new List<Vector3>(SampleCount);
 				for (int i = 0; i < SampleCount; i++)
@@ -2274,6 +2302,40 @@ namespace HalfGripSantasWorkshop
 				__instance.rayHeight = 8f;
 				activePath = ___path;
 				return true;
+
+				bool BlockedAt(float at)
+				{
+					var sample = chase.path.Sample(at);
+					return TruckBlocks(sample.Point, Quaternion.LookRotation(sample.Forward));
+				}
+			}
+
+			private static Bounds ResetFootprint(CarControllerNew player)
+			{
+				Transform root = player.transform;
+				Quaternion inverse = Quaternion.Inverse(root.rotation);
+				var footprint = new Bounds(Vector3.up, new Vector3(6.2f, 4f, 15.6f));
+				foreach (Collider collider in player.GetComponentsInChildren<Collider>())
+				{
+					if (!collider.enabled || collider.isTrigger || collider.attachedRigidbody != player.rb) continue;
+					Bounds bounds = collider is BoxCollider box ? new Bounds(box.center, box.size) : collider.bounds;
+					for (int corner = 0; corner < 8; corner++)
+					{
+						var sign = new Vector3((corner & 1) == 0 ? -1f : 1f, (corner & 2) == 0 ? -1f : 1f,
+							(corner & 4) == 0 ? -1f : 1f);
+						Vector3 point = bounds.center + Vector3.Scale(bounds.extents, sign);
+						if (collider is BoxCollider) point = collider.transform.TransformPoint(point);
+						footprint.Encapsulate(inverse * (point - root.position));
+					}
+				}
+				return footprint;
+			}
+
+			private static bool TruckBlocks(Vector3 at, Quaternion heading)
+			{
+				Vector3 half = carBounds.extents;
+				return current.truck.BlocksReset(new TowClearance.Box(at + heading * carBounds.center,
+					heading * Vector3.right * half.x, Vector3.up * half.y, heading * Vector3.forward * half.z));
 			}
 
 			private static void Finalizer(PlayerResetLogic __instance, CarControllerNew ___player, PathManager ___path,
@@ -2304,6 +2366,18 @@ namespace HalfGripSantasWorkshop
 					}
 					__result = ResetIndex;
 					return false;
+				}
+			}
+
+			[HarmonyPatch(typeof(PlayerResetLogic), "CarInTheWay")]
+			private static class CheckTruckAtCandidate
+			{
+				private static void Postfix(Vector3 __0, Quaternion __1, ref bool __result)
+				{
+					if (!__result && activePath != null && Running)
+					{
+						__result = TruckBlocks(__0, __1);
+					}
 				}
 			}
 		}

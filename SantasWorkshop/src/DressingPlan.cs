@@ -96,7 +96,7 @@ namespace HalfGripSantasWorkshop
 		};
 
 		private static List<Placement> placements;
-		private static List<(int Leg, float X, float Z)>[,] roadCells;
+		private static List<(int Leg, float Local, float X, float Z)>[,] roadCells;
 		private static float originX, originZ;
 		private static readonly List<(float Cx, float Cz, float Yaw, float X0, float X1, float Z0, float Z1)> boxes =
 			new List<(float, float, float, float, float, float, float)>();
@@ -206,7 +206,8 @@ namespace HalfGripSantasWorkshop
 				var (x, z, dx, dz) = Frame(leg, center);
 				// Right of the direction of travel is (dz, -dx).
 				float rx = dz * row.Side, rz = -dx * row.Side;
-				float offset = RoadHalfWidth + setback + depth + box.Z1;
+				float boundary = CourseWallPlan.Encloses(row.Leg, center) ? CourseWallPlan.SceneryClearance : RoadHalfWidth;
+				float offset = boundary + setback + depth + box.Z1;
 				float px = x + rx * offset, pz = z + rz * offset;
 				float yaw = Yaw(-rx, -rz) + (row.Jitter > 0f ? (Unit(seed >> 4) - 0.5f) * 90f : 0f);
 				TryPlace(result, piece, px, pz, yaw, piece is not (Scenery.RedPresent or Scenery.TealPresent or Scenery.BluePresent or Scenery.PlumPresent), row.SetbackMin, scale);
@@ -233,7 +234,7 @@ namespace HalfGripSantasWorkshop
 			{
 				int side = index % 2 == 0 ? 1 : -1;
 				var (x, z, dx, dz) = Frame(leg, along);
-				float offset = RoadHalfWidth + LampSetback;
+				float offset = (legIndex == CourseLayout.VillageLoop ? CourseWallPlan.SceneryClearance : RoadHalfWidth) + LampSetback;
 				float px = x + dz * side * offset, pz = z - dx * side * offset;
 				TryPlace(result, Scenery.StreetLamp, px, pz, Yaw(-dz, dx), true, 3.5f, 1f, 0.3f);
 			}
@@ -313,7 +314,7 @@ namespace HalfGripSantasWorkshop
 		private static bool ClearOfRoads(float x, float z, float yaw, (float X0, float X1, float Z0, float Z1) box, float clearance)
 		{
 			float reach = RoadHalfWidth + clearance;
-			float radius = (float)Math.Sqrt(Math.Max(box.X0 * box.X0, box.X1 * box.X1) + Math.Max(box.Z0 * box.Z0, box.Z1 * box.Z1)) + reach;
+			float radius = (float)Math.Sqrt(Math.Max(box.X0 * box.X0, box.X1 * box.X1) + Math.Max(box.Z0 * box.Z0, box.Z1 * box.Z1)) + Math.Max(reach, CourseWallPlan.SceneryClearance);
 			float s = (float)Math.Sin(yaw * Math.PI / 180.0), c = (float)Math.Cos(yaw * Math.PI / 180.0);
 			int cx0 = CellX(x - radius), cx1 = CellX(x + radius), cz0 = CellZ(z - radius), cz1 = CellZ(z + radius);
 			for (int i = Math.Max(cx0, 0); i <= Math.Min(cx1, roadCells.GetLength(0) - 1); i++)
@@ -325,14 +326,15 @@ namespace HalfGripSantasWorkshop
 					{
 						continue;
 					}
-					foreach (var (_, px, pz) in cell)
+					foreach (var (leg, local, px, pz) in cell)
 					{
 						float dx = px - x, dz = pz - z;
 						// Into the piece's own axes: the inverse of a yaw about +Y.
 						float lx = dx * c - dz * s, lz = dx * s + dz * c;
 						float ox = Math.Max(Math.Max(box.X0 - lx, lx - box.X1), 0f);
 						float oz = Math.Max(Math.Max(box.Z0 - lz, lz - box.Z1), 0f);
-						if (ox * ox + oz * oz < reach * reach)
+						float boundary = CourseWallPlan.Encloses(leg, local) ? Math.Max(reach, CourseWallPlan.SceneryClearance) : reach;
+						if (ox * ox + oz * oz < boundary * boundary)
 						{
 							return false;
 						}
@@ -423,14 +425,14 @@ namespace HalfGripSantasWorkshop
 			}
 			originX = minX - 4f * Cell;
 			originZ = minZ - 4f * Cell;
-			roadCells = new List<(int, float, float)>[(int)((maxX - originX) / Cell) + 6, (int)((maxZ - originZ) / Cell) + 6];
+			roadCells = new List<(int, float, float, float)>[(int)((maxX - originX) / Cell) + 6, (int)((maxZ - originZ) / Cell) + 6];
 			for (int l = 0; l < CourseLayout.Legs.Length; l++)
 			{
 				CourseLeg leg = CourseLayout.Legs[l];
 				for (int i = 0; i < leg.X.Length; i++)
 				{
 					int cx = CellX(leg.X[i]), cz = CellZ(leg.Z[i]);
-					(roadCells[cx, cz] ??= new List<(int, float, float)>()).Add((l, leg.X[i], leg.Z[i]));
+					(roadCells[cx, cz] ??= new List<(int, float, float, float)>()).Add((l, leg.Arc[i], leg.X[i], leg.Z[i]));
 				}
 			}
 		}
@@ -448,7 +450,7 @@ namespace HalfGripSantasWorkshop
 					{
 						continue;
 					}
-					foreach (var (leg, px, pz) in cell)
+					foreach (var (leg, _, px, pz) in cell)
 					{
 						float d = (px - x) * (px - x) + (pz - z) * (pz - z);
 						if (d < bestSquared)

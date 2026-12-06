@@ -22,6 +22,7 @@
     <Compile Include="../../SantasWorkshop/src/Rng.cs" Link="Rng.cs" />
     <Compile Include="../../SantasWorkshop/src/LoopCourse.cs" Link="LoopCourse.cs" />
     <Compile Include="../../SantasWorkshop/src/CourseLayout.cs" Link="CourseLayout.cs" />
+    <Compile Include="../../SantasWorkshop/src/CourseWallPlan.cs" Link="CourseWallPlan.cs" />
     <Compile Include="../../SantasWorkshop/src/DressingPlan.cs" Link="DressingPlan.cs" />
     <Compile Include="../../SantasWorkshop/src/StreetLampMesh.cs" Link="StreetLampMesh.cs" />
     <Compile Include="../../SantasWorkshop/src/BossModel.cs" Link="BossModel.cs" />

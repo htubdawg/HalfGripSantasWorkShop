@@ -138,14 +138,31 @@ namespace HalfGripSantasWorkshop
 				{
 					continue;
 				}
-				Ray local = new Ray(stack.Stand.InverseTransformPoint(ray.origin), stack.Stand.InverseTransformDirection(ray.direction));
-				if (new Bounds(BraceCenter, BraceSize).IntersectRay(local, out float distance) && distance < reach)
+				bool hit = ClipToPart(ray, stack.Brace, 1f, ref reach);
+				foreach (Rigidbody box in stack.Boxes)
 				{
-					reach = distance;
+					// Include the ribbon overhang in the visible box's hit area.
+					hit |= ClipToPart(ray, box.transform, 1.025f, ref reach);
+				}
+				if (hit)
+				{
 					target = i;
 				}
 			}
 			return target;
+		}
+
+		private static bool ClipToPart(Ray ray, Transform part, float padding, ref float reach)
+		{
+			Quaternion inverse = Quaternion.Inverse(part.rotation);
+			// Rotate the ray without scaling it so the result stays in world units for gun hit ordering.
+			Ray local = new Ray(inverse * (ray.origin - part.position), inverse * ray.direction);
+			if (!new Bounds(Vector3.zero, part.lossyScale * padding).IntersectRay(local, out float distance) || distance >= reach)
+			{
+				return false;
+			}
+			reach = distance;
+			return true;
 		}
 
 		internal void Break(int target, float clock)

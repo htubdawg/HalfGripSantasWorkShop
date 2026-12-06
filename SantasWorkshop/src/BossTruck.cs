@@ -788,6 +788,15 @@ namespace HalfGripSantasWorkshop
 		internal Vector3 RearForward => trailer.forward;
 		internal Vector3 TruckAimPoint => trailer.TransformPoint(0f, 6f, Rear);
 		internal bool OwnsBody(Rigidbody body) => body != null && (body == tractorBody || body == trailerBody);
+
+		/// <summary>Reserve the enclosed volume as well as the shell so a reset cannot spawn inside the hollow trailer.</summary>
+		internal bool BlocksReset(TowClearance.Box car)
+		{
+			if (!gameObject.activeInHierarchy) return false;
+			var cab = WreckBox(cabBounds, tractorBody.position, tractorBody.rotation);
+			var trailer = WreckBox(trailerBounds, trailerBody.position, trailerBody.rotation);
+			return cab.CoversReset(car, 1f) || trailer.CoversReset(car, 5f); // Allow for the open trailer door.
+		}
 		internal bool IsTrailerProxy(Collider collider) => collider.attachedRigidbody == trailerBody && !wheelColliders.ContainsKey(collider);
 
 		internal Vector3 AimPoint => bones[BossModel.Chest].TransformPoint(new Vector3(0f, 0.7f, 0f));
