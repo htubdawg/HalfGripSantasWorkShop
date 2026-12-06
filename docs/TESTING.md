@@ -6,6 +6,13 @@ the owner's results in `CLAUDE.md`'s Status. See the build sequence in [PLAN.md]
 Setup: HalfGripTools 1.0.6, `SantasWorkshop/` in `<game>\BepInEx\HalfGripMods\`, `Debug.VerboseLog=true` in the mod's cfg. The log is
 `BepInEx\LogOutput.log`.
 
+## Layered blizzard (0.0.91-dev)
+
+- [ ] From the cockpit and mirror, check that nearby track details show through the inner cloud and traffic becomes
+  harder to see as it moves behind more layers. Confirm the shells rotate over each other and clear when the attack expires.
+- [ ] Check the same hit at normal driving speed in a room. Verify that only the affected driver sees the cloud layers
+  and that the fog and snowfall clear together.
+
 ## Short-range blizzard fog (0.0.90-dev)
 
 - [ ] Catch both a frost bolt and a snow cloud in the cockpit. Watch the road and other cars fade into close fog while

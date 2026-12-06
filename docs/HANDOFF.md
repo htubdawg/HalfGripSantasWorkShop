@@ -4,6 +4,11 @@
 
 For notes-only and documentation-only changes, review the diff and skip compilation, per the owner. See [AGENTS.md](../AGENTS.md).
 
+0.0.91-dev uses five half-opaque, counter-rotating blizzard shells. The fog and wind-driven flakes still run during the
+hit. Both Half Grip 0.419 compiles, the boss sim and the route check passed. Reviewed the
+[offline comparison](layered-blizzard-preview.jpg). The [live check](TESTING.md#layered-blizzard-0091-dev) is pending.
+Room protocol is 31.
+
 0.0.90-dev combines the old distance fog with the rotating shell and snowfall. The shell is 102 units across and the
 fog obscures the road within 24–32 units. It is local to the affected client and restores the prior settings afterward.
 Both 0.419 compiles, the boss sim and the route check passed. Reviewed the [offline comparison](blizzard-fog-preview.jpg).

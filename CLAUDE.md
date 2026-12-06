@@ -289,6 +289,11 @@ differs. It doesn't compile (no game DLLs there): run `tools/check.sh` before th
 
 ## Status (keep current)
 
+**Layered blizzard (2026-12-06, 0.0.91-dev).** Five nested snowy spheres replace the single opaque shell. The radii are 9, 16,
+25, 37 and 51 units. Each layer is about half opaque and its texture rotates in the opposite direction from its neighbors.
+The layers blend from outside in. Both Half Grip 0.419 compiles, the boss sim and the route check passed. Reviewed the
+[offline comparison](docs/layered-blizzard-preview.jpg). [In-game checks](docs/TESTING.md#layered-blizzard-0091-dev) are pending.
+
 **Short-range blizzard fog (2026-12-06, 0.0.90-dev).** The owner wanted the original fog alongside the animated sphere.
 The shell is now 102 units across. Local fog starts at 3 units and reaches full density at 24 for frost bolts and 32 for
 snow clouds. The original scene fog returns when the hit ends. Both 0.419 compiles, the boss sim and the route check passed.

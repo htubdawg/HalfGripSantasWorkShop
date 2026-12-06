@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using UnityEngine;
+using UnityEngine.Rendering;
 using Object = UnityEngine.Object;
 
 namespace HalfGripSantasWorkshop
@@ -9,7 +10,8 @@ namespace HalfGripSantasWorkshop
 	{
 		private const float WaveDuration = 0.32f;
 		private const float FlashDuration = 0.18f;
-		private const float SnowRadius = 51f;
+		private static readonly float[] SnowRadii = { 9f, 16f, 25f, 37f, 51f };
+		private const byte SnowLayerAlpha = 128;
 		private const float WhiteoutFogStart = 3f;
 		private const float FrostFogEnd = 24f, SnowFogEnd = 32f;
 		private const float SnowSpin = 52f;
@@ -18,7 +20,8 @@ namespace HalfGripSantasWorkshop
 		private ParticleSystem flame, sparks, smoke, frost, breath;
 		private readonly ParticleSystem[] nitro = new ParticleSystem[2];
 		private Mesh chip;
-		private Transform slick, iceSpill, snowStorm, snowShell;
+		private Transform slick, iceSpill, snowStorm;
+		private readonly Transform[] snowShells = new Transform[SnowRadii.Length];
 		private Material ice, allyTracer, waveMaterial;
 		private TrackManager manager;
 		private GameObject stockBlast;
@@ -315,9 +318,7 @@ namespace HalfGripSantasWorkshop
 
 			Shader unlit = Shader.Find("Universal Render Pipeline/Unlit");
 			Shader snowShader = unlit != null ? unlit : shader;
-			snowShell = BuildSnowShell(snowShader);
-			snowShell.SetParent(snowStorm, false);
-			snowShell.gameObject.SetActive(true);
+			BuildSnowShells(snowShader);
 
 			var snowfall = new GameObject("Wind-driven snowfall");
 			snowfall.transform.SetParent(snowStorm, false);
@@ -356,13 +357,14 @@ namespace HalfGripSantasWorkshop
 			renderer.receiveShadows = false;
 		}
 
-		/// <summary>Draw the opaque snowy shell from inside the local driver's car.</summary>
-		private Transform BuildSnowShell(Shader shader)
+		/// <summary>Layer faint clouds so visibility drops at successive distances from the car.</summary>
+		private void BuildSnowShells(Shader fallback)
 		{
 			const int slices = 48, rings = 24;
 			int stride = slices + 1;
 			var vertices = new Vector3[stride * (rings + 1)];
 			var uv = new Vector2[vertices.Length];
+			var colors = new Color32[vertices.Length];
 			var triangles = new int[slices * rings * 6];
 			int next = 0;
 			for (int row = 0; row <= rings; row++)
@@ -372,9 +374,10 @@ namespace HalfGripSantasWorkshop
 				{
 					float longitude = column * (2f * Mathf.PI / slices);
 					int i = row * stride + column;
-					vertices[i] = SnowRadius * new Vector3(Mathf.Sin(longitude) * Mathf.Cos(latitude),
+					vertices[i] = new Vector3(Mathf.Sin(longitude) * Mathf.Cos(latitude),
 						Mathf.Sin(latitude), Mathf.Cos(longitude) * Mathf.Cos(latitude));
 					uv[i] = new Vector2(column / (float)slices, row / (float)rings);
+					colors[i] = new Color32(255, 255, 255, 255);
 					if (row < rings && column < slices)
 					{
 						triangles[next++] = i;
@@ -386,12 +389,12 @@ namespace HalfGripSantasWorkshop
 					}
 				}
 			}
-			var mesh = new Mesh { name = "Inside of snowy sphere", vertices = vertices, uv = uv, triangles = triangles };
+			var mesh = new Mesh { name = "Inside of snowy sphere", vertices = vertices, uv = uv, colors32 = colors, triangles = triangles };
 			mesh.RecalculateNormals();
 			assets.Add(mesh);
 
 			const int width = 128, height = 64;
-			var texture = new Texture2D(width, height, TextureFormat.RGB24, false)
+			var texture = new Texture2D(width, height, TextureFormat.RGBA32, false)
 			{
 				name = "Snow whiteout",
 				filterMode = FilterMode.Point,
@@ -405,16 +408,41 @@ namespace HalfGripSantasWorkshop
 					float cloud = Mathf.PerlinNoise(12f + 1.4f * Mathf.Cos(angle) + y / 32f,
 						12f + 1.4f * Mathf.Sin(angle) + y / 14f);
 					float fleck = Mathf.PerlinNoise(x * 0.81f, y * 0.77f);
-					pixels[y * width + x] = Color.Lerp(new Color(0.72f, 0.81f, 0.88f),
+					Color32 texel = Color.Lerp(new Color(0.72f, 0.81f, 0.88f),
 						new Color(0.95f, 0.97f, 1f), cloud * 0.65f + fleck * 0.35f);
+					texel.a = SnowLayerAlpha;
+					pixels[y * width + x] = texel;
 				}
 			}
 			texture.SetPixels32(pixels);
 			texture.Apply(false, true);
 			assets.Add(texture);
-			Material material = MakeMaterial(shader, Color.white, 0.35f);
-			material.mainTexture = texture;
-			return EffectMesh("Local snow whiteout", mesh, material);
+			Shader sprite = Shader.Find("Universal Render Pipeline/2D/Sprite-Unlit-Default");
+			for (int i = 0; i < snowShells.Length; i++)
+			{
+				// Concentric bounds share a center. Explicit queues blend the outermost cloud first.
+				var material = new Material(sprite != null ? sprite : fallback)
+				{
+					mainTexture = texture,
+					renderQueue = (int)RenderQueue.Transparent + snowShells.Length - i,
+				};
+				if (sprite == null && material.HasProperty("_Surface"))
+				{
+					material.SetOverrideTag("RenderType", "Transparent");
+					material.SetFloat("_Surface", 1f);
+					material.SetFloat("_SrcBlend", (float)BlendMode.SrcAlpha);
+					material.SetFloat("_DstBlend", (float)BlendMode.OneMinusSrcAlpha);
+					material.SetFloat("_ZWrite", 0f);
+					material.EnableKeyword("_SURFACE_TYPE_TRANSPARENT");
+				}
+				assets.Add(material);
+
+				Transform shell = EffectMesh("Snow cloud layer", mesh, material);
+				shell.SetParent(snowStorm, false);
+				shell.localScale = Vector3.one * SnowRadii[i];
+				shell.gameObject.SetActive(true);
+				snowShells[i] = shell;
+			}
 		}
 
 		private Mesh SpillMesh()
@@ -494,7 +522,15 @@ namespace HalfGripSantasWorkshop
 			{
 				snowStorm.position = car.transform.position + Vector3.up * 2f;
 				float time = Time.time;
-				snowShell.localRotation = Quaternion.Euler(8f + 5f * Mathf.Sin(time * 2f), time * SnowSpin, 12f);
+				for (int i = 0; i < snowShells.Length; i++)
+				{
+					float spin = SnowSpin - i * 7f;
+					if ((i & 1) != 0)
+					{
+						spin = -spin;
+					}
+					snowShells[i].localRotation = Quaternion.Euler(8f + 5f * Mathf.Sin(time * 2f + i), time * spin + i * 72f, 12f);
+				}
 			}
 			SetWhiteout(active);
 		}
