@@ -179,6 +179,23 @@ The owner's latest playtest raised these nine items. The changes are in 0.0.75�
 9. **AI final exit (first fix in 0.0.75-dev).** Keep the AI on the live route through the finish stripe. Verify that no teammate
    takes another Frozen Lake lap after reaching the open Arctic exit fork.
 
+## Pending playtest follow-up (2026-12-06)
+
+1. **Arctic exit tow.** Slow the reindeer tow that takes the pack from the end of the final truck fight to the Arctic exit run.
+2. **Ice grip in the truck phase.** Make the ice left by barrels and the truck's ice slick more slippery so both cause a more
+   noticeable loss of tire grip.
+3. **AI names in results.** Show each AI driver's assigned name in the solo and multiplayer results where the rows currently say
+   `Elf #`.
+4. **Truck rams.** Rework the ram so a successful hit has a substantially stronger impact on the struck car.
+5. **Truck brake check.** Have the truck brake sharply so any impact comes from the vehicles actually making contact. Remove the
+   scripted shove or forced collision response from the brake-check maneuver.
+6. **Workshop boarding scene.** Give the truck a slightly larger lead over the cars on approach and tighten the scene timing so
+   drivers spend less time waiting for the Yeti to jump onto the truck.
+7. **Santa's ammo drops.** In the final truck fight, drop three ammo presents at each of the ¼, ½ and ¾ marks of the first lap,
+   for nine presents total.
+8. **Truck destruction.** At zero health, have the truck explode, roll over and slide to a stop. Start the wreck with the truck's
+   actual velocity at the moment it loses its last health, including if it is destroyed mid-brake-check.
+
 ## The run
 
 About 4 minutes. The track length is set by test drives at the speeds the cars actually reach. As a starting point, 6 to 8 km. Phases

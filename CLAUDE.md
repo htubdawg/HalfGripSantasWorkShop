@@ -289,6 +289,11 @@ differs. It doesn't compile (no game DLLs there): run `tools/check.sh` before th
 
 ## Status (keep current)
 
+**Owner playtest report (2026-12-06).** The next pass calls for a slower Arctic exit tow, stronger ice grip
+loss and truck rams, AI driver names in results, contact-driven brake checks, a quicker Workshop boarding scene, staggered
+Santa ammo drops and a truck wreck that carries through its velocity at destruction. See the
+[pending playtest checklist](docs/PLAN.md#pending-playtest-follow-up-2026-12-06). Documentation reviewed. Implementation and playtesting are pending.
+
 **Truck cornering (0.0.81-dev).** The host's cruise setting is the straight-line ceiling in combat. The truck looks ahead at the
 course radius, brakes on approach and accelerates away from bends. Scripted phase sprints have their own faster pace and also
 brake for bends. The live sprint and tow forecast share the speed calculation. With the default setting, the offline North Pole

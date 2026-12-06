@@ -4,6 +4,10 @@
 
 For notes-only and documentation-only changes, review the diff and skip compilation, per the owner. See [AGENTS.md](../AGENTS.md).
 
+The owner's [2026-12-06 playtest checklist](PLAN.md#pending-playtest-follow-up-2026-12-06) is the next gameplay pass.
+It covers the Arctic exit tow, truck-phase ice and attacks, AI driver names, Workshop boarding, Santa's ammo timing and
+the final truck wreck. Implementation and live checks are pending.
+
 0.0.81-dev uses `[Truck] CruiseSpeed` as the straight-line combat ceiling, with advance braking and recovery based on the road
 radius. The truck still uses its own speed during phase sprints, with a faster cornering profile and the same calculation in
 the tow forecast. Both compiles, boss sim and route check passed. [In-game cornering](TESTING.md#truck-cornering-0081-dev) is pending.
