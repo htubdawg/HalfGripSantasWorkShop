@@ -109,7 +109,7 @@ docs/results-card.png      a mock of the per-car results card (tools/dressing/re
 | `BossChase.cs` | Scene lifetime, pack sampling, gun and ram damage, stock HUD hooks; solo, room host or follower role |
 | `BossRoom.cs` | Room messages for the fight: host state ticks, attack cues, the barrel's body, its takes and holder (`BarrelHold`), hit, gift and ammo claims, Hello (no Unity types) |
 | `BodyPlayback.cs` | Open World's playback of a physics body another machine holds (its `TrafficRoom.Playback`): the barrel's copy where it isn't held (no Unity types) |
-| `TruckPace.cs` | The truck's combat speed and pull from the field's car figures: 90% of the slowest car through the road ahead (no Unity types) |
+| `CarPace.cs` | AI allies' top speed and cornering limits from their car stats (no Unity types) |
 | `TrailerGuide.cs` | The fifth wheel's bounded yaw spring and damper (no Unity types) |
 | `BossTruck.cs` | Truck path pose, articulated collision bodies, rear door, hit volumes and skinned Yeti |
 | `TruckHitch.cs` | Physical fifth wheel and tandem grip, hitch limits and follower playback |
@@ -288,6 +288,13 @@ differs. It doesn't compile (no game DLLs there): run `tools/check.sh` before th
 - Discussion first when the owner says "discussion only": no code, no commits.
 
 ## Status (keep current)
+
+**Fixed truck cruise (0.0.80-dev).** `[Truck] CruiseSpeed` defaults to 158 on the stock speedometer (87.8 game units/s).
+The host reads it at chase setup. Field pace estimates and the follower car-stats packet are removed. AI allies still use their
+own car stats to brake for bends. Scripted attack and transfer speeds remain in place. The verbose log records `cruise`, `target`
+and `actual`. Both compiles, boss sim and route check passed. The sim checked custom cruise values on bends, debris braking,
+and a follower with a different setting. [In-game verification](docs/TESTING.md#configured-truck-cruise-0080-dev) is pending.
+Room protocol 28 requires matching builds.
 
 **Reindeer cockpit visibility (0.0.79-dev).** The pair normally flies 20 game units ahead of the car. When nearby traffic
 would lift them out of view, the pair can extend the traces forward by up to 24 units and still share a vertical clearance

@@ -4,6 +4,11 @@
 
 For notes-only and documentation-only changes, review the diff and skip compilation, per the owner. See [AGENTS.md](../AGENTS.md).
 
+0.0.80-dev sets the truck's normal cruise from `[Truck] CruiseSpeed`, default 158 on the stock speedometer or 87.8 game units/s.
+The host reads it at chase setup. The truck no longer uses field car estimates, and the room no longer sends them. AI cornering
+still uses local AI car stats. Both compiles, boss sim and route check passed. See the [configured cruise checklist](TESTING.md#configured-truck-cruise-0080-dev).
+Use matching builds in rooms (protocol 28).
+
 0.0.79-dev finishes the nine-item playtest pass with forward placement of the reindeer pair. The rendering clearance check
 compares forward offsets and chooses a shared lift. North Pole's worst measured center angle fell from 49.9° to 20.8° with
 140 ms car playback delay, and the Arctic exit proxy peaked at 26.6°. The samples cleared nearby cars through fly-off. Rapid

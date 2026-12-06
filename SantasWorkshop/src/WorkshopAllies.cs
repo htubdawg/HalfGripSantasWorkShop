@@ -36,6 +36,8 @@ namespace HalfGripSantasWorkshop
 			internal bool OnRoad;
 		}
 
+		private bool warnedPace;
+
 		private sealed class Driver
 		{
 			internal EnemyController Enemy;
@@ -79,17 +81,66 @@ namespace HalfGripSantasWorkshop
 					drivers.Add(new Driver { Enemy = enemy, Gun = enemy.GetComponent<EnemyGun>(), GridLane = Mathf.Sign(position.Lane) * TestRoute.GridLaneOffset });
 				}
 				drivers[index].Position = position;
+				drivers[index].Pace ??= MeasurePace(enemy);
 				pack.Add(distance);
 			}
 		}
 
-		internal void SetPace(EnemyController enemy, CarPace pace)
+		private CarPace? MeasurePace(EnemyController enemy)
 		{
-			int index = DriverIndex(enemy);
-			if (index >= 0)
+			try
 			{
-				drivers[index].Pace = pace;
+				CarStats stats = enemy.carController != null ? enemy.carController.carStats : null;
+				if (stats == null)
+				{
+					return null;
+				}
+				return CarPace.From(stats.speedMultiplier, stats.engineAccel * Mathf.Max(0f, enemy.accelMultiplier), Ratios(stats.gearbox),
+					Torque(stats.torqueCurve), stats.tireGrip * stats.weatherHandling.Apply(Track.RoadGrip), stats.downForce, stats.airDrag, stats.rollingFriction);
 			}
+			catch (Exception e)
+			{
+				WarnPace(e);
+				return null;
+			}
+		}
+
+		private void WarnPace(Exception e)
+		{
+			if (!warnedPace)
+			{
+				warnedPace = true;
+				Mod.Log.LogWarning("Santa's Workshop could not read an ally's stats for cornering: " + e.Message);
+			}
+		}
+
+		private static float[] Ratios(Gearbox gearbox)
+		{
+			if (gearbox == null)
+			{
+				return new[] { 1f };
+			}
+			if (gearbox.IsCvt)
+			{
+				// A belt: any ratio between its ends, sampled finely enough for the best-gear search.
+				float[] belt = new float[9];
+				for (int i = 0; i < belt.Length; i++)
+				{
+					belt[i] = Mathf.Lerp(gearbox.cvtShortest, gearbox.cvtTallest, i / 8f);
+				}
+				return belt;
+			}
+			return gearbox.forward != null && gearbox.forward.Length > 0 ? (float[])gearbox.forward.Clone() : new[] { 1f };
+		}
+
+		private static float[] Torque(AnimationCurve curve)
+		{
+			float[] samples = new float[21];
+			for (int i = 0; i < samples.Length; i++)
+			{
+				samples[i] = curve != null && curve.length > 0 ? curve.Evaluate(i / 20f) : 1f;
+			}
+			return samples;
 		}
 
 		private int DriverIndex(EnemyController enemy)
@@ -209,7 +260,7 @@ namespace HalfGripSantasWorkshop
 			Traffic car = teammate.Position;
 			EnemyController enemy = teammate.Enemy;
 			// Shorten the chord through bends. When recovering, steer back to the center before resuming lane changes.
-			float radius = TruckPace.Radius(path.Course, car.Distance + lookAhead * 0.5f);
+			float radius = CarPace.Radius(path.Course, car.Distance + lookAhead * 0.5f);
 			lookAhead = Mathf.Min(lookAhead, Mathf.Max(18f, radius * 0.24f));
 			if (!car.OnRoad)
 			{

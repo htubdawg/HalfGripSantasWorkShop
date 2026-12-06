@@ -174,7 +174,7 @@ The owner's latest playtest raised these nine items. The changes are in 0.0.75â€
    leaves. Hits on either Yeti follow the posed model. Verify the doorway and shot feedback live.
 7. **Results (implemented in 0.0.78-dev).** Show Workshop stats in the game's solo race summary and in Multiplayer's existing
    results table. Remove the separate Workshop overlay.
-8. **Truck pace logging (implemented in 0.0.75-dev).** The verbose log samples the road estimate, selected target and actual
+8. **Truck pace logging (updated in 0.0.80-dev).** The verbose log samples the configured cruise, selected target and actual
    truck speed during combat, including the final truck fight.
 9. **AI final exit (first fix in 0.0.75-dev).** Keep the AI on the live route through the finish stripe. Verify that no teammate
    takes another Frozen Lake lap after reaching the open Arctic exit fork.
@@ -205,12 +205,10 @@ into the dark), then the results.
 
 ## The Yeti and his truck
 
-- **Path and pace**: the truck drives a spline along the track. **It never waits for anyone** (owner, 2026-12-05): in combat and
-  between loops it drives its own pace, whatever the cars behind do. In combat it runs a little under the slowest car's pace
-  on this road (`TruckPace`). During the transfer it sprints before slowing near the next grid or the Workshop scene.
-  Every car can catch it; a car that drops back (a wreck, a tow) catches up on the loop, and attacks come once it is in range. Only
-  the brake-check, the front-pass ram and gift debris slow it. Between phases it shuts the doors and drives out of the loop and along
-  the connector. Combat resumes when the reindeer release the pack. During the new final phase, destroying the truck ends combat.
+- **Path and pace.** The truck drives a spline at the host's `[Truck] CruiseSpeed`, even when the pack falls behind. The default
+  is 158 on the stock speedometer, about 87.8 game units/s. Brake checks, front-pass rams and gift debris can slow it. It sprints
+  along connectors, then slows for the next grid or the Workshop boarding scene. Combat resumes when the reindeer release the
+  pack. Destroying the truck ends the final fight.
 - **Doors**: one leaf opens while he throws (he can be hit). Both shut while he hunkers down or sets up a ram.
   Shots see the Yeti and platform through the open half. Wheel rams work with the doors shut. Consider choosing
   the open side from the upcoming bend. If used, the host should pick the side and switch with both leaves closed.

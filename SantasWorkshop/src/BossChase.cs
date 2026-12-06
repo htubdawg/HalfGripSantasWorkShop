@@ -92,10 +92,6 @@ namespace HalfGripSantasWorkshop
 		private readonly List<Human> humans = new List<Human>(TestRoute.GridSize);
 		private readonly List<EnemyController> standIns = new List<EnemyController>(TestRoute.GridSize);
 		private readonly List<EnemyController> realCars = new List<EnemyController>(TestRoute.GridSize);
-		/// <summary>The cars the truck's pace is taken from: this machine's driver and AI, and each other player's (sent by them).</summary>
-		private readonly List<(ulong Player, EnemyController Ai, CarPace Car)> paces = new List<(ulong, EnemyController, CarPace)>();
-		private bool pacesChanged = true, paceWarned;
-		private CarPace? localPace;
 		private float nextPaceLog;
 
 		/// <summary>Another player's car as the host sees it (the Multiplayer mod's stand-in), measured along the road.</summary>
@@ -199,9 +195,8 @@ namespace HalfGripSantasWorkshop
 				chase.path = path;
 				chase.role = role;
 				ulong seed = BitConverter.ToUInt64(Guid.NewGuid().ToByteArray(), 0);
-				chase.brain = new BossBrain(chase.path.Course, seed, Mod.HealthScale.Value);
+				chase.brain = new BossBrain(chase.path.Course, seed, Mod.HealthScale.Value, Mod.TruckSpeed.Value);
 				chase.threat = new Threat(seed);
-				chase.brain.Pace = new TruckPace(Physics.gravity.magnitude, TestRoute.HalfWidth);
 				chase.playerDistance = path.Project(manager.playerCarController.transform.position, 0f);
 				chase.truck = BossTruck.Create(encounter.transform, shader, folder, floorLayer, manager.playerCarController.rb,
 					simulateTrailer: role != Role.Follower);
@@ -239,11 +234,9 @@ namespace HalfGripSantasWorkshop
 				chase.active = true;
 				current = chase;
 				chase.resultsRace = WorkshopResults.BeginRoom(chase.stats, LocalHuman);
-				chase.localPace = chase.MeasurePlayer();
 				if (role == Role.Follower)
 				{
 					chase.SendHello();
-					chase.SendCar();
 				}
 				Mod.Info($"Built the Santa's Workshop Yeti chase as {role} (barrel seed {seed}, CFG health scale {chase.brain.ConfigScale}).");
 			}
@@ -1802,7 +1795,6 @@ namespace HalfGripSantasWorkshop
 				}
 			}
 			registeredCars = Math.Max(registeredCars, registered);
-			UpdatePace();
 			if (registeredCars > brain.FieldCars)
 			{
 				brain.SetFieldCars(registeredCars);
@@ -1922,94 +1914,9 @@ namespace HalfGripSantasWorkshop
 			return (distance, speed);
 		}
 
-		// ---- the truck's pace ---------------------------------------------------------------------------------------
-
-		/// <summary>This machine's driver's car as its equipped stats make it (read once: the loadout is fixed for the race).</summary>
-		private CarPace? MeasurePlayer()
-		{
-			try
-			{
-				CarControllerNew car = manager.playerCarController;
-				CarLink link = manager.playerCarlink;
-				CarStats stats = PlayerStats.carStats;
-				if (car == null || link == null || stats == null)
-				{
-					return null;
-				}
-				// Read the stats themselves, not the car's grip properties, which the chase's own ice patch lowers.
-				float grip = Mathf.Min(Stats.Get(Stat.FrontTireGrip, stats.tireGrip), Stats.Get(Stat.RearTireGrip, stats.tireGrip));
-				CarPace pace = CarPace.From(link.speedMultiplier, link.engineAccel, Ratios(stats.gearbox), Torque(stats.torqueCurve),
-					grip * stats.weatherHandling.Apply(Track.RoadGrip), car.downForce, car.airDrag, car.rollingFriction);
-				Mod.Info($"Workshop pace: this car tops out at {pace.TopSpeed:0} units/s, grip {pace.Grip:0} units/s², pull {pace.Accel[0]:0.0}–{pace.Accel[pace.Accel.Length - 2]:0.0}.");
-				return pace;
-			}
-			catch (Exception e)
-			{
-				WarnPace(e);
-				return null;
-			}
-		}
-
-		private CarPace? MeasureAi(EnemyController enemy)
-		{
-			try
-			{
-				CarStats stats = enemy.carController != null ? enemy.carController.carStats : null;
-				if (stats == null)
-				{
-					return null;
-				}
-				return CarPace.From(stats.speedMultiplier, stats.engineAccel * Mathf.Max(0f, enemy.accelMultiplier), Ratios(stats.gearbox),
-					Torque(stats.torqueCurve), stats.tireGrip * stats.weatherHandling.Apply(Track.RoadGrip), stats.downForce, stats.airDrag, stats.rollingFriction);
-			}
-			catch (Exception e)
-			{
-				WarnPace(e);
-				return null;
-			}
-		}
-
-		private void WarnPace(Exception e)
-		{
-			if (!paceWarned)
-			{
-				paceWarned = true;
-				Mod.Log.LogWarning("Santa's Workshop could not read a car's stats for the truck's pace: " + e.Message);
-			}
-		}
-
-		private static float[] Ratios(Gearbox gearbox)
-		{
-			if (gearbox == null)
-			{
-				return new[] { 1f };
-			}
-			if (gearbox.IsCvt)
-			{
-				// A belt: any ratio between its ends, sampled finely enough for the best-gear search.
-				float[] belt = new float[9];
-				for (int i = 0; i < belt.Length; i++)
-				{
-					belt[i] = Mathf.Lerp(gearbox.cvtShortest, gearbox.cvtTallest, i / 8f);
-				}
-				return belt;
-			}
-			return gearbox.forward != null && gearbox.forward.Length > 0 ? (float[])gearbox.forward.Clone() : new[] { 1f };
-		}
-
-		private static float[] Torque(AnimationCurve curve)
-		{
-			float[] samples = new float[21];
-			for (int i = 0; i < samples.Length; i++)
-			{
-				samples[i] = curve != null && curve.length > 0 ? curve.Evaluate(i / 20f) : 1f;
-			}
-			return samples;
-		}
-
 		private void LogCombatPace(float distance)
 		{
-			if (brain.CombatPace is not { } pace)
+			if (brain.CombatTargetSpeed is not float target)
 			{
 				nextPaceLog = 0f;
 				return;
@@ -2020,56 +1927,8 @@ namespace HalfGripSantasWorkshop
 			}
 			nextPaceLog = brain.Elapsed + 2f;
 			string location = FormattableString.Invariant($"t={brain.Elapsed:0.0}s zone={brain.CurrentZone} phase={brain.Phase} distance={distance:0.0}");
-			string speeds = FormattableString.Invariant($"field={brain.Pace.Cars} road={pace.Road:0.0} target={pace.Target:0.0} actual={brain.Speed:0.0}");
+			string speeds = FormattableString.Invariant($"cruise={brain.CruiseSpeed:0.0} target={target:0.0} actual={brain.Speed:0.0}");
 			Mod.Info($"Workshop combat pace: {location} {speeds} units/s.");
-		}
-
-		/// <summary>Keeps the pace list to the cars racing now: AI as they spawn, other players as their figures come.</summary>
-		private void UpdatePace()
-		{
-			for (int i = paces.Count - 1; i >= 0; i--)
-			{
-				if (paces[i].Player == 0UL && (paces[i].Ai == null || !realCars.Contains(paces[i].Ai)))
-				{
-					paces.RemoveAt(i);
-					pacesChanged = true;
-				}
-			}
-			foreach (EnemyController enemy in realCars)
-			{
-				if (paces.FindIndex(p => p.Ai == enemy) < 0 && MeasureAi(enemy) is CarPace ai)
-				{
-					paces.Add((0UL, enemy, ai));
-					allies.SetPace(enemy, ai);
-					pacesChanged = true;
-				}
-			}
-			if (!pacesChanged)
-			{
-				return;
-			}
-			pacesChanged = false;
-			var field = new List<CarPace>(paces.Count + 1);
-			if (localPace is CarPace own)
-			{
-				field.Add(own);
-			}
-			foreach (var pace in paces)
-			{
-				field.Add(pace.Car);
-			}
-			brain.Pace.Set(field);
-			Mod.Info($"Workshop pace: {brain.Pace.Cars} cars; the truck holds at most {TruckPace.Margin * brain.Pace.SlowestTop():0} units/s " +
-				$"and {TruckPace.Margin * brain.Pace.SlowestCorner(150f):0} through a 150-unit bend.");
-		}
-
-		/// <summary>A follower's car figures, for the host's truck pace.</summary>
-		private void SendCar()
-		{
-			if (localPace is CarPace own)
-			{
-				Mod.Wire?.SendToHost(BossRoom.Write(own));
-			}
 		}
 
 		// ---- the room ---------------------------------------------------------------------------------------------
@@ -2210,15 +2069,6 @@ namespace HalfGripSantasWorkshop
 					case BossRoom.Msg.Holder when role == Role.Follower && BossRoom.ReadHolder(data, out int holdSeq, out int holdTake, out ulong holder):
 						barrel.SetHolder(holdSeq, holdTake, holder);
 						break;
-					case BossRoom.Msg.Car when role == Role.Host && BossRoom.Read(data, out CarPace car):
-						paces.RemoveAll(p => p.Player == from && from != 0UL);
-						if (from != 0UL)
-						{
-							paces.Add((from, null, car));
-							pacesChanged = true;
-							Mod.Info($"Workshop pace: {from}'s car tops out at {car.TopSpeed:0} units/s.");
-						}
-						break;
 					case BossRoom.Msg.Hit when role == Role.Host && !brain.TruckTarget && BossRoom.ReadHit(data, out float damage):
 						ApplyHit(damage, from);
 						break;
@@ -2298,7 +2148,6 @@ namespace HalfGripSantasWorkshop
 			if (!haveState)
 			{
 				haveState = true;
-				SendCar();
 				Mod.Info($"Workshop room: following the host's chase ({brain.CurrentZone}/{brain.Phase}, {brain.Health:0}%).");
 			}
 			if (before != brain.Phase && (before is BossBrain.State.Chasing or BossBrain.State.TruckFight or BossBrain.State.TruckCrash))

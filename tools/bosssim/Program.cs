@@ -24,7 +24,8 @@ CheckFrontRam();
 CheckCutoff();
 CheckTrailerGuide();
 CheckRoomReplay();
-CheckTruckPace();
+CheckAllyPace();
+CheckFixedCruise();
 CheckThreat();
 CheckTailgate();
 CheckNorthPoleAmmoCadence();
@@ -180,7 +181,7 @@ Require(chase.CurrentZone == BossBrain.Zone.NorthPole && chase.Phase == BossBrai
 	"The truck did not take the first exit, lap the Pole loop and reopen the fight there when the first car arrived.");
 Require(slowest > 60f, $"The truck slowed to {slowest:0} units/s between loops while the first car stood still.");
 
-// Without car figures the truck cruises at 85 units/s; a car any faster passes it (CheckTruckPace covers the slowest car).
+// Cars faster than the default cruise can overtake the truck.
 foreach (float overtakingSpeed in new[] { 95f, 100f, 130f })
 {
 	BossBrain pass = new BossBrain(new LoopCourse(), 42);
@@ -217,8 +218,7 @@ while (late.CurrentZone == BossBrain.Zone.ArcticStart && late.Elapsed < BossBrai
 Require(late.CurrentZone == BossBrain.Zone.NorthPole && late.Course.LapsCommitted <= 3,
 	$"A clear after two laps failed to leave at the next fork and reopen the fight ({late.CurrentZone}, {late.Elapsed:0.0}s).");
 
-// The truck's pace is always under every car's (TruckPace), so the slowest pretend pack is a little faster than the fallback
-// 85 units/s cruise: a pack at exactly the truck's speed could never close the lead the truck pulls before the Workshop.
+// A pack faster than the truck's cruise can close the lead it pulls before the Workshop.
 foreach (float speed in new[] { 95f, 100f, 115f })
 {
 	CheckCompleteRun(speed);
@@ -661,10 +661,7 @@ static void CheckRoomReplay()
 		$"truck within {worstGap:0.0} units or {worstSprintGap:0.0} at sprint speed (steps within {worstStep:0.00} of its speed), {followerReleases}/{hostReleases} attacks, {claims} hit claims settled.");
 }
 
-// Owner (2026-12-05): the truck is a little worse than the slowest car on this track. A stock car (the game's CarStats defaults)
-// and a slower one in the field: the truck never goes faster than 90% of what the slow car holds through the road ahead, it pulls
-// less than that car, and a driver at that car's limit catches and passes it.
-static void CheckTruckPace()
+static void CheckAllyPace()
 {
 	float[] torque = new float[21];
 	for (int i = 0; i <= 20; i++)
@@ -677,14 +674,11 @@ static void CheckTruckPace()
 	CarPace stock = CarPace.From(100f, 5f, gears, torque, 20f, 0f, 1f, 1f);
 	CarPace slow = CarPace.From(85f, 4f, gears, torque, 16f, 0f, 1f, 1f);
 	Require(Math.Abs(stock.TopSpeed - 100f) < 2f && Math.Abs(stock.Grip - 40f) < 0.01f, $"The stock car's figures came out wrong (top {stock.TopSpeed}).");
-	var pace = new TruckPace(9.81f, 22f);
-	pace.Set(new[] { stock, slow });
-	var boss = new BossBrain(new LoopCourse(), 42) { Pace = pace };
-	FinishLaunch(boss);
+	var course = new LoopCourse();
 	float approach = 0f, tightest = float.PositiveInfinity;
 	for (float at = 120f; at < 4500f; at += 6f)
 	{
-		float radius = TruckPace.Radius(boss.Course, at);
+		float radius = CarPace.Radius(course, at);
 		if (radius < tightest)
 		{
 			approach = at;
@@ -693,55 +687,37 @@ static void CheckTruckPace()
 	}
 	CarPace icy = slow;
 	icy.Grip *= 0.65f;
-	float center = icy.AllySpeedLimit(boss.Course, approach, 0f, 9.81f, 12f);
-	float flank = icy.AllySpeedLimit(boss.Course, approach, 15f, 9.81f, 12f);
+	float center = icy.AllySpeedLimit(course, approach, 0f, 9.81f, 12f);
+	float flank = icy.AllySpeedLimit(course, approach, 15f, 9.81f, 12f);
 	Require(float.IsFinite(tightest) && flank < center && center < icy.TopSpeed &&
-		icy.AllySpeedLimit(boss.Course, approach - 24f, 15f, 9.81f, 12f) <= MathF.Sqrt(flank * flank + 2f * 12f * 24f) + 0.01f,
+		icy.AllySpeedLimit(course, approach - 24f, 15f, 9.81f, 12f) <= MathF.Sqrt(flank * flank + 2f * 12f * 24f) + 0.01f,
 		"An ally didn't account for its lane or lower its speed before the corner.");
 	Console.WriteLine($"Ally corner approach: {icy.TopSpeed:0} on a straight, {center:0} at the bend center, {flank:0} in the tighter lane.");
-	// The player drives the slow car flat out, at its limit for the road ahead (with the same braking for bends).
-	float player = boss.Distance - 130f, speed = 60f, worstOver = 0f, slowest = float.PositiveInfinity, fastest = 0f;
-	bool passed = false;
-	for (int i = 0; i < 6000 && boss.Phase == BossBrain.State.Chasing; i++)
+}
+
+static void CheckFixedCruise()
+{
+	foreach (int dashboardSpeed in new[] { 158, 126, 189 })
 	{
-		float carLimit = pace.Limit(boss.Course, player) / TruckPace.Margin;
-		speed = Math.Min(speed + slow.AccelAt(speed) * Tick, carLimit);
-		player += speed * Tick;
-		float before = boss.Speed;
-		float truckDistance = boss.Distance;
-		boss.Tick(Tick, player, player, speed);
-		Require(boss.CombatPace is { } sample && Math.Abs(sample.Road - pace.Limit(boss.Course, truckDistance)) < 0.01f,
-			"The combat pace sample did not use the field estimate at the truck's decision point.");
-		if (!boss.FrontIceActive)
+		var host = new BossBrain(new LoopCourse(), 42, dashboardSpeed: dashboardSpeed);
+		float expected = dashboardSpeed / 1.8f;
+		FinishLaunch(host);
+		bool hitBend = false;
+		for (int i = 0; i < 2400; i++)
 		{
-			float bend = TruckPace.Radius(boss.Course, boss.Distance);
-			float own = Math.Min(slow.TopSpeed, slow.CornerSpeed(bend + 22f, 9.81f));
-			if (boss.Speed - TruckPace.Margin * own > worstOver)
-			{
-				worstOver = boss.Speed - TruckPace.Margin * own;
-				if (Environment.GetEnvironmentVariable("PACE_DEBUG") != null)
-				{
-					Console.WriteLine($"  over {worstOver:0.0} at {boss.Distance:0} t={boss.Elapsed:0.00} r={bend:0} speed {boss.Speed:0.0} limit {pace.Limit(boss.Course, boss.Distance):0.0}");
-				}
-			}
-			if (boss.Speed > before)
-			{
-				Require((boss.Speed - before) / Tick <= Math.Max(1.5f, TruckPace.AccelMargin * slow.AccelAt(before / TruckPace.Margin)) + 0.01f,
-					"The truck pulled harder than the slowest car.");
-			}
-			slowest = Math.Min(slowest, boss.Speed);
-			fastest = Math.Max(fastest, boss.Speed);
+			float before = host.Distance;
+			float playerDistance = i % 2 == 0 ? before - 100f : before - 900f;
+			host.Tick(Tick, playerDistance, playerDistance, i % 2 == 0 ? 140f : 0f);
+			hitBend |= CarPace.Radius(host.Course, before) < 400f;
+			Require(host.CombatTargetSpeed == expected && (i < 40 || Math.Abs(host.Speed - expected) < 0.001f),
+				"The truck's normal target or speed changed with the pack or road.");
 		}
-		if (player > boss.Distance + 20f)
-		{
-			passed = true;
-			break;
-		}
+		Require(hitBend, "The cruise check never reached a bend.");
+		var follower = new BossBrain(new LoopCourse(), 55, dashboardSpeed: 90);
+		follower.Follow(host.Capture(host.Elapsed), 0f);
+		Require(Math.Abs(follower.Speed - expected) < 0.001f, "A follower used its own cruise setting over the host's speed.");
 	}
-	Require(worstOver <= 0.5f, $"The truck went {worstOver:0.0} units/s over 90% of the slow car's corner speed.");
-	Require(passed, "A driver at the slowest car's limit never caught and passed the truck.");
-	Console.WriteLine($"Truck pace: stock car tops out at {stock.TopSpeed:0} units/s, slow car {slow.TopSpeed:0}; the truck ran {slowest:0}–{fastest:0} " +
-		$"(never above 90% of the slow car's bend speed) and a flat-out slow car passed it.");
+	Console.WriteLine("Fixed truck cruise: defaults, custom speeds, bends, varying packs and host playback passed.");
 }
 
 static void CheckSixCarRun()
@@ -1133,7 +1109,7 @@ static void CheckZoneAttacks()
 			$"The flight forecast into {next} differed from the truck's arrival.");
 		Require(boss.CurrentZone == next && previousProgress == 1f,
 			$"The tow did not release the pack into {next} within 35 seconds.");
-		Require(boss.Elapsed - begin < (truckReady - truckStart) / 85f,
+		Require(boss.Elapsed - begin < (truckReady - truckStart) / boss.CruiseSpeed,
 			$"The tow into {next} took longer than driving the road at combat pace.");
 		Console.WriteLine($"  Air tow to {next}: {boss.Elapsed - begin:0.0}s over {truckReady - truckStart:0} road units.");
 	}
@@ -1281,12 +1257,12 @@ static void CheckDebrisStun()
 	Require(boss.Speed > 80f && boss.StunFromDebris(), "Debris did not interrupt a moving combat truck.");
 	Advance(0.6f);
 	Require(boss.Speed <= 35.1f && boss.Health == BossBrain.MaxHealth, "Debris failed to slow the truck or dealt damage.");
-	Require(boss.CombatPace is { Road: 85f, Target: 35f }, "The pace log sample lost the debris speed cap or the underlying road pace.");
+	Require(boss.CombatTargetSpeed == 35f, "The selected speed lost the debris cap.");
 	Advance(1.4f);
 	Require(boss.Speed > 80f, "The truck did not resume its normal pace after hitting debris.");
 	Require(boss.Hit(1000f) && !boss.StunFromDebris(), "Roadside debris interrupted a phase transfer.");
 	Advance(Tick);
-	Require(boss.CombatPace == null, "A transfer tick retained a stale combat pace sample.");
+	Require(boss.CombatTargetSpeed == null, "A transfer tick retained a stale combat pace sample.");
 	Console.WriteLine("Gift debris braking, recovery and phase transfer passed.");
 }
 

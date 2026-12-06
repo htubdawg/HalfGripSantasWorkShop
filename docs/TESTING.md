@@ -6,6 +6,13 @@ the owner's results in `CLAUDE.md`'s Status. See the build sequence in [PLAN.md]
 Setup: HalfGripTools 1.0.6, `SantasWorkshop/` in `<game>\BepInEx\HalfGripMods\`, `Debug.VerboseLog=true` in the mod's cfg. The log is
 `BepInEx\LogOutput.log`.
 
+## Configured truck cruise (0.0.80-dev)
+
+- With `[Truck] CruiseSpeed = 158`, check the host's `Workshop combat pace` log on a straight and a bend. `cruise` should read
+  87.8 units/s. During a brake check, `target` should drop while `cruise` keeps the configured value.
+- Start a new chase with `CruiseSpeed = 172` and check for 95.6 game units/s. In a room, set a different value on the follower
+  and compare truck movement on both screens. Use matching builds. Check the phase sprint and the Workshop boarding crawl.
+
 ## Reindeer cockpit visibility (0.0.79-dev)
 
 - In a tight North Pole tow, watch the reindeer from the driver's seat. Both should stay ahead and visible as another car

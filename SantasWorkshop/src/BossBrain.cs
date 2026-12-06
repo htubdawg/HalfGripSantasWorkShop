@@ -30,11 +30,9 @@ namespace HalfGripSantasWorkshop
 		private const float FirstAttack = 3f;
 		private const float AttackInterval = 4.8f;
 		private const float FinaleAttackInterval = 4.15f;
-		/// <summary>
-		/// The truck's cruise without any car figures (they failed to read, or the offline checks' old runs): 90% of a stock car's
-		/// 98 units/s top speed, a little less for the bends, so any car can still catch it.
-		/// </summary>
-		private const float CombatSpeedLimit = 85f;
+		internal const int DefaultDashboardSpeed = 158;
+		// Half Grip 0.419 SpeedDashboard.SpeedToDisplay.
+		internal const float DashboardSpeedScale = 1.8f;
 		internal const float LaunchSpeed = 96f;
 		private const float LaunchEnd = 103f;
 		internal const float TrailerClearance = 60f; // Distance behind the tractor for the trailer and car to clear.
@@ -95,8 +93,9 @@ namespace HalfGripSantasWorkshop
 		internal const float TractorBumper = 5.66f * 3.3f;
 		internal float Distance { get; private set; } = StartDistance;
 		internal float Speed { get; private set; } = LaunchSpeed;
-		/// <summary>Speeds selected on the current combat tick, before and after attack or debris overrides.</summary>
-		internal (float Road, float Target)? CombatPace { get; private set; }
+		internal float CruiseSpeed { get; }
+		/// <summary>The current combat target after attack and debris overrides.</summary>
+		internal float? CombatTargetSpeed { get; private set; }
 		internal const float AttackDamageScale = 1.10f;
 		// Store health as a percentage so gate positions are identical at every scale.
 		internal float Health { get; private set; } = MaxHealth;
@@ -166,22 +165,17 @@ namespace HalfGripSantasWorkshop
 		/// <summary>Where the tailgater was when the close attack started.</summary>
 		internal float CloseTarget { get; private set; }
 
-		internal BossBrain(LoopCourse course, ulong seed, float healthScale = 1f)
+		internal BossBrain(LoopCourse course, ulong seed, float healthScale = 1f, int dashboardSpeed = DefaultDashboardSpeed)
 		{
 			this.course = course;
 			rng = new Rng(seed);
+			CruiseSpeed = (dashboardSpeed > 0 ? dashboardSpeed : DefaultDashboardSpeed) / DashboardSpeedScale;
 			ConfigScale = float.IsNaN(healthScale) || float.IsInfinity(healthScale)
 				? 1f : Math.Clamp(healthScale, MinHealthScale, MaxHealthScale);
 		}
 
 		internal LoopCourse Course => course;
 		internal bool RoofDefeated => !float.IsNegativeInfinity(finaleAt);
-
-		/// <summary>
-		/// The field's cars, for the truck's combat pace (owner, 2026-12-05: a little worse than the slowest car on this track).
-		/// Without any (they failed to read, or the offline checks' old runs) the truck cruises at a fixed 85 units/s.
-		/// </summary>
-		internal TruckPace Pace { get; set; }
 
 		/// <summary>The distance where a zone begins, or infinity until the road to it is committed.</summary>
 		internal float ZoneStart(Zone zone) => course.ZoneStart(zone);
@@ -359,7 +353,7 @@ namespace HalfGripSantasWorkshop
 		internal Throw Tick(float dt, float leaderDistance, float playerDistance, float playerSpeed, bool transferReady = true)
 		{
 			float previousSpeed = Speed;
-			CombatPace = null;
+			CombatTargetSpeed = null;
 			Throw released = Advance(dt, leaderDistance, playerDistance, playerSpeed, transferReady);
 			acceleration = dt > 0f ? (Speed - previousSpeed) / dt : 0f;
 			return released;
@@ -429,21 +423,14 @@ namespace HalfGripSantasWorkshop
 			}
 			if (Launching)
 			{
-				if (Pace != null && Pace.Cars > 0)
-				{
-					// Through the ice wall and past the grid no faster than the field allows either.
-					Speed = MoveToward(Speed, Math.Min(LaunchSpeed, Pace.Limit(course, Distance)), ChaseBraking * dt);
-				}
+				Speed = MoveToward(Speed, Math.Min(LaunchSpeed, CruiseSpeed), ChaseBraking * dt);
 				Distance += Speed * dt;
 				return Throw.None;
 			}
 
-			// Owner (2026-12-05): the truck never waits for anyone. It drives its own pace, a little under the slowest car's on
-			// this road, so every car can catch it and a car that drops back catches up on the loop.
+			// The truck holds its configured cruise as cars gain or fall behind.
 			float gap = Distance - playerDistance;
-			bool paced = Pace != null && Pace.Cars > 0;
-			float roadSpeed = Cruise();
-			float targetSpeed = roadSpeed;
+			float targetSpeed = CruiseSpeed;
 			if (FrontIceActive)
 			{
 				if (FrontRamActive && gap >= -17f)
@@ -466,9 +453,8 @@ namespace HalfGripSantasWorkshop
 			{
 				targetSpeed = Math.Min(targetSpeed, 35f);
 			}
-			CombatPace = (roadSpeed, targetSpeed);
-			float accel = paced && !FrontIceActive ? Math.Min(ChaseAcceleration, Pace.Accel(Speed)) : ChaseAcceleration;
-			Speed = MoveToward(Speed, targetSpeed, (targetSpeed < Speed ? ChaseBraking : accel) * dt);
+			CombatTargetSpeed = targetSpeed;
+			Speed = MoveToward(Speed, targetSpeed, (targetSpeed < Speed ? ChaseBraking : ChaseAcceleration) * dt);
 			Distance += Speed * dt;
 			float goalDoor = FrontIceActive || IsTruckAttack(Attack) ? 0f
 				: TwoYeti ? (IsBarrel(Attack) && AttackTime + dt < UnderhandRelease ? DoorAjar : 0f)
@@ -547,8 +533,7 @@ namespace HalfGripSantasWorkshop
 
 		private Throw TickTruckFight(float dt)
 		{
-			float roadSpeed = Cruise();
-			float speed = roadSpeed;
+			float speed = CruiseSpeed;
 			if (Attack == Throw.BrakeCheck && Braking(AttackTime + dt))
 			{
 				speed = Math.Min(speed, 32f);
@@ -557,7 +542,7 @@ namespace HalfGripSantasWorkshop
 			{
 				speed = Math.Min(speed, 35f);
 			}
-			CombatPace = (roadSpeed, speed);
+			CombatTargetSpeed = speed;
 			Speed = MoveToward(Speed, speed, (speed < Speed ? ChaseBraking : ChaseAcceleration) * dt);
 			Distance += Speed * dt;
 			if (Attack != Throw.None)
@@ -740,11 +725,11 @@ namespace HalfGripSantasWorkshop
 			else if (Phase == State.Sprinting && nextZone != Zone.Workshop)
 			{
 				float ready = ZoneStart(nextZone) + TowRules.TruckReadyGap;
-				DriveSprint(dt, ready, Cruise(), boost);
+				DriveSprint(dt, ready, CruiseSpeed, boost);
 			}
 			else
 			{
-				DriveOn(dt, Cruise(), boost);
+				DriveOn(dt, CruiseSpeed, boost);
 			}
 			float start = ZoneStart(nextZone);
 			// Let the first driver out of the hall trigger the finale once the roof Yeti is aboard.
@@ -834,12 +819,6 @@ namespace HalfGripSantasWorkshop
 			}
 		}
 
-		/// <summary>
-		/// The truck's own pace for this stretch of road: a little under the slowest car's (<see cref="TruckPace"/>), or the old
-		/// fixed cruise without any car figures. It never depends on where the cars are.
-		/// </summary>
-		private float Cruise() => Pace != null && Pace.Cars > 0 ? Pace.Limit(course, Distance) : CombatSpeedLimit;
-
 		// ---- the Workshop: a lead on the pack, then a crawl while the Yeti boards (WorkshopStageLayout) -------------------
 
 		/// <summary>The hall's anchor on the drive, or infinity until the Toy Works road is committed.</summary>
@@ -879,11 +858,10 @@ namespace HalfGripSantasWorkshop
 		{
 			bool workshop = HeadingForWorkshop;
 			float brakeAt = workshop ? BoardStart : ZoneStart(CurrentZone + 1) + TowRules.TruckReadyGap;
+			float exitSpeed = workshop ? WorkshopStageLayout.BoardSpeed : CruiseSpeed;
 			float distance = Distance, speed = Speed, time = 0f;
 			while (distance < ready && time < 90f)
 			{
-				float exitSpeed = workshop ? WorkshopStageLayout.BoardSpeed :
-					Pace != null && Pace.Cars > 0 ? Pace.Limit(course, distance) : CombatSpeedLimit;
 				float boost = Math.Clamp(1f - (distance - transferStartedAt) / TransferBoostDistance, 0f, 1f);
 				speed = SprintVelocity(distance, speed, step, brakeAt, exitSpeed, boost);
 				distance += speed * step;
@@ -911,9 +889,8 @@ namespace HalfGripSantasWorkshop
 		private void DriveOn(float dt, float targetSpeed, float boost)
 		{
 			Door = Math.Max(0f, Door - 3f * dt);
-			float pull = Pace != null && Pace.Cars > 0 ? Math.Min(TransferAcceleration, Pace.Accel(Speed)) : TransferAcceleration;
 			targetSpeed += TransferBoostSpeed * boost;
-			pull += TransferBoostPull * boost;
+			float pull = TransferAcceleration + TransferBoostPull * boost;
 			Speed = MoveToward(Speed, targetSpeed, (Speed > targetSpeed ? TransferBraking : pull) * dt);
 			Distance += Speed * dt;
 		}

@@ -174,7 +174,7 @@ namespace HalfGripSantasWorkshop
 		internal const byte Tag = 0xB5;
 
 		/// <summary>The messages' layout and meaning. Raise it with any change to what they carry.</summary>
-		internal const byte Version = 27;
+		internal const byte Version = 28;
 
 		/// <summary>How often the host sends its state, in seconds.</summary>
 		internal const float StateInterval = 0.1f;
@@ -195,8 +195,7 @@ namespace HalfGripSantasWorkshop
 			Prop = 5,
 			/// <summary>Either way: the ammo barrel of attack N was taken (the host passes a follower's on).</summary>
 			Ammo = 6,
-			/// <summary>Follower to host: what this machine's car can do, for the truck's pace (loadouts aren't sent by the Multiplayer mod).</summary>
-			Car = 7,
+			// Message 7 carried the follower's car figures before truck cruise became a host setting.
 			/// <summary>
 			/// Holder to all, unreliably: the barrel's physics body as the machine holding it has it (the others play it back, as Open
 			/// World's traffic plays back the bodies another machine holds).
@@ -811,54 +810,6 @@ namespace HalfGripSantasWorkshop
 				b.Vz = r.ReadSingle();
 				return !double.IsNaN(b.Stamp) && !double.IsInfinity(b.Stamp) && Finite(b.X) && Finite(b.Y) && Finite(b.Z) &&
 					Finite(b.Qx) && Finite(b.Qy) && Finite(b.Qz) && Finite(b.Qw) && Finite(b.Vx) && Finite(b.Vy) && Finite(b.Vz);
-			}
-			catch (EndOfStreamException)
-			{
-				return false;
-			}
-		}
-
-		internal static byte[] Write(CarPace car)
-		{
-			using MemoryStream m = new MemoryStream(64);
-			using BinaryWriter w = Start(m, Msg.Car);
-			w.Write(car.TopSpeed);
-			w.Write(car.Grip);
-			w.Write(car.DownForce);
-			int count = Math.Min(car.Accel?.Length ?? 0, 32);
-			w.Write((byte)count);
-			for (int i = 0; i < count; i++)
-			{
-				w.Write(car.Accel[i]);
-			}
-			return m.ToArray();
-		}
-
-		internal static bool Read(byte[] data, out CarPace car)
-		{
-			car = default;
-			if (Kind(data) != Msg.Car)
-			{
-				return false;
-			}
-			try
-			{
-				using BinaryReader r = Body(data);
-				car.TopSpeed = r.ReadSingle();
-				car.Grip = r.ReadSingle();
-				car.DownForce = r.ReadSingle();
-				car.Accel = new float[r.ReadByte()];
-				for (int i = 0; i < car.Accel.Length; i++)
-				{
-					car.Accel[i] = r.ReadSingle();
-					if (!Finite(car.Accel[i]))
-					{
-						return false;
-					}
-				}
-				// A car's figures in a sane range: nothing in the game goes 2000 units/s or holds 1000 units/s² of grip.
-				return Finite(car.TopSpeed) && Finite(car.Grip) && Finite(car.DownForce) && car.TopSpeed > 1f && car.TopSpeed < 2000f &&
-					car.Grip > 0f && car.Grip < 1000f && car.Accel.Length >= 2;
 			}
 			catch (EndOfStreamException)
 			{

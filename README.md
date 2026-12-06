@@ -1,6 +1,6 @@
 # Santa's Workshop
 
-Version **0.0.79-dev** · for Half Grip 0.419 · needs [HalfGripTools](https://github.com/4l3x4nd3r0/HalfGripTools) 1.0.6
+Version **0.0.80-dev** · for Half Grip 0.419 · needs [HalfGripTools](https://github.com/4l3x4nd3r0/HalfGripTools) 1.0.6
 
 A cooperative Christmas chase at night for [Half Grip](https://store.steampowered.com/app/4163270/). Six cars (players through the
 Multiplayer mod, the rest AI) chase a Yeti who fights from the back of a souped-up tractor trailer, from the Arctic through the
@@ -37,7 +37,7 @@ North Pole, Santa's Village and Santa's Workshop. Beat the Yetis and destroy the
 1. Install [HalfGripTools](https://github.com/4l3x4nd3r0/HalfGripTools) 1.0.6.
 2. Copy the `SantasWorkshop` folder into `<game>\BepInEx\HalfGripMods\`, or install it with the
    [jMods](https://github.com/htubdawg/jMods) pack.
-3. Start the game. `BepInEx\LogOutput.log` should contain `Loaded Santa's Workshop 0.0.79-dev`.
+3. Start the game. `BepInEx\LogOutput.log` should contain `Loaded Santa's Workshop 0.0.80-dev`.
 
 No other mod is required. The [Multiplayer mod](https://github.com/4l3x4nd3r0/HalfGripMods) adds the room and map picker.
 
@@ -56,6 +56,7 @@ In `BepInEx\config\` (the mod's CFG):
 |---|---|---|
 | `[Map] TestMode` | `false` | Starts solo races on the Santa's Workshop course. |
 | `[Yeti] HealthScale` | `1.0` | Scales boss health, `0.25` to `4.0`, on top of the automatic 60% per car past the first (AI included). Six cars give 4×. A room uses its host's setting. |
+| `[Truck] CruiseSpeed` | `158` | Normal truck cruise on the stock speedometer scale. Read at the start of each chase. A room uses its host's setting. |
 | `[Debug] VerboseLog` | `false` | Writes detailed lines, including phase transitions, to the BepInEx log. |
 
 The mod adds no keys.
