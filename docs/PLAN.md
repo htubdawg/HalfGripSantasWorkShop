@@ -215,6 +215,21 @@ Implemented in 0.0.92-dev. The [playtest checklist](TESTING.md#workshop-playtest
 5. **AI firing range.** Let bots start firing from farther away so more than one or two can contribute at once.
    Tune accuracy with distance if needed so a full group still takes a reasonable amount of time to bring down the boss.
 
+## Playtest follow-up on gifts, village walls and Reset (2026-12-06)
+
+1. **Present stack hits.** The roadside present stacks are difficult to shoot down. A shot that hits
+   anywhere on an intact stack should trigger the existing spill. Check hits on the top, sides and lower boxes,
+   as well as the brace.
+2. **Village course walls.** Enclose both sides of the driving route through Village Streets (P3) and the village
+   finale at Frozen Lake (P5). Make the walls feel like part of the Christmas village, with the look of a themed
+   ride. Use smooth, continuous road-facing walls with transitions at route openings so a car nudged off line can
+   glance along the wall and recover without coming to a dead stop against a house or lamp post.
+   Check side contact on straights and bends, and make sure the intended forks and merges stay open.
+3. **Reset clearance at the trailer.** A driver can use Reset near the truck and end up stuck inside its trailer.
+   Check the full car footprint against the live cab and trailer before placing the car. If the normal reset spot
+   is occupied, use a clear spot on the same route. Test Reset alongside and directly behind the trailer,
+   including when it is angled through a turn.
+
 ## The run
 
 About 4 minutes. The track length is set by test drives at the speeds the cars actually reach. As a starting point, 6 to 8 km. Phases

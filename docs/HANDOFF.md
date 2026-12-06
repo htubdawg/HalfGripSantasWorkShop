@@ -4,6 +4,10 @@
 
 For notes-only and documentation-only changes, review the diff and skip compilation, per the owner. See [AGENTS.md](../AGENTS.md).
 
+The owner added three [playtest follow-ups](PLAN.md#playtest-follow-up-on-gifts-village-walls-and-reset-2026-12-06).
+Make any direct hit break a present stack, wall in both village routes with scenery that lets cars glance along the boundary,
+and keep Reset from placing a car inside the trailer. These items are queued for implementation.
+
 0.0.92-dev implements all five [playtest changes](PLAN.md#next-playtest-changes-2026-12-06). The final tow has its own message.
 The outer blizzard sphere writes depth and the four inner shells remain translucent. The roof ice blocks incoming shots and
 blasts across the slab. At half its own health the Yeti ducks behind it during gaps and rises to cast. The host deals each

@@ -290,6 +290,11 @@ differs. It doesn't compile (no game DLLs there): run `tools/check.sh` before th
 
 ## Status (keep current)
 
+**Owner playtest report (2026-12-06).** Present stacks are difficult to shoot down, small off-line knocks in the village can
+stop cars against houses or lamp posts, and Reset can place the car inside the trailer. The
+[planned follow-up](docs/PLAN.md#playtest-follow-up-on-gifts-village-walls-and-reset-2026-12-06) covers full-stack hit detection,
+themed course walls and safe reset placement. The causes still need investigation.
+
 **Workshop playtest follow-up (2026-12-06, 0.0.92-dev).** The final tow names the destroyed truck and Arctic exit. The outer
 blizzard shell is opaque and its four inner layers are still half opaque. The roof Yeti raises a shot-blocking ice barrier at
 15% on the chase bar (half of its own health), ducks between casts, and rises to attack. Multiplayer fills empty Workshop
