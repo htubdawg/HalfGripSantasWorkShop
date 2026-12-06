@@ -174,7 +174,7 @@ namespace HalfGripSantasWorkshop
 		internal const byte Tag = 0xB5;
 
 		/// <summary>The messages' layout and meaning. Raise it with any change to what they carry.</summary>
-		internal const byte Version = 26;
+		internal const byte Version = 27;
 
 		/// <summary>How often the host sends its state, in seconds.</summary>
 		internal const float StateInterval = 0.1f;
@@ -618,10 +618,12 @@ namespace HalfGripSantasWorkshop
 				Finite(damage) && damage > 0f && damage <= BossBrain.MaxWheelRamDamage;
 		}
 
-		internal static byte[] Result(RunStats.Row row)
+		internal static byte[] Result(int race, RunStats.Outcome outcome, RunStats.Row row)
 		{
 			using MemoryStream m = new MemoryStream(64);
 			using BinaryWriter w = Start(m, Msg.Result);
+			w.Write(race);
+			w.Write((byte)outcome);
 			w.Write(row.Key);
 			w.Write(row.Human);
 			w.Write(row.Damage);
@@ -633,16 +635,20 @@ namespace HalfGripSantasWorkshop
 			return m.ToArray();
 		}
 
-		internal static bool ReadResult(byte[] data, out RunStats.Row row)
+		internal static bool ReadResult(byte[] data, out int race, out RunStats.Outcome outcome, out RunStats.Row row)
 		{
+			race = 0;
+			outcome = default;
 			row = null;
-			if (Kind(data) != Msg.Result)
+			if (Kind(data) != Msg.Result || data.Length > 136)
 			{
 				return false;
 			}
 			try
 			{
 				using BinaryReader r = Body(data);
+				race = r.ReadInt32();
+				outcome = (RunStats.Outcome)r.ReadByte();
 				row = new RunStats.Row
 				{
 					Key = r.ReadUInt64(), Human = r.ReadBoolean(), Damage = r.ReadSingle(), Dodges = r.ReadUInt16(), Respawns = r.ReadUInt16(),
@@ -652,7 +658,8 @@ namespace HalfGripSantasWorkshop
 				{
 					row.Name = row.Name.Substring(0, 24);
 				}
-				return Finite(row.Damage) && row.Damage >= 0f && (float.IsNaN(row.Time) || (Finite(row.Time) && row.Time >= 0f));
+				return r.BaseStream.Position == r.BaseStream.Length && outcome <= RunStats.Outcome.Escaped &&
+					Finite(row.Damage) && row.Damage >= 0f && (float.IsNaN(row.Time) || (Finite(row.Time) && row.Time >= 0f));
 			}
 			catch (System.Exception e) when (e is EndOfStreamException || e is System.FormatException)
 			{
@@ -878,35 +885,42 @@ namespace HalfGripSantasWorkshop
 		private const int InboxMost = 512;
 
 		private static readonly List<(ulong From, byte[] Data)> inbox = new List<(ulong, byte[])>();
+		private static readonly List<(ulong From, byte[] Data)> results = new List<(ulong, byte[])>();
 
 		/// <summary>Messages come on the network's own thread or the main one: held here until the chase reads them.</summary>
 		internal static void Received(ulong from, byte[] data)
 		{
-			if (Kind(data) == 0)
+			Msg kind = Kind(data);
+			if (kind == 0)
 			{
 				return;
 			}
-			lock (inbox)
+			// The lobby may still receive final rows after Stadium is unloaded. Its race seed rejects stale rows.
+			var target = kind == Msg.Result ? results : inbox;
+			lock (target)
 			{
-				if (inbox.Count >= InboxMost)
+				if (target.Count >= InboxMost)
 				{
-					inbox.RemoveAt(0);
+					target.RemoveAt(0);
 				}
-				inbox.Add((from, data));
+				target.Add((from, data));
 			}
 		}
 
 		/// <summary>The messages come since the last call, in the order they came (null if none).</summary>
-		internal static List<(ulong From, byte[] Data)> Take()
+		internal static List<(ulong From, byte[] Data)> Take() => Drain(inbox);
+		internal static List<(ulong From, byte[] Data)> TakeResults() => Drain(results);
+
+		private static List<(ulong From, byte[] Data)> Drain(List<(ulong From, byte[] Data)> source)
 		{
-			lock (inbox)
+			lock (source)
 			{
-				if (inbox.Count == 0)
+				if (source.Count == 0)
 				{
 					return null;
 				}
-				var list = new List<(ulong, byte[])>(inbox);
-				inbox.Clear();
+				var list = new List<(ulong, byte[])>(source);
+				source.Clear();
 				return list;
 			}
 		}

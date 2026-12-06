@@ -1010,16 +1010,29 @@ static void CheckResults()
 	me.Dodges = 6;
 	me.Respawns = 1;
 	me.Time = 351.25f;
-	Require(BossRoom.ReadResult(BossRoom.Result(me), out var copy) && copy.Key == 42UL && copy.Human && copy.Name == "Host" &&
+	const int race = 1532;
+	Require(BossRoom.ReadResult(BossRoom.Result(race, RunStats.Outcome.Won, me), out int copyRace, out var outcome, out var copy) &&
+		copyRace == race && outcome == RunStats.Outcome.Won && copy.Key == 42UL && copy.Human && copy.Name == "Host" &&
 		copy.Damage == 412.5f && copy.Dodges == 6 && copy.Respawns == 1 && copy.Time == 351.25f, "A results row didn't survive the message.");
 	var driving = new RunStats.Row { Key = 5UL, Human = true, Name = new string('x', 40) };
-	Require(BossRoom.ReadResult(BossRoom.Result(driving), out var still) && float.IsNaN(still.Time) && still.Name.Length == 24 && !still.Finished,
+	Require(BossRoom.ReadResult(BossRoom.Result(race, RunStats.Outcome.Incomplete, driving), out _, out _, out var still) &&
+		float.IsNaN(still.Time) && still.Name.Length == 24 && !still.Finished,
 		"A row still driving or with a long name didn't come through.");
 	var bad = new RunStats.Row { Key = 5UL, Human = true, Damage = float.NaN };
-	Require(!BossRoom.ReadResult(BossRoom.Result(bad), out _) && !BossRoom.ReadResult(BossRoom.Hit(3f), out _), "A broken results row was accepted.");
+	Require(!BossRoom.ReadResult(BossRoom.Result(race, RunStats.Outcome.Won, bad), out _, out _, out _) &&
+		!BossRoom.ReadResult(BossRoom.Hit(3f), out _, out _, out _), "A broken results row was accepted.");
 	var other2 = new RunStats();
-	other2.Take(copy);
-	Require(other2.Find(42UL)?.Damage == 412.5f && other2.Find(42UL)?.Name == "Host", "A sent row wasn't taken.");
+	Require(!other2.TakeRoomRow(race - 1, race, 42UL, 42UL, 99UL, outcome, copy) &&
+		!other2.TakeRoomRow(race, race, 5UL, 42UL, 99UL, outcome, copy) &&
+		!other2.TakeRoomRow(race, race, 5UL, 42UL, 99UL, outcome, elf), "A stale or misattributed row was accepted.");
+	Require(other2.TakeRoomRow(race, race, 5UL, 42UL, 99UL, outcome, still) && other2.Result == RunStats.Outcome.Incomplete &&
+		other2.TakeRoomRow(race, race, 42UL, 42UL, 99UL, outcome, copy) && other2.Result == RunStats.Outcome.Won &&
+		other2.TakeRoomRow(race, race, 42UL, 42UL, 99UL, RunStats.Outcome.Incomplete, elf) && other2.Result == RunStats.Outcome.Won &&
+		other2.Find(42UL)?.Damage == 412.5f && other2.Find(42UL)?.Name == "Host", "A valid row or host outcome was not retained.");
+	BossRoom.Received(42UL, BossRoom.Result(race, outcome, copy));
+	BossRoom.Received(42UL, BossRoom.Hello());
+	BossRoom.Reset();
+	Require(BossRoom.Take() == null && BossRoom.TakeResults()?.Count == 1, "The results packet was lost with the departing track scene.");
 	Console.WriteLine("Results: rows, order, medals, clock and the room message passed.");
 }
 

@@ -12,6 +12,7 @@ namespace HalfGripSantasWorkshop
 	internal static class MapEntry
 	{
 		private const int TrackId = 29;
+		internal const string WorkshopName = "SantasWorkshop";
 		private static RunConfig registeredConfig;
 		private static bool registrationFailed;
 
@@ -33,7 +34,7 @@ namespace HalfGripSantasWorkshop
 				MapDefinition stadium = config.FindMap("StadiumAsh");
 				MapDefinition mountain = config.FindMap("SnowNight");
 				if (stadium == null || mountain == null || config.maps.Exists(map =>
-					map != null && (map.trackIndex == TrackId || map.name == "SantasWorkshop")))
+					map != null && (map.trackIndex == TrackId || map.name == WorkshopName)))
 				{
 					throw new InvalidOperationException("Expected StadiumAsh, SnowNight and an unused track index " + TrackId + ".");
 				}
@@ -42,7 +43,7 @@ namespace HalfGripSantasWorkshop
 				HostTrack = stadium.trackIndex;
 				Workshop = UnityEngine.Object.Instantiate(mountain);
 				Workshop.hideFlags = HideFlags.HideAndDontSave;
-				Workshop.name = "SantasWorkshop";
+				Workshop.name = WorkshopName;
 				Workshop.displayName = "Santa's Workshop";
 				Workshop.trackIndex = TrackId;
 				Workshop.allowMirror = false;

@@ -53,12 +53,14 @@ namespace HalfGripSantasWorkshop
 			ctx.OnSceneLoaded(scene =>
 			{
 				MapEntry.Ensure();
+				RoomResults.Install(ctx.Harmony);
 				Track.OnSceneLoaded(scene, ctx.Folder, ctx.Harmony);
 			});
 			SceneManager.sceneUnloaded += Track.OnSceneUnloaded;
 			SceneManager.sceneUnloaded += ForgetRoomMessages;
 			ctx.OnUnload(MapEntry.Remove);
 			ctx.PatchAll();
+			RoomResults.Install(ctx.Harmony);
 		}
 
 		public override void Unload()
@@ -66,6 +68,7 @@ namespace HalfGripSantasWorkshop
 			SceneManager.sceneUnloaded -= Track.OnSceneUnloaded;
 			SceneManager.sceneUnloaded -= ForgetRoomMessages;
 			Track.Unload();
+			WorkshopResults.Clear();
 		}
 
 		/// <summary>A message held from the last race would carry its clock into the next.</summary>

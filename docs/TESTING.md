@@ -6,6 +6,16 @@ the owner's results in `CLAUDE.md`'s Status. See the build sequence in [PLAN.md]
 Setup: HalfGripTools 1.0.6, `SantasWorkshop/` in `<game>\BepInEx\HalfGripMods\`, `Debug.VerboseLog=true` in the mod's cfg. The log is
 `BepInEx\LogOutput.log`.
 
+## Native results (0.0.78-dev)
+
+- In solo play, finish a Workshop victory and an escape. Check the normal race summary after returning from the track. Verify
+  driver, damage, dodges, respawns, finish time and medal. A driver who never crosses the finish shows DNF. Medals are awarded
+  only on victory. If the race ends the overall run, check the Workshop table in the run recap and dismiss it normally.
+- In a matching-build room, finish with two humans and AI. Open the ordinary results screen, compare times and AI rows on
+  both machines, and check that late rows fill in. Check Back to Lobby and Leave Room as host and follower.
+- Race another map in the same room. Confirm the original results headers and scoring return, including tournament totals
+  when playing a tournament.
+
 ## Trailer and Yeti gun hits (0.0.77-dev)
 
 - Shoot through the open half from behind and from both rear angles. Visible limbs, head and chest should register during the

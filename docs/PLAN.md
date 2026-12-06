@@ -159,7 +159,7 @@ sleigh sparkles were hard to notice. This pass is implemented in 0.0.43–0.0.46
 
 ## Latest playtest follow-up (2026-12-05)
 
-The owner's latest playtest raised these nine items. The first three passes are in 0.0.75–0.0.77-dev.
+The owner's latest playtest raised these nine items. The changes so far are in 0.0.75–0.0.78-dev.
 
 1. **Reindeer placement.** During a tow, the reindeer still appear roughly ten feet above the car. The driver can only see
    their feet. Keep the pair in front of the car and visible from the cockpit.
@@ -172,8 +172,8 @@ The owner's latest playtest raised these nine items. The first three passes are 
 5. **Boss damage (implemented in 0.0.75-dev).** Increased existing barrel, ice wall and scripted truck-hit damage by 10%.
 6. **Yeti and trailer-door hitboxes (implemented in 0.0.77-dev).** Rear gunfire checks the visible opening and both animated
    leaves. Hits on either Yeti follow the posed model. Verify the doorway and shot feedback live.
-7. **Results.** Use the race's existing results screen and replace its columns with the Workshop stats. Remove the separate
-   Workshop results card.
+7. **Results (implemented in 0.0.78-dev).** Show Workshop stats in the game's solo race summary and in Multiplayer's existing
+   results table. Remove the separate Workshop overlay.
 8. **Truck pace logging (implemented in 0.0.75-dev).** The verbose log samples the road estimate, selected target and actual
    truck speed during combat, including the final truck fight.
 9. **AI final exit (first fix in 0.0.75-dev).** Keep the AI on the live route through the finish stripe. Verify that no teammate
@@ -263,7 +263,8 @@ replaced by the time to beat (the lose condition).
   Once it reaches the back of the pack the harness unhooks and they fly off.
   In a room the reindeer replace the Multiplayer mod's own wreck rule for each machine's own driver (2026-12-05); the host's AI
   follow the room's rule. Between phases, the pack tow preserves the condition of healthy cars.
-- **Results**: damage dealt, dodges, respawns and the time, per car. A medal for the time. (Built 0.0.36-dev: `RunStats`, `ResultsCard`.)
+- **Results**: damage dealt, dodges, respawns and finish time per car, with a time medal after a victory. The results appear in
+  the regular solo summary or Multiplayer results table.
 
 ## Track and zones
 

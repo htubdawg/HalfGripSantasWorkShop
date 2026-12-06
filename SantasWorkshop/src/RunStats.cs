@@ -23,6 +23,9 @@ namespace HalfGripSantasWorkshop
 		}
 
 		internal enum Medal { None, Bronze, Silver, Gold }
+		internal enum Outcome : byte { Incomplete, Won, Escaped }
+
+		internal Outcome Result { get; set; }
 
 		/// <summary>
 		/// The medal times (s). The owner's run is 3 to 5 minutes of fight plus the loops' leads, the Toy Works road and the finale's
@@ -74,6 +77,20 @@ namespace HalfGripSantasWorkshop
 			row.Dodges = sent.Dodges;
 			row.Respawns = sent.Respawns;
 			row.Time = sent.Time;
+		}
+
+		internal bool TakeRoomRow(int race, int expectedRace, ulong sender, ulong host, ulong local, Outcome outcome, Row row)
+		{
+			if (race != expectedRace || sender == local || (row.Human ? row.Key != sender : sender != host || (row.Key & AiKey) == 0))
+			{
+				return false;
+			}
+			Take(row);
+			if (sender == host && outcome != Outcome.Incomplete)
+			{
+				Result = outcome;
+			}
+			return true;
 		}
 
 		/// <summary>Humans first (this machine's driver at the top), then the AI, each in the order they turned up.</summary>

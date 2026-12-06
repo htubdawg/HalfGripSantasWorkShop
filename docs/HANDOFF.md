@@ -4,11 +4,18 @@
 
 For notes-only and documentation-only changes, review the diff and skip compilation, per the owner. See [AGENTS.md](../AGENTS.md).
 
+0.0.78-dev fills Half Grip 0.419's `ItemUnlockPopup` race summary for solo play and `LobbyScreen.RefreshResults` in rooms,
+verified against HalfGripRefs and Multiplayer `47d3bab`. The old overlay is gone. The stock lap leaderboard supplies finish
+times, the host supplies AI stats and the outcome, and a race-tagged results inbox takes late rows after the track closes.
+Both compiles, boss sim and route check passed. Offline checks also verified the target methods and types in the game and compiled
+Multiplayer assemblies, and exercised the six-driver solo table. [In-game checks](TESTING.md#native-results-0078-dev) are pending.
+Rooms use protocol 27. Tow visibility remains open.
+
 0.0.77-dev replaces the rear-plane gun test and the Yeti's spherical targets with the rendered trailer and posed Yeti meshes.
 The stock gun keeps its terrain, vehicle, tire and destructible hit ordering. The test skips the broad trailer proxies only for a
 rear shot against a Yeti phase. The offline route check reproduced a ray that used to stop 0.49 units before the visible liner
 and covered the closed, ajar and open swing, frame and shorter reach. Both compiles, boss sim and route check passed.
-The [in-game checks](TESTING.md#trailer-and-yeti-gun-hits-0077-dev) remain open. Continue with tow visibility and the stock results screen.
+The [in-game checks](TESTING.md#trailer-and-yeti-gun-hits-0077-dev) remain open.
 
 The [latest playtest pass](PLAN.md#latest-playtest-follow-up-2026-12-05) in 0.0.76-dev changes barrel sizes and ammo blast
 radius, builds taller eight-box gift piles, and enlarges both roof attacks. Both Half Grip 0.419 compiles, the boss sim and
@@ -24,9 +31,6 @@ The [live checks](TESTING.md#combat-tuning-and-arctic-exit-0075-dev) are pending
 For tow visibility, the North Pole proxy showed shared clearance lifts of up to 12.5 game units without playback delay and
 17.6 units with 140 ms delay. The visual team applies this lift above its car-relative position. Check how to keep the pair
 ahead and visible while preserving the clearance through crossings and fly-off. The actual cockpit report still needs an in-game check.
-
-For the results work, HalfGripMods' Multiplayer `LobbyScreen.RefreshResults` populates the existing results rows and columns
-(verified at `47d3bab`). Check the results path used by the playtest before wiring up the replacement.
 
 In 0.0.74-dev, the mod's cockpit attack indicator column is gone by owner decision. Both Half Grip 0.419 compiles, the boss
 sim and the route check passed. Check the cockpit, Yeti wind-ups, truck lamps and road warnings in the

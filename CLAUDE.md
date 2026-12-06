@@ -144,7 +144,7 @@ docs/results-card.png      a mock of the per-car results card (tools/dressing/re
 | `Rng.cs` | Seeded barrel selection |
 | `RpgBlasts.cs` | The optional RPG mod's rockets (by name): burst at the truck's open rear, blast the Yeti, capped at a shotgun load's damage |
 | `RunStats.cs` | The results: per car damage, dodges, respawns, time; medals by time (no Unity types) |
-| `ResultsCard.cs` | Draws the results table after this machine's driver finishes |
+| `WorkshopResults.cs`, `RoomResults.cs` | Fill the game's solo race summary and the Multiplayer lobby's existing results table |
 | `RoofMagic.cs` | The finale's roof Yeti's ice magic: frost bolts at a lane and short ice walls behind the truck |
 | `Threat.cs` | Whom each attack aims at: half the time the human who hurt the Yeti most in 20 s, else spread, never twice running (no Unity types) |
 
@@ -288,6 +288,16 @@ differs. It doesn't compile (no game DLLs there): run `tools/check.sh` before th
 - Discussion first when the owner says "discussion only": no code, no commits.
 
 ## Status (keep current)
+
+**Native results screens (0.0.78-dev).** Half Grip 0.419's `RunState.FinishRace` records a `RaceSummary` that `ItemUnlockPopup`
+consumes on return from the track. Workshop fills that summary with the driving table and keeps the stock popup and dismissal.
+If the run ends there, the native run recap includes the table below its run totals. In Multiplayer (`47d3bab`), Workshop fills
+the existing `LobbyScreen.RefreshResults` rows and keeps the stock room actions and tournament totals. `LapManager.leaderboard`
+provides the finish records. In rooms, results carry the Multiplayer race seed and use a separate inbox that survives Stadium
+unload. The host supplies AI rows and the chase outcome. The separate Workshop overlay was removed. See
+[the in-game checklist](docs/TESTING.md#native-results-0078-dev). Both Half Grip 0.419 compiles, boss sim and route check passed.
+An offline assembly check verified the native hooks and lobby fields, and generated the six-driver solo table. Room protocol 27
+requires matching builds.
 
 **Trailer and Yeti gun hits (0.0.77-dev, 2026-12-05).** Rear gunfire tests the visible trailer shell, both door leaves, frame,
 platform, liner and posed Yeti. The roof Yeti uses the posed mesh too. The old rear-plane test could stop a shot in empty

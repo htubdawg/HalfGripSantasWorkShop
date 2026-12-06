@@ -43,7 +43,7 @@ namespace HalfGripSantasWorkshop
 		private WorkshopRescue rescue;
 		private RouteGuidance guidance;
 		private readonly RunStats stats = new RunStats();
-		private ResultsCard card;
+		private int? resultsRace;
 		private readonly HashSet<EnemyController> wreckedAi = new HashSet<EnemyController>();
 		private bool localFinished, localWrecked, aimedAtMe;
 		private float dodgeAt = -1f, dodgeHp, nextResultSend;
@@ -226,8 +226,6 @@ namespace HalfGripSantasWorkshop
 				chase.rescue.Setup(manager, path, shader, chase.TowLimit, chase.SetReleasedDistance);
 				chase.guidance = encounter.AddComponent<RouteGuidance>();
 				chase.guidance.Build(path, shader);
-				chase.card = encounter.AddComponent<ResultsCard>();
-				chase.card.Setup(chase.stats, () => chase.brain.Phase == BossBrain.State.Cleared, LocalHuman);
 				chase.stats.Get(LocalHuman, true, role == Role.Solo ? "You" : LocalName());
 				chase.allies = role == Role.Follower ? null : new WorkshopAllies(chase.path, chase.brain, chase.truck, chase.barrel, chase.effects);
 				chase.barrel.Burst = chase.SendBurst;
@@ -240,6 +238,7 @@ namespace HalfGripSantasWorkshop
 				chase.stage = PlaceStage(encounter.transform, path, chase.truck, shader);
 				chase.active = true;
 				current = chase;
+				chase.resultsRace = WorkshopResults.BeginRoom(chase.stats, LocalHuman);
 				chase.localPace = chase.MeasurePlayer();
 				if (role == Role.Follower)
 				{
@@ -1399,9 +1398,45 @@ namespace HalfGripSantasWorkshop
 
 		private RunStats.Row AiRow(EnemyController enemy) => stats.Get(RunStats.AiKey | (uint)enemy.GetInstanceID(), false);
 
-		/// <summary>Respawns, dodges and finish times for the results; in a room each machine sends its rows every 3 s.</summary>
-		private void TrackResults()
+		internal static RunStats CaptureSoloResults()
 		{
+			BossChase chase = current;
+			if (chase == null || !chase.active || chase.role != Role.Solo || chase.resultsRace.HasValue)
+			{
+				return null;
+			}
+			chase.TrackResults(flush: true);
+			return chase.stats;
+		}
+
+		internal static void FlushRoomResults()
+		{
+			if (current != null && current.active && current.resultsRace.HasValue)
+			{
+				current.TrackResults(flush: true);
+			}
+		}
+
+		/// <summary>Read the stock finish record, and publish a final sample before Multiplayer leaves the track scene.</summary>
+		private void TrackResults(bool flush = false)
+		{
+			bool changed = false;
+			RunStats.Outcome outcome = brain.Phase switch
+			{
+				BossBrain.State.Cleared => RunStats.Outcome.Won,
+				BossBrain.State.Escaped => RunStats.Outcome.Escaped,
+				_ => RunStats.Outcome.Incomplete,
+			};
+			if (outcome != RunStats.Outcome.Incomplete && stats.Result != outcome)
+			{
+				stats.Result = outcome;
+				changed = true;
+			}
+			if (resultsRace.HasValue)
+			{
+				WorkshopResults.ReadRoomRows();
+			}
+			LapManager laps = manager.lapManager;
 			RunStats.Row me = stats.Get(LocalHuman, true);
 			CarLink link = manager.playerCarlink;
 			bool wrecked = link != null && link.hp <= 0f;
@@ -1418,15 +1453,17 @@ namespace HalfGripSantasWorkshop
 				}
 				dodgeAt = -1f;
 			}
-			if (!localFinished && manager.raceStarted && RaceTracker.Ended)
+			if (!localFinished && manager.raceStarted && laps?.leaderboard != null && laps.PlayerCar != null &&
+				laps.leaderboard.TryGetValue(laps.PlayerCar, out var localEntry) && localEntry.isFinished && localEntry.totalTime >= 0f)
 			{
 				localFinished = true;
-				me.Time = Clock;
-				card.Open();
+				me.Time = localEntry.totalTime;
+				changed = true;
 				Mod.Info($"Workshop results: over the line at {RunStats.Clock(me.Time)}, {me.Damage:0} damage, {me.Dodges} dodges, {me.Respawns} respawns.");
 			}
 			if (role != Role.Follower && allies != null && manager.raceStarted)
 			{
+				if (flush) SplitStandIns();
 				foreach (EnemyController enemy in realCars)
 				{
 					if (enemy == null)
@@ -1442,25 +1479,22 @@ namespace HalfGripSantasWorkshop
 					{
 						wreckedAi.Remove(enemy);
 					}
-				}
-				float clock = Clock;
-				allies.Each((enemy, distance) =>
-				{
-					RunStats.Row row = AiRow(enemy);
-					if (!row.Finished && distance >= path.Finish)
+					if (!row.Finished && laps?.leaderboard != null && laps.leaderboard.TryGetValue(enemy.gameObject, out var entry) &&
+						entry.isFinished && entry.totalTime >= 0f)
 					{
-						row.Time = clock;
+						row.Time = entry.totalTime;
+						changed = true;
 					}
-				});
+				}
 			}
-			if (role != Role.Solo && manager.raceStarted && Mod.Wire != null && Time.unscaledTime >= nextResultSend)
+			if (resultsRace is int race && manager.raceStarted && Mod.Wire != null && (flush || changed || Time.unscaledTime >= nextResultSend))
 			{
 				nextResultSend = Time.unscaledTime + 3f;
 				foreach (RunStats.Row row in stats.Rows)
 				{
 					if (row.Key == LocalHuman || (role == Role.Host && !row.Human))
 					{
-						Mod.Wire.Send(BossRoom.Result(row), Net.Everyone, true);
+						Mod.Wire.Send(BossRoom.Result(race, stats.Result, row), Net.Everyone, true);
 					}
 				}
 			}
@@ -2141,13 +2175,6 @@ namespace HalfGripSantasWorkshop
 			{
 				switch (BossRoom.Kind(data))
 				{
-					case BossRoom.Msg.Result when BossRoom.ReadResult(data, out RunStats.Row row):
-						// A human's row only from that human's machine; the AI's only from the host, whose AI they are.
-						if (row.Human ? row.Key == from && from != LocalHuman : from == Net.HostId && role == Role.Follower)
-						{
-							stats.Take(row);
-						}
-						break;
 					case BossRoom.Msg.Hello when role == Role.Host:
 						Mod.Wire.Send(BossRoom.Write(Snapshot()), from);
 						Mod.Info($"Workshop room: sent the chase to {from}.");
