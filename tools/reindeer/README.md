@@ -13,3 +13,5 @@ blender -b -P tools/reindeer/preview.py -- ../HalfGripOpenWorld/tools/deer docs
 ```
 
 The images use a scale car proxy for framing. The road surface, game lighting, and actual cockpit are checked in Half Grip.
+The cockpit preview uses the camera position and vertical FOV in the HalfGripRefs 0.419 Tokyo dump. Pass `--lead` and `--lift`
+after the output directory to render another clearance pose using the dimensions reported by `tools/routecheck`.

@@ -10,6 +10,9 @@ namespace HalfGripSantasWorkshop
 		private const float LookAhead = 0.45f;
 		private const float Margin = 0.45f;
 		private const float SettleSpeed = 14f;
+		private const float StretchSpeed = 42f, RetractSpeed = 18f;
+		private const float MaxExtraLead = 24f;
+		internal const float TeamLead = 20f;
 
 		internal readonly struct Box
 		{
@@ -45,11 +48,53 @@ namespace HalfGripSantasWorkshop
 			}
 		}
 
-		internal static Vector3 BuckOffset(int index) => new Vector3(index == 0 ? -2.65f : 2.65f, 0.15f + index * 0.24f, 16f + index * 0.4f);
+		internal static Vector3 BuckOffset(int index) => new Vector3(index == 0 ? -2.65f : 2.65f, 0.15f + index * 0.24f, TeamLead + index * 0.4f);
 
 		/// <summary>Enclose both gallop poses, including antlers, at the rig's 3.3 × 1.06 scale.</summary>
 		internal static Box Buck(Vector3 root, Vector3 right, Vector3 up, Vector3 forward) =>
 			new Box(root + up * 2.5f, right * 1.3f, up * 4f, forward * 4.2f);
+
+		/// <summary>Move the pair forward when it improves the driver's sightline, then lift only as much as traffic needs.</summary>
+		internal static (float Lead, float Lift) Place(ReadOnlySpan<(Box Bounds, Vector3 Velocity)> bucks,
+			IReadOnlyList<Vehicle> vehicles, Vector3 forward, Vector3 forwardRate, (float Lead, float Lift) previous,
+			float dt, bool attached, bool firstFrame = false)
+		{
+			float minimum = Mathf.Max(0f, previous.Lead - RetractSpeed * dt);
+			float maximum = attached ? Mathf.Min(MaxExtraLead, firstFrame ? MaxExtraLead : previous.Lead + StretchSpeed * dt) : minimum;
+			float lead = minimum;
+			float lift = LiftAt(bucks, vehicles, forward, forwardRate, lead, previous.Lift, dt);
+			if (lift <= 0f || maximum <= minimum)
+			{
+				return (lead, lift);
+			}
+			float best = Sightline(lead, lift);
+			for (int i = 1; i <= 4; i++)
+			{
+				float candidate = Mathf.Lerp(minimum, maximum, i * 0.25f);
+				float needed = LiftAt(bucks, vehicles, forward, forwardRate, candidate, previous.Lift, dt);
+				float score = Sightline(candidate, needed);
+				if (score < best)
+				{
+					(lead, lift, best) = (candidate, needed, score);
+				}
+			}
+			return (lead, lift);
+		}
+
+		// Approximate the elevation of the buck's upper body from the cockpit. Prefer short traces when the view is clear.
+		private static float Sightline(float lead, float lift) => (5f + lift) / (TeamLead + lead) + lead * 0.012f;
+
+		private static float LiftAt(ReadOnlySpan<(Box Bounds, Vector3 Velocity)> bucks, IReadOnlyList<Vehicle> vehicles,
+			Vector3 forward, Vector3 forwardRate, float lead, float previousLift, float dt)
+		{
+			Span<(Box Bounds, Vector3 Velocity)> shifted = stackalloc (Box, Vector3)[bucks.Length];
+			for (int i = 0; i < bucks.Length; i++)
+			{
+				var (buck, velocity) = bucks[i];
+				shifted[i] = (new Box(buck.Center + forward * lead, buck.Right, buck.Up, buck.Forward), velocity + forwardRate * lead);
+			}
+			return VerticalOffset(shifted, vehicles, previousLift, dt);
+		}
 
 		/// <summary>Give both bucks one lift, even when traffic is only in one buck's path.</summary>
 		internal static float VerticalOffset(ReadOnlySpan<(Box Bounds, Vector3 Velocity)> bucks, IReadOnlyList<Vehicle> vehicles,

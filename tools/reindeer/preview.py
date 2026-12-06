@@ -1,12 +1,20 @@
 """Render the imported buck, traces and a scale car proxy with Blender."""
+import argparse
 import json
+import math
 from pathlib import Path
 import sys
 
 import bpy
 from mathutils import Matrix, Vector
 
-source, output = map(Path, sys.argv[sys.argv.index("--") + 1:])
+parser = argparse.ArgumentParser(description=__doc__)
+parser.add_argument("source", type=Path)
+parser.add_argument("output", type=Path)
+parser.add_argument("--lead", type=float, default=20.0, help="Game units ahead of the car")
+parser.add_argument("--lift", type=float, default=0.0, help="Traffic clearance lift in game units")
+args = parser.parse_args(sys.argv[sys.argv.index("--") + 1:])
+source, output = args.source, args.output
 deer = json.loads((source / "deer.json").read_text())
 antlers = json.loads((source / "antlers.json").read_text())
 
@@ -138,18 +146,19 @@ box("Road", (0, 22, -0.09), (13.3, 100, 0.14), road)
 for side in (-1, 1):
     box("Snowbank", (side * 22, 22, -0.12), (31, 100, 0.18), snow)
     box("Road edge", (side * 6.4, 22, -0.012), (0.10, 100, 0.02), paint)
-box("Scale car", (0, 0, 0.57), (1.88, 4.22, 0.64), blue)
-cabin = box("Cabin", (0, -0.39, 1.05), (1.54, 2.02, 0.46), glass)
+car_parts = [box("Scale car", (0, 0, 0.57), (1.88, 4.22, 0.64), blue),
+             box("Cabin", (0, -0.39, 1.05), (1.54, 2.02, 0.46), glass)]
 for x in (-0.9, 0.9):
     for y in (-1.22, 1.22):
         bpy.ops.mesh.primitive_cylinder_add(vertices=20, radius=0.34, depth=0.23, location=(x, y, 0.34),
                                            rotation=(0, 1.570796, 0))
         bpy.context.object.data.materials.append(rubber)
+        car_parts.append(bpy.context.object)
 
 for i, side in enumerate((-1, 1)):
-    origin = Vector((side * 2.65 / 3.3, (3.0 + 0.15 + i * 0.24) / 3.3, (16 + i * 0.4) / 3.3))
+    origin = Vector((side * 2.65 / 3.3, (1.1 + args.lift + 0.15 + i * 0.24) / 3.3, (args.lead + i * 0.4) / 3.3))
     collar = buck(origin, (0.12, 0.86)[i], (0.055, 0.0)[i])
-    trace((side * 1.45 / 3.3, 6 / 3.3, 3 / 3.3), collar)
+    trace((side * 1.45 / 3.3, 6 / 3.3, 1.1 / 3.3), collar)
 
 bpy.ops.object.camera_add()
 camera = bpy.context.object
@@ -160,10 +169,13 @@ camera.data.lens = 48
 scene.render.filepath = str(output / "reindeer-tow-preview.jpg")
 bpy.ops.render.render(write_still=True)
 
-# Hide the scale proxy's opaque roof in the driver view to leave the road and tow visible.
-cabin.hide_render = True
-camera.location = (-0.31, -0.34, 1.24)
-camera.rotation_euler = Vector((0, 1, 0.04)).to_track_quat("-Z", "Y").to_euler()
-camera.data.lens = 31
+# Match the 0.419 Tokyo Head/Main Camera transform and vertical FOV from HalfGripRefs.
+# The game draws its own cockpit separately. Hide the solid car proxy from this view.
+for part in car_parts:
+    part.hide_render = True
+camera.location = (-0.33 / 3.3, -0.22 / 3.3, 2.02 / 3.3)
+camera.rotation_euler = Vector((0, 1, 0)).to_track_quat("-Z", "Y").to_euler()
+camera.data.sensor_fit = "VERTICAL"
+camera.data.angle_y = math.radians(60.4)
 scene.render.filepath = str(output / "reindeer-tow-cockpit.jpg")
 bpy.ops.render.render(write_still=True)

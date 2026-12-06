@@ -6,6 +6,13 @@ the owner's results in `CLAUDE.md`'s Status. See the build sequence in [PLAN.md]
 Setup: HalfGripTools 1.0.6, `SantasWorkshop/` in `<game>\BepInEx\HalfGripMods\`, `Debug.VerboseLog=true` in the mod's cfg. The log is
 `BepInEx\LogOutput.log`.
 
+## Reindeer cockpit visibility (0.0.79-dev)
+
+- In a tight North Pole tow, watch the reindeer from the driver's seat. Both should stay ahead and visible as another car
+  crosses their path. Check the traces stay attached and shorten again after traffic clears.
+- Repeat in a two-driver room. Check pickups, the Arctic exit release and fly-off, and a wreck recovery. Watch for sharp rises
+  in a stacked crossing and clipping against a nearby car.
+
 ## Native results (0.0.78-dev)
 
 - In solo play, finish a Workshop victory and an escape. Check the normal race summary after returning from the track. Verify

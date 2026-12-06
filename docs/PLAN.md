@@ -159,10 +159,10 @@ sleigh sparkles were hard to notice. This pass is implemented in 0.0.43–0.0.46
 
 ## Latest playtest follow-up (2026-12-05)
 
-The owner's latest playtest raised these nine items. The changes so far are in 0.0.75–0.0.78-dev.
+The owner's latest playtest raised these nine items. The changes are in 0.0.75–0.0.79-dev.
 
-1. **Reindeer placement.** During a tow, the reindeer still appear roughly ten feet above the car. The driver can only see
-   their feet. Keep the pair in front of the car and visible from the cockpit.
+1. **Reindeer placement (implemented in 0.0.79-dev).** The pair flies farther ahead and stretches the traces as needed
+   to stay in the driver's view while clearing traffic. Check the cockpit on tight crossings and the Arctic release.
 2. **Barrel sizes and ammo blast (implemented in 0.0.76-dev).** Offensive barrels are 25% larger. Ammo barrels are about 9%
    smaller and have a 13% wider blast radius.
 3. **Roadside present hazards (implemented in 0.0.76-dev).** Eight presents form a pile 3.3 times as tall. The brace releases

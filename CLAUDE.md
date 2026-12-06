@@ -289,6 +289,14 @@ differs. It doesn't compile (no game DLLs there): run `tools/check.sh` before th
 
 ## Status (keep current)
 
+**Reindeer cockpit visibility (0.0.79-dev).** The pair normally flies 20 game units ahead of the car. When nearby traffic
+would lift them out of view, the pair can extend the traces forward by up to 24 units and still share a vertical clearance
+correction. The North Pole proxy replay improved the worst center angle from 49.9° to 20.8° at 140 ms car playback delay.
+The Arctic exit replay reached 26.6°. Both checked against HalfGripRefs' 60.4° vertical cockpit FOV and found zero car overlaps.
+The clearance fallback can still make a rapid climb during a tight crossing. Both compiles, boss sim and route check passed.
+Reviewed the [cockpit comparison](docs/reindeer-tow-visibility.jpg). [Live verification](docs/TESTING.md#reindeer-cockpit-visibility-0079-dev)
+is pending.
+
 **Native results screens (0.0.78-dev).** Half Grip 0.419's `RunState.FinishRace` records a `RaceSummary` that `ItemUnlockPopup`
 consumes on return from the track. Workshop fills that summary with the driving table and keeps the stock popup and dismissal.
 If the run ends there, the native run recap includes the table below its run totals. In Multiplayer (`47d3bab`), Workshop fills

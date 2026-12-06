@@ -4,12 +4,18 @@
 
 For notes-only and documentation-only changes, review the diff and skip compilation, per the owner. See [AGENTS.md](../AGENTS.md).
 
+0.0.79-dev finishes the nine-item playtest pass with forward placement of the reindeer pair. The rendering clearance check
+compares forward offsets and chooses a shared lift. North Pole's worst measured center angle fell from 49.9° to 20.8° with
+140 ms car playback delay, and the Arctic exit proxy peaked at 26.6°. The samples cleared nearby cars through fly-off. Rapid
+climbs are still possible on a tight crossing. Both compiles, boss sim and route check passed. Reviewed the
+[cockpit comparison](reindeer-tow-visibility.jpg). The [in-game checks](TESTING.md#reindeer-cockpit-visibility-0079-dev) are pending.
+
 0.0.78-dev fills Half Grip 0.419's `ItemUnlockPopup` race summary for solo play and `LobbyScreen.RefreshResults` in rooms,
 verified against HalfGripRefs and Multiplayer `47d3bab`. The old overlay is gone. The stock lap leaderboard supplies finish
 times, the host supplies AI stats and the outcome, and a race-tagged results inbox takes late rows after the track closes.
 Both compiles, boss sim and route check passed. Offline checks also verified the target methods and types in the game and compiled
 Multiplayer assemblies, and exercised the six-driver solo table. [In-game checks](TESTING.md#native-results-0078-dev) are pending.
-Rooms use protocol 27. Tow visibility remains open.
+Rooms use protocol 27.
 
 0.0.77-dev replaces the rear-plane gun test and the Yeti's spherical targets with the rendered trailer and posed Yeti meshes.
 The stock gun keeps its terrain, vehicle, tire and destructible hit ordering. The test skips the broad trailer proxies only for a
@@ -27,10 +33,6 @@ Work began on the nine findings in 0.0.75-dev. Existing
 damaging attacks are 10% stronger, the verbose combat pace line records the field estimate, selected target and actual speed,
 and AI steer on the live route through the Arctic finish. Both Half Grip 0.419 compiles, the boss sim and route check passed.
 The [live checks](TESTING.md#combat-tuning-and-arctic-exit-0075-dev) are pending.
-
-For tow visibility, the North Pole proxy showed shared clearance lifts of up to 12.5 game units without playback delay and
-17.6 units with 140 ms delay. The visual team applies this lift above its car-relative position. Check how to keep the pair
-ahead and visible while preserving the clearance through crossings and fly-off. The actual cockpit report still needs an in-game check.
 
 In 0.0.74-dev, the mod's cockpit attack indicator column is gone by owner decision. Both Half Grip 0.419 compiles, the boss
 sim and the route check passed. Check the cockpit, Yeti wind-ups, truck lamps and road warnings in the
