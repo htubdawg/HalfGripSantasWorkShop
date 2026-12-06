@@ -7,9 +7,10 @@ namespace HalfGripSantasWorkshop
 	/// <summary>Gives Stadium's stock drivers a formation behind the truck and a shared rate of fire.</summary>
 	internal sealed class WorkshopAllies
 	{
-		private const float ShotRange = 105f;
-		private const float ShotSpacing = 2.4f;
-		private const float ShotDamage = 3f;
+		private const float CloseShotRange = 80f, ShotRange = 175f;
+		// More drivers get a turn, with the same maximum damage per second for the whole AI pack.
+		private const float ShotSpacing = 1.8f;
+		private const float ShotDamage = 2.25f;
 		private const float FollowingSpace = 22f;
 		private const float LaunchPace = 44f;
 		private const float FinishCruise = 90f;
@@ -22,6 +23,7 @@ namespace HalfGripSantasWorkshop
 		private readonly BossTruck truck;
 		private readonly ChaseBarrel barrel;
 		private readonly ChaseEffects effects;
+		private readonly Rng aimRng;
 		private float rearDistance, nextShot;
 		private int firingSlot;
 		private Driver collector;
@@ -49,13 +51,14 @@ namespace HalfGripSantasWorkshop
 			internal int Ammo = AmmoCapacity;
 		}
 
-		internal WorkshopAllies(ChasePath path, BossBrain brain, BossTruck truck, ChaseBarrel barrel, ChaseEffects effects)
+		internal WorkshopAllies(ChasePath path, BossBrain brain, BossTruck truck, ChaseBarrel barrel, ChaseEffects effects, ulong seed)
 		{
 			this.path = path;
 			this.brain = brain;
 			this.truck = truck;
 			this.barrel = barrel;
 			this.effects = effects;
+			aimRng = new Rng(seed ^ 0xD2B74407B1CE6E93UL);
 		}
 
 		/// <summary>Measures this machine's own AI drivers (<paramref name="cars"/>: never another player's stand-in) into the pack.</summary>
@@ -78,7 +81,8 @@ namespace HalfGripSantasWorkshop
 				if (index < 0)
 				{
 					index = drivers.Count;
-					drivers.Add(new Driver { Enemy = enemy, Gun = enemy.GetComponent<EnemyGun>(), GridLane = Mathf.Sign(position.Lane) * TestRoute.GridLaneOffset });
+				drivers.Add(new Driver { Enemy = enemy, Gun = enemy.GetComponentInChildren<EnemyGun>(true),
+					GridLane = Mathf.Sign(position.Lane) * TestRoute.GridLaneOffset });
 				}
 				drivers[index].Position = position;
 				drivers[index].Pace ??= MeasurePace(enemy);
@@ -519,16 +523,22 @@ namespace HalfGripSantasWorkshop
 				driver.Ammo--;
 				firingSlot = (index + 1) % drivers.Count;
 				nextShot = brain.Elapsed + ShotSpacing;
-				effects.AllyShot(origin, hit);
+				float distance = Vector3.Distance(origin, hit);
+				float accuracy = Mathf.Lerp(1f, 0.35f, Mathf.InverseLerp(CloseShotRange, ShotRange, distance));
+				ulong roll = aimRng.Next();
+				bool landed = (roll >> 40) * (1f / (1 << 24)) < accuracy;
+				Vector3 miss = enemy.transform.right * ((roll & 1UL) == 0 ? 7f : -7f);
+				effects.AllyShot(origin, landed ? hit : hit + miss);
 				if (gun != null && gun.shootSounds?.Length > 0)
 				{
 					SoundController.PlayRandomSoundAtPosition(gun.shootSounds, origin, gun.shootSoundVolume, 25f, 500f);
 				}
-				LastShooter = enemy;
-				if (roof)
+				Mod.Info($"Workshop ally {enemy.name} fired at {distance:0} units ({accuracy:P0} accuracy): {(landed ? "hit" : "miss")}.");
+				if (!landed)
 				{
-					Mod.Info($"Workshop P5: {enemy.name} found a clear roof shot at rear gap {gap:0}.");
+					return 0f;
 				}
+				LastShooter = enemy;
 				return ShotDamage;
 			}
 			return 0f;

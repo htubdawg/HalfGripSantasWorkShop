@@ -4,9 +4,14 @@
 
 For notes-only and documentation-only changes, review the diff and skip compilation, per the owner. See [AGENTS.md](../AGENTS.md).
 
-The [next playtest changes](PLAN.md#next-playtest-changes-2026-12-06) are queued: final tow wording, an opaque outer
-blizzard shell, roof Yeti cover at half health, armed Late Run bots in empty Multiplayer seats with Hardcore enabled,
-and longer AI firing range with balanced accuracy.
+0.0.92-dev implements all five [playtest changes](PLAN.md#next-playtest-changes-2026-12-06). The final tow has its own message.
+The outer blizzard sphere writes depth and the four inner shells remain translucent. The roof ice blocks incoming shots and
+blasts across the slab. At half its own health the Yeti ducks behind it during gaps and rises to cast. The host deals each
+empty Workshop seat to an armed Late Run Hardcore AI. AI range is 175 units, with accuracy declining from 100% at 80 units
+to 35% at the limit. Both 0.419 compiles, the boss sim and route check passed. The rules and patch targets were checked against
+compiled Multiplayer 1.1.1. Reviewed the
+[roof cover](roof-cover-preview.jpg) and [blizzard](opaque-blizzard-preview.jpg) offline previews. Use matching room builds
+(protocol 32). Next is the [live playtest](TESTING.md#workshop-playtest-follow-up-0092-dev), including grid and fight pacing.
 
 0.0.91-dev uses five half-opaque, counter-rotating blizzard shells. The fog and wind-driven flakes still run during the
 hit. Both Half Grip 0.419 compiles, the boss sim and the route check passed. Reviewed the

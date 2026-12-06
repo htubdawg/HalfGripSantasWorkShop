@@ -6,6 +6,22 @@ the owner's results in `CLAUDE.md`'s Status. See the build sequence in [PLAN.md]
 Setup: HalfGripTools 1.0.6, `SantasWorkshop/` in `<game>\BepInEx\HalfGripMods\`, `Debug.VerboseLog=true` in the mod's cfg. The log is
 `BepInEx\LogOutput.log`.
 
+## Workshop playtest follow-up (0.0.92-dev)
+
+Use matching builds in a two-player room, then check the grid again with one human.
+
+- [ ] Set room AI to zero and select Santa's Workshop. Count four armed AI with two humans and five with one. Confirm the
+  host's bot logs say Hardcore and Like a Run with 36 upgrade points. Launch a stock map and confirm it uses the lobby settings.
+- [ ] Watch several bots shoot on a clear straight. Check the log for turns from different bots, shots beyond 105 game units,
+  misses at longer range and a reasonable time to finish the fight.
+- [ ] Take a snow cloud or frost bolt. Watch the road fade through the inner layers into the opaque outer shell. The other
+  player should keep a clear view. Check that both the clouds and close fog clear after the hit.
+- [ ] On Frozen Lake, take the roof Yeti to half of its own health (15% on the chase board). Confirm both players see the
+  ice barrier form. Shoot the ice while the Yeti ducks, then hit the Yeti when it rises to cast. If using the RPG mod,
+  check that a rocket on the rear of the ice leaves its health unchanged.
+- [ ] During a phase pickup, look for `REINDEER TOW TO THE NEXT PHASE`. After destroying the truck, check that the final
+  pickup reads `TRUCK DESTROYED, TOWING TO EXIT` for both drivers.
+
 ## Layered blizzard (0.0.91-dev)
 
 - [ ] From the cockpit and mirror, check that nearby track details show through the inner cloud and traffic becomes

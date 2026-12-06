@@ -46,7 +46,8 @@ namespace HalfGripSantasWorkshop
 			path = route;
 			ice = effects.Paint(shader, new Color(0.62f, 0.86f, 0.98f), 0.35f);
 			Material glow = effects.Paint(shader, new Color(0.55f, 0.92f, 1f), 2.2f);
-			slab = Box();
+			slab = IceBlock(Vector3.one);
+			assets.Add(slab);
 			bolt = Shape("Frost bolt", slab, glow);
 			bolt.localScale = Vector3.one * BoltSize;
 			bolt.gameObject.SetActive(false);
@@ -201,7 +202,7 @@ namespace HalfGripSantasWorkshop
 		}
 
 		/// <summary>A unit block standing on its base (y 0 to 1), so scaling its height raises it from the road.</summary>
-		private Mesh Box()
+		internal static Mesh IceBlock(Vector3 size)
 		{
 			Mesh mesh = new Mesh { name = "Ice block" };
 			var v = new List<Vector3>();
@@ -218,7 +219,7 @@ namespace HalfGripSantasWorkshop
 				int start = v.Count;
 				foreach (int index in f)
 				{
-					v.Add(c[index]);
+					v.Add(Vector3.Scale(c[index], size));
 				}
 				t.AddRange(new[] { start, start + 1, start + 2, start, start + 2, start + 3 });
 			}
@@ -226,7 +227,6 @@ namespace HalfGripSantasWorkshop
 			mesh.SetTriangles(t, 0);
 			mesh.RecalculateNormals();
 			mesh.RecalculateBounds();
-			assets.Add(mesh);
 			return mesh;
 		}
 

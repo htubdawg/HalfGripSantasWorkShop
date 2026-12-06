@@ -218,7 +218,7 @@ namespace HalfGripSantasWorkshop
 				chase.guidance = encounter.AddComponent<RouteGuidance>();
 				chase.guidance.Build(path, shader);
 				chase.stats.Get(LocalHuman, true, role == Role.Solo ? "You" : LocalName());
-				chase.allies = role == Role.Follower ? null : new WorkshopAllies(chase.path, chase.brain, chase.truck, chase.barrel, chase.effects);
+				chase.allies = role == Role.Follower ? null : new WorkshopAllies(chase.path, chase.brain, chase.truck, chase.barrel, chase.effects, seed);
 				chase.barrel.Burst = chase.SendBurst;
 				WorkshopAllies allies = chase.allies;
 				if (allies != null)
@@ -798,7 +798,7 @@ namespace HalfGripSantasWorkshop
 					var car = manager.playerCarController;
 					rescue.BeginTransfer(car, null, playerDistance, slot, frontLimit,
 						GetPhaseFlight(car, grid, slot, reward), clock - phaseTow.Begin);
-					TextController.EnqueueRandomText(1.2f, "REINDEER TOW TO THE NEXT PHASE");
+					TextController.EnqueueRandomText(1.2f, reward ? "TRUCK DESTROYED, TOWING TO EXIT" : "REINDEER TOW TO THE NEXT PHASE");
 				}
 				if (role != Role.Follower)
 				{

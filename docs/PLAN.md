@@ -201,6 +201,8 @@ Live solo and two-player checks are in [TESTING.md](TESTING.md#truck-movement-an
 
 ## Next playtest changes (2026-12-06)
 
+Implemented in 0.0.92-dev. The [playtest checklist](TESTING.md#workshop-playtest-follow-up-0092-dev) covers the live checks.
+
 1. **Final tow message.** When the reindeer pick up the pack after the truck is destroyed, show
    `TRUCK DESTROYED, TOWING TO EXIT`. Use the next-phase message for transfers between fights.
 2. **Blizzard layers.** Make the outermost sphere fully opaque. Keep the inner spheres at about 50% opacity so the

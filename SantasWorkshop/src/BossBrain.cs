@@ -139,8 +139,10 @@ namespace HalfGripSantasWorkshop
 		internal bool CanRamWheels => Fighting && !Launching;
 		/// <summary>The Yeti in the trailer can be hit through the open door (never in the two-Yeti phase: he hides).</summary>
 		internal bool BayExposed => Phase == State.Chasing && !TwoYeti && Door >= 1f && !FrontRamActive && !IsTruckAttack(Attack);
-		/// <summary>The roof Yeti stays exposed throughout the two-Yeti fight.</summary>
+		/// <summary>The roof Yeti remains the target. His ice cover is tested against each shot.</summary>
 		internal bool RoofExposed => Phase == State.Chasing && TwoYeti;
+		// The finale starts at the Workshop gate, so half the roof Yeti's own share is 15% of the full chase bar.
+		internal bool RoofCover => RoofExposed && Health <= (HealthFloors[(int)Zone.Workshop] + HealthFloors[(int)Zone.Finale]) * 0.5f;
 		/// <summary>
 		/// Owner (2026-12-05): the Yeti picked up at the Workshop rides the trailer roof in the finale and is the one to hit; the
 		/// trailer's Yeti hides.

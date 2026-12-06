@@ -132,6 +132,7 @@ docs/results-card.png      a mock of the per-car results card (tools/dressing/re
 | `WorkshopRescue.cs`, `TowRules.cs` | Player and AI wreck recovery, whole-pack phase tows and synchronized driving handoff |
 | `TowClearance.cs` | Fits the visible bucks over nearby cars using chassis bounds and relative motion |
 | `RoomWrecks.cs` | In a room, hands this machine's wrecked driver from the Multiplayer mod's wreck rule to the reindeer |
+| `WorkshopRoomRules.cs` | Fills the Workshop's six-car room grid with armed Hardcore, Late Run bots before Multiplayer sends its start packet |
 | `ReindeerTeam.cs`, `DeerModel.cs` | Winter buck rig, traces, gallop and fly-off |
 | `BossModel.cs` | Generated truck meshes, Yeti skinning data and sampled throw clips |
 | `TruckAccessories.cs` | Generated stacks, roof horns, plow and trailer bulbs (`tools/livery/accessories.py`) |
@@ -289,9 +290,14 @@ differs. It doesn't compile (no game DLLs there): run `tools/check.sh` before th
 
 ## Status (keep current)
 
-**Owner's next playtest changes (2026-12-06).** The [plan](docs/PLAN.md#next-playtest-changes-2026-12-06) records the final
-tow message, opaque outer blizzard shell, roof Yeti ice cover at half health, Multiplayer AI and Hardcore settings,
-and longer AI firing range. Implementation is pending.
+**Workshop playtest follow-up (2026-12-06, 0.0.92-dev).** The final tow names the destroyed truck and Arctic exit. The outer
+blizzard shell is opaque and its four inner layers are still half opaque. The roof Yeti raises a shot-blocking ice barrier at
+15% on the chase bar (half of its own health), ducks between casts, and rises to attack. Multiplayer fills empty Workshop
+seats with armed Hardcore bots using Late Run loadouts. AI reach increased from 105 to 175 game units with reduced long-range
+accuracy and the same maximum pack damage per second. Both Half Grip 0.419 compiles, the boss sim and route check passed.
+A check against compiled Multiplayer 1.1.1 verified the start hook, six-seat cap, bot settings and gun override.
+Reviewed the [roof cover](docs/roof-cover-preview.jpg) and [blizzard](docs/opaque-blizzard-preview.jpg) offline previews.
+Use matching room builds (protocol 32). The [in-game checklist](docs/TESTING.md#workshop-playtest-follow-up-0092-dev) is pending.
 
 **Layered blizzard (2026-12-06, 0.0.91-dev).** Five nested snowy spheres replace the single opaque shell. The radii are 9, 16,
 25, 37 and 51 units. Each layer is about half opaque and its texture rotates in the opposite direction from its neighbors.

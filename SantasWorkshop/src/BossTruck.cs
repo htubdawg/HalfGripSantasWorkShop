@@ -41,6 +41,10 @@ namespace HalfGripSantasWorkshop
 		// Owner (2026-12-05): a second Yeti, picked up at the Workshop, rides the trailer roof in the finale and casts the ice magic.
 		private Transform roofYeti;
 		private Transform[] roofBones;
+		private Transform roofCover;
+		private ShotSurface roofCoverSurface;
+		private Quaternion[] roofDuck;
+		private float roofDuckAmount;
 		private bool roofFell;
 		private Vector3 roofFallVelocity;
 		private float roofFallTime;
@@ -119,6 +123,7 @@ namespace HalfGripSantasWorkshop
 			tractorContacts.Truck = this;
 			trailerBody.gameObject.AddComponent<Contacts>().Truck = this;
 			BuildYeti(materials);
+			BuildRoofCover(shader);
 
 			var wheel = PackedMesh.ReadMesh("Truck wheel", BossModel.Wheel, materials, Scale, assets);
 			foreach (Vector3 point in BossModel.TractorWheels)
@@ -312,6 +317,7 @@ namespace HalfGripSantasWorkshop
 			roofYeti = MakeRig("Roof Yeti", RoofStand, materials, out roofBones, out roofSkin);
 			roofYeti.gameObject.SetActive(false);
 			underhand = ReadClip(BossModel.Underhand, BossBrain.UnderhandDuration);
+			roofDuck = BuildRoofDuck();
 			attackClips.Add(BossBrain.Throw.AmmoRoll, ReadClip(BossModel.AmmoRoll, BossBrain.UnderhandDuration));
 			attackClips.Add(BossBrain.Throw.Explosive, ReadClip(BossModel.Explosive, BossBrain.UnderhandDuration));
 			attackClips.Add(BossBrain.Throw.IceBarrel, ReadClip(BossModel.Sap, BossBrain.UnderhandDuration));
@@ -326,6 +332,34 @@ namespace HalfGripSantasWorkshop
 			barrelLamp.range = 9f;
 			barrelLamp.enabled = false;
 			PoseYeti(BossBrain.Throw.None, 0f);
+		}
+
+		private void BuildRoofCover(Shader shader)
+		{
+			Vector3 size = new Vector3(8.2f, 4.15f, 1.35f);
+			Mesh ice = RoofMagic.IceBlock(size);
+			assets.Add(ice);
+			var material = MakeMaterial(shader, new Color(0.50f, 0.78f, 0.91f));
+			roofCover = Attach(trailer, "Roof Yeti ice barrier", ice, new[] { material },
+				(RoofStand + Vector3.back * 3.65f) / Scale);
+			roofCoverSurface = new ShotSurface(roofCover, ice, assets);
+			roofCover.gameObject.SetActive(false);
+		}
+
+		private Quaternion[] BuildRoofDuck()
+		{
+			// Angle each joint around the rig's rest X axis. Lowering the pelvis keeps the bent legs on the roof.
+			float[] bends = { 0f, 68f, 42f, 0f, 0f, -20f, 0f, 0f, -20f, 0f, -65f, 119f, -54f, -65f, 119f, -54f };
+			var rest = new Quaternion[roofBones.Length];
+			var duck = new Quaternion[roofBones.Length];
+			for (int i = 0; i < roofBones.Length; i++)
+			{
+				var joint = BossModel.Bones[i];
+				Quaternion parent = joint.Parent < 0 ? Quaternion.identity : rest[joint.Parent];
+				rest[i] = parent * joint.Rotation;
+				duck[i] = Quaternion.Inverse(parent) * Quaternion.AngleAxis(bends[i], Vector3.right) * parent * underhand[i];
+			}
+			return duck;
 		}
 
 		private Quaternion[] ReadClip(string data, float duration)
@@ -419,7 +453,7 @@ namespace HalfGripSantasWorkshop
 				? BossBrain.Braking(brain.AttackTime) || (brain.AttackTime < BossBrain.BrakeRelease && flashBrakes)
 				: BossBrain.IsTruckAttack(brain.Attack) && flashBrakes;
 			PoseYeti(BossBrain.IsRoofAttack(brain.Attack) ? BossBrain.Throw.None : brain.Attack, brain.AttackTime);
-			PoseRoofYeti(brain.Attack, brain.AttackTime);
+			PoseRoofYeti(brain, dt);
 			barrelLamp.enabled = (brain.Attack is BossBrain.Throw.Explosive or BossBrain.Throw.IceBarrel) &&
 				brain.AttackTime < BossBrain.UnderhandRelease;
 			if (barrelLamp.enabled)
@@ -608,6 +642,7 @@ namespace HalfGripSantasWorkshop
 			roofYeti.SetParent(trailer, false);
 			roofYeti.SetLocalPositionAndRotation(RoofStand, Quaternion.Euler(0f, 180f, 0f));
 			ApplyClip(roofBones, underhand, 0f);
+			roofBones[0].localPosition = BossModel.Bones[0].Position * Scale;
 			roofSkin.InvalidatePose();
 			RoofSeated = true;
 		}
@@ -639,19 +674,33 @@ namespace HalfGripSantasWorkshop
 		}
 
 		/// <summary>The roof Yeti's pose: the chest-beat for a frost bolt, the ground-pound for an ice wall, otherwise his stance.</summary>
-		private void PoseRoofYeti(BossBrain.Throw attack, float time)
+		private void PoseRoofYeti(BossBrain brain, float dt)
 		{
+			bool cover = RoofSeated && brain.RoofCover;
+			roofCover.gameObject.SetActive(cover);
 			if (!RoofSeated)
 			{
 				return;
 			}
+			BossBrain.Throw attack = brain.Attack;
+			bool casting = BossBrain.IsRoofAttack(attack);
+			roofDuckAmount = Mathf.MoveTowards(roofDuckAmount, cover && !casting ? 1f : 0f, dt * 5f);
 			Quaternion[] keys = attack switch
 			{
 				BossBrain.Throw.FrostBolt => attackClips[BossBrain.Throw.Snow],
 				BossBrain.Throw.IceWall => attackClips[BossBrain.Throw.Ice],
 				_ => underhand,
 			};
-			ApplyClip(roofBones, keys, BossBrain.IsRoofAttack(attack) ? time : 0f);
+			ApplyClip(roofBones, keys, casting ? brain.AttackTime : 0f);
+			if (cover || roofDuckAmount > 0f)
+			{
+				for (int i = 0; i < roofBones.Length; i++)
+				{
+					roofBones[i].localRotation = Quaternion.Slerp(roofBones[i].localRotation, roofDuck[i], roofDuckAmount);
+				}
+			}
+			// The rig faces backwards. Shift its hips away from the barrier as the torso leans towards it.
+			roofBones[0].localPosition = BossModel.Bones[0].Position * Scale + new Vector3(0f, -1.57f, -2.05f) * roofDuckAmount;
 			roofSkin.InvalidatePose();
 		}
 
@@ -664,7 +713,12 @@ namespace HalfGripSantasWorkshop
 		internal bool ShotRoof(Ray ray, float reach, out Vector3 point)
 		{
 			point = default;
-			if (!RoofSeated || !roofSkin.Hit(ray, ref reach))
+			if (!RoofSeated)
+			{
+				return false;
+			}
+			RoofCoverHit(ray, ref reach);
+			if (!roofSkin.Hit(ray, ref reach))
 			{
 				return false;
 			}
@@ -672,8 +726,15 @@ namespace HalfGripSantasWorkshop
 			return true;
 		}
 
-		/// <summary>How far a blast at <paramref name="at"/> is from the roof Yeti (out in the open: no shielding).</summary>
-		internal float RoofBlastReach(Vector3 at) => RoofSeated ? Mathf.Max(0f, Vector3.Distance(at, RoofAimPoint) - 1.8f) : -1f;
+		private bool RoofCoverHit(Ray ray, ref float reach) => roofCover.gameObject.activeSelf && roofCoverSurface.Hit(ray, ref reach);
+
+		/// <summary>Reject a blast if the barrier lies between its origin and the Yeti.</summary>
+		internal float RoofBlastReach(Vector3 at)
+		{
+			Vector3 offset = RoofAimPoint - at;
+			float reach = offset.magnitude;
+			return !RoofSeated || RoofCoverHit(new Ray(at, offset.normalized), ref reach) ? -1f : Mathf.Max(0f, reach - 1.8f);
+		}
 
 		/// <summary>A rocket's step passing within reach of the roof Yeti: the point it meets him.</summary>
 		internal bool RoofCrossing(Vector3 from, Vector3 to, out Vector3 point)
@@ -684,6 +745,12 @@ namespace HalfGripSantasWorkshop
 				return false;
 			}
 			Vector3 aim = RoofAimPoint, span = to - from;
+			float reach = span.magnitude;
+			if (reach > 0f && RoofCoverHit(new Ray(from, span / reach), ref reach))
+			{
+				point = from + span.normalized * Mathf.Max(0f, reach - 0.01f);
+				return true;
+			}
 			float t = span.sqrMagnitude > 1e-4f ? Mathf.Clamp01(Vector3.Dot(aim - from, span) / span.sqrMagnitude) : 0f;
 			point = from + span * t;
 			return (point - aim).sqrMagnitude <= 3.2f * 3.2f;
@@ -908,11 +975,13 @@ namespace HalfGripSantasWorkshop
 		{
 			point = default;
 			exposed = false;
+			float nearest = reach;
+			bool ice = RoofCoverHit(ray, ref nearest);
 			if (!UsesRearGeometry(ray))
 			{
-				return false;
+				point = ice ? ray.GetPoint(nearest) : default;
+				return ice;
 			}
-			float nearest = reach;
 			foreach (ShotSurface surface in rearSurfaces)
 			{
 				surface.Hit(ray, ref nearest);

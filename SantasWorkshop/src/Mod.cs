@@ -57,6 +57,7 @@ namespace HalfGripSantasWorkshop
 			{
 				MapEntry.Ensure();
 				RoomResults.Install(ctx.Harmony);
+				WorkshopRoomRules.Install(ctx.Harmony);
 				Track.OnSceneLoaded(scene, ctx.Folder, ctx.Harmony);
 			});
 			SceneManager.sceneUnloaded += Track.OnSceneUnloaded;
@@ -64,6 +65,7 @@ namespace HalfGripSantasWorkshop
 			ctx.OnUnload(MapEntry.Remove);
 			ctx.PatchAll();
 			RoomResults.Install(ctx.Harmony);
+			WorkshopRoomRules.Install(ctx.Harmony);
 		}
 
 		public override void Unload()

@@ -1152,6 +1152,14 @@ static void CheckZoneAttacks()
 	CheckAttacks(BossBrain.Throw.FrostBolt, BossBrain.Throw.IceWall,
 		BossBrain.Throw.AmmoRoll, BossBrain.Throw.Explosive);
 	CheckTwoYeti();
+	Require(!boss.RoofCover, "Roof cover appeared above half health.");
+	float toHalf = (boss.Health - 15f) * boss.HealthScale;
+	Require(boss.Hit(toHalf - boss.HealthScale) && !boss.RoofCover, "Roof cover appeared at 16% of the chase bar.");
+	Require(boss.Hit(boss.HealthScale) && boss.RoofCover, "Roof cover did not appear at half of the second Yeti's health.");
+	follower.Follow(boss.Capture(boss.Elapsed), 0f);
+	Require(follower.RoofCover, "A follower did not raise ice cover at the same health as the host.");
+	Require(boss.Hit(20f * boss.HealthScale) && !boss.RoofCover && boss.TruckTarget,
+		"Roof cover remained after the Yeti fell.");
 	Require(BarrelRules.RedBlastRadius == 22f && Math.Abs(BarrelRules.AmmoBlastRadius - 18.7f) < 0.001f,
 		"The red or ammo barrel damage circle has the wrong width.");
 	foreach (float target in new[] { -11f, -1f, 0f, 1f, 11f })

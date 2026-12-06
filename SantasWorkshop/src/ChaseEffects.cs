@@ -414,19 +414,32 @@ namespace HalfGripSantasWorkshop
 					pixels[y * width + x] = texel;
 				}
 			}
+			var outerTexture = new Texture2D(width, height, TextureFormat.RGBA32, false)
+			{
+				name = "Opaque snow whiteout",
+				filterMode = FilterMode.Point,
+			};
 			texture.SetPixels32(pixels);
 			texture.Apply(false, true);
 			assets.Add(texture);
+			for (int i = 0; i < pixels.Length; i++)
+			{
+				pixels[i].a = 255;
+			}
+			outerTexture.SetPixels32(pixels);
+			outerTexture.Apply(false, true);
+			assets.Add(outerTexture);
 			Shader sprite = Shader.Find("Universal Render Pipeline/2D/Sprite-Unlit-Default");
 			for (int i = 0; i < snowShells.Length; i++)
 			{
-				// Concentric bounds share a center. Explicit queues blend the outermost cloud first.
-				var material = new Material(sprite != null ? sprite : fallback)
+				// The outside writes depth so only nearer scenery, snow and cloud layers draw over it.
+				bool outer = i == snowShells.Length - 1;
+				var material = new Material(outer || sprite == null ? fallback : sprite)
 				{
-					mainTexture = texture,
-					renderQueue = (int)RenderQueue.Transparent + snowShells.Length - i,
+					mainTexture = outer ? outerTexture : texture,
+					renderQueue = outer ? (int)RenderQueue.Geometry : (int)RenderQueue.Transparent + snowShells.Length - i,
 				};
-				if (sprite == null && material.HasProperty("_Surface"))
+				if (!outer && sprite == null && material.HasProperty("_Surface"))
 				{
 					material.SetOverrideTag("RenderType", "Transparent");
 					material.SetFloat("_Surface", 1f);
