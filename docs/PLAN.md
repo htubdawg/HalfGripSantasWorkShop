@@ -152,10 +152,10 @@ sleigh sparkles were hard to notice. This pass is implemented in 0.0.43–0.0.46
   the opening wall crack and fragment thuds use half their 0.0.72-dev source gains. Check with the engine and music audible.
 - **Keep the two reindeer together (implemented in 0.0.73-dev).** Both bucks use one vertical clearance offset based on
   traffic in either buck's path. Check their formation during the tow and as they fly away.
-- **Smooth the tow and align the car with the team.** The deer still climb and descend sharply, and the car does not
-  rotate with their movement. Smooth the climbs and descents while keeping clearance, and have the car follow the team's turns.
-- **Allow wheelspin during tows if feasible.** Check whether players can spin the driven wheels while being carried. If
-  supported, have the speedometer show wheel speed during the tow.
+- **Smooth the tow and align the car with the team (0.0.84-dev).** The pair starts clearing traffic earlier and eases its
+  climb and descent. Cars pitch with the flight, bank into the turns and level off for release.
+- **Allow wheelspin during tows (0.0.84-dev).** The player's driven wheels and speed displays use an estimate of free wheel
+  speed from throttle, brakes and gearing while the car is being carried.
 
 ## Latest playtest follow-up (2026-12-05)
 

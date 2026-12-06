@@ -55,6 +55,14 @@ namespace HalfGripSantasWorkshop
 
 		internal static float ReleaseSpeed(float rearSpeed) => Math.Clamp(rearSpeed, 24f, 100f);
 
+		/// <summary>Free-spinning tire surface speed for the cockpit while the tow owns the chassis.</summary>
+		internal static float FreeWheelSpeed(float speed, float redline, float throttle, float brake, float dt)
+		{
+			float target = brake > 0f ? 0f : redline * throttle;
+			float rate = Math.Abs(target) > Math.Abs(speed) ? 65f * throttle : 14f + brake;
+			return speed + Math.Clamp(target - speed, -rate * dt, rate * dt);
+		}
+
 		/// <summary>
 		/// The index of the pack's last car: the rearmost within <see cref="PackSpan"/> of the furthest along, ties to the lowest
 		/// index; -1 with no cars.

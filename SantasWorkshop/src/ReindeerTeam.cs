@@ -209,7 +209,7 @@ namespace HalfGripSantasWorkshop
 			private readonly Transform[][] bones = new Transform[2][];
 			private readonly LineRenderer[] traces = new LineRenderer[2];
 			private readonly Vector3[] previousBucks = new Vector3[2];
-			private (float Lead, float Lift) clearance;
+			private (float Lead, float Lift, float LiftSpeed) clearance;
 			private Vector3 previousForward;
 			private bool drawn;
 			private Vector3 departurePosition;
@@ -255,6 +255,11 @@ namespace HalfGripSantasWorkshop
 				IReadOnlyList<TowClearance.Vehicle> vehicles, float dt)
 			{
 				root.SetPositionAndRotation(position, heading);
+				if (attached)
+				{
+					// Keep the traces on the tilted bumper without magnifying the car's pitch across the length of the traces.
+					heading = Quaternion.LookRotation(Vector3.ProjectOnPlane(heading * Vector3.forward, Vector3.up));
+				}
 				Vector3 right = heading * Vector3.right, up = heading * Vector3.up, forward = heading * Vector3.forward;
 				Span<(TowClearance.Box Bounds, Vector3 Velocity)> bucks = stackalloc (TowClearance.Box, Vector3)[2];
 				for (int i = 0; i < bones.Length; i++)
@@ -271,7 +276,7 @@ namespace HalfGripSantasWorkshop
 				for (int i = 0; i < bones.Length; i++)
 				{
 					Transform[] rig = bones[i];
-					rig[0].parent.position = previousBucks[i] + clearanceOffset;
+					rig[0].parent.SetPositionAndRotation(previousBucks[i] + clearanceOffset, heading);
 					model.Gallop(rig, strideTime, i == 0 ? 0.32f : 2.71f);
 
 					var rope = traces[i];

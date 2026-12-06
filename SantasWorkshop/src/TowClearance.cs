@@ -7,12 +7,37 @@ namespace HalfGripSantasWorkshop
 	/// <summary>Keeps the visible tow team clear of the moving cars it shares the screen with.</summary>
 	internal static class TowClearance
 	{
-		private const float LookAhead = 0.45f;
+		private const float LookAhead = 0.85f;
+		private const float ApproachRoom = 8f;
 		private const float Margin = 0.45f;
-		private const float SettleSpeed = 14f;
+		private const float SettleSpeed = 14f, ClimbSpeed = 28f, VerticalAcceleration = 90f;
 		private const float StretchSpeed = 42f, RetractSpeed = 18f;
 		private const float MaxExtraLead = 24f;
 		internal const float TeamLead = 20f;
+
+		/// <summary>Follow the tow's rise and turn. Fade the tilt out while the tires approach the runway.</summary>
+		internal static (float Pitch, float Bank) FlightTilt(Vector3 step, float yawStep, float level,
+			(float Pitch, float Bank) previous, float dt)
+		{
+			if (level <= 0f)
+			{
+				return default;
+			}
+			float run = Mathf.Sqrt(step.x * step.x + step.z * step.z);
+			float pitch = Mathf.Atan2(step.y, Mathf.Max(run, 15f * dt)) * Mathf.Rad2Deg;
+			float gain = 1f - Mathf.Exp(-8f * dt);
+			return (Mathf.Lerp(previous.Pitch, Mathf.Clamp(pitch, -10f, 10f) * level, gain),
+				Mathf.Lerp(previous.Bank, Mathf.Clamp(yawStep / dt * 0.25f, -9f, 9f) * level, gain));
+		}
+
+		internal static (Vector3 Forward, Vector3 Up, Vector3 Right) FlightBasis(Vector3 horizontal, (float Pitch, float Bank) tilt)
+		{
+			var right = Vector3.Cross(Vector3.up, horizontal);
+			float pitch = tilt.Pitch * Mathf.Deg2Rad, bank = tilt.Bank * Mathf.Deg2Rad;
+			var forward = horizontal * Mathf.Cos(pitch) + Vector3.up * Mathf.Sin(pitch);
+			var up = Vector3.Cross(forward, right);
+			return (forward, up * Mathf.Cos(bank) + right * Mathf.Sin(bank), right * Mathf.Cos(bank) - up * Mathf.Sin(bank));
+		}
 
 		internal readonly struct Box
 		{
@@ -55,37 +80,37 @@ namespace HalfGripSantasWorkshop
 			new Box(root + up * 2.5f, right * 1.3f, up * 4f, forward * 4.2f);
 
 		/// <summary>Move the pair forward when it improves the driver's sightline, then lift only as much as traffic needs.</summary>
-		internal static (float Lead, float Lift) Place(ReadOnlySpan<(Box Bounds, Vector3 Velocity)> bucks,
-			IReadOnlyList<Vehicle> vehicles, Vector3 forward, Vector3 forwardRate, (float Lead, float Lift) previous,
+		internal static (float Lead, float Lift, float LiftSpeed) Place(ReadOnlySpan<(Box Bounds, Vector3 Velocity)> bucks,
+			IReadOnlyList<Vehicle> vehicles, Vector3 forward, Vector3 forwardRate, (float Lead, float Lift, float LiftSpeed) previous,
 			float dt, bool attached, bool firstFrame = false)
 		{
 			float minimum = Mathf.Max(0f, previous.Lead - RetractSpeed * dt);
 			float maximum = attached ? Mathf.Min(MaxExtraLead, firstFrame ? MaxExtraLead : previous.Lead + StretchSpeed * dt) : minimum;
 			float lead = minimum;
-			float lift = LiftAt(bucks, vehicles, forward, forwardRate, lead, previous.Lift, dt);
-			if (lift <= 0f || maximum <= minimum)
+			var height = LiftAt(bucks, vehicles, forward, forwardRate, lead, (previous.Lift, previous.LiftSpeed), dt);
+			if (height.Lift <= 0f || maximum <= minimum)
 			{
-				return (lead, lift);
+				return (lead, height.Lift, height.Speed);
 			}
-			float best = Sightline(lead, lift);
+			float best = Sightline(lead, Mathf.Max(height.Lift, height.Target));
 			for (int i = 1; i <= 4; i++)
 			{
 				float candidate = Mathf.Lerp(minimum, maximum, i * 0.25f);
-				float needed = LiftAt(bucks, vehicles, forward, forwardRate, candidate, previous.Lift, dt);
-				float score = Sightline(candidate, needed);
+				var needed = LiftAt(bucks, vehicles, forward, forwardRate, candidate, (previous.Lift, previous.LiftSpeed), dt);
+				float score = Sightline(candidate, Mathf.Max(needed.Lift, needed.Target));
 				if (score < best)
 				{
-					(lead, lift, best) = (candidate, needed, score);
+					(lead, height, best) = (candidate, needed, score);
 				}
 			}
-			return (lead, lift);
+			return (lead, height.Lift, height.Speed);
 		}
 
 		// Approximate the elevation of the buck's upper body from the cockpit. Prefer short traces when the view is clear.
 		private static float Sightline(float lead, float lift) => (5f + lift) / (TeamLead + lead) + lead * 0.012f;
 
-		private static float LiftAt(ReadOnlySpan<(Box Bounds, Vector3 Velocity)> bucks, IReadOnlyList<Vehicle> vehicles,
-			Vector3 forward, Vector3 forwardRate, float lead, float previousLift, float dt)
+		private static (float Lift, float Speed, float Target) LiftAt(ReadOnlySpan<(Box Bounds, Vector3 Velocity)> bucks, IReadOnlyList<Vehicle> vehicles,
+			Vector3 forward, Vector3 forwardRate, float lead, (float Lift, float Speed) previous, float dt)
 		{
 			Span<(Box Bounds, Vector3 Velocity)> shifted = stackalloc (Box, Vector3)[bucks.Length];
 			for (int i = 0; i < bucks.Length; i++)
@@ -93,32 +118,39 @@ namespace HalfGripSantasWorkshop
 				var (buck, velocity) = bucks[i];
 				shifted[i] = (new Box(buck.Center + forward * lead, buck.Right, buck.Up, buck.Forward), velocity + forwardRate * lead);
 			}
-			return VerticalOffset(shifted, vehicles, previousLift, dt);
+			return VerticalOffset(shifted, vehicles, previous, dt);
 		}
 
 		/// <summary>Give both bucks one lift, even when traffic is only in one buck's path.</summary>
-		internal static float VerticalOffset(ReadOnlySpan<(Box Bounds, Vector3 Velocity)> bucks, IReadOnlyList<Vehicle> vehicles,
-			float previous, float dt)
+		internal static (float Lift, float Speed, float Target) VerticalOffset(ReadOnlySpan<(Box Bounds, Vector3 Velocity)> bucks,
+			IReadOnlyList<Vehicle> vehicles, (float Lift, float Speed) previous, float dt)
 		{
-			float settled = Mathf.Max(0f, previous - SettleSpeed * dt);
-			float offset = settled;
+			float target = 0f;
 			foreach (var (buck, velocity) in bucks)
 			{
 				for (int i = 0; i < vehicles.Count; i++)
 				{
 					Vehicle car = vehicles[i];
 					Vector3 motion = velocity - car.Velocity;
-					if (!ContactWindow(buck, car, motion, LookAhead, out float enter, out float exit))
+					if (!ContactWindow(buck, car, motion, LookAhead, out float enter, out float exit, ApproachRoom))
 					{
 						continue;
 					}
 					var (below, above) = ClearanceInterval(buck, car);
-					if (Clip(below - settled, above - settled, motion.y, ref enter, ref exit))
+					if (Clip(below - previous.Lift, above, motion.y, ref enter, ref exit))
 					{
 						float weight = 1f - enter / LookAhead;
-						offset = Mathf.Max(offset, (above - motion.y * enter) * weight * weight * (3f - 2f * weight));
+						target = Mathf.Max(target, (above - motion.y * enter) * weight * weight * (3f - 2f * weight));
 					}
 				}
+			}
+			float difference = target - previous.Lift;
+			float targetSpeed = Mathf.Clamp(difference * 11f, -SettleSpeed, ClimbSpeed);
+			float speed = Mathf.MoveTowards(previous.Speed, targetSpeed, VerticalAcceleration * dt);
+			float offset = Mathf.Max(0f, previous.Lift + speed * dt);
+			if (target == 0f && offset < 0.02f)
+			{
+				offset = speed = 0f;
 			}
 			// Lifting both bucks can bring either one into a higher car. Each pass clears at least one more overlap.
 			for (int pass = 0; pass < bucks.Length * vehicles.Count; pass++)
@@ -144,7 +176,7 @@ namespace HalfGripSantasWorkshop
 					break;
 				}
 			}
-			return offset;
+			return (offset, speed, target);
 		}
 
 		private static (float Below, float Above) ClearanceInterval(Box buck, Vehicle car)
@@ -154,13 +186,14 @@ namespace HalfGripSantasWorkshop
 			return (centerGap - reach, centerGap + reach);
 		}
 
-		private static bool ContactWindow(Box buck, Vehicle car, Vector3 motion, float horizon, out float enter, out float exit)
+		private static bool ContactWindow(Box buck, Vehicle car, Vector3 motion, float horizon, out float enter, out float exit,
+			float approachRoom = 0f)
 		{
 			Vector3 offset = buck.Center - car.Body.Center;
 			enter = 0f;
 			exit = horizon;
-			float length = buck.Radius(car.Forward) + car.Body.Radius(car.Forward) + Margin;
-			float width = buck.Radius(car.Side) + car.Body.Radius(car.Side) + Margin;
+			float length = buck.Radius(car.Forward) + car.Body.Radius(car.Forward) + Margin + approachRoom;
+			float width = buck.Radius(car.Side) + car.Body.Radius(car.Side) + Margin + approachRoom;
 			float along = Vector3.Dot(offset, car.Forward), across = Vector3.Dot(offset, car.Side);
 			return Clip(-length - along, length - along, Vector3.Dot(motion, car.Forward), ref enter, ref exit) &&
 				Clip(-width - across, width - across, Vector3.Dot(motion, car.Side), ref enter, ref exit);

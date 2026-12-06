@@ -289,6 +289,13 @@ differs. It doesn't compile (no game DLLs there): run `tools/check.sh` before th
 
 ## Status (keep current)
 
+**Reindeer flight and wheelspin (0.0.84-dev).** The pair anticipates nearby cars earlier and eases its shared climb and descent.
+Cars pitch and bank in phase tows and level off for release. The player's driven wheels use a local free-spin estimate from
+throttle, gearing and brakes while the tow moves the car. The cockpit dial and numeric speed display use that estimate during
+the tow. The wheel and dashboard patch targets were checked in the Half Grip 0.419 assembly. Both compiles, the boss sim and the
+route check passed. The North Pole proxy with 140 ms of stand-in lag reduced the sharpest rise from 2.81 to 1.03 units per
+physics step, with traffic clearance preserved. [Live checks](docs/TESTING.md#reindeer-flight-and-wheelspin-0084-dev) are pending.
+
 **Brake-check clarification (0.0.83-dev).** The truck brakes sharply after its existing warning. The maneuver uses normal game
 physics throughout. Removed the brake check's special case in the truck's general contact code.
 Both Half Grip 0.419 compiles and the boss sim passed. See the [live check](docs/TESTING.md#gameplay-follow-up-0083-dev).

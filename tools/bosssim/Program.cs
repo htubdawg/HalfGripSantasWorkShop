@@ -1600,6 +1600,12 @@ static void CheckTowsBehindTruck()
 
 static void CheckReindeerTow()
 {
+	float wheel = TowRules.FreeWheelSpeed(0f, 60f, 1f, 0f, 0.5f);
+	Require(wheel > 0f && wheel < 60f && TowRules.FreeWheelSpeed(wheel, 60f, 1f, 0f, 1f) == 60f &&
+		TowRules.FreeWheelSpeed(wheel, -35f, 1f, 0f, 2f) == -35f &&
+		TowRules.FreeWheelSpeed(wheel, 60f, 1f, 80f, 0.25f) < TowRules.FreeWheelSpeed(wheel, 0f, 0f, 0f, 0.25f),
+		"Free wheels did not accelerate in gear, turn in reverse, coast in neutral or brake.");
+
 	Require(TowRules.Destination(float.PositiveInfinity, 500f, Route) == 550f,
 		"A simultaneous wreck left the reindeer waiting for a live driver.");
 	Require(TowRules.Destination(Route + 200f, Route, Route) == Route - 32f &&

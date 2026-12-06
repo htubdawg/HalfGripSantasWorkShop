@@ -6,6 +6,15 @@ the owner's results in `CLAUDE.md`'s Status. See the build sequence in [PLAN.md]
 Setup: HalfGripTools 1.0.6, `SantasWorkshop/` in `<game>\BepInEx\HalfGripMods\`, `Debug.VerboseLog=true` in the mod's cfg. The log is
 `BepInEx\LogOutput.log`.
 
+## Reindeer flight and wheelspin (0.0.84-dev)
+
+- [ ] Follow a tight North Pole transfer and the Arctic exit tow from the cockpit. Watch for a gradual climb and descent as
+  the pair clears nearby cars. Confirm the pair stays together and in view.
+- [ ] Check that the car pitches with its climb and descent, banks into turns, and levels off before the tires touch down.
+  Check the traces stay at the bumper and the car faces along the road when control returns.
+- [ ] During a tow, accelerate in gear, shift to neutral, then brake. The driven wheels should spin, coast and slow. The cockpit
+  speed displays should follow wheel speed and return to road speed on release. Repeat in a room and watch the other player's tow.
+
 ## Gameplay follow-up (0.0.83-dev)
 
 Use matching builds for the two-player room. Replay the same sections solo to compare handling and results.

@@ -834,9 +834,10 @@ static float CheckTowVehicleClearance(string section, Func<int, float, (Vector3 
 	const int slots = TowRules.TransferSlots;
 	var cars = new TowClearance.Vehicle[slots];
 	var headings = new Vector3[slots];
+	var tilts = new (float Pitch, float Bank)[slots];
 	var previousCars = new Vector3[slots];
 	var previousBucks = new Vector3[slots, 2];
-	var corrections = new (float Lead, float Lift)[slots];
+	var corrections = new (float Lead, float Lift, float LiftSpeed)[slots];
 	var previousForwards = new Vector3[slots];
 	var bucks = new (TowClearance.Box Bounds, Vector3 Velocity)[2];
 	int uncorrected = 0;
@@ -851,6 +852,7 @@ static float CheckTowVehicleClearance(string section, Func<int, float, (Vector3 
 		{
 			float time = SlotTime(slot, clock);
 			var (position, forward) = sample(slot, time);
+			float yawStep = 0f;
 			if (frame == 0 || time >= landingEnd)
 			{
 				headings[slot] = forward;
@@ -860,10 +862,14 @@ static float CheckTowVehicleClearance(string section, Func<int, float, (Vector3 
 				// Apply the same yaw limit as playback to the level aircraft poses without native Quaternion calls.
 				float current = MathF.Atan2(headings[slot].x, headings[slot].z) * Mathf.Rad2Deg;
 				float target = MathF.Atan2(forward.x, forward.z) * Mathf.Rad2Deg;
-				float yaw = (current + Math.Clamp(Mathf.DeltaAngle(current, target), -PhaseFlight.TurnRate * Step, PhaseFlight.TurnRate * Step)) * Mathf.Deg2Rad;
+				yawStep = Math.Clamp(Mathf.DeltaAngle(current, target), -PhaseFlight.TurnRate * Step, PhaseFlight.TurnRate * Step);
+				float yaw = (current + yawStep) * Mathf.Deg2Rad;
 				headings[slot] = new Vector3(MathF.Sin(yaw), 0f, MathF.Cos(yaw));
 			}
-			cars[slot] = CarAt(position, headings[slot], frame == 0 ? Vector3.zero : (position - previousCars[slot]) / Step, slot == 0 ? 1f : 1.5f);
+			Vector3 step = frame == 0 ? Vector3.zero : position - previousCars[slot];
+			float level = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01((landingEnd - time) / TowRules.AirReleaseLead));
+			tilts[slot] = adjusted ? TowClearance.FlightTilt(step, yawStep, level, tilts[slot], Step) : default;
+			cars[slot] = CarAt(position, headings[slot], step / Step, slot == 0 ? 1f : 1.5f, tilts[slot]);
 			previousCars[slot] = position;
 		}
 
@@ -873,8 +879,7 @@ static float CheckTowVehicleClearance(string section, Func<int, float, (Vector3 
 			float departedFor = time - landingEnd;
 			if (departedFor >= TowRules.DepartureTime) continue;
 			Vector3 root = previousCars[slot] + Vector3.up * 1.1f;
-			Vector3 forward = headings[slot];
-			Vector3 right = Vector3.Cross(Vector3.up, forward);
+			var (forward, up, right) = TowClearance.FlightBasis(headings[slot], default);
 			if (departedFor >= 0f)
 			{
 				var (position, tangent) = sample(slot, landingEnd);
@@ -882,8 +887,8 @@ static float CheckTowVehicleClearance(string section, Func<int, float, (Vector3 
 				root = position + tangent * (TowRules.DepartureSpeed * departedFor) + Vector3.up * (1.1f + height);
 				right = Vector3.Cross(Vector3.up, tangent);
 				forward = (tangent * TowRules.DepartureSpeed + Vector3.up * rise).normalized;
+				up = Vector3.Cross(forward, right);
 			}
-			Vector3 up = Vector3.Cross(forward, right);
 			for (int buck = 0; buck < 2; buck++)
 			{
 				Vector3 offset = TowClearance.BuckOffset(buck);
@@ -896,8 +901,7 @@ static float CheckTowVehicleClearance(string section, Func<int, float, (Vector3 
 			}
 			var before = corrections[slot];
 			Vector3 forwardRate = frame == 0 ? Vector3.zero : (forward - previousForwards[slot]) / Step;
-			var current = adjusted ? TowClearance.Place(bucks, cars, forward, forwardRate, before, Step, departedFor < 0f, frame == 0)
-				: (Lead: 0f, Lift: TowClearance.VerticalOffset(bucks, cars, before.Lift, Step));
+			var current = TowClearance.Place(bucks, cars, forward, forwardRate, before, Step, adjusted && departedFor < 0f, frame == 0);
 			previousForwards[slot] = forward;
 			float lift = current.Lift;
 			highestLift = Math.Max(highestLift, lift);
@@ -926,6 +930,7 @@ static float CheckTowVehicleClearance(string section, Func<int, float, (Vector3 
 		}
 	}
 	Require(adjusted || uncorrected > 0, "The tight North Pole tow did not reproduce the previous deer/car overlap.");
+	Require(!adjusted || sharpestRise < 1.2f, $"The {section} tow climbed {sharpestRise:0.00} units in one step.");
 	Console.WriteLine($"{section} tow at {roomDelay * 1000:0} ms ({(adjusted ? "new" : "old")}): {uncorrected} uncorrected overlaps, " +
 		$"up to {longest:0.0} extra lead, {highestLift:0.0} lift, {sharpestRise:0.00} rise per step at {riseAt}; " +
 		$"cockpit angle {highestAngle:0.0}° at lead {angleLead:0.0}, lift {angleLift:0.0}.");
@@ -963,11 +968,19 @@ static void CheckArcticTow(ChasePath path, float grid)
 static void CheckCrossingDirections()
 {
 	const float Step = 0.02f;
+	(float Pitch, float Bank) tilt = default;
+	for (int i = 0; i < 40; i++)
+	{
+		tilt = TowClearance.FlightTilt(new Vector3(0f, 0.18f, 2f), 0.6f, 1f, tilt, Step);
+	}
+	var basis = TowClearance.FlightBasis(Vector3.forward, tilt);
+	Require(basis.Forward.y > 0.07f && basis.Right.y < -0.10f, "The car did not pitch up and bank into its tow turn.");
+	Require(TowClearance.FlightTilt(Vector3.zero, 0f, 0f, tilt, Step) == default, "The car did not level out for release.");
 	var vehicles = new TowClearance.Vehicle[1];
 	var bucks = new (TowClearance.Box Bounds, Vector3 Velocity)[2];
 	foreach (bool movingBuck in new[] { true, false })
 	{
-		(float Lead, float Lift) clearance = default;
+		(float Lead, float Lift, float LiftSpeed) clearance = default;
 		bool anticipated = false, reachedCrossing = false;
 		for (int frame = 0; frame < 100; frame++)
 		{
@@ -1050,11 +1063,11 @@ static void CheckRearShots()
 	Console.WriteLine($"Rear shot geometry passed: door poses and frame, open bay liner at {distance:0.00} (old cutoff {oldStop:0.00}), and limited reach.");
 }
 
-static TowClearance.Vehicle CarAt(Vector3 position, Vector3 forward, Vector3 velocity, float scale)
+static TowClearance.Vehicle CarAt(Vector3 position, Vector3 heading, Vector3 velocity, float scale, (float Pitch, float Bank) tilt = default)
 {
-	Vector3 right = Vector3.Cross(Vector3.up, forward);
-	var body = new TowClearance.Box(position + Vector3.up * scale, right * (3.1f * scale), Vector3.up * (2.55f * scale), forward * (7.8f * scale));
-	return new TowClearance.Vehicle(body, forward, velocity);
+	var (forward, up, right) = TowClearance.FlightBasis(heading, tilt);
+	var body = new TowClearance.Box(position + up * scale, right * (3.1f * scale), up * (2.55f * scale), forward * (7.8f * scale));
+	return new TowClearance.Vehicle(body, heading, velocity);
 }
 
 static bool BuckTouchesCar(TowClearance.Box buck, TowClearance.Vehicle car, float lift)

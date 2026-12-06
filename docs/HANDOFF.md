@@ -4,6 +4,11 @@
 
 For notes-only and documentation-only changes, review the diff and skip compilation, per the owner. See [AGENTS.md](../AGENTS.md).
 
+0.0.84-dev smooths the reindeer pair's clearance movement and tilts the carried cars through phase flights. Local player
+wheelspin and the cockpit speedometer follow a free-spin estimate during the tow. Both 0.419 compiles, the boss sim and route
+check passed. The [live checks](TESTING.md#reindeer-flight-and-wheelspin-0084-dev) cover climbs, cockpit view, wheel response,
+room playback and the release back to driving.
+
 0.0.83-dev removes the brake check's special case from the general truck contact code. The maneuver slows the truck and the
 game handles any collision. See the [live check](TESTING.md#gameplay-follow-up-0083-dev).
 

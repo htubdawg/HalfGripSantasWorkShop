@@ -1,6 +1,8 @@
 using System;
 using System.Collections;
 using System.Collections.Generic;
+using System.Reflection;
+using System.Reflection.Emit;
 using HalfGripTools;
 using HarmonyLib;
 using UnityEngine;
@@ -51,6 +53,8 @@ namespace HalfGripSantasWorkshop
 			internal TowRules.Pickup Pickup;
 			internal Vector3 TowVelocity, FlightCorrection;
 			internal Quaternion PickupHeading;
+			internal (float Pitch, float Bank) FlightTilt;
+			internal float WheelSpeed;
 			/// <summary>Wreck recovery repairs damage. A healthy car keeps its condition during a phase tow.</summary>
 			internal bool Wrecked = true;
 			internal bool HadCollisions;
@@ -96,7 +100,9 @@ namespace HalfGripSantasWorkshop
 
 			try
 			{
-				Step(Time.fixedDeltaTime);
+				float dt = Time.fixedDeltaTime;
+				Step(dt);
+				UpdateTowWheels(dt);
 			}
 			catch (Exception error)
 			{
@@ -248,6 +254,36 @@ namespace HalfGripSantasWorkshop
 		}
 
 		private bool IsTowed(CarControllerNew car) => FindRescue(car)?.Team != null;
+
+		private void UpdateTowWheels(float dt)
+		{
+			CarLink link = manager.playerCarlink;
+			if (link == null || link.cc == null || FindRescue(link.cc) is not { Team: not null } rescue)
+			{
+				return;
+			}
+			float ratio = 0f;
+			if (link.sa != null && link.sa.inGear)
+			{
+				Gearbox gearbox = link.gearbox;
+				ratio = Mathf.Abs(gearbox.IsCvt
+					? gearbox.CvtRatio(rescue.WheelSpeed, link.speedMultiplier, link.sa.gear < 0)
+					: gearbox.Ratio(link.sa.gear));
+			}
+			float redline = ratio > 0.01f ? Mathf.Min(180f, link.speedMultiplier / ratio) : 0f;
+			if (link.sa != null && link.sa.gear < 0)
+			{
+				redline = -redline;
+			}
+			rescue.WheelSpeed = TowRules.FreeWheelSpeed(rescue.WheelSpeed, redline, Mathf.Clamp01(link.engineLoad), link.cc.brakeAccel, dt);
+		}
+
+		private static Rescue LocalTow(CarControllerNew car)
+		{
+			WorkshopRescue rescue = current;
+			return rescue != null && rescue.manager.playerCarController == car && rescue.FindRescue(car) is { Team: not null } local
+				? local : null;
+		}
 
 		private bool Advance(Rescue rescue, float dt)
 		{
@@ -402,11 +438,13 @@ namespace HalfGripSantasWorkshop
 					position += rescue.FlightCorrection * (1f - settled);
 				}
 				Vector3 step = position - body.position;
+				Vector3 before = Vector3.ProjectOnPlane(body.rotation * Vector3.forward, Vector3.up);
 				Quaternion heading = Quaternion.LookRotation(forward);
 				if (flightGrid.HasValue)
 				{
 					// Use the same steering limit through pickup, turn, runway alignment and release.
-					heading = Quaternion.RotateTowards(body.rotation, heading, PhaseFlight.TurnRate * dt);
+					Quaternion from = before.sqrMagnitude > 0.01f ? Quaternion.LookRotation(before) : heading;
+					heading = Quaternion.RotateTowards(from, heading, PhaseFlight.TurnRate * dt);
 				}
 				else if (progress < 1f)
 				{
@@ -414,9 +452,16 @@ namespace HalfGripSantasWorkshop
 					Quaternion moving = travel.sqrMagnitude > dt * dt ? Quaternion.LookRotation(travel) : body.rotation;
 					heading = Quaternion.Slerp(rescue.PickupHeading, moving, TowRules.PickupBlend(rescue.TransferAge));
 				}
+				Vector3 horizontal = Vector3.ProjectOnPlane(heading * Vector3.forward, Vector3.up);
+				horizontal = horizontal.sqrMagnitude > 0.01f ? horizontal.normalized : road.Forward;
+				float yawStep = Vector3.SignedAngle(before, horizontal, Vector3.up);
+				float level = 1f - Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(TowRules.AirLandingStart, 1f, progress));
+				rescue.FlightTilt = TowClearance.FlightTilt(step, yawStep, level, rescue.FlightTilt, dt);
+				var attitude = TowClearance.FlightBasis(horizontal, rescue.FlightTilt);
+				rescue.TowVelocity = step / dt;
 				rescue.Stride += Mathf.Clamp(step.magnitude / 72f, dt * 0.6f, dt * 2.5f);
 				rescue.TransferAge += dt;
-				SetPose(body, position, heading);
+				SetPose(body, position, Quaternion.LookRotation(attitude.Forward, attitude.Up));
 				if (progress >= 1f)
 				{
 					float rolloutSpeed = flightGrid.HasValue ? TowRules.TransferRolloutSpeed : TowRules.RewardApproachSpeed;
@@ -573,6 +618,7 @@ namespace HalfGripSantasWorkshop
 			rescue.HadCollisions = body.detectCollisions;
 			rescue.CollisionMode = body.collisionDetectionMode;
 			rescue.Team = reindeer.Launch(transform);
+			rescue.WheelSpeed = Vector3.Dot(body.linearVelocity, body.rotation * Vector3.forward);
 			body.linearVelocity = Vector3.zero;
 			body.angularVelocity = Vector3.zero;
 			body.collisionDetectionMode = CollisionDetectionMode.Discrete;
@@ -735,6 +781,61 @@ namespace HalfGripSantasWorkshop
 		private static class SuspendDriving
 		{
 			private static bool Prefix(CarControllerNew __instance) => current == null || !current.IsTowed(__instance);
+		}
+
+		// Half Grip 0.419 draws the wheels in UpdateWheelSpin. Supply the free-spin speed for that call only.
+		[HarmonyPatch(typeof(CarControllerNew), "UpdateWheelSpin")]
+		private static class TowWheelVisuals
+		{
+			private static void Prefix(CarControllerNew __instance, CarControllerNew.WheelData __0,
+				out (bool Active, float Speed, float Grip, float Slip) __state)
+			{
+				__state = default;
+				if (LocalTow(__instance) is not { } rescue)
+				{
+					return;
+				}
+				__state = (true, __0.rollingSpeed, __0.currentGripLeft, __0.slipBlend);
+				bool driven = __instance.carStats.isAwd || __0.isRearWheel != __instance.carStats.isFwd;
+				__0.rollingSpeed = driven ? rescue.WheelSpeed : 0f;
+				__0.currentGripLeft = __0.slipBlend = 0f;
+			}
+
+			private static void Finalizer(CarControllerNew.WheelData __0, (bool Active, float Speed, float Grip, float Slip) __state)
+			{
+				if (__state.Active)
+				{
+					(__0.rollingSpeed, __0.currentGripLeft, __0.slipBlend) = (__state.Speed, __state.Grip, __state.Slip);
+				}
+			}
+		}
+
+		// The analog dial and numeric display both read chassis speed in Half Grip 0.419.
+		[HarmonyPatch]
+		private static class TowSpeedometer
+		{
+			private static IEnumerable<MethodBase> TargetMethods()
+			{
+				yield return AccessTools.Method(typeof(SpeedDashboard), "Update");
+				yield return AccessTools.Method(typeof(CarLink), "UpdateDials");
+			}
+
+			private static IEnumerable<CodeInstruction> Transpiler(IEnumerable<CodeInstruction> instructions)
+			{
+				var speed = AccessTools.Field(typeof(CarControllerNew), nameof(CarControllerNew.forwardSpeed));
+				var read = AccessTools.Method(typeof(TowSpeedometer), nameof(ReadSpeed));
+				foreach (var instruction in instructions)
+				{
+					if (instruction.LoadsField(speed))
+					{
+						instruction.opcode = OpCodes.Call;
+						instruction.operand = read;
+					}
+					yield return instruction;
+				}
+			}
+
+			private static float ReadSpeed(CarControllerNew car) => LocalTow(car)?.WheelSpeed ?? car.forwardSpeed;
 		}
 
 		[HarmonyPatch(typeof(CarLink), nameof(CarLink.TakeCrashDamage))]
