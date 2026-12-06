@@ -6,6 +6,13 @@ the owner's results in `CLAUDE.md`'s Status. See the build sequence in [PLAN.md]
 Setup: HalfGripTools 1.0.6, `SantasWorkshop/` in `<game>\BepInEx\HalfGripMods\`, `Debug.VerboseLog=true` in the mod's cfg. The log is
 `BepInEx\LogOutput.log`.
 
+## Short-range blizzard fog (0.0.90-dev)
+
+- [ ] Catch both a frost bolt and a snow cloud in the cockpit. Watch the road and other cars fade into close fog while
+  the shell rotates and snow falls in front. Check that usual visibility returns as soon as the hit expires.
+- [ ] In a room, let one player take the hit while the other follows outside it. Verify the view stays clear for the second
+  player. Repeat during a phase transition and check that the fog clears with the attack.
+
 ## Rotating blizzard (0.0.89-dev)
 
 - [ ] Catch a snow cloud and a frost bolt at driving speed. From the cockpit, check that the 126-unit shell follows the car,

@@ -4,6 +4,11 @@
 
 For notes-only and documentation-only changes, review the diff and skip compilation, per the owner. See [AGENTS.md](../AGENTS.md).
 
+0.0.90-dev combines the old distance fog with the rotating shell and snowfall. The shell is 102 units across and the
+fog obscures the road within 24–32 units. It is local to the affected client and restores the prior settings afterward.
+Both 0.419 compiles, the boss sim and the route check passed. Reviewed the [offline comparison](blizzard-fog-preview.jpg).
+The [live check](TESTING.md#short-range-blizzard-fog-0090-dev) is pending. Room protocol is 31.
+
 0.0.89-dev enlarges the local blizzard shell from 36 to 126 units across and adds rotating clouds with wind-driven snow.
 Both 0.419 compiles, the boss sim and the route check passed. Reviewed the [offline animation](blizzard-preview.gif).
 The [live check](TESTING.md#rotating-blizzard-0089-dev) is pending. Room protocol is 31.

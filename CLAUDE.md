@@ -289,6 +289,12 @@ differs. It doesn't compile (no game DLLs there): run `tools/check.sh` before th
 
 ## Status (keep current)
 
+**Short-range blizzard fog (2026-12-06, 0.0.90-dev).** The owner wanted the original fog alongside the animated sphere.
+The shell is now 102 units across. Local fog starts at 3 units and reaches full density at 24 for frost bolts and 32 for
+snow clouds. The original scene fog returns when the hit ends. Both 0.419 compiles, the boss sim and the route check passed.
+Reviewed the [offline comparison](docs/blizzard-fog-preview.jpg). [In-game checks](docs/TESTING.md#short-range-blizzard-fog-0090-dev)
+are pending.
+
 **Larger blizzard (2026-12-06, 0.0.89-dev).** The owner asked for three to four times the size and moving snow. The local
 opaque shell for snow clouds and frost bolts is now 126 units across (3.5×), with rotating clouds and dense diagonal
 snowfall that follows the car. Both 0.419 compiles, the boss sim and the route check passed. Reviewed the

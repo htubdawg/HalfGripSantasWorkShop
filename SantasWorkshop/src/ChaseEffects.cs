@@ -9,7 +9,9 @@ namespace HalfGripSantasWorkshop
 	{
 		private const float WaveDuration = 0.32f;
 		private const float FlashDuration = 0.18f;
-		private const float SnowRadius = 63f;
+		private const float SnowRadius = 51f;
+		private const float WhiteoutFogStart = 3f;
+		private const float FrostFogEnd = 24f, SnowFogEnd = 32f;
 		private const float SnowSpin = 52f;
 		private static readonly Color WaveColor = new Color(0.76f, 0.94f, 1f);
 		private readonly List<Object> assets = new List<Object>();
@@ -28,6 +30,10 @@ namespace HalfGripSantasWorkshop
 		private Vector3 spillCenter, spillForward, spillRight;
 		private float spillDistance;
 		private float slickLeft, spillLeft, snowLeft, frostLeft;
+		private bool fogApplied, previousFog;
+		private FogMode previousFogMode;
+		private Color previousFogColor;
+		private float previousFogStart, previousFogEnd;
 		internal TruckFinaleScene Finale { private get; set; }
 
 		internal float Grip(Vector3 position, bool localDriver)
@@ -490,7 +496,41 @@ namespace HalfGripSantasWorkshop
 				float time = Time.time;
 				snowShell.localRotation = Quaternion.Euler(8f + 5f * Mathf.Sin(time * 2f), time * SnowSpin, 12f);
 			}
+			SetWhiteout(active);
+		}
+
+		/// <summary>Obscure near traffic and road geometry inside the animated cloud shell on this client.</summary>
+		private void SetWhiteout(bool active)
+		{
 			snowStorm.gameObject.SetActive(active);
+			if (!active)
+			{
+				if (fogApplied)
+				{
+					RenderSettings.fog = previousFog;
+					RenderSettings.fogMode = previousFogMode;
+					RenderSettings.fogColor = previousFogColor;
+					RenderSettings.fogStartDistance = previousFogStart;
+					RenderSettings.fogEndDistance = previousFogEnd;
+					fogApplied = false;
+				}
+				return;
+			}
+
+			if (!fogApplied)
+			{
+				previousFog = RenderSettings.fog;
+				previousFogMode = RenderSettings.fogMode;
+				previousFogColor = RenderSettings.fogColor;
+				previousFogStart = RenderSettings.fogStartDistance;
+				previousFogEnd = RenderSettings.fogEndDistance;
+				RenderSettings.fogColor = new Color(0.83f, 0.89f, 0.94f);
+				RenderSettings.fogMode = FogMode.Linear;
+				RenderSettings.fogStartDistance = WhiteoutFogStart;
+				RenderSettings.fog = true;
+				fogApplied = true;
+			}
+			RenderSettings.fogEndDistance = frostLeft > 0f ? FrostFogEnd : SnowFogEnd;
 		}
 
 		internal void Tick(float dt)
@@ -515,7 +555,7 @@ namespace HalfGripSantasWorkshop
 			snowLeft = Mathf.Max(0f, snowLeft - dt);
 			if (frostLeft == 0f && snowLeft == 0f && snowStorm.gameObject.activeSelf)
 			{
-				snowStorm.gameObject.SetActive(false);
+				SetWhiteout(false);
 			}
 		}
 
@@ -587,7 +627,7 @@ namespace HalfGripSantasWorkshop
 			breath.Clear();
 			slick.gameObject.SetActive(false);
 			iceSpill.gameObject.SetActive(false);
-			snowStorm.gameObject.SetActive(false);
+			SetWhiteout(false);
 		}
 
 		private void OnDisable()
@@ -595,7 +635,7 @@ namespace HalfGripSantasWorkshop
 			if (snowStorm != null)
 			{
 				snowLeft = frostLeft = 0f;
-				snowStorm.gameObject.SetActive(false);
+				SetWhiteout(false);
 			}
 			if (wave != null)
 			{
