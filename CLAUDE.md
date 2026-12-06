@@ -289,6 +289,10 @@ differs. It doesn't compile (no game DLLs there): run `tools/check.sh` before th
 
 ## Status (keep current)
 
+**Brake-check clarification (0.0.83-dev).** The truck brakes sharply after its existing warning. The maneuver uses normal game
+physics throughout. Removed the brake check's special case in the truck's general contact code.
+Both Half Grip 0.419 compiles and the boss sim passed. See the [live check](docs/TESTING.md#gameplay-follow-up-0083-dev).
+
 **Owner playtest report (2026-12-06).** The next pass calls for a slower Arctic exit tow, stronger ice grip
 loss and truck rams, AI driver names in results, contact-driven brake checks, a quicker Workshop boarding scene, staggered
 Santa ammo drops and a truck wreck that carries through its velocity at destruction. See the
@@ -301,7 +305,7 @@ The truck builds a slightly larger lead into Toy Works and the boarding scene is
 at the quarter-lap marks from the truck phase's starting position on Frozen Lake, or from the merge if the fight starts before it.
 At zero health the truck explodes, rolls and slides from its last moving pose. The host shares the wave times and initial wreck
 motion using room protocol 29. Both Half Grip 0.419 compiles, the boss sim and the route check passed.
-Live checks are in [TESTING.md](docs/TESTING.md#gameplay-follow-up-0082-dev).
+Live checks are in [TESTING.md](docs/TESTING.md#gameplay-follow-up-0083-dev).
 
 **Truck cornering (0.0.81-dev).** The host's cruise setting is the straight-line ceiling in combat. The truck looks ahead at the
 course radius, brakes on approach and accelerates away from bends. Scripted phase sprints have their own faster pace and also

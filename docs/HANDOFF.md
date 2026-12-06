@@ -4,12 +4,15 @@
 
 For notes-only and documentation-only changes, review the diff and skip compilation, per the owner. See [AGENTS.md](../AGENTS.md).
 
+0.0.83-dev removes the brake check's special case from the general truck contact code. The maneuver slows the truck and the
+game handles any collision. See the [live check](TESTING.md#gameplay-follow-up-0083-dev).
+
 0.0.82-dev implements all eight [2026-12-06 playtest items](PLAN.md#pending-playtest-follow-up-2026-12-06).
 The Arctic tow and release are slower, ice grip is lower, both results screens show assigned driver names, and the truck's
 brake checks rely on contact while its rams push harder. The Workshop boarding sequence is shorter with a larger approach
 lead. Santa's quarters and the wreck's starting velocity are shared with room followers. Use matching builds (protocol 29).
 Both Half Grip 0.419 compiles, the boss sim and the route check passed. The next step is the
-[in-game playthrough](TESTING.md#gameplay-follow-up-0082-dev) in solo and in a two-player room.
+[in-game playthrough](TESTING.md#gameplay-follow-up-0083-dev) in solo and in a two-player room.
 
 0.0.81-dev uses `[Truck] CruiseSpeed` as the straight-line combat ceiling, with advance braking and recovery based on the road
 radius. The truck still uses its own speed during phase sprints, with a faster cornering profile and the same calculation in

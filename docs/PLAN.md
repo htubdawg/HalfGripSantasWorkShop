@@ -181,7 +181,8 @@ The owner's latest playtest raised these nine items. The changes are in 0.0.75�
 
 ## Pending playtest follow-up (2026-12-06)
 
-Implemented in 0.0.82-dev. Live solo and two-player checks are in [TESTING.md](TESTING.md#gameplay-follow-up-0082-dev).
+Implemented in 0.0.82-dev, with the brake check simplified in 0.0.83-dev.
+Live solo and two-player checks are in [TESTING.md](TESTING.md#gameplay-follow-up-0083-dev).
 
 1. **Arctic exit tow.** Slow the reindeer tow that takes the pack from the end of the final truck fight to the Arctic exit run.
 2. **Ice grip in the truck phase.** Make the ice left by barrels and the truck's ice slick more slippery so both cause a more
@@ -189,8 +190,7 @@ Implemented in 0.0.82-dev. Live solo and two-player checks are in [TESTING.md](T
 3. **AI names in results.** Show each AI driver's assigned name in the solo and multiplayer results where the rows currently say
    `Elf #`.
 4. **Truck rams.** Rework the ram so a successful hit has a substantially stronger impact on the struck car.
-5. **Truck brake check.** Have the truck brake sharply so any impact comes from the vehicles actually making contact. Remove the
-   scripted shove or forced collision response from the brake-check maneuver.
+5. **Truck brake check.** Have the truck brake sharply and let the game's normal physics handle collisions.
 6. **Workshop boarding scene.** Give the truck a slightly larger lead over the cars on approach and tighten the scene timing so
    drivers spend less time waiting for the Yeti to jump onto the truck.
 7. **Santa's ammo drops.** In the final truck fight, drop three ammo presents at each of the ¼, ½ and ¾ marks of the first lap,

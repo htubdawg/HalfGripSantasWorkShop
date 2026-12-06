@@ -1243,11 +1243,6 @@ namespace HalfGripSantasWorkshop
 		private void LetCarsGo(CarControllerNew player, float dt)
 		{
 			bool launching = brain.Launching;
-			if (brain.Attack == BossBrain.Throw.BrakeCheck)
-			{
-				truck.SettleGhosts(launching);
-				return;
-			}
 			truck.Contact(player, launching, brain.Speed, dt);
 			foreach (EnemyController enemy in manager.Enemies)
 			{
