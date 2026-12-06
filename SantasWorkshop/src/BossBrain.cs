@@ -23,7 +23,7 @@ namespace HalfGripSantasWorkshop
 		internal const float UnderhandRelease = 23f / 24f;
 		internal const float UnderhandDuration = 45f / 24f;
 		internal const float CutoffRelease = 0.55f;
-		internal const float CutoffHold = 1.18f;
+		internal const float CutoffHold = 1.28f;
 		private const float SwerveInterval = 5f;
 		internal const float BrakeRelease = 0.65f;
 		private const float BrakeEnd = 1.4f;
@@ -36,9 +36,9 @@ namespace HalfGripSantasWorkshop
 		internal const float LaunchSpeed = 96f;
 		private const float LaunchEnd = 103f;
 		internal const float TrailerClearance = 60f; // Distance behind the tractor for the trailer and car to clear.
-		private const float FrontRamWindup = 0.25f;
-		private const float FrontRamSpeed = 65f;
-		private const float FrontPassSpeed = 55f;
+		private const float FrontRamWindup = 0.45f;
+		private const float FrontRamDuration = 2.8f;
+		private const float FrontRamBoost = 18f;
 		private const float ChaseAcceleration = 28f;
 		private const float ChaseBraking = 180f;
 		private const float RoadBraking = 45f;
@@ -133,15 +133,12 @@ namespace HalfGripSantasWorkshop
 		internal float Door { get; private set; }
 		internal bool TruckGone { get; private set; }
 		internal bool Launching => Phase == State.Chasing && Distance < LaunchEnd;
-		internal bool FrontIceActive => Phase == State.Chasing && frontIceAt >= 0f;
-		internal bool FrontRamActive => FrontIceActive && !frontRamSpent;
-		internal bool FrontRamLunging => FrontRamActive && frontRamLunging;
-		internal bool FrontImpactSliding => Elapsed < frontImpactUntil;
+		internal bool FrontRamActive => Phase == State.Chasing && frontRamAt >= 0f;
 		internal bool CanDamage => BayExposed || RoofExposed || TruckTarget;
 		internal const float MaxWheelRamDamage = 66f;
 		internal bool CanRamWheels => Fighting && !Launching;
 		/// <summary>The Yeti in the trailer can be hit through the open door (never in the two-Yeti phase: he hides).</summary>
-		internal bool BayExposed => Phase == State.Chasing && !TwoYeti && Door >= 1f && !FrontIceActive && !IsTruckAttack(Attack);
+		internal bool BayExposed => Phase == State.Chasing && !TwoYeti && Door >= 1f && !FrontRamActive && !IsTruckAttack(Attack);
 		/// <summary>The roof Yeti stays exposed throughout the two-Yeti fight.</summary>
 		internal bool RoofExposed => Phase == State.Chasing && TwoYeti;
 		/// <summary>
@@ -150,7 +147,6 @@ namespace HalfGripSantasWorkshop
 		/// </summary>
 		internal bool TwoYeti => CurrentZone == Zone.Finale;
 		internal static bool IsTruckAttack(Throw kind) => kind is Throw.BrakeCheck or Throw.Pit or Throw.Cutoff;
-		internal static bool IsTruckRam(Throw kind) => kind is Throw.Pit or Throw.Cutoff;
 		internal static float ReleaseTime(Throw kind) => kind switch
 		{
 			Throw.Cutoff => CutoffRelease,
@@ -167,10 +163,7 @@ namespace HalfGripSantasWorkshop
 		private float spillClearsAt;
 		private float doorReadyAt = 1f;
 		private float debrisSlowUntil;
-		private float frontIceAt = -1f;
-		private float frontImpactUntil;
-		private bool frontRamLunging, frontRamSpent;
-		private bool frontPassUsed;
+		private float frontRamAt = -1f;
 		private float sprintGoal;
 		private bool sprintGoalSet;
 		private int rollsWithoutAmmo;
@@ -219,70 +212,22 @@ namespace HalfGripSantasWorkshop
 			return sortedActiveDistances.Count > 0 ? sortedActiveDistances[sortedActiveDistances.Count - 1] : float.NegativeInfinity;
 		}
 
-		/// <summary>Commit to one lunge until the player has fallen behind the entire rig again.</summary>
-		internal bool TryFrontPass(float lead, bool targetable)
-		{
-			if (lead <= -TrailerClearance)
-			{
-				frontPassUsed = false;
-				CancelFrontIce();
-			}
-			if (!targetable || Phase != State.Chasing || Launching || frontPassUsed || lead < 34f || lead > 70f)
-			{
-				return false;
-			}
-			frontPassUsed = true;
-			frontIceAt = Elapsed;
-			frontRamSpent = frontRamLunging = false;
-			return true;
-		}
-
-		/// <summary>The lead (car ahead of the tractor) where a passing car is iced and rammed.</summary>
+		/// <summary>The lead at which the truck can try to catch a passing driver.</summary>
 		internal static bool FrontPassWindow(float lead) => lead >= 34f && lead <= 70f;
 
-		/// <summary>
-		/// A front pass on a car the caller tracks itself (a room's host keeps one "used" flag per driver; <see cref="TryFrontPass"/>
-		/// is the single-driver form). False while another ram is on.
-		/// </summary>
 		internal bool BeginFrontPass()
 		{
-			if (Phase != State.Chasing || Launching || FrontIceActive)
+			if (Phase != State.Chasing || Launching || FrontRamActive || Attack != Throw.None)
 			{
 				return false;
 			}
-			frontIceAt = Elapsed;
-			frontRamSpent = frontRamLunging = false;
+			frontRamAt = Elapsed;
 			return true;
 		}
 
-		/// <summary>
-		/// A follower whose own driver is the host's ram target: the truck's speed comes from the host, the lunge (when the strike
-		/// counts on this machine) is worked out here from the driver's own speed, as the host's <see cref="Tick"/> does.
-		/// </summary>
-		internal void FollowFrontRam(float playerSpeed)
-		{
-			if (FrontRamActive && !frontRamLunging && Elapsed >= frontIceAt + FrontRamWindup && Math.Abs(playerSpeed) <= 1f)
-			{
-				frontRamLunging = true;
-			}
-		}
+		internal void EndFrontRam() => frontRamAt = -1f;
 
-		internal void EndFrontRam(bool hit = false)
-		{
-			frontRamSpent = true;
-			if (hit)
-			{
-				frontImpactUntil = Elapsed + 0.3f;
-			}
-		}
-
-		internal void CancelFrontIce()
-		{
-			frontIceAt = -1f;
-			frontImpactUntil = 0f;
-		}
-
-		private bool CanSweep => Fighting && !Launching && !FrontIceActive && Attack == Throw.None && Elapsed >= spillClearsAt;
+		private bool CanSweep => Fighting && !Launching && !FrontRamActive && Attack == Throw.None && Elapsed >= spillClearsAt;
 		internal bool CanCutoff => CanSweep && Elapsed >= nextCutoff && (!TruckTarget || Elapsed < nextSwerve);
 
 		/// <summary>Pick a driver who will still be beside the rig as it moves into the passing lane.</summary>
@@ -335,13 +280,13 @@ namespace HalfGripSantasWorkshop
 
 		internal static float CutoffOffset(float time, float sweep)
 		{
-			float push = Math.Clamp((time - CutoffRelease) / 0.37f, 0f, 1f);
+			float push = Math.Clamp((time - CutoffRelease) / 0.60f, 0f, 1f);
 			float recovery = Math.Clamp((time - CutoffHold) / (UnderhandDuration - CutoffHold), 0f, 1f);
 			return sweep * (push * push * (3f - 2f * push) - recovery * recovery * (3f - 2f * recovery));
 		}
 
 		internal bool CanBrakeCheck => Fighting && (CurrentZone == Zone.Village || TwoYeti || TruckTarget) &&
-			!FrontIceActive && Attack == Throw.None && Speed >= 42f && Elapsed >= nextBrake &&
+			!FrontRamActive && Attack == Throw.None && Speed >= 42f && Elapsed >= nextBrake &&
 			Elapsed >= nextAttack - BrakeEarly && Elapsed >= spillClearsAt;
 
 		/// <summary>Prefer the driver projected to be just behind the trailer when braking starts.</summary>
@@ -450,20 +395,16 @@ namespace HalfGripSantasWorkshop
 			float gap = Distance - playerDistance;
 			float roadSpeed = RoadSpeed(Distance, CruiseSpeed, RoadBraking);
 			float targetSpeed = roadSpeed;
-			if (FrontIceActive)
+			if (FrontRamActive && (gap >= 0f || Elapsed - frontRamAt >= FrontRamDuration))
 			{
-				if (FrontRamActive && gap >= -17f)
-				{
-					EndFrontRam();
-				}
-				if (FrontRamActive && Elapsed >= frontIceAt + FrontRamWindup && Math.Abs(playerSpeed) <= 1f)
-				{
-					frontRamLunging = true;
-				}
-				float ramSpeed = FrontRamActive
-					? (FrontRamLunging ? FrontRamSpeed : Math.Clamp(playerSpeed, 0f, FrontRamSpeed))
-					: FrontPassSpeed;
-				targetSpeed = Math.Min(roadSpeed, ramSpeed);
+				EndFrontRam();
+			}
+			if (FrontRamActive && Elapsed - frontRamAt >= FrontRamWindup)
+			{
+				// Close the gap using the truck's own throttle and the corner speed limit.
+				float cap = Math.Clamp(playerSpeed + FrontRamBoost, CruiseSpeed, CruiseSpeed + FrontRamBoost);
+				roadSpeed = RoadSpeed(Distance, cap, RoadBraking);
+				targetSpeed = roadSpeed;
 			}
 			else if (Attack == Throw.BrakeCheck && Braking(AttackTime + dt))
 			{
@@ -474,12 +415,12 @@ namespace HalfGripSantasWorkshop
 				targetSpeed = Math.Min(targetSpeed, 35f);
 			}
 			DriveCombat(dt, roadSpeed, targetSpeed);
-			float goalDoor = FrontIceActive || IsTruckAttack(Attack) ? 0f
+			float goalDoor = FrontRamActive || IsTruckAttack(Attack) ? 0f
 				: TwoYeti ? (IsBarrel(Attack) && AttackTime + dt < UnderhandRelease ? DoorAjar : 0f)
 				: Math.Clamp(Elapsed - doorReadyAt, 0f, 1f);
 			Door = MoveToward(Door, goalDoor, 3f * dt);
 
-			bool tailgating = !FrontIceActive && gap >= CloseMinGap && gap < CloseGap;
+			bool tailgating = !FrontRamActive && gap >= CloseMinGap && gap < CloseGap;
 			tailgateTime = tailgating ? tailgateTime + dt : 0f;
 
 			if (Attack != Throw.None)
@@ -516,7 +457,7 @@ namespace HalfGripSantasWorkshop
 				return Throw.None;
 			}
 
-			if (!FrontIceActive && Elapsed >= nextAttack && gap >= (TwoYeti ? CloseMinGap : 72f) && gap <= 240f)
+			if (!FrontRamActive && Elapsed >= nextAttack && gap >= (TwoYeti ? CloseMinGap : 72f) && gap <= 240f)
 			{
 				if (TwoYeti)
 				{
@@ -639,11 +580,7 @@ namespace HalfGripSantasWorkshop
 			if (s.Phase is not (State.Chasing or State.TruckFight) || Phase != s.Phase)
 			{
 				Attack = Throw.None;
-				CancelFrontIce();
-			}
-			if (s.Phase != Phase && s.Phase == State.Chasing)
-			{
-				frontPassUsed = false;
+				EndFrontRam();
 			}
 			Phase = s.Phase;
 			CurrentZone = s.Zone;
@@ -709,8 +646,6 @@ namespace HalfGripSantasWorkshop
 				return Throw.None;
 			}
 			CombatTime += dt;
-			// The front-pass ram is the host's call (its state names the target); the target's machine starts it with
-			// BeginFrontPass and runs the lunge with FollowFrontRam.
 			if (Attack == Throw.None)
 			{
 				return Throw.None;
@@ -794,7 +729,7 @@ namespace HalfGripSantasWorkshop
 			{
 				transferStartedAt = Distance;
 				Attack = Throw.None;
-				CancelFrontIce();
+				EndFrontRam();
 				debrisSlowUntil = 0f;
 				if (TruckTarget)
 				{
@@ -839,7 +774,7 @@ namespace HalfGripSantasWorkshop
 			{
 				Phase = State.Escaped;
 				Attack = Throw.None;
-				CancelFrontIce();
+				EndFrontRam();
 			}
 		}
 

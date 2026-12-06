@@ -176,7 +176,7 @@ namespace HalfGripSantasWorkshop
 		internal const byte Tag = 0xB5;
 
 		/// <summary>The messages' layout and meaning. Raise it with any change to what they carry.</summary>
-		internal const byte Version = 29;
+		internal const byte Version = 30;
 
 		/// <summary>How often the host sends its state, in seconds.</summary>
 		internal const float StateInterval = 0.1f;
@@ -207,8 +207,6 @@ namespace HalfGripSantasWorkshop
 			Take = 9,
 			/// <summary>Host to all, reliably: who holds the barrel of attack N from take number M (the host settles takes, first come).</summary>
 			Holder = 10,
-			/// <summary>The ram's target to host, reliably: ram N is over on its machine (it struck, or the car slipped out).</summary>
-			RamDone = 11,
 			/// <summary>The barrel's holder to all, reliably: a car set barrel N off (a blast or a slick at a point).</summary>
 			Burst = 12,
 			/// <summary>Any machine to all, reliably: a results row (its own driver's; the host's also the AI's).</summary>
@@ -713,21 +711,6 @@ namespace HalfGripSantasWorkshop
 			y = BitConverter.ToSingle(data, 11);
 			z = BitConverter.ToSingle(data, 15);
 			return (kind == BurstKind.Blast || kind == BurstKind.Slick) && Finite(x) && Finite(y) && Finite(z);
-		}
-
-		internal static byte[] RamDone(int seq, bool hit) => new byte[] { Tag, Version, (byte)Msg.RamDone, (byte)(seq & 0xFF), (byte)(hit ? 1 : 0) };
-
-		internal static bool ReadRamDone(byte[] data, out int seq, out bool hit)
-		{
-			seq = 0;
-			hit = false;
-			if (Kind(data) != Msg.RamDone || data.Length < 5)
-			{
-				return false;
-			}
-			seq = data[3];
-			hit = data[4] != 0;
-			return true;
 		}
 
 		internal static byte[] Prop(int index) => new byte[] { Tag, Version, (byte)Msg.Prop, (byte)index };

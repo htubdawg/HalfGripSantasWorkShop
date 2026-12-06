@@ -21,7 +21,6 @@ namespace HalfGripSantasWorkshop
 		private const float ShotDamageScale = 0.34f;
 		private const float RamDamageScale = 0.5f;
 		private const float RamCooldown = 0.75f;
-		private const float IceBraking = 125f;
 		private static BossChase current;
 
 		private BossBrain brain;
@@ -36,7 +35,6 @@ namespace HalfGripSantasWorkshop
 		private bool finaleExploded;
 		private ushort awardedResupply;
 		private readonly float[] nextResupplyClaim = new float[TruckFinaleRules.GiftCount];
-		private readonly HashSet<EnemyController> struckAllies = new HashSet<EnemyController>();
 		private RoofMagic magic;
 		private WorkshopAllies allies;
 		private WorkshopProps props;
@@ -49,8 +47,6 @@ namespace HalfGripSantasWorkshop
 		private float dodgeAt = -1f, dodgeHp, nextResultSend;
 		private WorkshopStage stage;
 		private float specialTarget, specialLane, pitSide, cutoffSweep;
-		private float icePassSide;
-		private bool truckImpact;
 		private float playerDistance;
 		private Ram plow;
 		private Collider plowBlade;
@@ -200,7 +196,7 @@ namespace HalfGripSantasWorkshop
 				chase.playerDistance = path.Project(manager.playerCarController.transform.position, 0f);
 				chase.truck = BossTruck.Create(encounter.transform, shader, folder, floorLayer, manager.playerCarController.rb,
 					simulateTrailer: role != Role.Follower);
-				chase.truck.WheelContact = chase.OnWheelContact;
+				chase.truck.TruckContact = chase.OnTruckContact;
 				chase.effects = encounter.AddComponent<ChaseEffects>();
 				chase.effects.Build(shader, manager, chase.truck.Tractor);
 				chase.finale = encounter.AddComponent<TruckFinaleScene>();
@@ -316,8 +312,7 @@ namespace HalfGripSantasWorkshop
 			localDone = role == Role.Host && manager.raceStarted && RaceTracker.Ended && !GameManager.raceOver && OthersRacing();
 			if (!manager.raceStarted || ((RaceTracker.Ended || GameManager.raceOver) && !localDone))
 			{
-				brain.CancelFrontIce();
-				effects.ClearDriverIce();
+				brain.EndFrontRam();
 				if (carriedOn)
 				{
 					EndRoomFight();
@@ -327,8 +322,7 @@ namespace HalfGripSantasWorkshop
 			if (localDone && !carriedOn)
 			{
 				carriedOn = true;
-				brain.CancelFrontIce();
-				effects.ClearDriverIce();
+				brain.EndFrontRam();
 				Mod.Info("Workshop room: the host finished; its chase carries on for the players still driving.");
 			}
 
@@ -361,23 +355,9 @@ namespace HalfGripSantasWorkshop
 			bool driving = vulnerablePlayer != null && vulnerablePlayer.hp > 0f && player.rb != null && !player.rb.isKinematic;
 			bool onRoad = Mathf.Abs(lateral) <= TestRoute.HalfWidth && Mathf.Abs(position.y - axis.Point.y) < 4.5f;
 			bool follower = role == Role.Follower;
-			// The front-pass ram (owner: ice and one ram attempt on whoever passes the truck): decided where the fight is (alone or the
-			// host, for any human), run on the target's own machine.
-			bool frontPass = follower ? FollowRam() : DecideRam(playerDistance - brain.Distance, driving && onRoad);
-			if (!driving && LocalIced)
+			if (follower ? ObserveFrontRam() : DecideRam(playerDistance - brain.Distance, driving && onRoad))
 			{
-				EndRam();
-			}
-			if (frontPass)
-			{
-				icePassSide = lateral >= 0f ? -1f : 1f;
-				effects.FreezeDriver(position);
-				TextController.EnqueueRandomText(0.8f, "ICED! TRUCK RAM INCOMING");
-				Mod.Info("Workshop chase: truck started a front ram on this driver.");
-			}
-			else if (!LocalIced)
-			{
-				effects.ClearDriverIce();
+				TextController.EnqueueRandomText(0.8f, "TRUCK RAM INCOMING");
 			}
 
 			BossBrain.Throw previous = brain.Attack;
@@ -406,8 +386,7 @@ namespace HalfGripSantasWorkshop
 					// This tick sampled the drivers before they were placed in their grid slots.
 					leader = Mathf.Max(leader, brain.ZoneStart(phaseTow.Destination));
 				}
-				float chaseSpeed = LocalIced ? Vector3.ProjectOnPlane(player.rb.linearVelocity, Vector3.up).magnitude : playerSpeed;
-				var (focus, focusSpeed) = Focus(playerDistance, chaseSpeed);
+				var (focus, focusSpeed) = Focus(playerDistance, playerSpeed);
 				float swerve = towing ? 0f : brain.TrySwerve();
 				if (swerve != 0f)
 				{
@@ -445,7 +424,7 @@ namespace HalfGripSantasWorkshop
 				{
 					ramLane = RamLane(lateral);
 				}
-				bool ramming = follower ? remoteRam.RamActive : brain.FrontIceActive && ramTarget != NoHuman;
+				bool ramming = follower ? remoteRam.RamActive : brain.FrontRamActive && ramTarget != NoHuman;
 				truck.Pose(path, brain, pitSide, follower ? remoteRam.RamLane : ramLane, dt, ramming: ramming, cutoffSweep: cutoffSweep,
 					remoteHitch: new Vector3(remoteRam.HitchPitch, remoteRam.HitchYaw, remoteRam.HitchRoll));
 			}
@@ -454,10 +433,6 @@ namespace HalfGripSantasWorkshop
 				truck.gameObject.SetActive(visible);
 			}
 			effects.Nitro(visible && phaseTow.Drivers != null ? brain.TransferBoost(phaseTow.TruckStart) : 0f);
-			if (visible && brain.Phase != BossBrain.State.TruckCrash)
-			{
-				LetCarsGo(player, dt);
-			}
 			stage?.Tick(dt, playerDistance, brain);
 			if (visible && brain.RoofDefeated)
 			{
@@ -468,7 +443,7 @@ namespace HalfGripSantasWorkshop
 			if (brain.Fighting)
 			{
 				bool boltInFlight = magic.BoltInFlight;
-				magic.Tick(dt, player, driving ? vulnerablePlayer : null, follower ? null : realCars);
+				magic.Tick(dt, player, driving ? vulnerablePlayer : null);
 				if (boltInFlight && !magic.BoltInFlight)
 				{
 					barrel.EndWarning();
@@ -493,32 +468,7 @@ namespace HalfGripSantasWorkshop
 				{
 					ReleaseAttack(release, lateral);
 				}
-				if (LocalIced)
-				{
-					if (follower)
-					{
-						brain.FollowFrontRam(Vector3.ProjectOnPlane(player.rb.linearVelocity, Vector3.up).magnitude);
-					}
-					if (brain.FrontRamLunging && truck.StrikeFront(player, vulnerablePlayer, brain.Speed, icePassSide))
-					{
-						brain.EndFrontRam(hit: true);
-						if (follower)
-						{
-							Mod.Wire.SendToHost(BossRoom.RamDone(ramSeq, true));
-						}
-						Mod.Info("Workshop chase: truck front ram hit.");
-					}
-				}
-				else if (!(follower ? remoteRam.RamActive : brain.FrontIceActive) && BossBrain.IsTruckRam(brain.Attack) &&
-					brain.AttackTime >= BossBrain.ReleaseTime(brain.Attack) && !truckImpact)
-				{
-					truckImpact = truck.Strike(player, vulnerablePlayer, brain.Attack, pitSide, brain.AttackTime, brain.TruckTarget);
-				}
-				if (!follower && brain.TruckTarget && BossBrain.IsTruckRam(brain.Attack) && brain.AttackTime >= BossBrain.ReleaseTime(brain.Attack))
-				{
-					RamAllies();
-				}
-				barrel.Tick(dt, player, vulnerablePlayer, playerDistance, follower ? null : realCars);
+				barrel.Tick(dt, player, vulnerablePlayer, playerDistance);
 				TakeBarrelIfTouching();
 				SendBarrel();
 				if (allies != null)
@@ -596,23 +546,6 @@ namespace HalfGripSantasWorkshop
 						finale.Collect(i);
 						break;
 					}
-				}
-			}
-		}
-
-		private void RamAllies()
-		{
-			foreach (EnemyController ally in realCars)
-			{
-				CarControllerNew car = ally.carController;
-				if (!ally.alive || car == null || car.rb == null || struckAllies.Contains(ally))
-				{
-					continue;
-				}
-				if (truck.RamCar(car, brain.Attack, pitSide, brain.AttackTime, heavy: true))
-				{
-					struckAllies.Add(ally);
-					ally.TakeDamage(BossTruck.HeavyRamDamage, car.rb.worldCenterOfMass, -truck.Tractor.forward, DamageMarkKind.Impact, -1f, null, true);
 				}
 			}
 		}
@@ -1065,7 +998,6 @@ namespace HalfGripSantasWorkshop
 		private void BroadcastAttack(AttackCue cue)
 		{
 			cue.Truck = brain.TruckTarget;
-			struckAllies.Clear();
 			WarnAttack(cue);
 			if (role == Role.Host)
 			{
@@ -1079,7 +1011,7 @@ namespace HalfGripSantasWorkshop
 		private ulong ramTarget = NoHuman;
 		/// <summary>The ram's number: counted where it is decided, the last one seen on a follower.</summary>
 		private int ramSeq;
-		private float ramLane, ramSide;
+		private float ramLane;
 		private int sentRamSeq;
 		private bool sentRamOn;
 		/// <summary>A follower's copy of the host's last state, for its ram fields.</summary>
@@ -1088,18 +1020,14 @@ namespace HalfGripSantasWorkshop
 		/// <summary>Drivers who have had their ram on this pass (cleared once they drop behind the rig again).</summary>
 		private readonly HashSet<ulong> passUsed = new HashSet<ulong>();
 
-		/// <summary>This machine's driver is the one being iced and rammed (its frost, brakes and strike run here).</summary>
-		private bool LocalIced => brain.FrontIceActive && ramTarget == LocalHuman;
-
 		private void EndRam()
 		{
-			brain.CancelFrontIce();
+			brain.EndFrontRam();
 			ramTarget = NoHuman;
 		}
 
 		/// <summary>
-		/// Alone or the host: a ram for whoever passes, one at a time, once per pass (each driver's own "used" flag, as
-		/// <see cref="BossBrain.TryFrontPass"/> keeps one for a lone driver). True when it is this machine's driver.
+		/// The host picks a passing driver once per pass. Return true when this machine's driver is the target.
 		/// </summary>
 		private bool DecideRam(float localLead, bool localTargetable)
 		{
@@ -1131,12 +1059,12 @@ namespace HalfGripSantasWorkshop
 						}
 					}
 				}
-				if (!brain.FrontIceActive || lead <= -BossBrain.TrailerClearance)
+				if (!brain.FrontRamActive || lead <= -BossBrain.TrailerClearance || (ramTarget == LocalHuman && !localTargetable))
 				{
 					EndRam();
 				}
 			}
-			if (brain.FrontIceActive || brain.Attack == BossBrain.Throw.BrakeCheck)
+			if (brain.FrontRamActive || brain.Attack != BossBrain.Throw.None)
 			{
 				return false;
 			}
@@ -1153,13 +1081,12 @@ namespace HalfGripSantasWorkshop
 			}
 			foreach (Human human in humans)
 			{
-				if (human.Seen && human.Peer != NoHuman && !passUsed.Contains(human.Peer) && Mathf.Abs(human.Lateral) <= TestRoute.HalfWidth &&
+				if (human.Seen && human.OnRoad && human.Peer != NoHuman && !passUsed.Contains(human.Peer) &&
 					BossBrain.FrontPassWindow(human.Distance - brain.Distance) && brain.BeginFrontPass())
 				{
 					passUsed.Add(human.Peer);
 					ramTarget = human.Peer;
 					ramSeq = (ramSeq + 1) & 0xFF;
-					ramSide = human.Lateral >= 0f ? -1f : 1f;
 					Mod.Info($"Workshop room: the truck rams {human.Peer}, who passed it.");
 					break;
 				}
@@ -1167,46 +1094,35 @@ namespace HalfGripSantasWorkshop
 			return false;
 		}
 
-		/// <summary>The lane the truck swerves into: the target's while it lunges, else the side away from where they passed.</summary>
+		/// <summary>Steer the truck toward the passing driver.</summary>
 		private float RamLane(float localLateral)
 		{
-			if (!brain.FrontIceActive || ramTarget == NoHuman)
+			if (!brain.FrontRamActive || ramTarget == NoHuman)
 			{
 				return 0f;
 			}
 			if (ramTarget == LocalHuman)
 			{
-				return brain.FrontRamActive ? localLateral : icePassSide * BarrelRules.LaneWidth;
+				return localLateral;
 			}
 			foreach (Human human in humans)
 			{
 				if (human.Seen && human.Peer == ramTarget)
 				{
-					return brain.FrontRamActive ? human.Lateral : ramSide * BarrelRules.LaneWidth;
+					return human.Lateral;
 				}
 			}
 			return 0f;
 		}
 
-		/// <summary>A follower: the host's state names this machine's driver as a new ram's target: start the frost and brakes here.</summary>
-		private bool FollowRam()
+		/// <summary>The follower displays the warning. The host steers and paces the truck for everyone.</summary>
+		private bool ObserveFrontRam()
 		{
 			bool mine = haveState && remoteRam.RamActive && remoteRam.RamTarget == Net.LocalId;
-			if (mine && (ramTarget != LocalHuman || ramSeq != remoteRam.RamSeq))
-			{
-				ramSeq = remoteRam.RamSeq;
-				brain.CancelFrontIce();
-				if (brain.BeginFrontPass())
-				{
-					ramTarget = LocalHuman;
-					return true;
-				}
-			}
-			if (!mine && ramTarget == LocalHuman)
-			{
-				EndRam();
-			}
-			return false;
+			bool newRam = mine && (ramTarget != LocalHuman || ramSeq != remoteRam.RamSeq);
+			ramSeq = remoteRam.RamSeq;
+			ramTarget = mine ? LocalHuman : NoHuman;
+			return newRam;
 		}
 
 		/// <summary>The host's state with the ram's target and swerve.</summary>
@@ -1214,7 +1130,7 @@ namespace HalfGripSantasWorkshop
 		{
 			BossSnapshot snapshot = brain.Capture(Clock);
 			snapshot.RamSeq = ramSeq;
-			snapshot.RamActive = brain.FrontIceActive && ramTarget != NoHuman;
+			snapshot.RamActive = brain.FrontRamActive && ramTarget != NoHuman;
 			snapshot.RamTarget = ramTarget == LocalHuman ? Net.LocalId : ramTarget;
 			snapshot.RamLane = ramLane;
 			Vector3 hitch = truck.HitchAngles;
@@ -1254,24 +1170,6 @@ namespace HalfGripSantasWorkshop
 				}
 			}
 			return best;
-		}
-
-		/// <summary>
-		/// This machine's driven cars and the truck: through the grid at the launch, and no car carried on its nose
-		/// (<see cref="BossTruck.Contact"/>). Stand-ins are kinematic: the truck can't push them.
-		/// </summary>
-		private void LetCarsGo(CarControllerNew player, float dt)
-		{
-			bool launching = brain.Launching;
-			truck.Contact(player, launching, brain.Speed, dt);
-			foreach (EnemyController enemy in manager.Enemies)
-			{
-				if (enemy != null && !IsStandIn(enemy))
-				{
-					truck.Contact(enemy.carController, launching, brain.Speed, dt);
-				}
-			}
-			truck.SettleGhosts(launching);
 		}
 
 		private readonly List<WorkshopAllies.Traffic> nearbyHumans = new List<WorkshopAllies.Traffic>(TestRoute.GridSize);
@@ -1538,7 +1436,6 @@ namespace HalfGripSantasWorkshop
 				return;
 			}
 
-			truckImpact = false;
 			pitSide = lateral < 0f ? -1f : 1f;
 			cutoffSweep = attack == BossBrain.Throw.Cutoff ? lateral : 0f;
 			if (attack == BossBrain.Throw.Ice || attack == BossBrain.Throw.Snow || BossBrain.IsRoofAttack(attack))
@@ -1642,10 +1539,17 @@ namespace HalfGripSantasWorkshop
 			{
 				return;
 			}
-			if (brain.BayExposed && ApplyHit(truck.RamDamage(player, plow, plowBlade, spike, brain.Speed) * RamDamageScale, LocalHuman))
+			if (brain.BayExposed)
+			{
+				ScoreRearRam(truck.RearSpikeDamage(player, spike, brain.Speed));
+			}
+		}
+
+		private void ScoreRearRam(float damage)
+		{
+			if (ApplyHit(damage * RamDamageScale, LocalHuman))
 			{
 				nextRam = brain.Elapsed + RamCooldown;
-				player.rb.AddForce(-player.transform.forward * 10f, ForceMode.VelocityChange);
 				if (brain.Phase == BossBrain.State.Chasing)
 				{
 					TextController.EnqueueRandomText(0.5f, "RAM HIT");
@@ -1669,15 +1573,22 @@ namespace HalfGripSantasWorkshop
 			}
 		}
 
-		private void OnWheelContact(Collision collision)
+		private void OnTruckContact(Collision collision)
 		{
 			CarControllerNew player = manager.playerCarController;
-			if (!brain.CanRamWheels || !CanRam(player) || collision.rigidbody != player.rb)
+			if (!brain.CanRamWheels || !CanRam(player) || collision.rigidbody == null)
 			{
 				return;
 			}
 			FindRamEquipment(player);
-			ScoreWheelRam(truck.WheelRamDamage(player, collision, ramApproach, plow, plowBlade));
+			if (collision.rigidbody != player.rb && (plowBlade == null || collision.rigidbody != plowBlade.attachedRigidbody))
+			{
+				return;
+			}
+			if (!ScoreWheelRam(truck.WheelRamDamage(player, collision, ramApproach, plow, plowBlade)) && brain.BayExposed)
+			{
+				ScoreRearRam(truck.RearPlowDamage(player, collision, plow, plowBlade));
+			}
 		}
 
 		private bool ScoreWheelRam(float damage)
@@ -1916,7 +1827,7 @@ namespace HalfGripSantasWorkshop
 		private (float Distance, float Speed) Focus(float localDistance, float localSpeed)
 		{
 			float distance = localDistance, speed = localSpeed;
-			if (brain.FrontIceActive && ramTarget != NoHuman)
+			if (brain.FrontRamActive && ramTarget != NoHuman)
 			{
 				if (ramTarget == LocalHuman)
 				{
@@ -2032,7 +1943,7 @@ namespace HalfGripSantasWorkshop
 				return;
 			}
 			int forks = brain.Course.Decisions.Count;
-			bool ramOn = brain.FrontIceActive && ramTarget != NoHuman;
+			bool ramOn = brain.FrontRamActive && ramTarget != NoHuman;
 			bool changed = sentPhase != brain.Phase || sentZone != brain.CurrentZone || sentForks != forks || sentField != brain.FieldCars ||
 				sentRamSeq != ramSeq || sentRamOn != ramOn || sentTow != phaseTow.Destination || sentTowRelease != phaseTow.Release;
 			changed |= props.TakeChanged();
@@ -2074,7 +1985,6 @@ namespace HalfGripSantasWorkshop
 						if (cue.Seq != attackSeq && cue.Truck == brain.TruckTarget && brain.BeginAttack(cue.Kind, Clock - cue.Start))
 						{
 							attackSeq = cue.Seq;
-							truckImpact = false;
 							WarnAttack(cue);
 						}
 						break;
@@ -2127,13 +2037,6 @@ namespace HalfGripSantasWorkshop
 						break;
 					case BossRoom.Msg.Prop when role == Role.Host && manager.raceStarted && BossRoom.ReadProp(data, out int prop):
 						props.Break(prop, Clock);
-						break;
-					case BossRoom.Msg.RamDone when role == Role.Host && BossRoom.ReadRamDone(data, out int doneSeq, out bool doneHit):
-						if (ramTarget == from && (ramSeq & 0xFF) == doneSeq && brain.FrontRamActive)
-						{
-							brain.EndFrontRam(doneHit);
-							Mod.Info($"Workshop room: {from}'s ram is over ({(doneHit ? "hit" : "missed")}).");
-						}
 						break;
 					case BossRoom.Msg.Burst when BossRoom.ReadBurst(data, out int burstSeq, out int burstTake, out var burstKind, out float bx, out float by, out float bz):
 						Vector3 burstAt = new Vector3(bx, by, bz);
@@ -2553,41 +2456,6 @@ namespace HalfGripSantasWorkshop
 			}
 		}
 
-		[HarmonyPatch(typeof(CarControllerNew), "FixedUpdate")]
-		private static class IceBrakes
-		{
-			private static void Prefix(CarControllerNew __instance, out (float Engine, float Brake)? __state)
-			{
-				__state = null;
-				BossChase chase = current;
-				if (chase == null || __instance != chase.manager.playerCarController || !chase.LocalIced ||
-					chase.rescue.PlayerInTow || chase.manager.playerCarlink == null || chase.manager.playerCarlink.hp <= 0f ||
-					RaceTracker.Ended || GameManager.raceOver || __instance.rb == null || __instance.rb.isKinematic)
-				{
-					return;
-				}
-
-				__state = (__instance.engineAccel, __instance.brakeAccel);
-				__instance.engineAccel = 0f;
-				__instance.brakeAccel = __instance.carStats.brakeDeccel;
-			if (!chase.brain.FrontImpactSliding)
-				{
-					// Ease into a stop even on ice. Leave the rigidbody free to react to a hit.
-					Vector3 velocity = __instance.rb.linearVelocity;
-					__instance.rb.linearVelocity = Vector3.MoveTowards(velocity, Vector3.up * velocity.y, IceBraking * Time.fixedDeltaTime);
-				}
-			}
-
-			private static void Postfix(CarControllerNew __instance, (float Engine, float Brake)? __state)
-			{
-				if (__state is { } controls)
-				{
-					__instance.engineAccel = controls.Engine;
-					__instance.brakeAccel = controls.Brake;
-				}
-			}
-		}
-
 		[HarmonyPatch(typeof(EnemyGun), "FireAtTarget")]
 		private static class StockAiShots
 		{
@@ -2621,6 +2489,7 @@ namespace HalfGripSantasWorkshop
 			}
 		}
 
+		// Boss hits are scored from the truck's contact callback. Skip the stock plow's extra scripted impulse on the rig.
 		[HarmonyPatch(typeof(Ram), "OnCollisionEnter")]
 		private static class PlowContact
 		{
@@ -2684,7 +2553,6 @@ namespace HalfGripSantasWorkshop
 				{
 					// The rest of the room still fights him: the host's chase carries on (FixedUpdate) and he escapes only once
 					// every player is done.
-					chase.effects.ClearDriverIce();
 					TextController.EnqueueRandomText(2f, "THE PACK FIGHTS ON");
 					return false;
 				}

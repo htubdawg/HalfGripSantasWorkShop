@@ -6,6 +6,15 @@ the owner's results in `CLAUDE.md`'s Status. See the build sequence in [PLAN.md]
 Setup: HalfGripTools 1.0.6, `SantasWorkshop/` in `<game>\BepInEx\HalfGripMods\`, `Debug.VerboseLog=true` in the mod's cfg. The log is
 `BepInEx\LogOutput.log`.
 
+## Truck movement and vehicle contact (0.0.87-dev)
+
+- [ ] At green, watch the truck pass between the grid columns. Repeat at chase speed with a side ram, a front ram and a
+  brake check. For each maneuver, compare a clear dodge with a real collision. Check the truck's steering, speed and trailer motion.
+- [ ] In solo and on a two-player guest, pass the truck and keep driving. Check that it briefly accelerates toward the passing
+  lane while the driver stays in control. Dodge by changing lanes or pulling away.
+- [ ] Clip a rolling barrel and hit an ice wall. Compare the response with an ordinary stock collision. Check that a timed
+  barrel still bursts on contact or at its fuse and that a wheel or rear plow hit still scores boss damage.
+
 ## Arctic exit from Toy Works (0.0.86-dev)
 
 - [ ] In a two-player room, let the truck run extra Frozen Lake laps while one driver waits on the Toy Works connector. Destroy
@@ -35,7 +44,7 @@ Use matching builds for the two-player room. Replay the same sections solo to co
 - [ ] In Toy Works, watch the truck pull slightly farther ahead and the Yeti reach the roof sooner. Check that the takeoff, landing
   and gift stay lined up while following at normal speed.
 - [ ] Steer across a barrel spill and the truck's ice. Compare grip in each patch and as the tires return to dry road.
-- [ ] Let a side ram land and check the stronger shove. On a brake check, watch the rig brake sharply after the warning. Try
+- [ ] Let a side ram land and check the truck's steering and the collision. On a brake check, watch the rig brake sharply after the warning. Try
   steering clear, then try rear-ending the rig to check the game's normal collision response.
 - [ ] Leave the truck alive through the first full Frozen Lake lap of the truck fight. Count three ammo presents across the lanes
   at each quarter mark through three-quarters. Confirm pickups and wave timing agree on both screens.

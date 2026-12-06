@@ -12,13 +12,11 @@ namespace HalfGripSantasWorkshop
 		private const float AmmoRollSpeed = 16f;
 		// Owner (2026-12-04): the ammo barrel's 2.35 s fuse sat too long on the road; 1.5 s, then 1 s (2026-12-05). Owner
 		// (2026-12-05): the explosive "barely does anything because the fuse is too long": 1 s as well, and it goes off when a car
-		// touches it (TouchCars).
+		// touches its collider.
 		private const float AmmoFuse = 1f;
 		private const float ExplosiveFuse = 1f;
 		// Give a remote holder time to report its first trigger before the host resolves a silent holder's fuse.
 		private const float BurstReportGrace = 0.6f;
-		/// <summary>What the heavy roll does to a car it hits (crash damage, and the jolt in units/s).</summary>
-		private const float HeavyDamage = 14f * BossBrain.AttackDamageScale, HeavyJolt = 7f;
 		private float Fuse => IsAmmo ? AmmoFuse : ExplosiveFuse;
 		private const float AttackScale = 2f;
 		private const float AmmoScale = 1.45f;
@@ -79,7 +77,6 @@ namespace HalfGripSantasWorkshop
 		internal System.Action Taken;
 		/// <summary>Report the first trigger to the host, or publish the host's settled burst.</summary>
 		internal System.Action<BossRoom.BurstKind, Vector3> Burst;
-		private readonly List<CarControllerNew> struck = new List<CarControllerNew>(8);
 		// Where the next ammo barrel is expected to stop, from the wind-up, so a teammate can set off before the throw.
 		private float expectedStop = float.NaN;
 		private bool ammoFullShown;
@@ -152,6 +149,7 @@ namespace HalfGripSantasWorkshop
 			barrelCollider.includeLayers = (1 << floorLayer) | LayerMask.GetMask("Player", "Enemy");
 			barrelCollider.enabled = false;
 			barrelBody = barrel.gameObject.AddComponent<Rigidbody>();
+			barrel.gameObject.AddComponent<BarrelContact>().Owner = this;
 			barrelBody.mass = AttackBarrelMass;
 			barrelBody.isKinematic = true;
 			barrelBody.maxAngularVelocity = 50f;
@@ -176,7 +174,6 @@ namespace HalfGripSantasWorkshop
 			float windup = BossBrain.UnderhandRelease;
 			float rearAtRelease = truckDistance + truckSpeed * windup - 65f;
 			markerRenderer.sharedMaterial = Warning;
-			struck.Clear();
 			expectedStop = IsAmmo ? rearAtRelease - 5f - 0.5f * RolloutSpeed * AmmoRollTime : float.NaN;
 			if (kind == BossBrain.Throw.Explosive)
 			{
@@ -219,7 +216,7 @@ namespace HalfGripSantasWorkshop
 			playback.Clear();
 		}
 
-		internal void Tick(float dt, CarControllerNew player, CarLink link, float playerDistance, IReadOnlyList<EnemyController> ais)
+		internal void Tick(float dt, CarControllerNew player, CarLink link, float playerDistance)
 		{
 			if (!live)
 			{
@@ -261,10 +258,6 @@ namespace HalfGripSantasWorkshop
 			{
 				ammoSweepStart = previous;
 				TickAmmo(player, link, playerDistance, at);
-			}
-			if (!IsAmmo)
-			{
-				TouchCars(player, link, ais);
 			}
 			if (live && IsTimedOffense)
 			{
@@ -581,77 +574,26 @@ namespace HalfGripSantasWorkshop
 			return true;
 		}
 
-		/// <summary>
-		/// Owner (2026-12-05): the bots "just drive right through" the barrels. On the machine holding the barrel, every car driven
-		/// there that touches it (the player's, and on the host or alone the AI's) sets it off, whatever the physics contact did: the
-		/// explosive blows at once, the sap splashes under the car, the heavy roll hits the car (damage and a jolt) and is knocked
-		/// away. Ammo is handled by <see cref="TickAmmo"/> and the ally pickup planner.
-		/// </summary>
-		private void TouchCars(CarControllerNew player, CarLink link, IReadOnlyList<EnemyController> ais)
+		/// <summary>A solid contact can start the timed barrel's effect on the machine that holds it.</summary>
+		private sealed class BarrelContact : MonoBehaviour
 		{
-			if (!live || !Holding || barrelBody.isKinematic || burstAt.HasValue)
+			internal ChaseBarrel Owner;
+
+			private void OnCollisionEnter(Collision collision) => Owner.OnCarContact(collision);
+			// A barrel can change hands while it is still touching the car.
+			private void OnCollisionStay(Collision collision) => Owner.OnCarContact(collision);
+		}
+
+		private void OnCarContact(Collision collision)
+		{
+			if (!live || !IsTimedOffense || !Holding || barrelBody.isKinematic || burstAt.HasValue)
 			{
 				return;
 			}
-			Vector3 at = barrelBody.position;
-			if (player != null && player.rb != null && !player.rb.isKinematic && link != null && link.hp > 0f && Touches(player, false, at))
+			Rigidbody car = collision.rigidbody;
+			if (car != null && !car.isKinematic && car.GetComponentInParent<CarControllerNew>() != null)
 			{
-				Struck(player, link, null, at);
-			}
-			if (ais == null)
-			{
-				return;
-			}
-			foreach (EnemyController ai in ais)
-			{
-				if (!live || burstAt.HasValue)
-				{
-					return;
-				}
-				CarControllerNew car = ai != null && ai.alive ? ai.carController : null;
-				if (car != null && car.rb != null && !car.rb.isKinematic && Touches(car, true, at))
-				{
-					Struck(car, null, ai, at);
-				}
-			}
-		}
-
-		private bool Touches(CarControllerNew car, bool ai, Vector3 at)
-		{
-			// The AI's cars are drawn half as big again as the player's (scale 1.5): a longer body to meet.
-			return TouchCar(car, previous, at, Height, ai ? 7f : 4.5f);
-		}
-
-		private void Struck(CarControllerNew car, CarLink link, EnemyController ai, Vector3 at)
-		{
-			switch (attack)
-			{
-				case BossBrain.Throw.Explosive:
-				case BossBrain.Throw.IceBarrel:
-					burstAt = at;
-					return;
-				case BossBrain.Throw.Underhand:
-					if (struck.Contains(car))
-					{
-						return;
-					}
-					struck.Add(car);
-					Vector3 away = Vector3.ProjectOnPlane(car.rb.worldCenterOfMass - at, Vector3.up);
-					away = away.sqrMagnitude > 0.01f ? away.normalized : car.transform.right;
-					if (link != null)
-					{
-						link.TakeCrashDamage(HeavyDamage);
-					}
-					else
-					{
-						ai.TakeDamage(HeavyDamage, at, -away, DamageMarkKind.Impact, -1f, null, true);
-					}
-					Vector3 velocity = car.rb.linearVelocity;
-					car.rb.AddForce(away * HeavyJolt + Vector3.up * (HeavyJolt * 0.6f) - Vector3.ProjectOnPlane(velocity, Vector3.up) * 0.25f,
-						ForceMode.VelocityChange);
-					// Knocked on by the car rather than ridden over.
-					barrelBody.linearVelocity = Vector3.ProjectOnPlane(velocity, Vector3.up) * 0.9f - away * 6f + Vector3.up * 5f;
-					return;
+				burstAt = barrelBody.position;
 			}
 		}
 

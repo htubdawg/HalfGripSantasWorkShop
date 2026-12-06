@@ -4,6 +4,11 @@
 
 For notes-only and documentation-only changes, review the diff and skip compilation, per the owner. See [AGENTS.md](../AGENTS.md).
 
+0.0.87-dev applies the owner's truck movement clarification. The truck follows its steering and speed through front rams,
+side rams and brake checks. The game handles contacts with cars, rolling barrels and ice walls. Both 0.419 compiles, the boss
+sim and the route check passed. Use matching builds in rooms (protocol 30). The
+[live checks](TESTING.md#truck-movement-and-vehicle-contact-0087-dev) cover the grid and the maneuvers in solo and multiplayer.
+
 0.0.86-dev covers cars picked up before Frozen Lake. Their final tow follows the Toy Works connector to the merge, then takes
 the next Arctic exit. Both 0.419 compiles, the boss sim and the route check passed. The
 [live check](TESTING.md#arctic-exit-from-toy-works-0086-dev) covers the merge, shared release and guest finish.

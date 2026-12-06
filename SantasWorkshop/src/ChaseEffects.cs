@@ -27,7 +27,7 @@ namespace HalfGripSantasWorkshop
 		private Vector3 spillCenter, spillForward, spillRight;
 		private float spillDistance;
 		private float slickLeft, spillLeft, fogLeft, frostLeft;
-		private bool frontIced, fogApplied;
+		private bool fogApplied;
 		private bool previousFog;
 		private Color previousFogColor;
 		private float previousFogStart, previousFogEnd;
@@ -48,7 +48,7 @@ namespace HalfGripSantasWorkshop
 			{
 				return 0.20f;
 			}
-			return localDriver && (frontIced || frostLeft > 0f) ? 0.55f : 1f;
+			return localDriver && frostLeft > 0f ? 0.55f : 1f;
 		}
 
 		private bool OnIceSpill(Vector3 position)
@@ -351,28 +351,12 @@ namespace HalfGripSantasWorkshop
 		/// <summary>The scene's lit, emissive material in a flat palette colour, for other Workshop effects.</summary>
 		internal Material Paint(Shader shader, Color color, float emission) => MakeMaterial(shader, color, emission);
 
-		internal void FreezeDriver(Vector3 position)
-		{
-			frontIced = true;
-			Burst(frost, position + Vector3.up, 24);
-			UpdateFog();
-		}
-
 		/// <summary>A frost bolt caught the driver: frosted view and the ice grip for <paramref name="seconds"/>.</summary>
 		internal void FrostHit(Vector3 position, float seconds)
 		{
 			frostLeft = Mathf.Max(frostLeft, seconds);
 			Burst(frost, position + Vector3.up, 30);
 			UpdateFog();
-		}
-
-		internal void ClearDriverIce()
-		{
-			if (frontIced)
-			{
-				frontIced = false;
-				UpdateFog();
-			}
 		}
 
 		internal void Snow(Vector3 center, bool caught)
@@ -388,7 +372,7 @@ namespace HalfGripSantasWorkshop
 
 		private void UpdateFog()
 		{
-			if (!frontIced && fogLeft <= 0f && frostLeft <= 0f)
+			if (fogLeft <= 0f && frostLeft <= 0f)
 			{
 				RestoreFog();
 				return;
@@ -406,7 +390,7 @@ namespace HalfGripSantasWorkshop
 			RenderSettings.fogMode = FogMode.Linear;
 			RenderSettings.fogColor = new Color(0.46f, 0.58f, 0.69f);
 			RenderSettings.fogStartDistance = 8f;
-			RenderSettings.fogEndDistance = frontIced || frostLeft > 0f ? 72f : 104f;
+			RenderSettings.fogEndDistance = frostLeft > 0f ? 72f : 104f;
 		}
 
 		internal void Tick(float dt)
@@ -510,7 +494,6 @@ namespace HalfGripSantasWorkshop
 		internal void Clear()
 		{
 			slickLeft = spillLeft = frostLeft = 0f;
-			ClearDriverIce();
 			fogLeft = 0f;
 			breath.Clear();
 			slickRenderer.gameObject.SetActive(false);

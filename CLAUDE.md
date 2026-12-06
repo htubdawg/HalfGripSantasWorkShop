@@ -289,6 +289,13 @@ differs. It doesn't compile (no game DLLs there): run `tools/check.sh` before th
 
 ## Status (keep current)
 
+**Owner clarification (2026-12-06), truck movement and contact (0.0.87-dev).** The ram feedback concerned how the truck moves.
+The truck now steers into lane changes and closes on a moving driver after a front-ram warning. Brake checks slow the truck
+itself. Removed scripted pushes, crash damage, driver freezing and grid or nose collision bypasses from truck encounters.
+Solid barrels and ice walls also use the game's collisions. Boss damage still records weapon hits. Both Half Grip 0.419
+compiles, the boss sim and the route check passed. Use matching builds in rooms (protocol 30). See
+[TESTING.md](docs/TESTING.md#truck-movement-and-vehicle-contact-0087-dev) for live checks.
+
 **Arctic exit tow from Toy Works (0.0.86-dev).** A driver picked up on the Toy Works connector follows it to the Frozen Lake
 merge, then takes the next Arctic exit. The host times the tow from this shorter route and each client reconstructs it from
 the same fork decisions. Both Half Grip 0.419 compiles, the boss sim and the route check passed. The sim matched the tow's

@@ -19,21 +19,19 @@ namespace HalfGripSantasWorkshop
 		private ShotSurface baySkin, roofSkin;
 		private readonly List<Transform> wheels = new List<Transform>();
 		private readonly Dictionary<Collider, float> wheelColliders = new Dictionary<Collider, float>();
-		internal Action<Collision> WheelContact;
+		internal Action<Collision> TruckContact;
 		private Transform tractor;
 		private Transform leftDoor;
 		private Transform leftDoorCollision;
 		private Transform trailer;
 		private Rigidbody tractorBody, trailerBody;
 		private TruckHitch hitch;
-		private Vector3 previousRearPosition;
 		// The last two physics-step poses, with the trailer rotation relative to the tractor so the rendered kingpin stays joined.
 		private Vector3 fixedFrom, fixedTo, plannedPosition, plannedVelocity;
 		private Quaternion fixedFromRotation, fixedToRotation, trailerFrom, trailerTo;
 		private bool posed;
-		private Quaternion previousRearRotation;
 		private float frontRamOffset;
-		private BoxCollider ramTarget;
+		private BoxCollider rearBumperCollider;
 		private Light brakeLamp, barrelLamp;
 		private Transform yeti;
 		private Transform[] bones;
@@ -89,12 +87,6 @@ namespace HalfGripSantasWorkshop
 			tractor = Part(transform, "Tractor", BossModel.Tractor, materials);
 			trailer = Part(tractor, "Trailer shell", BossModel.Trailer, materials, BossModel.Kingpin, shotSurface: true);
 			BuildCollisions();
-			Transform frame = Part(trailer, "Rear frame", BossModel.RearFrame, materials, shotSurface: true);
-			frame.gameObject.layer = LayerMask.NameToLayer("Ignore Raycast");
-			ramTarget = frame.gameObject.AddComponent<BoxCollider>();
-			ramTarget.isTrigger = true;
-			ramTarget.center = RearBumper.center;
-			ramTarget.size = RearBumper.size;
 			GameObject brake = new GameObject("Truck brake flash");
 			brake.transform.SetParent(trailer, false);
 			brake.transform.localPosition = new Vector3(0f, 3f, Rear - 1.1f);
@@ -120,7 +112,6 @@ namespace HalfGripSantasWorkshop
 			}
 			Contacts tractorContacts = tractorBody.gameObject.AddComponent<Contacts>();
 			tractorContacts.Truck = this;
-			tractorContacts.TrackNose = true;
 			trailerBody.gameObject.AddComponent<Contacts>().Truck = this;
 			BuildYeti(materials);
 
@@ -199,8 +190,8 @@ namespace HalfGripSantasWorkshop
 			Box(trailerBody, new Vector3(-3.9f, 3.98f * Scale, Rear), new Vector3(3.9f, 4.11f * Scale, front));
 			Box(trailerBody, new Vector3(-3.9f, 1.36f * Scale, front - 0.4f), new Vector3(3.9f, 3.98f * Scale, front));
 			Box(trailerBody, new Vector3(-0.9f, 0.16f, -14.25f) * Scale, new Vector3(0.9f, 1.10f, -11.8f) * Scale);
-			// The plow's overlap reaches behind this solid bumper so it can register before the solver pushes the car back.
-			Box(trailerBody, new Vector3(-halfWidth, 0.45f * Scale, Rear - 0.55f),
+			// A solid rear bumper also provides the contact surface for player plow hits.
+			rearBumperCollider = Box(trailerBody, new Vector3(-halfWidth, 0.45f * Scale, Rear - 0.55f),
 				new Vector3(halfWidth, 1.10f * Scale, Rear + 0.35f));
 			AddWheelColliders(tractorBody, BossModel.TractorWheels, true);
 			AddWheelColliders(trailerBody, BossModel.TrailerWheels, false);
@@ -234,11 +225,12 @@ namespace HalfGripSantasWorkshop
 			return rigidbody;
 		}
 
-		private static void Box(Rigidbody body, Vector3 min, Vector3 max)
+		private static BoxCollider Box(Rigidbody body, Vector3 min, Vector3 max)
 		{
 			BoxCollider box = body.gameObject.AddComponent<BoxCollider>();
 			box.center = (min + max) * 0.5f;
 			box.size = max - min;
+			return box;
 		}
 
 		private Transform DoorCollision(Transform door)
@@ -340,23 +332,24 @@ namespace HalfGripSantasWorkshop
 			bool initial = false, bool? ramming = null, Vector3 remoteHitch = default, float cutoffSweep = 0f)
 		{
 			ToStep();
-			previousRearPosition = trailer.position;
-			previousRearRotation = trailer.rotation;
-			bool frontRam = ramming ?? brain.FrontIceActive;
+			bool frontRam = ramming ?? brain.FrontRamActive;
 			float ramLane = frontRam ? Mathf.Clamp(targetLane, -BarrelRules.LaneWidth, BarrelRules.LaneWidth) : 0f;
 			frontRamOffset = Mathf.MoveTowards(frontRamOffset, ramLane, 18f * dt);
 			float maneuver = frontRamOffset;
 			if (!frontRam && brain.Attack == BossBrain.Throw.Pit)
 			{
-				maneuver += Mathf.Sin(Mathf.PI * Mathf.Clamp01(brain.AttackTime / BossBrain.UnderhandDuration)) * 3.25f * pitSide;
+				maneuver += BossBrain.CutoffOffset(brain.AttackTime, 7f * pitSide);
 			}
 			if (!frontRam && brain.Attack == BossBrain.Throw.Cutoff)
 			{
 				maneuver += BossBrain.CutoffOffset(brain.AttackTime, cutoffSweep);
 			}
 			var front = path.Sample(brain.Distance, maneuver);
-			// Span the tractor's wheelbase so adjacent small spline segments do not steer the pin in steps.
-			Vector3 axis = path.Sample(brain.Distance + 9f).Point - path.Sample(brain.Distance - 9f).Point;
+			// Steer the cab along the lane change as well as the road. Use planned travel to avoid a sideways slide in a ram.
+			Vector3 roadAxis = path.Sample(brain.Distance + 9f).Point - path.Sample(brain.Distance - 9f).Point;
+			Vector3 travel = front.Point - plannedPosition;
+			Vector3 axis = posed && dt > 0f && travel.sqrMagnitude is > 0.01f and < 100f
+				? Vector3.Slerp(roadAxis.normalized, travel.normalized, 0.7f) : roadAxis;
 			Quaternion heading = Quaternion.LookRotation(axis.sqrMagnitude > 0.01f ? axis : front.Forward);
 			bool jumped = !posed || initial || !gameObject.activeSelf || (front.Point - fixedTo).sqrMagnitude > 40f * 40f;
 			plannedVelocity = !jumped && dt > 0f ? (front.Point - plannedPosition) / dt : Vector3.zero;
@@ -696,80 +689,12 @@ namespace HalfGripSantasWorkshop
 		internal bool IsTrailerProxy(Collider collider) => collider.attachedRigidbody == trailerBody && !wheelColliders.ContainsKey(collider);
 
 		internal Vector3 AimPoint => bones[BossModel.Chest].TransformPoint(new Vector3(0f, 0.7f, 0f));
-		internal const float HeavyRamDamage = 42f * BossBrain.AttackDamageScale;
-		private const float RamDamageToDriver = 12f * BossBrain.AttackDamageScale;
-
-		internal bool StrikeFront(CarControllerNew player, CarLink link, float truckSpeed, float passSide)
-		{
-			Vector3 relative = tractor.InverseTransformPoint(player.transform.position);
-			float gap = relative.z - TractorBumper;
-			float closing = truckSpeed - Vector3.Dot(player.rb.linearVelocity, tractor.forward);
-			// Resolve the blow at the nose, before the kinematic bumper pushes away the car's rear.
-			if (gap < 0f || gap > 7f || Mathf.Abs(relative.x) > 6f || Mathf.Abs(relative.y) > 4.5f || closing < 6f)
-			{
-				return false;
-			}
-			player.rb.AddForce(tractor.forward * 40f - tractor.right * passSide * 17f + Vector3.up * 4f, ForceMode.VelocityChange);
-			link.TakeCrashDamage(RamDamageToDriver);
-			return true;
-		}
-
 		internal float BrakeCheckScore(Vector3 position, float closing)
 		{
 			Vector3 relative = Quaternion.Inverse(trailerBody.rotation) * (position - trailerBody.position);
 			return Mathf.Abs(relative.y) <= 4.5f
 				? BossBrain.BrakeCheckScore(Rear - relative.z, relative.x, closing)
 				: float.PositiveInfinity;
-		}
-
-		internal bool Strike(CarControllerNew player, CarLink link, BossBrain.Throw kind, float side, float attackTime, bool heavy)
-		{
-			if (player.rb == null || player.rb.isKinematic || link == null || link.hp <= 0f)
-			{
-				return false;
-			}
-			if (!RamCar(player, kind, side, attackTime, heavy))
-			{
-				return false;
-			}
-			link.TakeCrashDamage(heavy ? HeavyRamDamage : RamDamageToDriver);
-			return true;
-		}
-
-		internal bool RamCar(CarControllerNew player, BossBrain.Throw kind, float side, float attackTime, bool heavy)
-		{
-			if (!BossBrain.IsTruckRam(kind) || player == null || player.rb == null || player.rb.isKinematic)
-			{
-				return false;
-			}
-			float force = heavy ? 1.4f : 1f;
-			Vector3 relative = trailer.InverseTransformPoint(player.transform.position);
-			if (kind == BossBrain.Throw.Cutoff)
-			{
-				Vector3 cab = tractor.InverseTransformPoint(player.transform.position);
-				bool besideTractor = CutoffReach(cab, side, -13f, TractorBumper);
-				bool besideTrailer = CutoffReach(relative, side, Rear + 6f, Rear + 43f);
-				if (attackTime < BossBrain.CutoffRelease + 0.17f || attackTime > BossBrain.CutoffHold || (!besideTractor && !besideTrailer))
-				{
-					return false;
-				}
-				Transform body = besideTractor ? tractor : trailer;
-				Vector3 at = player.rb.worldCenterOfMass - player.transform.forward * 3.5f;
-				player.rb.AddForceAtPosition((body.right * side * 39f - body.forward * 14f) * force, at, ForceMode.VelocityChange);
-				return true;
-			}
-			if (relative.y > 4.5f)
-			{
-				return false;
-			}
-			float back = relative.z - Rear;
-			if (back < -8f || back > 42f || relative.x * side < 2f || relative.x * side > 13f)
-			{
-				return false;
-			}
-			Vector3 rearAxle = player.rb.worldCenterOfMass - player.transform.forward * 3.5f;
-			player.rb.AddForceAtPosition(trailer.right * side * (29f * force), rearAxle, ForceMode.VelocityChange);
-			return true;
 		}
 
 		internal bool ShotTruck(Ray ray, float reach, out Vector3 point, out Vector3 normal)
@@ -803,30 +728,37 @@ namespace HalfGripSantasWorkshop
 			return nearest;
 		}
 
-		private static bool CutoffReach(Vector3 relative, float side, float rear, float front)
+		internal float RearPlowDamage(CarControllerNew player, Collision collision, Ram plow, Collider blade)
 		{
-			float across = relative.x * side;
-			return relative.z >= rear && relative.z <= front && across >= 1.5f && across <= 11f && Mathf.Abs(relative.y) < 4.5f;
+			if (plow == null || !plow.isActiveAndEnabled || blade == null || !blade.enabled ||
+				Vector3.Dot(player.transform.forward, trailer.forward) < 0.6f ||
+				trailer.InverseTransformPoint(player.transform.position).z >= Rear)
+			{
+				return 0f;
+			}
+			for (int i = 0; i < collision.contactCount; i++)
+			{
+				ContactPoint contact = collision.GetContact(i);
+				if (contact.thisCollider == rearBumperCollider && contact.otherCollider == blade &&
+					Mathf.Abs(Vector3.Dot(collision.relativeVelocity, contact.normal)) >= plow.minImpactSpeed)
+				{
+					return Stats.Get(Stat.RamDamage, plow.damage);
+				}
+			}
+			return 0f;
 		}
 
-		internal float RamDamage(CarControllerNew player, Ram plow, Collider blade, Spike spike, float truckSpeed)
+		internal float RearSpikeDamage(CarControllerNew player, Spike spike, float truckSpeed)
 		{
 			Vector3 forward = player.transform.forward;
 			if (trailer.InverseTransformPoint(player.transform.position).z >= Rear || Vector3.Dot(forward, trailer.forward) < 0.6f)
 			{
 				return 0f;
 			}
-
 			float closing = Vector3.Dot(player.rb.linearVelocity - trailer.forward * truckSpeed, trailer.forward);
-			if (plow != null && plow.isActiveAndEnabled && blade != null && blade.enabled && closing >= plow.minImpactSpeed &&
-				BladeReachesRear(blade, player.rb.linearVelocity))
-			{
-				return Stats.Get(Stat.RamDamage, plow.damage);
-			}
-
 			if (spike != null && spike.isActiveAndEnabled && !spike.Impaling && closing >= spike.minImpaleSpeed)
 			{
-				// The stock spike ray requires an EnemyController. Intersect the same reach against the scripted rear frame.
+				// The stock spike ray requires an EnemyController. Intersect its reach against the boss's rear frame.
 				Vector3 origin = spike.transform.position - forward;
 				Ray reach = new Ray(trailer.InverseTransformPoint(origin), trailer.InverseTransformDirection(forward));
 				if (RearBumper.IntersectRay(reach, out float distance) && distance <= spike.length + 1f &&
@@ -835,7 +767,6 @@ namespace HalfGripSantasWorkshop
 					return Stats.Get(Stat.RamDamage, spike.pierceDamage) * Mathf.Max(0.25f, Mathf.Clamp01(closing / spike.fullSpeed));
 				}
 			}
-
 			return 0f;
 		}
 
@@ -883,18 +814,6 @@ namespace HalfGripSantasWorkshop
 			}
 			return (22f + Mathf.Clamp(Stats.Get(Stat.RamDamage, spike.pierceDamage) * 0.5f *
 				Mathf.Clamp01(closing / spike.fullSpeed), 8f, 35f)) * bonus;
-		}
-
-		private bool BladeReachesRear(Collider blade, Vector3 velocity)
-		{
-			// Test the last solved pose and the upcoming pose before the solid bumper can take away the closing speed.
-			Vector3 start = blade.transform.position;
-			Vector3 step = (blade.attachedRigidbody != null ? blade.attachedRigidbody.linearVelocity : velocity) * Time.fixedDeltaTime;
-			Quaternion rotation = blade.transform.rotation;
-			return Physics.ComputePenetration(blade, start, rotation, ramTarget, previousRearPosition, previousRearRotation, out _, out _) ||
-				Physics.ComputePenetration(blade, start + step * 0.5f, rotation, ramTarget,
-					Vector3.Lerp(previousRearPosition, trailer.position, 0.5f), Quaternion.Slerp(previousRearRotation, trailer.rotation, 0.5f), out _, out _) ||
-				Physics.ComputePenetration(blade, start + step, rotation, ramTarget, trailer.position, trailer.rotation, out _, out _);
 		}
 
 		/// <summary>
@@ -1022,183 +941,13 @@ namespace HalfGripSantasWorkshop
 			return texture;
 		}
 
-		// ---- letting cars go -----------------------------------------------------------------------------------------------
-		// Owner (2026-12-05): the truck rammed the player off the start and carried them away from the pack. Its bodies are
-		// kinematic: a car caught on the plow is pushed along at the truck's speed and nothing lets it go. The truck now passes
-		// through the cars while it launches through the grid, and anywhere else lets go of a car pinned on its nose.
-
-		/// <summary>A car held on the nose this long (s) is let go.</summary>
-		private const float PinTime = 0.6f;
-		/// <summary>A contact older than this (s) no longer counts as touching.</summary>
-		private const float ContactMemory = 0.15f;
-
 		private readonly List<Collider> bodyColliders = new List<Collider>();
-		private readonly Dictionary<CarControllerNew, Collider[]> ghosts = new Dictionary<CarControllerNew, Collider[]>();
-		private readonly Dictionary<CarControllerNew, float> pinned = new Dictionary<CarControllerNew, float>();
-		private readonly Dictionary<Rigidbody, float> touched = new Dictionary<Rigidbody, float>();
-		private readonly List<CarControllerNew> settled = new List<CarControllerNew>();
 
-		/// <summary>Records which bodies the tractor touches (the kinematic body gets the contacts of the cars it pushes).</summary>
+		/// <summary>Report native rigidbody contacts for boss damage scoring.</summary>
 		private sealed class Contacts : MonoBehaviour
 		{
 			internal BossTruck Truck;
-			internal bool TrackNose;
-			private void OnCollisionStay(Collision collision)
-			{
-				if (TrackNose)
-				{
-					Truck.Touch(collision.rigidbody);
-				}
-			}
-			private void OnCollisionEnter(Collision collision)
-			{
-				OnCollisionStay(collision);
-				Truck.WheelContact?.Invoke(collision);
-			}
-		}
-
-		private void Touch(Rigidbody body)
-		{
-			if (body != null)
-			{
-				touched[body] = Time.time;
-			}
-		}
-
-		/// <summary>
-		/// One of this machine's driven cars, each physics step: ghosted through the truck while it launches; elsewhere pushed out of
-		/// the way and ghosted once it has been carried on the nose for <see cref="PinTime"/>.
-		/// </summary>
-		internal void Contact(CarControllerNew car, bool launching, float truckSpeed, float dt)
-		{
-			if (car == null || car.rb == null || car.rb.isKinematic)
-			{
-				return;
-			}
-			if (launching)
-			{
-				Ghost(car);
-				return;
-			}
-			if (ghosts.ContainsKey(car))
-			{
-				return;
-			}
-			Vector3 relative = tractor.InverseTransformPoint(car.rb.worldCenterOfMass);
-			float gap = relative.z - TractorBumper;
-			bool onNose = touched.TryGetValue(car.rb, out float at) && Time.time - at <= ContactMemory &&
-				gap > -3f && gap < 11f && Mathf.Abs(relative.x) < 8f && Mathf.Abs(relative.y) < 5f &&
-				truckSpeed > 15f && Vector3.Dot(car.rb.linearVelocity, tractor.forward) > truckSpeed - 8f;
-			if (!onNose)
-			{
-				pinned.Remove(car);
-				return;
-			}
-			float held = (pinned.TryGetValue(car, out float before) ? before : 0f) + dt;
-			if (held < PinTime)
-			{
-				pinned[car] = held;
-				return;
-			}
-			pinned.Remove(car);
-			Ghost(car);
-			// Off the nose toward the side it already leans to, so the truck passes it rather than through it for long.
-			float side = relative.x >= 0f ? 1f : -1f;
-			car.rb.AddForce(tractor.right * side * 9f, ForceMode.VelocityChange);
-			Mod.Info($"Workshop truck let go of {car.name}, carried on its nose for {held:0.0} s.");
-		}
-
-		/// <summary>Gives each ghosted car its collisions back once it is clear of the truck (never while the truck still launches).</summary>
-		internal void SettleGhosts(bool launching)
-		{
-			if (launching || ghosts.Count == 0)
-			{
-				return;
-			}
-			settled.Clear();
-			foreach (KeyValuePair<CarControllerNew, Collider[]> ghost in ghosts)
-			{
-				if (ghost.Key == null || ghost.Key.rb == null || Clear(ghost.Value))
-				{
-					settled.Add(ghost.Key);
-				}
-			}
-			foreach (CarControllerNew car in settled)
-			{
-				if (car != null && car.rb != null)
-				{
-					Ignore(ghosts[car], false);
-				}
-				ghosts.Remove(car);
-			}
-		}
-
-		private void Ghost(CarControllerNew car)
-		{
-			if (ghosts.ContainsKey(car))
-			{
-				return;
-			}
-			List<Collider> solid = new List<Collider>();
-			foreach (Collider collider in car.GetComponentsInChildren<Collider>())
-			{
-				if (!collider.isTrigger)
-				{
-					solid.Add(collider);
-				}
-			}
-			Collider[] colliders = solid.ToArray();
-			Ignore(colliders, true);
-			ghosts.Add(car, colliders);
-		}
-
-		private void Ignore(Collider[] cars, bool ignore)
-		{
-			foreach (Collider car in cars)
-			{
-				if (car == null)
-				{
-					continue;
-				}
-				foreach (Collider body in bodyColliders)
-				{
-					if (body != null)
-					{
-						Physics.IgnoreCollision(car, body, ignore);
-					}
-				}
-			}
-		}
-
-		/// <summary>
-		/// No collider of the car overlaps any of the truck's, so collisions can come back without the solver flinging the car out
-		/// (car bodies are convex meshes: the exact test works on them).
-		/// </summary>
-		private bool Clear(Collider[] cars)
-		{
-			foreach (Collider car in cars)
-			{
-				if (car == null || !car.enabled)
-				{
-					continue;
-				}
-				Bounds bounds = car.bounds;
-				bounds.Expand(1f);
-				Transform carAt = car.transform;
-				foreach (Collider body in bodyColliders)
-				{
-					if (body == null || !body.enabled || !bounds.Intersects(body.bounds))
-					{
-						continue;
-					}
-					Transform bodyAt = body.transform;
-					if (Physics.ComputePenetration(car, carAt.position, carAt.rotation, body, bodyAt.position, bodyAt.rotation, out _, out _))
-					{
-						return false;
-					}
-				}
-			}
-			return true;
+			private void OnCollisionEnter(Collision collision) => Truck.TruckContact?.Invoke(collision);
 		}
 
 		private void OnDestroy() => ReleaseAssets();

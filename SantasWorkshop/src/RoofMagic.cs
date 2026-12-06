@@ -6,7 +6,7 @@ namespace HalfGripSantasWorkshop
 {
 	/// <summary>
 	/// The roof Yeti's ice magic (owner, 2026-12-05): a frost bolt thrown at a lane (a car caught gets a frosted view and the ice grip)
-	/// and short ice walls across one or two lanes behind the truck (a car that drives into one shatters it and is hurt and slowed).
+	/// and solid ice walls that shatter when a car hits them.
 	/// Each machine shows them from the host's attack cue and settles them for its own cars, as the snow cloud and ice slick are.
 	/// </summary>
 	internal sealed class RoofMagic : MonoBehaviour
@@ -19,7 +19,6 @@ namespace HalfGripSantasWorkshop
 		internal const float BlockWidth = 10.5f, BlockDepth = 4.5f;
 		private const float BlockHeight = 9f;
 		private const float WallRise = 0.25f, WallLife = 6f, WallSink = 0.5f;
-		private const float WallDamage = 10f * BossBrain.AttackDamageScale;
 
 		private readonly List<Object> assets = new List<Object>();
 		private readonly List<Block> blocks = new List<Block>(4);
@@ -35,7 +34,8 @@ namespace HalfGripSantasWorkshop
 		private sealed class Block
 		{
 			internal Transform Shape;
-			internal Vector3 Center, Forward;
+			internal Vector3 Center;
+			internal BoxCollider Collider;
 			internal float Distance, Lane, Age;
 			internal bool Broken;
 		}
@@ -72,10 +72,16 @@ namespace HalfGripSantasWorkshop
 				var at = path.Sample(distance, lane);
 				Block block = new Block
 				{
-					Shape = Shape("Ice wall", slab, ice), Center = at.Point, Forward = at.Forward, Distance = distance, Lane = lane,
+					Shape = Shape("Ice wall", slab, ice), Center = at.Point, Distance = distance, Lane = lane,
 				};
 				block.Shape.localScale = new Vector3(BlockWidth, 0.01f, BlockDepth);
 				block.Shape.SetPositionAndRotation(at.Point, Quaternion.LookRotation(at.Forward));
+				block.Collider = block.Shape.gameObject.AddComponent<BoxCollider>();
+				block.Collider.center = Vector3.up * 0.5f;
+				block.Collider.enabled = false;
+				WallContact contact = block.Shape.gameObject.AddComponent<WallContact>();
+				contact.Owner = this;
+				contact.Block = block;
 				blocks.Add(block);
 			}
 		}
@@ -95,7 +101,7 @@ namespace HalfGripSantasWorkshop
 		}
 
 		/// <summary>Moves the bolt and walls; cars driven on this machine that meet a wall shatter it.</summary>
-		internal void Tick(float dt, CarControllerNew player, CarLink link, IReadOnlyList<EnemyController> ais)
+		internal void Tick(float dt, CarControllerNew player, CarLink link)
 		{
 			if (BoltInFlight)
 			{
@@ -138,70 +144,35 @@ namespace HalfGripSantasWorkshop
 				}
 				float rise = Mathf.Clamp01(block.Age / WallRise) * (1f - Mathf.Clamp01((block.Age - WallLife) / WallSink));
 				block.Shape.localScale = new Vector3(BlockWidth, Mathf.Max(0.01f, BlockHeight * rise), BlockDepth);
-				if (rise < 0.5f)
+				block.Collider.enabled = rise >= 0.5f;
+			}
+		}
+
+		private sealed class WallContact : MonoBehaviour
+		{
+			internal RoofMagic Owner;
+			internal Block Block;
+
+			private void OnCollisionEnter(Collision collision)
+			{
+				Rigidbody body = collision.rigidbody;
+				if (body != null && !body.isKinematic && body.GetComponentInParent<CarControllerNew>() != null)
 				{
-					continue;
-				}
-				if (player != null && link != null && link.hp > 0f && Meets(block, player, 4.5f, 2.6f))
-				{
-					Break(block, player, link, null);
-					continue;
-				}
-				if (ais == null)
-				{
-					continue;
-				}
-				foreach (EnemyController ai in ais)
-				{
-					CarControllerNew car = ai != null && ai.alive ? ai.carController : null;
-					// The AI's cars are drawn half as big again as the player's.
-					if (car != null && Meets(block, car, 7f, 3.9f))
-					{
-						Break(block, car, null, ai);
-						break;
-					}
+					Owner.ShatterWall(Block);
 				}
 			}
 		}
 
-		private static bool Meets(Block block, CarControllerNew car, float halfLength, float halfWidth)
+		private void ShatterWall(Block block)
 		{
-			if (car.rb == null || car.rb.isKinematic)
+			if (block.Broken)
 			{
-				return false;
+				return;
 			}
-			Vector3 offset = car.rb.worldCenterOfMass - block.Center;
-			if (offset.y < -2f || offset.y > BlockHeight + 2f)
-			{
-				return false;
-			}
-			Vector3 right = Vector3.Cross(Vector3.up, block.Forward);
-			// The car's footprint along and across the road, whatever its heading, against the block's.
-			Vector3 forward = car.transform.forward;
-			float along = Mathf.Abs(Vector3.Dot(forward, block.Forward)) * halfLength + Mathf.Abs(Vector3.Dot(forward, right)) * halfWidth;
-			float across = Mathf.Abs(Vector3.Dot(forward, right)) * halfLength + Mathf.Abs(Vector3.Dot(forward, block.Forward)) * halfWidth;
-			return Mathf.Abs(Vector3.Dot(offset, block.Forward)) <= BlockDepth * 0.5f + along &&
-				Mathf.Abs(Vector3.Dot(offset, right)) <= BlockWidth * 0.5f + across;
-		}
-
-		private void Break(Block block, CarControllerNew car, CarLink link, EnemyController ai)
-		{
 			block.Broken = true;
-			block.Age = Mathf.Max(block.Age, WallLife + WallSink - 0.05f);
+			block.Age = WallLife + WallSink;
 			block.Shape.gameObject.SetActive(false);
 			effects.Shatter(block.Center + Vector3.up * (BlockHeight * 0.5f));
-			if (link != null)
-			{
-				link.TakeCrashDamage(WallDamage);
-				TextController.EnqueueRandomText(0.6f, "ICE WALL!");
-			}
-			else
-			{
-				ai.TakeDamage(WallDamage, block.Center, -block.Forward, DamageMarkKind.Impact, -1f, null, true);
-			}
-			Vector3 velocity = car.rb.linearVelocity;
-			Vector3 flat = Vector3.ProjectOnPlane(velocity, Vector3.up);
-			car.rb.linearVelocity = velocity - flat * 0.4f;
 		}
 
 		internal void Clear()

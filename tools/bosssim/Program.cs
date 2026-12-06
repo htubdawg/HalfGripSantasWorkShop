@@ -60,7 +60,7 @@ void CheckLaunch()
 	while (truck.Launching && truck.Elapsed < 4f)
 	{
 		float before = truck.Distance;
-		Require(!truck.TryFrontPass(40f, true), "The launch froze a car already ahead of the truck.");
+		Require(!truck.BeginFrontPass(), "A front ram started during the grid launch.");
 		Require(truck.Tick(Tick, -84f, -84f, 0f) == BossBrain.Throw.None && truck.Distance > before,
 			"The truck waited for a blocked player or attacked while passing the grid.");
 	}
@@ -141,7 +141,7 @@ void CheckWheelRam()
 	BossBrain boss = new BossBrain(new LoopCourse(), 42);
 	Require(!boss.Hit(10f, wheelRam: true), "A wheel ram scored during the grid launch.");
 	FinishLaunch(boss);
-	Require(boss.TryFrontPass(40f, true) && !boss.CanDamage, "The wheel test needs a protected bay.");
+	Require(boss.BeginFrontPass() && !boss.CanDamage, "The wheel test needs a protected bay.");
 	Require(!boss.Hit(10f) && !boss.Hit(BossBrain.MaxWheelRamDamage + 1f, wheelRam: true),
 		"A gun hit or oversized wheel ram bypassed the damage rules.");
 	Require(boss.Hit(10f, wheelRam: true) && boss.Health == 90f, "A wheel ram did not score with the Yeti protected.");
@@ -157,50 +157,42 @@ void CheckWheelRam()
 
 void CheckFrontRam()
 {
-	BossBrain truck = new BossBrain(new LoopCourse(), 42);
+	Require(!BossBrain.FrontPassWindow(20f) && BossBrain.FrontPassWindow(40f) && !BossBrain.FrontPassWindow(90f),
+		"The front ram targeted a car beside the cab or too far ahead.");
+	var truck = new BossBrain(new LoopCourse(), 42);
 	FinishLaunch(truck);
-	Require(!truck.TryFrontPass(20f, true) && !truck.TryFrontPass(90f, true) && !truck.TryFrontPass(40f, false),
-		"The front ram started beside the cab, far ahead, or against an invalid target.");
-	Require(truck.TryFrontPass(40f, true) && truck.FrontRamActive && !truck.FrontRamLunging,
-		"A clean pass did not start the ice wind-up.");
-	float speed = 85f;
-	float icedPlayer = truck.Distance + 40f;
-	bool caught = false;
-	for (int i = 0; i < 100 && truck.FrontRamActive; i++)
+	Require(truck.BeginFrontPass() && truck.FrontRamActive && !truck.BeginFrontPass(), "The truck did not start one front ram.");
+	const float MovingDriver = 80f;
+	float driver = truck.Distance + 40f;
+	float fastestTarget = 0f;
+	for (int i = 0; i < 160 && truck.FrontRamActive; i++)
 	{
-		speed = Math.Max(0f, speed - 125f * Tick);
-		icedPlayer += speed * Tick;
-		truck.Tick(Tick, icedPlayer, icedPlayer, speed);
-		Require(speed <= 1f || !truck.FrontRamLunging, "The truck lunged before the player slowed to a stop.");
-		if (truck.FrontRamLunging && icedPlayer - truck.Distance <= 25f)
+		driver += MovingDriver * Tick;
+		truck.Tick(Tick, driver, driver, MovingDriver);
+		float target = truck.CombatTargetSpeed ?? 0f;
+		if (i < 20)
 		{
-			caught = true;
-			break;
+			Require(target <= truck.CruiseSpeed, "The truck accelerated before the front ram warning ended.");
 		}
+		fastestTarget = Math.Max(fastestTarget, target);
 	}
-	Require(caught, "The truck could not catch and ram the stopped driver.");
-	truck.EndFrontRam(hit: true);
-	Require(truck.FrontIceActive && truck.FrontImpactSliding && !truck.FrontRamActive && !truck.TryFrontPass(40f, true),
-		"The hit lifted the freeze, canceled the impact slide, or allowed a repeat ram.");
-	for (int i = 0; i < 20; i++)
+	Require(!truck.FrontRamActive && fastestTarget > truck.CruiseSpeed && driver - truck.Distance < 25f,
+		"The truck did not close on a moving driver and return to cruise after one attempt.");
+
+	truck = new BossBrain(new LoopCourse(), 42);
+	FinishLaunch(truck);
+	Require(truck.BeginFrontPass(), "The fast-driver test could not start a front ram.");
+	const float FastDriver = 130f;
+	driver = truck.Distance + 40f;
+	for (int i = 0; i < 160 && truck.FrontRamActive; i++)
 	{
-		truck.Tick(Tick, icedPlayer, icedPlayer, 0f);
+		driver += FastDriver * Tick;
+		truck.Tick(Tick, driver, driver, FastDriver);
 	}
-	Require(truck.FrontIceActive && !truck.FrontImpactSliding && !truck.TryFrontPass(-30f, true),
-		"The ice wore off while the truck was still passing or the impact slide never ended.");
-	Require(!truck.TryFrontPass(-65f, true) && !truck.FrontIceActive && truck.TryFrontPass(40f, true),
-		"Trailer clearance failed to thaw the driver and rearm the ram.");
-	float missedPlayer = truck.Distance + 40f;
-	for (int i = 0; i < 100 && truck.FrontRamActive; i++)
-	{
-		truck.Tick(Tick, missedPlayer, missedPlayer, 0f);
-	}
-	Require(truck.FrontIceActive && !truck.FrontRamActive && !truck.TryFrontPass(40f, true),
-		"A miss ended the ice early or allowed a repeat ram.");
+	Require(!truck.FrontRamActive && driver - truck.Distance > 40f, "The truck did not give up after the faster driver got away.");
 	truck.Escape();
-	Require(!truck.FrontIceActive && !truck.TryFrontPass(-65f, true) && !truck.TryFrontPass(40f, true),
-		"The freeze or ram remained enabled outside combat.");
-	Console.WriteLine("Front-pass slowdown, full stop, impact, miss and trailer clearance checks passed.");
+	Require(!truck.FrontRamActive && !truck.BeginFrontPass(), "A front ram stayed available after combat.");
+	Console.WriteLine("Front ram: the truck closes on a moving driver, and a faster driver can get away.");
 }
 
 static void FinishLaunch(BossBrain truck)
@@ -304,7 +296,7 @@ for (int i = 0; i < 1400; i++)
 	float speed = i < 400 ? approachSpeed : 0f;
 	player += speed * Tick;
 	braking.Tick(Tick, player, player, speed);
-	if (i > 450 && !braking.FrontIceActive)
+	if (i > 450 && !braking.FrontRamActive)
 	{
 		stoppedSlowest = Math.Min(stoppedSlowest, braking.Speed);
 	}
@@ -450,7 +442,7 @@ static void CheckTruckFinale()
 	}
 	float impactSpeed = boss.Speed;
 	float impactDistance = boss.Distance;
-	Require(impactSpeed < 0.7f * cruise && !BossBrain.IsTruckRam(BossBrain.Throw.BrakeCheck),
+	Require(impactSpeed < 0.7f * cruise,
 		"The brake check must slow sharply without activating a scripted ram.");
 	Require(boss.Hit(BossBrain.TruckDurability - 1f) && boss.TruckTarget && boss.Health > 0f && boss.Hit(1.01f) &&
 		boss.Phase == BossBrain.State.TruckCrash && !boss.Hit(1f) && boss.Health == 0f,
@@ -943,8 +935,13 @@ static void CheckCutoff()
 	float near = host.CutoffScore(-25f, 14f, 6f, 0f, out float sweep);
 	float far = host.CutoffScore(-42f, 11f, 6f, 0f, out _);
 	Require(near < far && sweep == 7f && BossBrain.CutoffOffset(0.54f, sweep) == 0f &&
-		BossBrain.CutoffOffset(1.1f, sweep) == sweep && BossBrain.CutoffOffset(BossBrain.UnderhandDuration, sweep) == 0f,
+		BossBrain.CutoffOffset(1.20f, sweep) == sweep && BossBrain.CutoffOffset(BossBrain.UnderhandDuration, sweep) == 0f,
 		"The cutoff didn't prioritize overlap, hold its lane, or return after the warning and strike.");
+	for (float time = Tick; time <= BossBrain.UnderhandDuration + Tick; time += Tick)
+	{
+		float sideSpeed = (BossBrain.CutoffOffset(time, 10f) - BossBrain.CutoffOffset(time - Tick, 10f)) / Tick;
+		Require(Math.Abs(sideSpeed) < 26f, "The truck snapped sideways during a lane change.");
+	}
 	Require(TryCutoff(-26f, -11f, 8f) && !TryCutoff(-26f, 11f, 8f), "A pass failed to trigger one cutoff.");
 	var cue = new AttackCue { Seq = 1, Kind = host.Attack, Start = host.Elapsed, TargetDistance = host.Distance - 26f, TargetLateral = -7f, TargetPeer = 99UL };
 	Require(BossRoom.Read(BossRoom.Write(cue), out AttackCue received) && received.Kind == BossBrain.Throw.Cutoff &&
@@ -984,7 +981,7 @@ static void CheckCutoff()
 
 static void CheckRoomRam()
 {
-	// The state carries the ram; RamDone and Burst survive the wire; a follower's own ram lunges once its driver has stopped.
+	// The host sends the truck maneuver and the follower follows its speed.
 	BossBrain host = new BossBrain(new LoopCourse(), 5);
 	FinishLaunch(host);
 	BossSnapshot sent = host.Capture(12.5f);
@@ -998,7 +995,6 @@ static void CheckRoomRam()
 		"The state lost the host trailer's hitch angles.");
 	sent.HitchYaw = float.NaN;
 	Require(!BossRoom.Read(BossRoom.Write(sent), out BossSnapshot _), "A non-finite trailer orientation made it through the wire.");
-	Require(BossRoom.ReadRamDone(BossRoom.RamDone(263, true), out int doneSeq, out bool hit) && doneSeq == 7 && hit, "RamDone didn't survive the wire.");
 	Require(BossRoom.ReadBurst(BossRoom.Burst(70001, 3, BossRoom.BurstKind.Slick, 1f, 2f, 3f),
 		out int burstSeq, out int burstTake, out var kind, out float x, out float y, out float z) &&
 		burstSeq == (70001 & 0xFFFF) && burstTake == 3 && kind == BossRoom.BurstKind.Slick && x == 1f && y == 2f && z == 3f,
@@ -1006,19 +1002,10 @@ static void CheckRoomRam()
 
 	BossBrain follower = new BossBrain(new LoopCourse(), 5);
 	follower.Follow(got, 0f);
-	Require(follower.BeginFrontPass() && follower.FrontRamActive && !follower.FrontRamLunging, "A follower couldn't start its own ram.");
-	Require(!follower.BeginFrontPass(), "A second ram started over the first.");
-	follower.FollowTick(0.1f);
-	follower.FollowFrontRam(0f);
-	Require(!follower.FrontRamLunging, "The follower's ram lunged before its wind-up.");
-	follower.FollowTick(0.3f);
-	follower.FollowFrontRam(12f);
-	Require(!follower.FrontRamLunging, "The follower's ram lunged at a car still moving.");
-	follower.FollowFrontRam(0.5f);
-	Require(follower.FrontRamLunging, "The follower's ram never lunged at its stopped driver.");
-	follower.EndFrontRam(hit: true);
-	Require(follower.FrontIceActive && !follower.FrontRamActive, "The follower's ice ended with the strike.");
-	Console.WriteLine("Room ram: state fields, RamDone and Burst round trips; a follower's own ram winds up, lunges at a stopped car and ends on the strike.");
+	follower.FollowTick(Tick);
+	Require(!follower.FrontRamActive && Math.Abs(follower.Speed - got.Speed) < 0.25f,
+		"The follower failed to play back the host truck's motion.");
+	Console.WriteLine("Room ram: the host's target, lane and motion reached the follower.");
 }
 
 static void CheckTailgate()
