@@ -23,9 +23,9 @@ namespace HalfGripSantasWorkshop
 
 		internal bool UsesSamples(List<Vector3> points) => ReferenceEquals(nominal, points);
 
-		internal (Vector3 Point, Vector3 Forward) Sample(float distance, float lane = 0f)
+		internal (Vector3 Point, Vector3 Forward) Sample(float distance, float lane = 0f, LoopCourse.RewardTowRoute tow = default)
 		{
-			var (x, z, fx, fz) = Course.Sample(distance);
+			var (x, z, fx, fz) = Course.Sample(distance, tow);
 			Vector3 forward = new Vector3(fx, 0f, fz);
 			return (new Vector3(x, 0f, z) + Vector3.Cross(Vector3.up, forward) * lane, forward);
 		}

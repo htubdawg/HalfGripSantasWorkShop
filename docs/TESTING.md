@@ -6,6 +6,12 @@ the owner's results in `CLAUDE.md`'s Status. See the build sequence in [PLAN.md]
 Setup: HalfGripTools 1.0.6, `SantasWorkshop/` in `<game>\BepInEx\HalfGripMods\`, `Debug.VerboseLog=true` in the mod's cfg. The log is
 `BepInEx\LogOutput.log`.
 
+## Arctic exit from Toy Works (0.0.86-dev)
+
+- [ ] In a two-player room, let the truck run extra Frozen Lake laps while one driver waits on the Toy Works connector. Destroy
+  the truck. Watch the tow follow the connector from that driver's pickup point, join smoothly at the merge, and take the next exit.
+- [ ] Compare both screens at release and drive both cars across the finish. Check both drivers' times in the results.
+
 ## Arctic exit after lapping (0.0.85-dev)
 
 - [ ] In a two-player room, let the truck lap one driver on Frozen Lake before destroying it. Both cars should be picked up

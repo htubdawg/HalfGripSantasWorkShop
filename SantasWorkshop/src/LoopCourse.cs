@@ -119,6 +119,21 @@ namespace HalfGripSantasWorkshop
 			internal bool Tentative;
 		}
 
+		internal readonly struct RewardTowRoute
+		{
+			internal readonly float PickupDistance;
+			private readonly float merge, skippedDistance;
+
+			internal RewardTowRoute(float pickupDistance, float merge = 0f, float skippedDistance = 0f)
+			{
+				this.PickupDistance = pickupDistance;
+				this.merge = merge;
+				this.skippedDistance = skippedDistance;
+			}
+
+			internal float RoadDistance(float distance) => distance < merge ? distance - skippedDistance : distance;
+		}
+
 		private readonly List<Piece> pieces = new List<Piece>();
 		private readonly float[] zoneStarts = new float[6];
 		private readonly bool[] openExits = new bool[4];
@@ -321,24 +336,36 @@ namespace HalfGripSantasWorkshop
 			return (piece.Leg, piece.From + within);
 		}
 
-		/// <summary>Use the final copy of a Frozen Lake pickup so the tow takes the next exit even if the truck lapped the car.</summary>
-		internal float RewardPickupDistance(float distance)
+		/// <summary>Give each pickup a route to the next Arctic exit, including drivers still on the road from Toy Works.</summary>
+		internal RewardTowRoute RewardTowFrom(float distance)
 		{
 			float exit = ZoneStart(BossBrain.Zone.ArcticExit);
 			if (!float.IsFinite(exit))
 			{
-				return distance;
+				return new RewardTowRoute(distance);
 			}
 			var (leg, local) = Locate(distance);
-			return leg == CourseLayout.LakeLoop ? Unrolled(leg, local, exit) : distance;
+			if (leg == CourseLayout.LakeLoop)
+			{
+				return new RewardTowRoute(Unrolled(leg, local, exit));
+			}
+			if (leg == CourseLayout.VillageToLake)
+			{
+				float connectorRemaining = Legs[leg].Length - local;
+				float finalMerge = exit - (Legs[CourseLayout.LakeLoop].Length - CourseLayout.Merge(3));
+				float pickup = finalMerge - connectorRemaining;
+				// Travel the real connector, then join Frozen Lake on the copy with the open exit.
+				return new RewardTowRoute(pickup, finalMerge, pickup - distance);
+			}
+			return new RewardTowRoute(distance);
 		}
 
 		/// <summary>The point and unit direction at an unrolled distance. The staging straight extends behind the grid.</summary>
-		internal (float X, float Z, float Fx, float Fz) Sample(float distance)
+		internal (float X, float Z, float Fx, float Fz) Sample(float distance, RewardTowRoute tow = default)
 		{
-			var a = PointAt(distance - 3f);
-			var b = PointAt(distance + 3f);
-			var p = PointAt(distance);
+			var a = PointAt(tow.RoadDistance(distance - 3f));
+			var b = PointAt(tow.RoadDistance(distance + 3f));
+			var p = PointAt(tow.RoadDistance(distance));
 			float fx = b.X - a.X, fz = b.Z - a.Z;
 			float length = (float)Math.Sqrt(fx * fx + fz * fz);
 			return length > 0f ? (p.X, p.Z, fx / length, fz / length) : (p.X, p.Z, 1f, 0f);

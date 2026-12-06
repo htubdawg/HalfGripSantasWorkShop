@@ -4,6 +4,10 @@
 
 For notes-only and documentation-only changes, review the diff and skip compilation, per the owner. See [AGENTS.md](../AGENTS.md).
 
+0.0.86-dev covers cars picked up before Frozen Lake. Their final tow follows the Toy Works connector to the merge, then takes
+the next Arctic exit. Both 0.419 compiles, the boss sim and the route check passed. The
+[live check](TESTING.md#arctic-exit-from-toy-works-0086-dev) covers the merge, shared release and guest finish.
+
 0.0.85-dev fixes the Arctic exit tow for cars the truck lapped on Frozen Lake. The tow plans from the car's actual pickup point
 on the final copy of the loop, and multiplayer stand-ins resume tracking on the exit lap. Both Half Grip 0.419 compiles,
 the boss sim and the route check passed. The

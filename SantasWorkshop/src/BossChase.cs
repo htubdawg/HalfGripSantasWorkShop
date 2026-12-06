@@ -822,8 +822,9 @@ namespace HalfGripSantasWorkshop
 			{
 				return null;
 			}
-			distance = path.Course.RewardPickupDistance(distance);
-			var road = path.Sample(distance);
+			var route = path.Course.RewardTowFrom(distance);
+			distance = route.PickupDistance;
+			var road = path.Sample(distance, tow: route);
 			Vector3 offset = car.rb.position - road.Point;
 			Vector3 right = Vector3.Cross(Vector3.up, road.Forward);
 			float along = distance + Vector3.Dot(offset, road.Forward);

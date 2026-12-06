@@ -51,6 +51,7 @@ namespace HalfGripSantasWorkshop
 			internal float TransferAge;
 			internal PhaseFlight Flight;
 			internal TowRules.Pickup Pickup;
+			internal LoopCourse.RewardTowRoute RewardRoute;
 			internal Vector3 TowVelocity, FlightCorrection;
 			internal Quaternion PickupHeading;
 			internal (float Pitch, float Bank) FlightTilt;
@@ -375,6 +376,7 @@ namespace HalfGripSantasWorkshop
 			rescue.TransferAge = 0f;
 			Vector3 velocity = rescue.Team != null ? rescue.TowVelocity : car.rb.linearVelocity;
 			rescue.Flight = flight;
+			rescue.RewardRoute = default;
 			if (flight != null)
 			{
 				rescue.FlightCorrection = car.rb.position - flight.Sample(flightAge).Point;
@@ -393,8 +395,9 @@ namespace HalfGripSantasWorkshop
 		{
 			var car = rescue.Car;
 			int slot = rescue.Slot;
-			distance = path.Course.RewardPickupDistance(distance);
-			var road = path.Sample(distance);
+			rescue.RewardRoute = path.Course.RewardTowFrom(distance);
+			distance = rescue.RewardRoute.PickupDistance;
+			var road = path.Sample(distance, tow: rescue.RewardRoute);
 			Vector3 offset = car.rb.position - road.Point;
 			Vector3 right = Vector3.Cross(Vector3.up, road.Forward);
 			float along = distance + Vector3.Dot(offset, road.Forward);
@@ -406,7 +409,8 @@ namespace HalfGripSantasWorkshop
 			rescue.Pickup = new TowRules.Pickup(
 				(pickupDistance, lane, height), (Vector3.Dot(velocity, road.Forward), ahead ? 0f : Vector3.Dot(velocity, right),
 					ahead ? 0f : velocity.y));
-			rescue.PickupHeading = ahead ? Quaternion.LookRotation(path.Sample(pickupDistance).Forward, Vector3.up) : car.rb.rotation;
+			rescue.PickupHeading = ahead ? Quaternion.LookRotation(path.Sample(pickupDistance, tow: rescue.RewardRoute).Forward, Vector3.up)
+				: car.rb.rotation;
 		}
 
 		internal void MoveTransfer(float progress, float dt, float frontLimit, float formationFront, int lifts, float? flightGrid, float flightAge)
@@ -425,7 +429,7 @@ namespace HalfGripSantasWorkshop
 					? (slot.Distance, slot.Lane, TowRules.AirLandingHeight(progress))
 					: TowRules.TransferPose(rescue.Pickup, formationFront,
 						rescue.Slot, TowRules.LiftLevel(lifts, rescue.Slot), progress, rescue.TransferAge, frontLimit);
-				var road = path.Sample(distance, lane);
+				var road = path.Sample(distance, lane, rescue.RewardRoute);
 				Vector3 position = road.Point + Vector3.up * height;
 				Vector3 forward = road.Forward;
 				if (rescue.Flight != null && progress <= TowRules.AirLandingStart)

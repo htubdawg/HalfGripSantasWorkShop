@@ -289,6 +289,11 @@ differs. It doesn't compile (no game DLLs there): run `tools/check.sh` before th
 
 ## Status (keep current)
 
+**Arctic exit tow from Toy Works (0.0.86-dev).** A driver picked up on the Toy Works connector follows it to the Frozen Lake
+merge, then takes the next Arctic exit. The host times the tow from this shorter route and each client reconstructs it from
+the same fork decisions. Both Half Grip 0.419 compiles, the boss sim and the route check passed. The sim matched the tow's
+position and heading through the merge against a route with no extra laps. [Live checks](docs/TESTING.md#arctic-exit-from-toy-works-0086-dev) are pending.
+
 **Arctic exit tow after lapping (0.0.85-dev).** A lapped car on Frozen Lake keeps its physical pickup point and takes the next
 exit. The host sets the release clock from the longest remaining tow, including drivers behind the leader. The room tracks
 towed stand-ins on the exit lap at release so their finish progress follows the correct fork. Both Half Grip 0.419 compiles,

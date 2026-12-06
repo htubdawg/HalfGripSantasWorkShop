@@ -80,19 +80,47 @@ static void CheckArcticRewardPickups()
 	float firstFork = course.NextFork;
 	// The connector merges late in the first traversal. Pick up on its actual stretch of Lake road.
 	float earlyPickup = firstFork - (lap - CourseLayout.Merge(3)) * 0.5f;
-	Require(course.RewardPickupDistance(earlyPickup) == earlyPickup, "The tow reindexed Frozen Lake before the exit opened.");
+	Require(course.RewardTowFrom(earlyPickup).PickupDistance == earlyPickup, "The tow reindexed Frozen Lake before the exit opened.");
 	Require(course.Decide(false) && course.Decide(false) && course.Decide(true), "Could not open the Arctic exit after two extra laps.");
 	float exit = course.ZoneStart(BossBrain.Zone.ArcticExit);
 	float beforeExit = exit - (firstFork - earlyPickup);
 	var original = course.Sample(earlyPickup);
-	var lifted = course.Sample(course.RewardPickupDistance(earlyPickup));
-	Require(Math.Abs(course.RewardPickupDistance(earlyPickup) - beforeExit) < 0.02f &&
-		Math.Abs(course.RewardPickupDistance(earlyPickup + lap) - beforeExit) < 0.02f &&
-		Math.Abs(course.RewardPickupDistance(beforeExit) - beforeExit) < 0.02f &&
+	var lifted = course.Sample(course.RewardTowFrom(earlyPickup).PickupDistance);
+	Require(Math.Abs(course.RewardTowFrom(earlyPickup).PickupDistance - beforeExit) < 0.02f &&
+		Math.Abs(course.RewardTowFrom(earlyPickup + lap).PickupDistance - beforeExit) < 0.02f &&
+		Math.Abs(course.RewardTowFrom(beforeExit).PickupDistance - beforeExit) < 0.02f &&
 		Math.Abs(original.X - lifted.X) < 0.02f && Math.Abs(original.Z - lifted.Z) < 0.02f,
 		"The final tow moved an already-lapped car at pickup or planned an extra lap.");
-	Require(course.RewardPickupDistance(connector) == connector && course.RewardPickupDistance(exit + 100f) == exit + 100f,
-		"The final tow reindexed a driver off Frozen Lake.");
+	Require(course.RewardTowFrom(exit + 100f).PickupDistance == exit + 100f, "The tow reindexed a driver already on the exit road.");
+
+	var direct = new LoopCourse();
+	for (int zone = 0; zone < 4; zone++)
+	{
+		Require(direct.Decide(true), "The reference run could not reach the Arctic exit without extra laps.");
+	}
+	const float Tolerance = 0.02f;
+	float directExit = direct.ZoneStart(BossBrain.Zone.ArcticExit);
+	var approach = course.RewardTowFrom(connector);
+	float connectorRemaining = course.Legs[CourseLayout.VillageToLake].Length - course.Locate(connector).Local;
+	Require(Math.Abs(exit - approach.PickupDistance - (directExit - connector)) < Tolerance,
+		"A tow coming from Toy Works included an extra Lake lap.");
+	for (float travel = 0f; travel < directExit - connector; travel += 10f)
+	{
+		CheckApproach(travel);
+	}
+	foreach (float offset in new[] { -3f, -1f, 0f, 1f, 3f })
+	{
+		CheckApproach(connectorRemaining + offset);
+	}
+
+	void CheckApproach(float travel)
+	{
+		var expected = direct.Sample(connector + travel);
+		var actual = course.Sample(approach.PickupDistance + travel, approach);
+		Require(Math.Abs(expected.X - actual.X) < Tolerance && Math.Abs(expected.Z - actual.Z) < Tolerance &&
+			expected.Fx * actual.Fx + expected.Fz * actual.Fz > 0.9999f,
+			"The tow from Toy Works left the direct route or changed heading at the merge.");
+	}
 
 	var host = new BossBrain(course, 42);
 	var guest = new BossBrain(new LoopCourse(), 7);
@@ -100,10 +128,12 @@ static void CheckArcticRewardPickups()
 	guest.Follow(snapshot, 0.14f);
 	float landing = TowRules.TransferSlot(exit, 2).Distance;
 	var atLanding = course.Sample(landing);
-	Require(Math.Abs(guest.Course.RewardPickupDistance(earlyPickup) - beforeExit) < 0.02f &&
+	var guestApproach = guest.Course.RewardTowFrom(connector);
+	Require(Math.Abs(guest.Course.RewardTowFrom(earlyPickup).PickupDistance - beforeExit) < Tolerance &&
+		Math.Abs(guestApproach.PickupDistance - approach.PickupDistance) < Tolerance &&
 		Math.Abs(guest.Course.Project(atLanding.X, atLanding.Z, landing) - landing) < 0.1f,
 		"The follower put a lapped driver on an earlier lap after release.");
-	Console.WriteLine("Arctic reward tow: two lapped pickups retain their positions and use the final copy of Frozen Lake.");
+	Console.WriteLine("Arctic reward tow: lapped pickups and the Toy Works approach join the next exit without repeating Frozen Lake.");
 }
 
 void CheckWheelRam()
