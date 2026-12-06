@@ -289,6 +289,10 @@ differs. It doesn't compile (no game DLLs there): run `tools/check.sh` before th
 
 ## Status (keep current)
 
+**Owner's next playtest changes (2026-12-06).** The [plan](docs/PLAN.md#next-playtest-changes-2026-12-06) records the final
+tow message, opaque outer blizzard shell, roof Yeti ice cover at half health, Multiplayer AI and Hardcore settings,
+and longer AI firing range. Implementation is pending.
+
 **Layered blizzard (2026-12-06, 0.0.91-dev).** Five nested snowy spheres replace the single opaque shell. The radii are 9, 16,
 25, 37 and 51 units. Each layer is about half opaque and its texture rotates in the opposite direction from its neighbors.
 The layers blend from outside in. Both Half Grip 0.419 compiles, the boss sim and the route check passed. Reviewed the

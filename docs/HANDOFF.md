@@ -4,6 +4,10 @@
 
 For notes-only and documentation-only changes, review the diff and skip compilation, per the owner. See [AGENTS.md](../AGENTS.md).
 
+The [next playtest changes](PLAN.md#next-playtest-changes-2026-12-06) are queued: final tow wording, an opaque outer
+blizzard shell, roof Yeti cover at half health, armed Late Run bots in empty Multiplayer seats with Hardcore enabled,
+and longer AI firing range with balanced accuracy.
+
 0.0.91-dev uses five half-opaque, counter-rotating blizzard shells. The fog and wind-driven flakes still run during the
 hit. Both Half Grip 0.419 compiles, the boss sim and the route check passed. Reviewed the
 [offline comparison](layered-blizzard-preview.jpg). The [live check](TESTING.md#layered-blizzard-0091-dev) is pending.

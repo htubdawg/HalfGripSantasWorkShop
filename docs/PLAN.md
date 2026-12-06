@@ -199,6 +199,20 @@ Live solo and two-player checks are in [TESTING.md](TESTING.md#truck-movement-an
 8. **Truck destruction.** At zero health, have the truck explode, roll over and slide to a stop. Start the wreck with the truck's
    actual velocity at the moment it loses its last health, including if it is destroyed mid-brake-check.
 
+## Next playtest changes (2026-12-06)
+
+1. **Final tow message.** When the reindeer pick up the pack after the truck is destroyed, show
+   `TRUCK DESTROYED, TOWING TO EXIT`. Use the next-phase message for transfers between fights.
+2. **Blizzard layers.** Make the outermost sphere fully opaque. Keep the inner spheres at about 50% opacity so the
+   view fades through successive layers before reaching the edge of the storm.
+3. **Roof Yeti cover.** When the second Yeti reaches half of its own HP, have it create an ice barrier on the roof
+   about half its standing height. Let it duck behind the barrier between attacks and rise to attack.
+4. **Multiplayer field and loadouts.** Use Open World's Multiplayer settings override as a reference for the Workshop.
+   Enable Hardcore mode and fill empty seats in the six-car field with AI using Late Run loadouts. Make sure each
+   bot spawns with a gun.
+5. **AI firing range.** Let bots start firing from farther away so more than one or two can contribute at once.
+   Tune accuracy with distance if needed so a full group still takes a reasonable amount of time to bring down the boss.
+
 ## The run
 
 About 4 minutes. The track length is set by test drives at the speeds the cars actually reach. As a starting point, 6 to 8 km. Phases
