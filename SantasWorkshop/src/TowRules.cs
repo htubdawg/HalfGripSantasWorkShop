@@ -27,7 +27,8 @@ namespace HalfGripSantasWorkshop
 		private const float TractorGap = 85f, RearGap = 30f, RowSpacing = 34f;
 		private const float FinalApproach = 0.90f;
 		private const float LiftTime = 0.5f, MergeEnd = 1.55f, CarryTime = 1.4f;
-		private const float RewardApproachSpeed = 38f;
+		internal const float RewardApproachSpeed = 30f;
+		private const float RewardCruiseSpeed = 170f, MinRewardCruiseTime = 7f;
 		internal const float CruiseHeight = 2.8f;
 		internal const float ReleaseHeight = 1.2f;
 		private const float LiftSpacing = 7f;
@@ -84,6 +85,8 @@ namespace HalfGripSantasWorkshop
 			(start - RowSpacing * (slot / 2), slot % 2 == 0 ? -11f : 11f);
 
 		internal static float RewardApproach(float grid) => grid - RewardApproachSpeed * ReleaseLead;
+
+		internal static float RewardCruiseTime(float span) => Math.Max(MinRewardCruiseTime, span / RewardCruiseSpeed);
 
 		internal readonly struct FlightPickup
 		{
@@ -247,7 +250,7 @@ namespace HalfGripSantasWorkshop
 
 		/// <summary>After the truck is destroyed the Arctic tow uses only the host clock.</summary>
 		internal static float RewardProgress(float begin, float release, float clock) => clock < release - ReleaseLead
-			? FinalApproach * Math.Clamp((clock - begin) / TruckFinaleRules.RewardTowFlight, 0f, 1f)
+			? FinalApproach * Math.Clamp((clock - begin) / (release - begin - ReleaseLead), 0f, 1f)
 			: Mix(FinalApproach, 1f, Math.Clamp(1f - (release - clock) / ReleaseLead, 0f, 1f));
 	}
 }

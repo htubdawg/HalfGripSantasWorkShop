@@ -28,7 +28,7 @@ namespace HalfGripSantasWorkshop
 		private TruckHitch hitch;
 		private Vector3 previousRearPosition;
 		// The last two physics-step poses, with the trailer rotation relative to the tractor so the rendered kingpin stays joined.
-		private Vector3 fixedFrom, fixedTo;
+		private Vector3 fixedFrom, fixedTo, plannedPosition, plannedVelocity;
 		private Quaternion fixedFromRotation, fixedToRotation, trailerFrom, trailerTo;
 		private bool posed;
 		private Quaternion previousRearRotation;
@@ -354,19 +354,13 @@ namespace HalfGripSantasWorkshop
 			{
 				maneuver += BossBrain.CutoffOffset(brain.AttackTime, cutoffSweep);
 			}
-			if (brain.Phase == BossBrain.State.TruckCrash)
-			{
-				maneuver += Mathf.SmoothStep(0f, 8f, brain.CrashAge / BossBrain.CrashDuration);
-			}
 			var front = path.Sample(brain.Distance, maneuver);
 			// Span the tractor's wheelbase so adjacent small spline segments do not steer the pin in steps.
 			Vector3 axis = path.Sample(brain.Distance + 9f).Point - path.Sample(brain.Distance - 9f).Point;
 			Quaternion heading = Quaternion.LookRotation(axis.sqrMagnitude > 0.01f ? axis : front.Forward);
-			if (brain.Phase == BossBrain.State.TruckCrash)
-			{
-				heading *= Quaternion.Euler(0f, Mathf.SmoothStep(0f, 36f, brain.CrashAge / BossBrain.CrashDuration), 0f);
-			}
 			bool jumped = !posed || initial || !gameObject.activeSelf || (front.Point - fixedTo).sqrMagnitude > 40f * 40f;
+			plannedVelocity = !jumped && dt > 0f ? (front.Point - plannedPosition) / dt : Vector3.zero;
+			plannedPosition = front.Point;
 
 			float yaw = TruckHitch.RoadYaw(path.Course, brain.Distance, maneuver, front.Point, heading);
 			bool guided = hitch.Simulates && (brain.Phase is BossBrain.State.Sprinting or BossBrain.State.Regrouping);
@@ -463,6 +457,42 @@ namespace HalfGripSantasWorkshop
 			tractor.SetPositionAndRotation(Vector3.LerpUnclamped(fixedFrom, fixedTo, alpha), Quaternion.SlerpUnclamped(fixedFromRotation, fixedToRotation, alpha));
 			Quaternion relative = Quaternion.Slerp(trailerFrom, trailerTo, alpha);
 			trailer.SetLocalPositionAndRotation(TruckHitch.Origin(relative), relative);
+		}
+
+		internal TruckWreck CaptureWreck()
+		{
+			Vector3 at = tractorBody.position;
+			return new TruckWreck(at.x, at.y, at.z, tractorBody.rotation.eulerAngles.y, plannedVelocity.x, plannedVelocity.z);
+		}
+
+		internal void PoseWreck(TruckWreck wreck, float age, Vector3 hitchAngles)
+		{
+			Vector3 start = new Vector3(wreck.X, wreck.Y, wreck.Z);
+			Vector3 velocity = new Vector3(wreck.VelocityX, 0f, wreck.VelocityZ);
+			Quaternion heading = Quaternion.Euler(0f, wreck.Yaw, 0f);
+			float rollSide = Vector3.Dot(velocity, heading * Vector3.right) < 0f ? 1f : -1f;
+			float roll = Mathf.SmoothStep(0f, 94f, age / 0.95f);
+			Vector3 at = start + velocity * TruckFinaleRules.WreckTravel(age);
+			// Keep the lower outside edge above the road as the rig settles onto its side.
+			at.y += 4.8f * Mathf.Sin(roll * Mathf.Deg2Rad);
+			Quaternion rotation = heading * Quaternion.Euler(0f, Mathf.SmoothStep(0f, 24f, age / 2f) * -rollSide, roll * rollSide);
+			Quaternion relative = Quaternion.Euler(hitchAngles);
+			fixedFrom = posed ? fixedTo : at;
+			fixedFromRotation = posed ? fixedToRotation : rotation;
+			trailerFrom = posed ? trailerTo : relative;
+			fixedTo = at;
+			fixedToRotation = rotation;
+			trailerTo = relative;
+			posed = true;
+			if (!trailerBody.isKinematic)
+			{
+				trailerBody.collisionDetectionMode = CollisionDetectionMode.ContinuousSpeculative;
+				trailerBody.isKinematic = true;
+			}
+			PlaceBody(tractorBody, at, rotation, reset: false);
+			PlaceBody(trailerBody, at + rotation * TruckHitch.Origin(relative), rotation * relative, reset: false);
+			brakeLamp.enabled = barrelLamp.enabled = false;
+			ToStep();
 		}
 
 		private void PoseYeti(BossBrain.Throw attack, float time)
@@ -679,7 +709,7 @@ namespace HalfGripSantasWorkshop
 			{
 				return false;
 			}
-			player.rb.AddForce(tractor.forward * 24f - tractor.right * passSide * 11f + Vector3.up * 3f, ForceMode.VelocityChange);
+			player.rb.AddForce(tractor.forward * 40f - tractor.right * passSide * 17f + Vector3.up * 4f, ForceMode.VelocityChange);
 			link.TakeCrashDamage(RamDamageToDriver);
 			return true;
 		}
@@ -692,13 +722,13 @@ namespace HalfGripSantasWorkshop
 				: float.PositiveInfinity;
 		}
 
-		internal bool Strike(CarControllerNew player, CarLink link, BossBrain.Throw kind, float side, float closing, float attackTime, bool heavy)
+		internal bool Strike(CarControllerNew player, CarLink link, BossBrain.Throw kind, float side, float attackTime, bool heavy)
 		{
 			if (player.rb == null || player.rb.isKinematic || link == null || link.hp <= 0f)
 			{
 				return false;
 			}
-			if (!RamCar(player, kind, side, closing, attackTime, heavy))
+			if (!RamCar(player, kind, side, attackTime, heavy))
 			{
 				return false;
 			}
@@ -706,9 +736,9 @@ namespace HalfGripSantasWorkshop
 			return true;
 		}
 
-		internal bool RamCar(CarControllerNew player, BossBrain.Throw kind, float side, float closing, float attackTime, bool heavy)
+		internal bool RamCar(CarControllerNew player, BossBrain.Throw kind, float side, float attackTime, bool heavy)
 		{
-			if (player == null || player.rb == null || player.rb.isKinematic)
+			if (!BossBrain.IsTruckRam(kind) || player == null || player.rb == null || player.rb.isKinematic)
 			{
 				return false;
 			}
@@ -724,7 +754,8 @@ namespace HalfGripSantasWorkshop
 					return false;
 				}
 				Transform body = besideTractor ? tractor : trailer;
-				player.rb.AddForce((body.right * side * 25f - body.forward * 9f) * force, ForceMode.VelocityChange);
+				Vector3 at = player.rb.worldCenterOfMass - player.transform.forward * 3.5f;
+				player.rb.AddForceAtPosition((body.right * side * 39f - body.forward * 14f) * force, at, ForceMode.VelocityChange);
 				return true;
 			}
 			if (relative.y > 4.5f)
@@ -732,23 +763,12 @@ namespace HalfGripSantasWorkshop
 				return false;
 			}
 			float back = relative.z - Rear;
-			if (kind == BossBrain.Throw.BrakeCheck)
+			if (back < -8f || back > 42f || relative.x * side < 2f || relative.x * side > 13f)
 			{
-				if (!BossBrain.Braking(attackTime) || back < -28f || back > 4f || Mathf.Abs(relative.x) > 7.5f || closing < 6f)
-				{
-					return false;
-				}
-				player.rb.AddForce((-trailer.forward * 24f + Vector3.up * 3f) * force, ForceMode.VelocityChange);
+				return false;
 			}
-			else
-			{
-				if (back < -8f || back > 42f || relative.x * side < 2f || relative.x * side > 13f)
-				{
-					return false;
-				}
-				Vector3 at = player.rb.worldCenterOfMass - player.transform.forward * 3.5f;
-				player.rb.AddForceAtPosition(trailer.right * side * (18f * force), at, ForceMode.VelocityChange);
-			}
+			Vector3 rearAxle = player.rb.worldCenterOfMass - player.transform.forward * 3.5f;
+			player.rb.AddForceAtPosition(trailer.right * side * (29f * force), rearAxle, ForceMode.VelocityChange);
 			return true;
 		}
 

@@ -53,16 +53,16 @@ namespace HalfGripSantasWorkshop
 			return null;
 		}
 
-		/// <summary>The row for a human (by room peer id) or an AI, made on first use; AI are named Elf 1, Elf 2, ... as they turn up.</summary>
+		/// <summary>Creates a row on first use and keeps its latest assigned driver name.</summary>
 		internal Row Get(ulong key, bool human, string name = null)
 		{
 			Row row = Find(key);
 			if (row == null)
 			{
-				row = new Row { Key = key, Human = human, Name = name ?? (human ? "Player" : "Elf " + ++aiCount) };
+				row = new Row { Key = key, Human = human, Name = !string.IsNullOrWhiteSpace(name) ? name : (human ? "Player" : "AI " + ++aiCount) };
 				rows.Add(row);
 			}
-			else if (!string.IsNullOrEmpty(name))
+			else if (!string.IsNullOrWhiteSpace(name))
 			{
 				row.Name = name;
 			}

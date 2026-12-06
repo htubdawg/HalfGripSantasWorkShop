@@ -1,12 +1,15 @@
 # Handoff
 
-## Next session (2026-12-05, `gpt-branch-two`)
+## Next session (2026-12-06, `gpt-branch-two`)
 
 For notes-only and documentation-only changes, review the diff and skip compilation, per the owner. See [AGENTS.md](../AGENTS.md).
 
-The owner's [2026-12-06 playtest checklist](PLAN.md#pending-playtest-follow-up-2026-12-06) is the next gameplay pass.
-It covers the Arctic exit tow, truck-phase ice and attacks, AI driver names, Workshop boarding, Santa's ammo timing and
-the final truck wreck. Implementation and live checks are pending.
+0.0.82-dev implements all eight [2026-12-06 playtest items](PLAN.md#pending-playtest-follow-up-2026-12-06).
+The Arctic tow and release are slower, ice grip is lower, both results screens show assigned driver names, and the truck's
+brake checks rely on contact while its rams push harder. The Workshop boarding sequence is shorter with a larger approach
+lead. Santa's quarters and the wreck's starting velocity are shared with room followers. Use matching builds (protocol 29).
+Both Half Grip 0.419 compiles, the boss sim and the route check passed. The next step is the
+[in-game playthrough](TESTING.md#gameplay-follow-up-0082-dev) in solo and in a two-player room.
 
 0.0.81-dev uses `[Truck] CruiseSpeed` as the straight-line combat ceiling, with advance braking and recovery based on the road
 radius. The truck still uses its own speed during phase sprints, with a faster cornering profile and the same calculation in

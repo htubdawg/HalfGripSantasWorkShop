@@ -338,49 +338,83 @@ static void CheckTruckFinale()
 	}
 	Require(sweeps.Count >= 2 && sweeps[0] == -7f && sweeps[1] == 7f,
 		"The P6 swerves did not alternate with the pack hanging back.");
-	var spots = new HashSet<(float, float)>();
-	for (int i = 0; i < TruckFinaleRules.GiftCount; i++)
+	float lap = boss.Course.Legs[CourseLayout.LakeLoop].Length;
+	Require(boss.GiftDrops == default && Math.Abs(boss.GiftMark(1) - boss.GiftMark(0) - lap / 4f) < 0.01f &&
+		Math.Abs(boss.GiftMark(2) - boss.GiftMark(1) - lap / 4f) < 0.01f,
+		"Santa's drops did not start pending or were not spaced at quarter-lap intervals.");
+	for (int wave = 0; wave < TruckFinaleRules.WaveCount; wave++)
 	{
-		var (distance, lane, drop, land) = TruckFinaleRules.Gift(start, i);
-		Require(spots.Add((distance, lane)) && drop > 0f && land > drop && land < TruckFinaleRules.FlightTime &&
-			BossRoom.ReadResupply(BossRoom.Resupply(i), out int copy) && copy == i,
-			"A Santa gift landed outside the flight or reused another gift's position or index.");
+		while (boss.Distance < boss.GiftMark(wave))
+		{
+			Require(boss.GiftDrop(wave) == 0f, "Santa dropped ammo early.");
+			boss.Tick(Tick, boss.Distance - 100f, boss.Distance - 100f, 90f);
+		}
+		Require(boss.GiftDrop(wave) == boss.FinaleAge, "Santa missed a quarter-lap drop.");
+		for (int lane = 0; lane < 3; lane++)
+		{
+			int index = wave * 3 + lane;
+			Require(TruckFinaleRules.GiftLane(index) == (lane - 1) * 11f &&
+				BossRoom.ReadResupply(BossRoom.Resupply(index), out int copy) && copy == index,
+				"Santa did not drop one claimable present in each lane.");
+		}
 	}
 	Require(!BossRoom.ReadResupply(BossRoom.Resupply(TruckFinaleRules.GiftCount), out _), "An out-of-range gift claim was accepted.");
 	var snapshot = boss.Capture(boss.Elapsed);
 	snapshot.ResupplyTaken = 0b101;
 	snapshot.TruckIce = new[] { new TruckIcePoint(snapshot.Clock - 0.1f, 100f, 400f, 1f, 0f) };
 	Require(BossRoom.Read(BossRoom.Write(snapshot), out BossSnapshot received) && received.FinaleDistance == start &&
-		received.FinaleAge == snapshot.FinaleAge && received.ResupplyTaken == snapshot.ResupplyTaken &&
+		received.FinaleAge == snapshot.FinaleAge && received.GiftDrops == snapshot.GiftDrops && received.ResupplyTaken == snapshot.ResupplyTaken &&
 		received.TruckIce.SequenceEqual(snapshot.TruckIce),
 		"The follower received different resupply timing or collected gifts.");
 	var follower = new BossBrain(new LoopCourse(), 19);
 	follower.Follow(received, 0.2f);
-	Require(follower.TruckTarget && follower.RoofDefeated && follower.FinaleAge > snapshot.FinaleAge,
+	Require(follower.TruckTarget && follower.RoofDefeated && follower.FinaleAge > snapshot.FinaleAge && follower.GiftDrops == boss.GiftDrops,
 		"A late-loading follower did not receive the new target and flight clock.");
 	Require(BossRoom.ReadShot(BossRoom.Shot(5, BossBrain.Zone.Finale, BossBrain.State.TruckFight, 8f),
 		out int shot, out var zone, out var phase, out float damage) && shot == 5 && zone == BossBrain.Zone.Finale &&
 		phase == BossBrain.State.TruckFight && damage == 8f, "The gun claim lost its truck target.");
+	Require(boss.TryBrakeCheck(close), "The truck could not brake for the wreck test.");
+	float cruise = boss.Speed;
+	while (boss.AttackTime < BossBrain.BrakeRelease + 0.30f)
+	{
+		boss.Tick(Tick, boss.Distance - 100f, boss.Distance - 100f, 90f);
+	}
+	float impactSpeed = boss.Speed;
+	float impactDistance = boss.Distance;
+	Require(impactSpeed < 0.7f * cruise && !BossBrain.IsTruckRam(BossBrain.Throw.BrakeCheck),
+		"The brake check must slow sharply without activating a scripted ram.");
 	Require(boss.Hit(BossBrain.TruckDurability - 1f) && boss.TruckTarget && boss.Health > 0f && boss.Hit(1.01f) &&
 		boss.Phase == BossBrain.State.TruckCrash && !boss.Hit(1f) && boss.Health == 0f,
 		"The shared truck bar failed to trigger exactly one crash.");
-	for (int i = 0; i < 150; i++)
+	var wreckState = boss.Capture(boss.Elapsed);
+	wreckState.Wreck = new TruckWreck(25f, 0f, 11f, 35f, 6f, 14f);
+	Require(BossRoom.Read(BossRoom.Write(wreckState), out BossSnapshot replay) && replay.Wreck.Equals(wreckState.Wreck),
+		"The room lost the wreck's starting pose or momentum.");
+	Require(Math.Abs(TruckFinaleRules.WreckTravel(Tick) / Tick - 1f) < 0.01f &&
+		TruckFinaleRules.WreckTravel(BossBrain.CrashDuration) == TruckFinaleRules.WreckTravel(TruckFinaleRules.WreckSlideTime),
+		"The wreck should carry its initial velocity before slowing to a stop.");
+	for (float age = 0f; age < BossBrain.CrashDuration + Tick; age += Tick)
 	{
 		boss.Tick(Tick, boss.Distance, boss.Distance, 90f);
 	}
+	Require(Math.Abs(boss.Distance - impactDistance - impactSpeed * TruckFinaleRules.WreckTravel(BossBrain.CrashDuration)) < 0.02f,
+		"A wreck during a brake check should coast from the reduced speed at impact.");
 	Require(boss.TruckGone && boss.Phase == BossBrain.State.Cleared && boss.CurrentZone == BossBrain.Zone.ArcticExit &&
 		float.IsFinite(boss.ZoneStart(BossBrain.Zone.ArcticExit)), "The crash did not open the Arctic reward road.");
 	const float begin = 50f;
-	float rewardRelease = begin + TruckFinaleRules.RewardTowFlight + TowRules.ReleaseLead;
+	float rewardRelease = begin + TowRules.RewardCruiseTime(0f) + TowRules.ReleaseLead;
 	Require(TowRules.RewardProgress(begin, rewardRelease, begin) == 0f &&
 		TowRules.RewardProgress(begin, rewardRelease, rewardRelease - Tick) < 1f &&
 		TowRules.RewardProgress(begin, rewardRelease, rewardRelease) == 1f,
 		"The reward tow did not complete on its own clock after the truck stopped.");
 	float exit = boss.ZoneStart(BossBrain.Zone.ArcticExit);
+	Require(TowRules.RewardCruiseTime(4500f) > 3f * TowRules.RewardCruiseTime(500f),
+		"A long Arctic tow should get more cruise time than a short hop.");
 	float rewardLandingSpeed = (exit - TowRules.RewardApproach(exit)) / TowRules.ReleaseLead;
 	float phaseLandingSpeed = (exit - TowRules.AirApproach(exit)) / TowRules.AirReleaseLead;
-	Require(rewardLandingSpeed >= 0.8f * phaseLandingSpeed && rewardLandingSpeed < phaseLandingSpeed,
-		"The Arctic landing should be slightly slower than a regular phase landing.");
+	Require(Math.Abs(rewardLandingSpeed - TowRules.RewardApproachSpeed) < 0.01f &&
+		rewardLandingSpeed <= 0.75f * phaseLandingSpeed,
+		"The Arctic landing should be slower than a regular phase landing and match its rollout speed.");
 	var rewardTow = new PhaseTow
 	{
 		Destination = BossBrain.Zone.ArcticExit, Begin = begin, Release = rewardRelease, PackStart = boss.Distance,
@@ -991,7 +1025,10 @@ static void CheckResults()
 	var me = stats.Get(42UL, true, "Host");
 	var elf = stats.Get(RunStats.AiKey | 7UL, false);
 	var other = stats.Get(99UL, true, "Guest");
-	Require(elf.Name == "Elf 1" && stats.Get(RunStats.AiKey | 8UL, false).Name == "Elf 2", "AI rows weren't named in turn.");
+	Require(elf.Name == "AI 1" && stats.Get(elf.Key, false, "UnclePecos") == elf && elf.Name == "UnclePecos" &&
+		stats.Get(RunStats.AiKey | 8UL, false, "Plague").Name == "Plague", "AI rows lost their assigned names.");
+	Require(BossRoom.ReadResult(BossRoom.Result(1532, RunStats.Outcome.Won, elf), out _, out _, out var copiedAi) &&
+		copiedAi.Name == "UnclePecos" && !copiedAi.Human, "The host's assigned AI name did not survive the room packet.");
 	var order = stats.Ordered(99UL);
 	Require(order[0] == other && order[1] == me && !order[2].Human && order.Count == 4, "The results weren't humans first, this machine on top.");
 	Require(RunStats.MedalFor(300f, true) == RunStats.Medal.Gold && RunStats.MedalFor(400f, true) == RunStats.Medal.Silver &&

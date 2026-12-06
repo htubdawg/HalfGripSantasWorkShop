@@ -36,15 +36,19 @@ namespace HalfGripSantasWorkshop
 
 		internal float Grip(Vector3 position, bool localDriver)
 		{
-			if (Finale != null && Finale.OnIce(position))
-			{
-				return 0.35f;
-			}
 			if (OnIceSpill(position))
 			{
 				return IceSpill.Grip;
 			}
-			return localDriver && (frontIced || frostLeft > 0f || OnSlick(position)) ? 0.55f : 1f;
+			if (Finale != null && Finale.OnIce(position))
+			{
+				return TruckFinaleRules.IceGrip;
+			}
+			if (OnSlick(position))
+			{
+				return 0.20f;
+			}
+			return localDriver && (frontIced || frostLeft > 0f) ? 0.55f : 1f;
 		}
 
 		private bool OnIceSpill(Vector3 position)

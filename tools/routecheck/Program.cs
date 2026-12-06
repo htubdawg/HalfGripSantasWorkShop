@@ -936,8 +936,8 @@ static float CheckTowVehicleClearance(string section, Func<int, float, (Vector3 
 
 static void CheckArcticTow(ChasePath path, float grid)
 {
-	const float Release = TruckFinaleRules.RewardTowFlight + TowRules.ReleaseLead;
 	float packStart = grid - 510f;
+	float release = TowRules.RewardCruiseTime(TowRules.RewardApproach(grid) - packStart) + TowRules.ReleaseLead;
 	var starts = new (float Distance, float Lane, float Speed, float SideSpeed)?[TowRules.TransferSlots];
 	for (int slot = 0; slot < starts.Length; slot++)
 	{
@@ -945,17 +945,17 @@ static void CheckArcticTow(ChasePath path, float grid)
 		starts[slot] = (spot.Distance + 7f * slot, -spot.Lane, 48f + 3f * slot, 0f);
 	}
 	int lifts = TowRules.FormationLifts(starts);
-	float angle = CheckTowVehicleClearance("Arctic exit", Sample, Release, 0.14f);
+	float angle = CheckTowVehicleClearance("Arctic exit", Sample, release, 0.14f);
 	Require(angle < 30.2f, $"The Arctic tow lifted the team's center out of the cockpit at {angle:0.0}°.");
 
 	(Vector3 Point, Vector3 Forward) Sample(int slot, float time)
 	{
 		var start = starts[slot].Value;
 		var pickup = new TowRules.Pickup((start.Distance, start.Lane, TowRules.ReleaseHeight), (start.Speed, start.SideSpeed, 0f));
-		float progress = TowRules.RewardProgress(0f, Release, time);
+		float progress = TowRules.RewardProgress(0f, release, time);
 		float front = TowRules.RewardFormationFront(packStart, grid, progress);
 		var (distance, lane, height) = TowRules.TransferPose(pickup, front, slot, TowRules.LiftLevel(lifts, slot), progress, time);
-		var road = path.Sample(distance + Math.Max(0f, time - Release) * TowRules.TransferRolloutSpeed, lane);
+		var road = path.Sample(distance + Math.Max(0f, time - release) * TowRules.RewardApproachSpeed, lane);
 		return (road.Point + Vector3.up * height, road.Forward);
 	}
 }

@@ -419,7 +419,8 @@ namespace HalfGripSantasWorkshop
 				SetPose(body, position, heading);
 				if (progress >= 1f)
 				{
-					Unhook(rescue, position, road.Forward, TowRules.TransferRolloutSpeed, distance);
+					float rolloutSpeed = flightGrid.HasValue ? TowRules.TransferRolloutSpeed : TowRules.RewardApproachSpeed;
+					Unhook(rescue, position, road.Forward, rolloutSpeed, distance);
 					rescues.RemoveAt(i);
 				}
 			}

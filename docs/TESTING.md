@@ -6,6 +6,23 @@ the owner's results in `CLAUDE.md`'s Status. See the build sequence in [PLAN.md]
 Setup: HalfGripTools 1.0.6, `SantasWorkshop/` in `<game>\BepInEx\HalfGripMods\`, `Debug.VerboseLog=true` in the mod's cfg. The log is
 `BepInEx\LogOutput.log`.
 
+## Gameplay follow-up (0.0.82-dev)
+
+Use matching builds for the two-player room. Replay the same sections solo to compare handling and results.
+
+- [ ] In Toy Works, watch the truck pull slightly farther ahead and the Yeti reach the roof sooner. Check that the takeoff, landing
+  and gift stay lined up while following at normal speed.
+- [ ] Steer across a barrel spill and the truck's ice. Compare grip in each patch and as the tires return to dry road.
+- [ ] Let a side ram land and check the stronger shove. During a brake check, dodge just clear of the rear bumper, then repeat
+  with contact. A clear dodge should leave the car untouched.
+- [ ] Leave the truck alive through the first full Frozen Lake lap of the truck fight. Count three ammo presents across the lanes
+  at each quarter mark through three-quarters. Confirm pickups and wave timing agree on both screens.
+- [ ] Finish the truck once at cruising speed and once during a brake check. Check that the explosion starts at the truck, the
+  truck rolls and slides to a stop, and the slower wreck travels less far. Compare both screens in the room.
+- [ ] Let the final tow pick up drivers at different points. Check that the tow moves slower through the lap and that the cars
+  roll out smoothly before the Arctic exit turn.
+- [ ] Compare assigned AI names with their solo and room results rows, including on the guest's screen.
+
 ## Truck cornering (0.0.81-dev)
 
 - With `[Truck] CruiseSpeed = 158`, watch the truck approach a tight North Pole bend. It should brake before turning, then

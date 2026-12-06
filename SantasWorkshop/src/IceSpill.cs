@@ -3,7 +3,7 @@ namespace HalfGripSantasWorkshop
 	/// <summary>The ice mesh and grip check use the same triangle fan in road-local units.</summary>
 	internal static class IceSpill
 	{
-		internal const float Grip = 0.24f;
+		internal const float Grip = 0.14f;
 		internal const float Life = 4f;
 		internal const float RollTime = 1.26f;
 		internal static readonly (float X, float Z)[] Rim =

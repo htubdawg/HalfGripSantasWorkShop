@@ -115,13 +115,18 @@ namespace HalfGripSantasWorkshop
 				if (!table.Ready) return;
 
 				var stockHumans = new Dictionary<ulong, (string Name, int State, float Time, string Total)>();
-				int stockAi = 0, index = 0;
+				var stockAllies = new Dictionary<string, (int State, float Time)>(StringComparer.Ordinal);
+				int index = 0;
 				foreach (object line in (IEnumerable)nativeResults.GetValue(null))
 				{
 					if (index >= ___resultCells.Length) break;
 					if ((bool)lineAi.GetValue(line))
 					{
-						stockAi++;
+						string name = (string)lineName.GetValue(line);
+						if (!string.IsNullOrWhiteSpace(name))
+						{
+							stockAllies[name] = ((int)lineState.GetValue(line), (float)lineTime.GetValue(line));
+						}
 					}
 					else
 					{
@@ -136,19 +141,26 @@ namespace HalfGripSantasWorkshop
 				var allies = new List<(RunStats.Row Stats, string Name, float Finish, string Time, string Total)>();
 				foreach (RunStats.Row row in stats.Ordered(Net.LocalId))
 				{
+					if (!row.Human)
+					{
+						stockAllies.Remove(row.Name, out var stockAlly);
+						float allyFinish = row.Finished ? row.Time : StockFinish(stockAlly.State, stockAlly.Time);
+						allies.Add((row, row.Name, allyFinish, TimeLabel(allyFinish, stockAlly.State, over), ""));
+						continue;
+					}
 					stockHumans.Remove(row.Key, out var stock);
 					float finish = row.Finished ? row.Time : StockFinish(stock.State, stock.Time);
-					var rowsForDriver = row.Human ? humans : allies;
-					rowsForDriver.Add((row, stock.Name ?? row.Name, finish, TimeLabel(finish, stock.State, over), stock.Total));
+					humans.Add((row, stock.Name ?? row.Name, finish, TimeLabel(finish, stock.State, over), stock.Total));
 				}
 				foreach (var stock in stockHumans.Values)
 				{
 					float finish = StockFinish(stock.State, stock.Time);
 					humans.Add((null, stock.Name, finish, TimeLabel(finish, stock.State, over), stock.Total));
 				}
-				for (int ai = allies.Count; ai < stockAi; ai++)
+				foreach (var stock in stockAllies)
 				{
-					allies.Add((null, "Elf " + (ai + 1), float.NaN, over ? "—" : "RACING", ""));
+					float finish = StockFinish(stock.Value.State, stock.Value.Time);
+					allies.Add((null, stock.Key, finish, TimeLabel(finish, stock.Value.State, over), ""));
 				}
 				var rows = humans;
 				rows.AddRange(allies);

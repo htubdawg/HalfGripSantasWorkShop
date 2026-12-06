@@ -10,7 +10,7 @@ namespace HalfGripSantasWorkshop
 		internal const float Pickup = 16f / 24f;
 		internal const float GrabDuration = 27f / 24f;
 		internal const float RunCycle = 20f / 24f;
-		internal const float RunDuration = 4.05f;
+		internal const float RunDuration = 3.5f;
 		internal const float ActorStart = 116f;
 		internal const float ActorExit = 260f;
 
@@ -20,15 +20,16 @@ namespace HalfGripSantasWorkshop
 		// truck's distance (BossBrain.WorkshopScene), so it lines up on every machine and the Yeti always lands in the bay.
 
 		/// <summary>From the loading passage out past the hall's far end, beside the factory wall (s).</summary>
-		internal const float OutRunDuration = 3f;
+		internal const float OutRunDuration = 2.25f;
 		/// <summary>The leap from the snow beside the hall into the rear bay (s).</summary>
-		internal const float LeapDuration = 1f;
+		internal const float LeapDuration = 0.85f;
 		/// <summary>Grab, run, run out and leap: the scene's length in seconds of the truck's crawl.</summary>
 		internal const float SceneDuration = GrabDuration + RunDuration + OutRunDuration + LeapDuration;
 		/// <summary>Where the Yeti takes off, in the hall's frame: past its far end on the factory side.</summary>
 		internal const float LeapX = 34f, LeapZ = 362f;
 		/// <summary>The truck's crawl through the hall while the scene plays (units/s).</summary>
-		internal const float BoardSpeed = 45f;
+		internal const float BoardSpeed = 53.5f;
+		internal const float TowTruckLead = 155f;
 		/// <summary>The tractor's distance past the hall's anchor when the Yeti lands, so the rear bay is just past the take-off.</summary>
 		internal const float BoardAhead = 440f;
 

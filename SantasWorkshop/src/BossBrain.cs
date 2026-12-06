@@ -13,7 +13,7 @@ namespace HalfGripSantasWorkshop
 
 		internal const float MaxHealth = 100f;
 		internal const float TruckDurability = 24f;
-		internal const float CrashDuration = 1.35f;
+		internal const float CrashDuration = TruckFinaleRules.WreckSlideTime + 0.4f;
 		internal const float MinHealthScale = 0.25f;
 		internal const float MaxHealthScale = 4f;
 		/// <summary>
@@ -113,8 +113,20 @@ namespace HalfGripSantasWorkshop
 		internal bool TruckTarget => Phase == State.TruckFight;
 		internal float FinaleDistance { get; private set; }
 		internal float FinaleAge => RoofDefeated ? Math.Max(0.001f, Elapsed - finaleAt) : 0f;
+		internal (float First, float Second, float Third) GiftDrops { get; private set; }
+		private float FinaleLapStart => Math.Max(FinaleDistance,
+			ZoneStart(Zone.Finale) + course.Legs[CourseLayout.VillageToLake].Length - CourseLayout.HallLocal - WorkshopStageLayout.Exit);
+		internal float GiftMark(int wave) =>
+			TruckFinaleRules.WaveDistance(FinaleLapStart, course.Legs[CourseLayout.LakeLoop].Length, wave);
+
+		internal float GiftDrop(int wave) => wave switch
+		{
+			0 => GiftDrops.First,
+			1 => GiftDrops.Second,
+			_ => GiftDrops.Third,
+		};
 		internal float CrashAge => float.IsNegativeInfinity(crashAt) ? 0f : Math.Max(0.001f, Elapsed - crashAt);
-		private float finaleAt = float.NegativeInfinity, crashAt = float.NegativeInfinity;
+		private float finaleAt = float.NegativeInfinity, crashAt = float.NegativeInfinity, crashSpeed;
 		internal Zone CurrentZone { get; private set; }
 		internal Throw Attack { get; private set; }
 		internal float AttackTime { get; private set; }
@@ -138,6 +150,7 @@ namespace HalfGripSantasWorkshop
 		/// </summary>
 		internal bool TwoYeti => CurrentZone == Zone.Finale;
 		internal static bool IsTruckAttack(Throw kind) => kind is Throw.BrakeCheck or Throw.Pit or Throw.Cutoff;
+		internal static bool IsTruckRam(Throw kind) => kind is Throw.Pit or Throw.Cutoff;
 		internal static float ReleaseTime(Throw kind) => kind switch
 		{
 			Throw.Cutoff => CutoffRelease,
@@ -371,8 +384,8 @@ namespace HalfGripSantasWorkshop
 			course.Commit(TruckGone ? Math.Max(Distance, leaderDistance) : Distance, WantsExit);
 			if (Phase == State.TruckCrash)
 			{
-				Speed = MoveToward(Speed, 0f, 110f * dt);
-				Distance += Speed * dt;
+				Speed = crashSpeed * Math.Max(0f, 1f - CrashAge / TruckFinaleRules.WreckSlideTime);
+				Distance = transferStartedAt + crashSpeed * TruckFinaleRules.WreckTravel(CrashAge);
 				if (CrashAge >= CrashDuration)
 				{
 					Phase = State.Cleared;
@@ -454,7 +467,7 @@ namespace HalfGripSantasWorkshop
 			}
 			else if (Attack == Throw.BrakeCheck && Braking(AttackTime + dt))
 			{
-				targetSpeed = Math.Min(targetSpeed, 26f);
+				targetSpeed = Math.Min(targetSpeed, 14f);
 			}
 			if (Elapsed < debrisSlowUntil)
 			{
@@ -542,13 +555,18 @@ namespace HalfGripSantasWorkshop
 			float speed = roadSpeed;
 			if (Attack == Throw.BrakeCheck && Braking(AttackTime + dt))
 			{
-				speed = Math.Min(speed, 32f);
+				speed = Math.Min(speed, 14f);
 			}
 			if (Elapsed < debrisSlowUntil)
 			{
 				speed = Math.Min(speed, 35f);
 			}
 			DriveCombat(dt, roadSpeed, speed);
+			var drops = GiftDrops;
+			if (drops.First == 0f && Distance >= GiftMark(0)) drops.First = FinaleAge;
+			if (drops.Second == 0f && Distance >= GiftMark(1)) drops.Second = FinaleAge;
+			if (drops.Third == 0f && Distance >= GiftMark(2)) drops.Third = FinaleAge;
+			GiftDrops = drops;
 			if (Attack != Throw.None)
 			{
 				float previous = AttackTime;
@@ -578,7 +596,7 @@ namespace HalfGripSantasWorkshop
 			{
 				Clock = clock, Distance = Distance, Speed = Speed, Acceleration = acceleration, Health = Health, CombatTime = CombatTime, Door = Door,
 				ConfigScale = ConfigScale, Phase = Phase, Zone = CurrentZone, FieldCars = FieldCars, TruckGone = TruckGone,
-				FinaleAge = FinaleAge, FinaleDistance = FinaleDistance, CrashAge = CrashAge,
+				FinaleAge = FinaleAge, FinaleDistance = FinaleDistance, GiftDrops = GiftDrops, CrashAge = CrashAge,
 				Decisions = forks,
 			};
 		}
@@ -633,6 +651,7 @@ namespace HalfGripSantasWorkshop
 			ConfigScale = Math.Clamp(s.ConfigScale, MinHealthScale, MaxHealthScale);
 			TruckGone = s.TruckGone;
 			FinaleDistance = s.FinaleDistance;
+			GiftDrops = s.GiftDrops;
 			finaleAt = s.FinaleAge > 0f ? Elapsed - s.FinaleAge - age : float.NegativeInfinity;
 			crashAt = s.CrashAge > 0f ? Elapsed - s.CrashAge - age : float.NegativeInfinity;
 		}
@@ -781,6 +800,7 @@ namespace HalfGripSantasWorkshop
 				{
 					Phase = State.TruckCrash;
 					crashAt = Elapsed;
+					crashSpeed = Speed;
 				}
 				else if (CurrentZone == Zone.Finale)
 				{

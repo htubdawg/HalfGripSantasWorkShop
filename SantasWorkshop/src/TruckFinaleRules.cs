@@ -6,25 +6,41 @@ namespace HalfGripSantasWorkshop
 	internal static class TruckFinaleRules
 	{
 		internal const int GiftCount = 9;
-		internal const float FlightTime = 7.8f;
+		internal const int WaveCount = 3;
+		internal const float FlightTime = 2.3f;
 		internal const float GiftFallTime = 0.95f;
 		internal const float GiftLife = 26f;
+		internal const float GiftLead = 70f, SleighSpeed = 138f;
 		internal const float IceLife = 2.8f, IceHalfWidth = 4.4f;
-		internal const float RewardTowFlight = 4f;
+		internal const float IceGrip = 0.16f;
 
-		internal static float FlightDistance(float start, float age) => start - 112f + age * 138f;
+		internal static float WaveDistance(float start, float lapLength, int wave) => start + lapLength * (wave + 1) / 4f;
+
+		internal static float FlightDistance(float mark, float age) => mark - GiftLead + age * SleighSpeed;
 
 		internal static float FlightHeight(float age)
 		{
-			float fromDropHeight = Math.Clamp(Math.Max(2f - age, age - 5.8f) / 2f, 0f, 1f);
+			float fromDropHeight = Math.Clamp(age / FlightTime, 0f, 1f);
 			return 19f + 32f * fromDropHeight * fromDropHeight;
 		}
 
-		internal static (float Distance, float Lane, float Drop, float Land) Gift(float start, int index)
+		internal static float GiftLane(int index) => (index % 3 - 1) * 11f;
+
+		internal const float WreckSlideTime = 2.8f;
+
+		/// <summary>Seconds of travel at the starting velocity, integrating a steady deceleration to rest.</summary>
+		internal static float WreckTravel(float age)
 		{
-			int wave = index / 3;
-			float drop = 1.4f + 1.85f * wave;
-			return (FlightDistance(start, drop) + 70f, (index % 3 - 1) * 11f, drop, drop + GiftFallTime);
+			float time = Math.Clamp(age, 0f, WreckSlideTime);
+			return time * (1f - time / (2f * WreckSlideTime));
 		}
+	}
+
+	internal readonly struct TruckWreck
+	{
+		internal readonly float X, Y, Z, Yaw, VelocityX, VelocityZ;
+
+		internal TruckWreck(float x, float y, float z, float yaw, float velocityX, float velocityZ) =>
+			(X, Y, Z, Yaw, VelocityX, VelocityZ) = (x, y, z, yaw, velocityX, velocityZ);
 	}
 }

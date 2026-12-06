@@ -86,19 +86,28 @@ namespace HalfGripSantasWorkshop
 		internal void Resupply(BossBrain brain)
 		{
 			float age = brain.FinaleAge;
-			bool flying = sleigh != null && brain.TruckTarget && age < TruckFinaleRules.FlightTime;
+			int wave = 0;
+			for (int next = 1; next < TruckFinaleRules.WaveCount && brain.GiftDrop(next) > 0f; next++)
+			{
+				wave = next;
+			}
+			float dropTime = brain.GiftDrop(wave);
+			float flightAge = age - dropTime;
+			bool flying = sleigh != null && brain.TruckTarget && dropTime > 0f && flightAge < TruckFinaleRules.FlightTime;
 			if (flying)
 			{
-				var road = path.Sample(TruckFinaleRules.FlightDistance(brain.FinaleDistance, age));
-				float y = TruckFinaleRules.FlightHeight(age);
+				var road = path.Sample(TruckFinaleRules.FlightDistance(brain.GiftMark(wave), flightAge));
+				float y = TruckFinaleRules.FlightHeight(flightAge);
+				const float LookAhead = 0.1f;
 				sleigh.transform.SetPositionAndRotation(road.Point + Vector3.up * y,
-					Quaternion.LookRotation(road.Forward + Vector3.up * (TruckFinaleRules.FlightHeight(age + 0.1f) - y) / 13.8f));
+					Quaternion.LookRotation(road.Forward + Vector3.up * (TruckFinaleRules.FlightHeight(flightAge + LookAhead) - y) /
+						(TruckFinaleRules.SleighSpeed * LookAhead)));
 				if (!sleigh.gameObject.activeSelf)
 				{
 					sleigh.gameObject.SetActive(true);
 					bells.Play();
 				}
-				sleigh.Pose(age);
+				sleigh.Pose(flightAge);
 			}
 			else if (sleigh != null && sleigh.gameObject.activeSelf)
 			{
@@ -107,13 +116,15 @@ namespace HalfGripSantasWorkshop
 
 			for (int i = 0; i < gifts.Length; i++)
 			{
-				var (distance, lane, drop, land) = TruckFinaleRules.Gift(brain.FinaleDistance, i);
-				bool shown = brain.TruckTarget && age >= drop && age <= land + TruckFinaleRules.GiftLife && (Taken & (1 << i)) == 0;
+				float drop = brain.GiftDrop(i / 3);
+				float giftAge = age - drop;
+				bool shown = brain.TruckTarget && drop > 0f && giftAge <= TruckFinaleRules.GiftFallTime + TruckFinaleRules.GiftLife &&
+					(Taken & (1 << i)) == 0;
 				if (shown)
 				{
-					float fall = Mathf.Clamp01((age - drop) / (land - drop));
-					float height = Mathf.Lerp(TruckFinaleRules.FlightHeight(drop) - 1f, 1.24f, fall * fall);
-					var road = path.Sample(distance - 70f * (1f - fall), lane * fall);
+					float fall = Mathf.Clamp01(giftAge / TruckFinaleRules.GiftFallTime);
+					float height = Mathf.Lerp(TruckFinaleRules.FlightHeight(0f) - 1f, 1.24f, fall * fall);
+					var road = path.Sample(brain.GiftMark(i / 3) - TruckFinaleRules.GiftLead * (1f - fall), TruckFinaleRules.GiftLane(i) * fall);
 					gifts[i].SetPositionAndRotation(road.Point + Vector3.up * height,
 						Quaternion.LookRotation(road.Forward) * Quaternion.Euler(0f, 45f + 120f * fall, 30f * Mathf.Sin(fall * Mathf.PI)));
 				}
@@ -130,12 +141,13 @@ namespace HalfGripSantasWorkshop
 			{
 				return false;
 			}
-			var (distance, lane, _, land) = TruckFinaleRules.Gift(brain.FinaleDistance, index);
-			if (brain.FinaleAge < land || brain.FinaleAge > land + TruckFinaleRules.GiftLife)
+			float drop = brain.GiftDrop(index / 3);
+			float age = brain.FinaleAge - drop;
+			if (drop <= 0f || age < TruckFinaleRules.GiftFallTime || age > TruckFinaleRules.GiftFallTime + TruckFinaleRules.GiftLife)
 			{
 				return false;
 			}
-			return (car - path.Sample(distance, lane).Point).sqrMagnitude <= range * range;
+			return (car - path.Sample(brain.GiftMark(index / 3), TruckFinaleRules.GiftLane(index)).Point).sqrMagnitude <= range * range;
 		}
 
 		internal void Collect(int index) => Taken |= (ushort)(1 << index);

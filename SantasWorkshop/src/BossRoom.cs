@@ -15,6 +15,8 @@ namespace HalfGripSantasWorkshop
 		public int FieldCars;
 		public bool TruckGone;
 		public float FinaleAge, FinaleDistance, CrashAge;
+		public (float First, float Second, float Third) GiftDrops;
+		public TruckWreck Wreck;
 		public ushort ResupplyTaken;
 		public TruckIcePoint[] TruckIce;
 		/// <summary>The host's fork decisions so far, in order (true: the exit), so every machine unrolls the same road.</summary>
@@ -174,7 +176,7 @@ namespace HalfGripSantasWorkshop
 		internal const byte Tag = 0xB5;
 
 		/// <summary>The messages' layout and meaning. Raise it with any change to what they carry.</summary>
-		internal const byte Version = 28;
+		internal const byte Version = 29;
 
 		/// <summary>How often the host sends its state, in seconds.</summary>
 		internal const float StateInterval = 0.1f;
@@ -288,6 +290,15 @@ namespace HalfGripSantasWorkshop
 			w.Write(s.FinaleAge);
 			w.Write(s.FinaleDistance);
 			w.Write(s.CrashAge);
+			w.Write(s.GiftDrops.First);
+			w.Write(s.GiftDrops.Second);
+			w.Write(s.GiftDrops.Third);
+			w.Write(s.Wreck.X);
+			w.Write(s.Wreck.Y);
+			w.Write(s.Wreck.Z);
+			w.Write(s.Wreck.Yaw);
+			w.Write(s.Wreck.VelocityX);
+			w.Write(s.Wreck.VelocityZ);
 			w.Write(s.ResupplyTaken);
 			int icePoints = Math.Min(s.TruckIce?.Length ?? 0, TruckIceHistory);
 			w.Write((byte)icePoints);
@@ -389,6 +400,8 @@ namespace HalfGripSantasWorkshop
 				s.FinaleAge = r.ReadSingle();
 				s.FinaleDistance = r.ReadSingle();
 				s.CrashAge = r.ReadSingle();
+				s.GiftDrops = (r.ReadSingle(), r.ReadSingle(), r.ReadSingle());
+				s.Wreck = new TruckWreck(r.ReadSingle(), r.ReadSingle(), r.ReadSingle(), r.ReadSingle(), r.ReadSingle(), r.ReadSingle());
 				s.ResupplyTaken = r.ReadUInt16();
 				int icePoints = r.ReadByte();
 				if (icePoints > TruckIceHistory)
@@ -503,6 +516,11 @@ namespace HalfGripSantasWorkshop
 					Finite(s.Clock) && Finite(s.Distance) && Finite(s.Speed) && Finite(s.Acceleration) && Finite(s.Health) && Finite(s.CombatTime) &&
 					Finite(s.Door) && Finite(s.ConfigScale) && Finite(s.RamLane) && Finite(s.FinaleDistance) &&
 					Finite(s.FinaleAge) && s.FinaleAge >= 0f && Finite(s.CrashAge) && s.CrashAge >= 0f &&
+					Finite(s.GiftDrops.First) && Finite(s.GiftDrops.Second) && Finite(s.GiftDrops.Third) &&
+					s.GiftDrops.First >= 0f && s.GiftDrops.First <= s.FinaleAge && s.GiftDrops.Second >= 0f &&
+					s.GiftDrops.Second <= s.FinaleAge && s.GiftDrops.Third >= 0f && s.GiftDrops.Third <= s.FinaleAge &&
+					Finite(s.Wreck.X) && Finite(s.Wreck.Y) && Finite(s.Wreck.Z) && Finite(s.Wreck.Yaw) &&
+					Finite(s.Wreck.VelocityX) && Finite(s.Wreck.VelocityZ) &&
 					s.ResupplyTaken < (1 << TruckFinaleRules.GiftCount) &&
 					Finite(s.HitchPitch) && Finite(s.HitchYaw) && Finite(s.HitchRoll);
 			}

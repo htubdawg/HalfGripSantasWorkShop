@@ -89,7 +89,7 @@ namespace HalfGripSantasWorkshop
 
 		private static string SoloTable(RunStats stats)
 		{
-			const string Columns = "<pos=4.8em>{0}<pos=9.5em>{1}<pos=14.2em>{2}<pos=20.1em>{3}<pos=23.9em>{4}";
+			const string Columns = "<pos=9em>{0}<pos=13.7em>{1}<pos=18.4em>{2}<pos=24.3em>{3}<pos=28.1em>{4}";
 			var table = new StringBuilder("<align=left><color=#B9B9B9>DRIVER");
 			table.AppendFormat(Columns, "DAMAGE", "DODGES", "RESPAWNS", "TIME", "MEDAL").Append("</color>");
 			foreach (RunStats.Row row in stats.Ordered(0UL))
@@ -153,7 +153,7 @@ namespace HalfGripSantasWorkshop
 				__state = __instance.skin;
 				TooltipSkin tableSkin = __state.Recoloured(__state.tint);
 				tableSkin.maxWidth = rect.rect.width * 0.90f;
-				tableSkin.fontSize = Mathf.Min(tableSkin.fontSize, tableSkin.maxWidth / 30f);
+				tableSkin.fontSize = Mathf.Min(tableSkin.fontSize, tableSkin.maxWidth / 34f);
 				__instance.skin = tableSkin;
 			}
 

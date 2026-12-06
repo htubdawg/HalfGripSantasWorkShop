@@ -292,7 +292,16 @@ differs. It doesn't compile (no game DLLs there): run `tools/check.sh` before th
 **Owner playtest report (2026-12-06).** The next pass calls for a slower Arctic exit tow, stronger ice grip
 loss and truck rams, AI driver names in results, contact-driven brake checks, a quicker Workshop boarding scene, staggered
 Santa ammo drops and a truck wreck that carries through its velocity at destruction. See the
-[pending playtest checklist](docs/PLAN.md#pending-playtest-follow-up-2026-12-06). Documentation reviewed. Implementation and playtesting are pending.
+[playtest checklist](docs/PLAN.md#pending-playtest-follow-up-2026-12-06).
+
+**Gameplay follow-up (0.0.82-dev).** The Arctic tow gives longer trips more flight time and releases at 30 units/s. Barrels,
+road slicks and the finale trail use 14%, 20% and 16% tire grip respectively. Solo and room results use each car's assigned
+name from `CarSkinController.carName`. Truck rams impart a stronger push, and brake checks use the rig's solid colliders.
+The truck builds a slightly larger lead into Toy Works and the boarding scene is shorter. Santa drops three presents per wave
+at the quarter-lap marks from the truck phase's starting position on Frozen Lake, or from the merge if the fight starts before it.
+At zero health the truck explodes, rolls and slides from its last moving pose. The host shares the wave times and initial wreck
+motion using room protocol 29. Both Half Grip 0.419 compiles, the boss sim and the route check passed.
+Live checks are in [TESTING.md](docs/TESTING.md#gameplay-follow-up-0082-dev).
 
 **Truck cornering (0.0.81-dev).** The host's cruise setting is the straight-line ceiling in combat. The truck looks ahead at the
 course radius, brakes on approach and accelerates away from bends. Scripted phase sprints have their own faster pace and also

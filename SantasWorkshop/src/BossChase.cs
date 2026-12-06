@@ -433,7 +433,12 @@ namespace HalfGripSantasWorkshop
 			guidance.PointDriver(player.transform, playerDistance, playerSpeed);
 			props.Tick(Clock);
 			bool visible = !brain.TruckGone;
-			if (visible)
+			if (brain.Phase == BossBrain.State.TruckCrash)
+			{
+				Vector3 hitch = follower ? new Vector3(remoteRam.HitchPitch, remoteRam.HitchYaw, remoteRam.HitchRoll) : truck.HitchAngles;
+				truck.PoseWreck(wreck, brain.CrashAge, hitch);
+			}
+			else if (visible)
 			{
 				// The ram's swerve: worked out where the fight is decided and sent with the state, so every machine draws it.
 				if (!follower)
@@ -449,7 +454,7 @@ namespace HalfGripSantasWorkshop
 				truck.gameObject.SetActive(visible);
 			}
 			effects.Nitro(visible && phaseTow.Drivers != null ? brain.TransferBoost(phaseTow.TruckStart) : 0f);
-			if (visible)
+			if (visible && brain.Phase != BossBrain.State.TruckCrash)
 			{
 				LetCarsGo(player, dt);
 			}
@@ -504,12 +509,12 @@ namespace HalfGripSantasWorkshop
 						Mod.Info("Workshop chase: truck front ram hit.");
 					}
 				}
-				else if (!(follower ? remoteRam.RamActive : brain.FrontIceActive) && BossBrain.IsTruckAttack(brain.Attack) &&
+				else if (!(follower ? remoteRam.RamActive : brain.FrontIceActive) && BossBrain.IsTruckRam(brain.Attack) &&
 					brain.AttackTime >= BossBrain.ReleaseTime(brain.Attack) && !truckImpact)
 				{
-					truckImpact = truck.Strike(player, vulnerablePlayer, brain.Attack, pitSide, playerSpeed - brain.Speed, brain.AttackTime, brain.TruckTarget);
+					truckImpact = truck.Strike(player, vulnerablePlayer, brain.Attack, pitSide, brain.AttackTime, brain.TruckTarget);
 				}
-				if (!follower && brain.TruckTarget && BossBrain.IsTruckAttack(brain.Attack) && brain.AttackTime >= BossBrain.ReleaseTime(brain.Attack))
+				if (!follower && brain.TruckTarget && BossBrain.IsTruckRam(brain.Attack) && brain.AttackTime >= BossBrain.ReleaseTime(brain.Attack))
 				{
 					RamAllies();
 				}
@@ -552,18 +557,11 @@ namespace HalfGripSantasWorkshop
 		{
 			finale.Resupply(brain);
 			finale.Ice(brain, truck, Clock, role != Role.Follower);
-			if (brain.Phase == BossBrain.State.Cleared && brain.CrashAge > 0f && !finaleExploded)
+			if (brain.Phase == BossBrain.State.TruckCrash && !finaleExploded)
 			{
 				finaleExploded = true;
-				if (brain.CrashAge <= BossBrain.CrashDuration + 2f)
-				{
-					Vector3 road = path.Sample(brain.Distance, 8f).Point;
-					effects.Explosion(road + Vector3.up * 5f, road, 24f);
-					if (role != Role.Follower)
-					{
-						TextController.EnqueueRandomText(1.5f, "CHASE CLEARED");
-					}
-				}
+				Vector3 origin = new Vector3(wreck.X, wreck.Y, wreck.Z);
+				effects.Explosion(origin + Vector3.up * 5f, origin, 24f);
 			}
 			if (!brain.TruckTarget)
 			{
@@ -611,8 +609,7 @@ namespace HalfGripSantasWorkshop
 				{
 					continue;
 				}
-				float closing = Vector3.Dot(car.rb.linearVelocity, truck.Tractor.forward) - brain.Speed;
-				if (truck.RamCar(car, brain.Attack, pitSide, closing, brain.AttackTime, heavy: true))
+				if (truck.RamCar(car, brain.Attack, pitSide, brain.AttackTime, heavy: true))
 				{
 					struckAllies.Add(ally);
 					ally.TakeDamage(BossTruck.HeavyRamDamage, car.rb.worldCenterOfMass, -truck.Tractor.forward, DamageMarkKind.Impact, -1f, null, true);
@@ -684,15 +681,18 @@ namespace HalfGripSantasWorkshop
 				phaseTow = new PhaseTow
 				{
 					Destination = destination, Drivers = peers.ToArray(), TruckStart = brain.Distance,
-					TruckReady = Mathf.Max(brain.Distance + 1f, start + (destination == BossBrain.Zone.Workshop ? 130f : TowRules.TruckReadyGap)),
+					TruckReady = Mathf.Max(brain.Distance + 1f,
+						start + (destination == BossBrain.Zone.Workshop ? WorkshopStageLayout.TowTruckLead : TowRules.TruckReadyGap)),
 					Begin = Clock,
-					Release = brain.TruckGone ? Clock + TruckFinaleRules.RewardTowFlight + TowRules.ReleaseLead : 0f,
 					PackStart = Math.Min(float.IsNegativeInfinity(leader) ? playerDistance : leader,
 						Math.Min(frontLimit, brain.TruckGone ? TowRules.RewardApproach(start) : TowRules.AirApproach(start))),
 				};
 				if (brain.TruckGone)
 				{
+					float span = TowRules.RewardApproach(start) - phaseTow.PackStart;
+					phaseTow.Release = phaseTow.Begin + TowRules.RewardCruiseTime(span) + TowRules.ReleaseLead;
 					PlanRewardFormation(frontLimit);
+					TextController.EnqueueRandomText(1.5f, "CHASE CLEARED");
 				}
 				else
 				{
@@ -1064,6 +1064,7 @@ namespace HalfGripSantasWorkshop
 		private bool sentRamOn;
 		/// <summary>A follower's copy of the host's last state, for its ram fields.</summary>
 		private BossSnapshot remoteRam;
+		private TruckWreck wreck;
 		/// <summary>Drivers who have had their ram on this pass (cleared once they drop behind the rig again).</summary>
 		private readonly HashSet<ulong> passUsed = new HashSet<ulong>();
 
@@ -1203,6 +1204,7 @@ namespace HalfGripSantasWorkshop
 			snapshot.Tow = phaseTow;
 			snapshot.Gifts = props.Capture();
 			snapshot.ResupplyTaken = finale.Taken;
+			snapshot.Wreck = wreck;
 			snapshot.TruckIce = finale.CaptureIce();
 			return snapshot;
 		}
@@ -1241,6 +1243,11 @@ namespace HalfGripSantasWorkshop
 		private void LetCarsGo(CarControllerNew player, float dt)
 		{
 			bool launching = brain.Launching;
+			if (brain.Attack == BossBrain.Throw.BrakeCheck)
+			{
+				truck.SettleGhosts(launching);
+				return;
+			}
 			truck.Contact(player, launching, brain.Speed, dt);
 			foreach (EnemyController enemy in manager.Enemies)
 			{
@@ -1389,7 +1396,11 @@ namespace HalfGripSantasWorkshop
 			return "You";
 		}
 
-		private RunStats.Row AiRow(EnemyController enemy) => stats.Get(RunStats.AiKey | (uint)enemy.GetInstanceID(), false);
+		private RunStats.Row AiRow(EnemyController enemy)
+		{
+			string name = enemy.skinController?.carName;
+			return stats.Get(RunStats.AiKey | (uint)enemy.GetInstanceID(), false, name);
+		}
 
 		internal static RunStats CaptureSoloResults()
 		{
@@ -1752,6 +1763,10 @@ namespace HalfGripSantasWorkshop
 			}
 			if (brain.Phase != before)
 			{
+				if (brain.Phase == BossBrain.State.TruckCrash)
+				{
+					wreck = truck.CaptureWreck();
+				}
 				barrel.Clear();
 				effects.Clear();
 				magic.Clear();
@@ -2142,6 +2157,7 @@ namespace HalfGripSantasWorkshop
 			remoteRam = snapshot;
 			BossBrain.State before = brain.Phase;
 			brain.Follow(snapshot, now - snapshot.Clock);
+			wreck = snapshot.Wreck;
 			phaseTow = snapshot.Tow;
 			props.Follow(snapshot.Gifts);
 			finale.Follow(snapshot.ResupplyTaken, snapshot.TruckIce);

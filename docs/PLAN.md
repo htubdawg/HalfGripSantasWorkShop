@@ -181,6 +181,8 @@ The owner's latest playtest raised these nine items. The changes are in 0.0.75â€
 
 ## Pending playtest follow-up (2026-12-06)
 
+Implemented in 0.0.82-dev. Live solo and two-player checks are in [TESTING.md](TESTING.md#gameplay-follow-up-0082-dev).
+
 1. **Arctic exit tow.** Slow the reindeer tow that takes the pack from the end of the final truck fight to the Arctic exit run.
 2. **Ice grip in the truck phase.** Make the ice left by barrels and the truck's ice slick more slippery so both cause a more
    noticeable loss of tire grip.
