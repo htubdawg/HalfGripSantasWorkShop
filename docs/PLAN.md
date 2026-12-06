@@ -217,7 +217,9 @@ Implemented in 0.0.92-dev. The [playtest checklist](TESTING.md#workshop-playtest
 
 ## Playtest follow-up on gifts, village walls and Reset (2026-12-06)
 
-Implemented in 0.0.93-dev. [In-game checklist](TESTING.md#gifts-village-walls-and-reset-0093-dev)
+Implemented in 0.0.93-dev. The Village Streets wall design needs revision per the
+[latest playtest feedback](#playtest-corrections-for-village-streets-and-truck-attacks-2026-12-06).
+[In-game checklist](TESTING.md#gifts-village-walls-and-reset-0093-dev)
 
 1. **Present stack hits.** The roadside present stacks are difficult to shoot down. A shot that hits
    anywhere on an intact stack should trigger the existing spill. Check hits on the top, sides and lower boxes,
@@ -231,6 +233,19 @@ Implemented in 0.0.93-dev. [In-game checklist](TESTING.md#gifts-village-walls-an
    Check the full car footprint against the live cab and trailer before placing the car. If the normal reset spot
    is occupied, use a clear spot on the same route. Test Reset alongside and directly behind the trailer,
    including when it is angled through a turn.
+
+## Playtest corrections for Village Streets and truck attacks (2026-12-06)
+
+1. **Redesign the Village Streets enclosure.** The owner rejected the current masonry walls. Rework the street as
+   a Christmas-themed ride, with the enclosure integrated into the village scenery. Preserve smooth contact along
+   both sides so a slight nudge cannot send a car into a house or lamp post. Check the enclosure from the cockpit,
+   including the bends, forks and merges.
+2. **Strike with the trailer in a side swipe.** The truck currently bends back toward the player and strikes with
+   the cab. Keep the cab moving forward along the road and have the trailer sweep laterally toward the alongside
+   player. Check the movement and contact point on both sides, on straights and through bends.
+3. **Restore the freeze for driving in front of the truck.** Bring back the frost and braking when a driver pulls
+   ahead during combat. The earlier behavior held the driver until the trailer passed. Restore the freeze while
+   keeping ordinary vehicle collisions for any impact. Check the freeze and thaw in solo and from a room guest.
 
 ## The run
 

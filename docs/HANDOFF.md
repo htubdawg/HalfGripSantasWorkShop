@@ -4,6 +4,11 @@
 
 For notes-only and documentation-only changes, review the diff and skip compilation, per the owner. See [AGENTS.md](../AGENTS.md).
 
+The [latest playtest corrections](PLAN.md#playtest-corrections-for-village-streets-and-truck-attacks-2026-12-06) are queued.
+Redesign the Village Streets enclosure as part of the village scenery, make the trailer deliver the side swipe while the cab
+continues forward, and restore the freeze for drivers who pass the truck. Use the front-pass behavior before `003fdcb` as
+the reference for the freeze and thaw.
+
 0.0.93-dev implements the [gift, wall and Reset follow-up](PLAN.md#playtest-follow-up-on-gifts-village-walls-and-reset-2026-12-06).
 Each posed gift box and its brace can trigger the existing spill. Village Streets has masonry walls and Frozen Lake has ice
 banks with smooth road-facing collision. The off-road scenery sits behind the walls. Reset reserves the full chassis footprint

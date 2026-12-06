@@ -291,6 +291,11 @@ differs. It doesn't compile (no game DLLs there): run `tools/check.sh` before th
 
 ## Status (keep current)
 
+**Owner playtest corrections (2026-12-06).** The Village Streets masonry walls miss the requested themed-ride look.
+The side swipe curls the cab back into cars, and the owner wants contact from the trailer. Restore the freeze for drivers
+who pass the truck. Commit `003fdcb` removed the frost and braking when moving truck impacts to native collision.
+The [three corrections](docs/PLAN.md#playtest-corrections-for-village-streets-and-truck-attacks-2026-12-06) are pending.
+
 **Gifts, village walls and Reset (2026-12-06, 0.0.93-dev).** The gift ray previously checked only the brace. It now checks the
 actual boxes as well, including their lean and ribbons. Joined masonry walls and ice banks put houses and lamp posts behind
 a smooth, low-friction collision surface on Village Streets and Frozen Lake. Stock Reset checks enemies as cars and falls
