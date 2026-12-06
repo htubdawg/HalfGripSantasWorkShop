@@ -236,6 +236,8 @@ Implemented in 0.0.93-dev. The Village Streets wall design needs revision per th
 
 ## Playtest corrections for Village Streets and truck attacks (2026-12-06)
 
+Implemented in 0.0.94-dev. [In-game checklist](TESTING.md#village-streets-and-truck-attacks-0094-dev)
+
 1. **Redesign the Village Streets enclosure.** The owner rejected the current masonry walls. Rework the street as
    a Christmas-themed ride, with the enclosure integrated into the village scenery. Preserve smooth contact along
    both sides so a slight nudge cannot send a car into a house or lamp post. Check the enclosure from the cockpit,

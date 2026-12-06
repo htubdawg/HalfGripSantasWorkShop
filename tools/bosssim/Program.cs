@@ -162,29 +162,27 @@ void CheckFrontRam()
 	var truck = new BossBrain(new LoopCourse(), 42);
 	FinishLaunch(truck);
 	Require(truck.BeginFrontPass() && truck.FrontRamActive && !truck.BeginFrontPass(), "The truck did not start one front ram.");
-	const float MovingDriver = 80f;
+	float driverSpeed = 100f;
 	float driver = truck.Distance + 40f;
-	float fastestTarget = 0f;
-	for (int i = 0; i < 160 && truck.FrontRamActive; i++)
+	bool heldAlongside = false;
+	for (int i = 0; i < 225 && truck.FrontRamActive; i++)
 	{
-		driver += MovingDriver * Tick;
-		truck.Tick(Tick, driver, driver, MovingDriver);
-		float target = truck.CombatTargetSpeed ?? 0f;
-		if (i < 20)
-		{
-			Require(target <= truck.CruiseSpeed, "The truck accelerated before the front ram warning ended.");
-		}
-		fastestTarget = Math.Max(fastestTarget, target);
+		driverSpeed = Math.Max(0f, driverSpeed - BossBrain.FrontIceBraking * Tick);
+		driver += driverSpeed * Tick;
+		truck.Tick(Tick, driver, driver, driverSpeed);
+		float lead = driver - truck.Distance;
+		if (lead < -10f && lead > -55f)
+			heldAlongside |= truck.FrontRamActive && driverSpeed == 0f;
 	}
-	Require(!truck.FrontRamActive && fastestTarget > truck.CruiseSpeed && driver - truck.Distance < 25f,
-		"The truck did not close on a moving driver and return to cruise after one attempt.");
+	Require(heldAlongside && !truck.FrontRamActive && BossBrain.FrontPassCleared(driver - truck.Distance),
+		"The freeze did not hold until the trailer cleared the driver.");
 
 	truck = new BossBrain(new LoopCourse(), 42);
 	FinishLaunch(truck);
 	Require(truck.BeginFrontPass(), "The fast-driver test could not start a front ram.");
 	const float FastDriver = 130f;
 	driver = truck.Distance + 40f;
-	for (int i = 0; i < 160 && truck.FrontRamActive; i++)
+	for (int i = 0; i < 240 && truck.FrontRamActive; i++)
 	{
 		driver += FastDriver * Tick;
 		truck.Tick(Tick, driver, driver, FastDriver);
@@ -192,7 +190,7 @@ void CheckFrontRam()
 	Require(!truck.FrontRamActive && driver - truck.Distance > 40f, "The truck did not give up after the faster driver got away.");
 	truck.Escape();
 	Require(!truck.FrontRamActive && !truck.BeginFrontPass(), "A front ram stayed available after combat.");
-	Console.WriteLine("Front ram: the truck closes on a moving driver, and a faster driver can get away.");
+	Console.WriteLine("Front pass: the freeze held until the trailer cleared and timed out if the truck could not catch up.");
 }
 
 static void FinishLaunch(BossBrain truck)
@@ -923,13 +921,24 @@ static void CheckCutoff()
 		!TryCutoff(-45f, 11f, 8f, 14f) && !TryCutoff(0f, 11f, 18f),
 		"The truck swiped at a driver who would miss the rig during the maneuver.");
 	float near = host.CutoffScore(-54f, 14f, 0f, 0f, out float sweep);
-	float far = host.CutoffScore(-35f, 11f, 8f, 0f, out _);
-	Require(float.IsFinite(near) && near < far && sweep == 12f &&
+	float far = host.CutoffScore(-47f, 11f, 0f, 0f, out _);
+	Require(float.IsFinite(near) && float.IsFinite(far) && near < far && sweep == 12f &&
 		BossBrain.CutoffOffset(BossBrain.BrakeRelease, sweep) == 0f &&
 		BossBrain.CutoffOffset(BossBrain.CutoffPeak, sweep) == sweep &&
 		BossBrain.CutoffOffset(BossBrain.CutoffDuration, sweep) == 0f,
 		"The cutoff didn't brake first, prioritize overlap, reach the target or recover.");
-	Require(TryCutoff(-45f, -11f, 0f) && !TryCutoff(-45f, 11f, 0f), "A nearby driver failed to trigger one cutoff.");
+	foreach (float roadYaw in new[] { -11f, 0f, 11f })
+	{
+		foreach (float side in new[] { -1f, 1f })
+		{
+			const float wheelbase = 42.867f;
+			float yaw = TrailerGuide.SwipeYaw(roadYaw, sweep * side, wheelbase);
+			float axleTravel = wheelbase * (MathF.Sin(roadYaw * MathF.PI / 180f) - MathF.Sin(yaw * MathF.PI / 180f));
+			Require(axleTravel * side > 11f && TrailerGuide.SwipeYaw(roadYaw, 0f, wheelbase) == roadYaw,
+				"The trailer did not sweep to the requested side of the road-guided axle and return.");
+		}
+	}
+	Require(TryCutoff(-47f, -11f, 0f) && !TryCutoff(-47f, 11f, 0f), "A nearby driver failed to trigger one cutoff.");
 	var cue = new AttackCue { Seq = 1, Kind = host.Attack, Start = host.Elapsed, TargetDistance = host.Distance - 26f, TargetLateral = -7f, TargetPeer = 99UL };
 	Require(BossRoom.Read(BossRoom.Write(cue), out AttackCue received) && received.Kind == BossBrain.Throw.Cutoff &&
 		received.Start == cue.Start && received.TargetLateral == -7f && received.TargetPeer == 99UL, "The room lost the cutoff's timing or side.");
@@ -955,13 +964,13 @@ static void CheckCutoff()
 			strikes++;
 		}
 	}
-	Require(strikes == 1 && host.Attack == BossBrain.Throw.None && !TryCutoff(-45f, -11f, 0f),
+	Require(strikes == 1 && host.Attack == BossBrain.Throw.None && !TryCutoff(-47f, -11f, 0f),
 		"The cutoff repeated before it cooled down.");
 	for (int i = 0; i < 285; i++)
 	{
 		host.Tick(Tick, host.Distance - 26f, host.Distance - 26f, host.Speed + 8f);
 	}
-	Require(TryCutoff(-45f, 11f, 0f), "The truck couldn't respond to another pass after cooldown.");
+	Require(TryCutoff(-47f, 11f, 0f), "The truck couldn't respond to another pass after cooldown.");
 	Console.WriteLine("Truck cutoff: passing window, cooldown, and shared launch and strike timing passed.");
 
 	bool TryCutoff(float lead, float lateral, float closing, float lateralSpeed = 0f) =>

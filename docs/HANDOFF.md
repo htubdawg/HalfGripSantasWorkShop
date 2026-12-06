@@ -4,10 +4,13 @@
 
 For notes-only and documentation-only changes, review the diff and skip compilation, per the owner. See [AGENTS.md](../AGENTS.md).
 
-The [latest playtest corrections](PLAN.md#playtest-corrections-for-village-streets-and-truck-attacks-2026-12-06) are queued.
-Redesign the Village Streets enclosure as part of the village scenery, make the trailer deliver the side swipe while the cab
-continues forward, and restore the freeze for drivers who pass the truck. Use the front-pass behavior before `003fdcb` as
-the reference for the freeze and thaw.
+0.0.94-dev implements the [Village Streets and truck corrections](PLAN.md#playtest-corrections-for-village-streets-and-truck-attacks-2026-12-06).
+The shopfront railing carries garlands and Christmas lights over the existing smooth road-facing collision surface.
+The fifth wheel angles the trailer into the side swipe while the cab tracks forward. The host still picks one passing driver
+at a time. Frost and braking run on that driver's machine until the trailer clears, with a 4.5 s limit. Vehicle impacts use
+the normal collision bodies. Both 0.419 compiles, boss sim and route check passed. Reviewed the [offline railing preview](village-shopfront-railing.jpg).
+Use matching builds (protocol 33). Next is the
+[solo and guest playtest](TESTING.md#village-streets-and-truck-attacks-0094-dev).
 
 0.0.93-dev implements the [gift, wall and Reset follow-up](PLAN.md#playtest-follow-up-on-gifts-village-walls-and-reset-2026-12-06).
 Each posed gift box and its brace can trigger the existing spill. Village Streets has masonry walls and Frozen Lake has ice

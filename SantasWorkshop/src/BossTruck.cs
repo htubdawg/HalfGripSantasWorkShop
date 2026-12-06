@@ -386,12 +386,8 @@ namespace HalfGripSantasWorkshop
 			float ramLane = frontRam ? Mathf.Clamp(targetLane, -BarrelRules.LaneWidth, BarrelRules.LaneWidth) : 0f;
 			frontRamOffset = Mathf.MoveTowards(frontRamOffset, ramLane, 18f * dt);
 			float maneuver = frontRamOffset;
-			if (!frontRam && brain.Attack == BossBrain.Throw.Cutoff)
-			{
-				maneuver += BossBrain.CutoffOffset(brain.AttackTime, cutoffSweep);
-			}
 			var front = path.Sample(brain.Distance, maneuver);
-			// Steer the cab along the lane change as well as the road. Use planned travel to avoid a sideways slide in a ram.
+			// Steer the cab along its own path. A side swipe only changes the trailer heading at the fifth wheel.
 			Vector3 roadAxis = path.Sample(brain.Distance + 9f).Point - path.Sample(brain.Distance - 9f).Point;
 			Vector3 travel = front.Point - plannedPosition;
 			Vector3 axis = posed && dt > 0f && travel.sqrMagnitude is > 0.01f and < 100f
@@ -402,6 +398,11 @@ namespace HalfGripSantasWorkshop
 			plannedPosition = front.Point;
 
 			float yaw = TruckHitch.RoadYaw(path.Course, brain.Distance, maneuver, front.Point, heading);
+			if (brain.Attack == BossBrain.Throw.Cutoff)
+			{
+				float offset = BossBrain.CutoffOffset(brain.AttackTime, cutoffSweep);
+				yaw = TruckHitch.SwipeYaw(yaw, offset);
+			}
 			bool guided = hitch.Simulates && (brain.Phase is BossBrain.State.Sprinting or BossBrain.State.Regrouping);
 			if (guided && !jumped)
 			{

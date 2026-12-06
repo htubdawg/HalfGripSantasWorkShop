@@ -6,6 +6,19 @@ the owner's results in `CLAUDE.md`'s Status. See the build sequence in [PLAN.md]
 Setup: HalfGripTools 1.0.6, `SantasWorkshop/` in `<game>\BepInEx\HalfGripMods\`, `Debug.VerboseLog=true` in the mod's cfg. The log is
 `BepInEx\LogOutput.log`.
 
+## Village Streets and truck attacks (0.0.94-dev)
+
+Use matching builds in a two-player room (protocol 33).
+
+- [ ] From the cockpit on Village Streets, follow the decorated shopfronts around bends and take both paths at the fork and
+  merge. Brush each side at speed and check that the car slides along the railing and stays clear of the houses and lamps.
+- [ ] Drive alongside each side of the trailer on a straight and in a bend. At the swipe warning, watch the cab stay pointed
+  down the road and the trailer swing into the neighboring lane. Check that the trailer delivers the collision and then returns
+  to its normal path.
+- [ ] Pass the cab during combat in solo and as a guest. Check for frost and braking, then for normal control once the trailer
+  clears the car. In the room, confirm the other driver keeps control and a clear view. If the rig touches the frozen car,
+  check that it reacts through the usual vehicle collision.
+
 ## Gifts, village walls and Reset (0.0.93-dev)
 
 - [ ] Shoot the top, side and lowest boxes of intact roadside stacks from different angles. Check that the brace also

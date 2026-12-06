@@ -33,7 +33,7 @@ namespace HalfGripSantasWorkshop
 		private Vector3 spillCenter, spillForward, spillRight;
 		private float spillDistance;
 		private float slickLeft, spillLeft, snowLeft, frostLeft;
-		private bool fogApplied, previousFog;
+		private bool frontIced, fogApplied, previousFog;
 		private FogMode previousFogMode;
 		private Color previousFogColor;
 		private float previousFogStart, previousFogEnd;
@@ -53,7 +53,7 @@ namespace HalfGripSantasWorkshop
 			{
 				return 0.20f;
 			}
-			return localDriver && frostLeft > 0f ? 0.55f : 1f;
+			return localDriver && (frontIced || frostLeft > 0f) ? 0.55f : 1f;
 		}
 
 		private bool OnIceSpill(Vector3 position)
@@ -501,6 +501,20 @@ namespace HalfGripSantasWorkshop
 		/// <summary>The scene's lit, emissive material in a flat palette colour, for other Workshop effects.</summary>
 		internal Material Paint(Shader shader, Color color, float emission) => MakeMaterial(shader, color, emission);
 
+		internal void FreezeDriver(Vector3 position)
+		{
+			frontIced = true;
+			Burst(frost, position + Vector3.up, 24);
+			DrawWhiteout();
+		}
+
+		internal void ClearDriverIce()
+		{
+			if (!frontIced) return;
+			frontIced = false;
+			DrawWhiteout();
+		}
+
 		/// <summary>A frost bolt caught the driver: frosted view and the ice grip for <paramref name="seconds"/>.</summary>
 		internal void FrostHit(Vector3 position, float seconds)
 		{
@@ -552,7 +566,7 @@ namespace HalfGripSantasWorkshop
 		private void SetWhiteout(bool active)
 		{
 			snowStorm.gameObject.SetActive(active);
-			if (!active)
+			if (!active && !frontIced)
 			{
 				if (fogApplied)
 				{
@@ -579,7 +593,7 @@ namespace HalfGripSantasWorkshop
 				RenderSettings.fog = true;
 				fogApplied = true;
 			}
-			RenderSettings.fogEndDistance = frostLeft > 0f ? FrostFogEnd : SnowFogEnd;
+			RenderSettings.fogEndDistance = frostLeft > 0f ? FrostFogEnd : active ? SnowFogEnd : 72f;
 		}
 
 		internal void Tick(float dt)
@@ -673,6 +687,7 @@ namespace HalfGripSantasWorkshop
 		internal void Clear()
 		{
 			slickLeft = spillLeft = frostLeft = snowLeft = 0f;
+			frontIced = false;
 			breath.Clear();
 			slick.gameObject.SetActive(false);
 			iceSpill.gameObject.SetActive(false);
@@ -684,6 +699,7 @@ namespace HalfGripSantasWorkshop
 			if (snowStorm != null)
 			{
 				snowLeft = frostLeft = 0f;
+				frontIced = false;
 				SetWhiteout(false);
 			}
 			if (wave != null)

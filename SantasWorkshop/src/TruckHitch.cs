@@ -11,7 +11,7 @@ namespace HalfGripSantasWorkshop
 		// Two loaded-van equivalents make the chase trailer harder for a car to knock sideways.
 		private const float ReferenceCarKg = 1400f, LoadedTrailerKg = 54000f;
 		private const float StockCarMass = 1000f;
-		private const float PitchLimit = 0.5f, YawLimit = 45f, RoadRoll = 8f, HallRoll = 2f;
+		private const float PitchLimit = 0.5f, RoadRoll = 8f, HallRoll = 2f;
 		private const float TyreRadius = 0.515f * BossTruck.Scale;
 		private const float Travel = 0.65f;
 		private const float RayLift = TrailerGuide.GroundProbe;
@@ -113,10 +113,13 @@ namespace HalfGripSantasWorkshop
 			Vector3 pin = cabPosition + cabRotation * Deck;
 			var (axleX, axleZ) = TrailerGuide.RoadAxle(course, distance, pin.x, pin.z, TandemWheelbase, lane);
 			Vector3 direction = new Vector3(pin.x - axleX, 0f, pin.z - axleZ);
-			return Mathf.Clamp(Vector3.SignedAngle(cabRotation * Vector3.forward, direction, Vector3.up), -YawLimit, YawLimit);
+			return Mathf.Clamp(Vector3.SignedAngle(cabRotation * Vector3.forward, direction, Vector3.up), -TrailerGuide.YawLimit, TrailerGuide.YawLimit);
 		}
 
 		internal static Vector3 Origin(Quaternion relative) => Deck - relative * Pin;
+
+		internal static float SwipeYaw(float roadYaw, float offset) =>
+			TrailerGuide.SwipeYaw(roadYaw, offset, TandemWheelbase);
 
 		internal void Place(Vector3 cabPosition, Quaternion cabRotation, Vector3 initialAngles, float speed, bool parked)
 		{

@@ -294,7 +294,15 @@ differs. It doesn't compile (no game DLLs there): run `tools/check.sh` before th
 **Owner playtest corrections (2026-12-06).** The Village Streets masonry walls miss the requested themed-ride look.
 The side swipe curls the cab back into cars, and the owner wants contact from the trailer. Restore the freeze for drivers
 who pass the truck. Commit `003fdcb` removed the frost and braking when moving truck impacts to native collision.
-The [three corrections](docs/PLAN.md#playtest-corrections-for-village-streets-and-truck-attacks-2026-12-06) are pending.
+
+**Village Streets and truck attacks (0.0.94-dev).** The village enclosure uses cranberry timber panels, cream rails, garland,
+and red and gold lights that match the shopfronts. Its continuous collision mesh follows the same open junctions. The cab
+stays on the road while the hitch swings the trailer during a side swipe. Passing the cab restores frost and braking on the
+targeted driver's machine until the trailer clears or the attempt times out. Contacts use the game's vehicle physics. See the
+[offline railing preview](docs/village-shopfront-railing.jpg) and [live checks](docs/TESTING.md#village-streets-and-truck-attacks-0094-dev).
+Both Half Grip 0.419 compiles, the boss sim and the route check passed. The 0.419 `CarControllerNew.FixedUpdate` IL reads both patched
+control fields. The Blender preview uses the generated railing geometry and approximates night lighting and road markings. Use
+matching room builds (protocol 33). In-game checks are pending.
 
 **Gifts, village walls and Reset (2026-12-06, 0.0.93-dev).** The gift ray previously checked only the brace. It now checks the
 actual boxes as well, including their lean and ribbons. Joined masonry walls and ice banks put houses and lamp posts behind

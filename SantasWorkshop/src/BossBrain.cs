@@ -36,8 +36,9 @@ namespace HalfGripSantasWorkshop
 		internal const float LaunchSpeed = 96f;
 		private const float LaunchEnd = 103f;
 		internal const float TrailerClearance = 60f; // Distance behind the tractor for the trailer and car to clear.
+		internal const float FrontIceBraking = 125f;
 		private const float FrontRamWindup = 0.45f;
-		private const float FrontRamDuration = 2.8f;
+		private const float FrontRamDuration = 4.5f;
 		private const float FrontRamBoost = 18f;
 		private const float ChaseAcceleration = 28f;
 		private const float ChaseBraking = 180f;
@@ -215,10 +216,11 @@ namespace HalfGripSantasWorkshop
 
 		/// <summary>The lead at which the truck can try to catch a passing driver.</summary>
 		internal static bool FrontPassWindow(float lead) => lead >= 34f && lead <= 70f;
+		internal static bool FrontPassCleared(float lead) => lead <= -TrailerClearance;
 
 		internal bool BeginFrontPass()
 		{
-			if (Phase != State.Chasing || Launching || FrontRamActive || Attack != Throw.None)
+			if (Phase != State.Chasing || Launching || FrontRamActive || IsTruckAttack(Attack))
 			{
 				return false;
 			}
@@ -241,9 +243,9 @@ namespace HalfGripSantasWorkshop
 			float projectedLead = lead + closing * aimAt + 0.5f * ChaseBraking * ramp * ramp + speedLost * (brakingTime - ramp);
 			float side = lateral < 0f ? -1f : 1f;
 			float projectedOffset = (lateral + acrossSpeed * aimAt) * side;
-			sweep = side * Math.Clamp(projectedOffset - 2f, 5f, 16f);
+			sweep = side * Math.Clamp(projectedOffset - 2f, 5f, 12f);
 			if (lead < -66f || lead > 5f || Math.Abs(lateral) < 6.5f ||
-				projectedLead < -49f || projectedLead > 4f || projectedOffset < 6.5f || projectedOffset > 21f)
+				projectedLead < -49f || projectedLead > -14f || projectedOffset < 6.5f || projectedOffset > 21f)
 			{
 				return float.PositiveInfinity;
 			}
@@ -382,11 +384,11 @@ namespace HalfGripSantasWorkshop
 			float gap = Distance - playerDistance;
 			float roadSpeed = RoadSpeed(Distance, CruiseSpeed, RoadBraking);
 			float targetSpeed = roadSpeed;
-			if (FrontRamActive && (gap >= 0f || Elapsed - frontRamAt >= FrontRamDuration))
+			if (FrontRamActive && (FrontPassCleared(-gap) || Elapsed - frontRamAt >= FrontRamDuration))
 			{
 				EndFrontRam();
 			}
-			if (FrontRamActive && Elapsed - frontRamAt >= FrontRamWindup)
+			if (FrontRamActive && gap < 0f && Elapsed - frontRamAt >= FrontRamWindup)
 			{
 				// Close the gap using the truck's own throttle and the corner speed limit.
 				float cap = Math.Clamp(playerSpeed + FrontRamBoost, CruiseSpeed, CruiseSpeed + FrontRamBoost);

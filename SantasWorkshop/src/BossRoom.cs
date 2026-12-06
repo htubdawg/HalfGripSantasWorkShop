@@ -24,7 +24,7 @@ namespace HalfGripSantasWorkshop
 		/// <summary>
 		/// The front-pass ram (owner: one ram attempt on whoever passes the truck): its number, whom it is aimed at (a room peer id),
 		/// whether it is on, and the lane the truck swerves into, so every machine draws the same swerve and the target's own machine
-		/// runs the frost, the brakes and the strike on its car.
+		/// runs the frost and the brakes on its car.
 		/// </summary>
 		public int RamSeq;
 		public ulong RamTarget;
@@ -176,7 +176,7 @@ namespace HalfGripSantasWorkshop
 		internal const byte Tag = 0xB5;
 
 		/// <summary>The messages' layout and meaning. Raise it with any change to what they carry.</summary>
-		internal const byte Version = 32;
+		internal const byte Version = 33;
 
 		/// <summary>How often the host sends its state, in seconds.</summary>
 		internal const float StateInterval = 0.1f;
