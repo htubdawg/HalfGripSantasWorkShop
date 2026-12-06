@@ -262,11 +262,18 @@ namespace HalfGripSantasWorkshop
 			return true;
 		}
 
-		internal static float CutoffOffset(float time, float sweep)
+		/// <summary>Lead with a short countersteer, then straighten the cab as the trailer swings toward the target.</summary>
+		internal static (float Cab, float Trailer) CutoffSteering(float time, float sweep)
 		{
-			float push = Math.Clamp((time - CutoffRelease) / (CutoffPeak - CutoffRelease), 0f, 1f);
-			float recovery = Math.Clamp((time - CutoffPeak) / (CutoffDuration - CutoffPeak), 0f, 1f);
-			return sweep * (push * push * (3f - 2f * push) - recovery * recovery * (3f - 2f * recovery));
+			float cab = Rise(0.32f, CutoffRelease) - Rise(CutoffRelease, CutoffPeak);
+			float trailer = Rise(CutoffRelease, CutoffPeak) - Rise(CutoffPeak, CutoffDuration);
+			return (-0.20f * sweep * cab, sweep * trailer);
+
+			float Rise(float start, float end)
+			{
+				float t = Math.Clamp((time - start) / (end - start), 0f, 1f);
+				return t * t * (3f - 2f * t);
+			}
 		}
 
 		internal bool CanBrakeCheck => Fighting && (CurrentZone == Zone.Village || TwoYeti || TruckTarget) &&

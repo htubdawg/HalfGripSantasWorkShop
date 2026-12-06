@@ -6,6 +6,14 @@ the owner's results in `CLAUDE.md`'s Status. See the build sequence in [PLAN.md]
 Setup: HalfGripTools 1.0.6, `SantasWorkshop/` in `<game>\BepInEx\HalfGripMods\`, `Debug.VerboseLog=true` in the mod's cfg. The log is
 `BepInEx\LogOutput.log`.
 
+## Coordinated truck side swipe (0.0.96-dev)
+
+Use matching builds in rooms (protocol 35).
+
+- [ ] Pull alongside each side of the trailer on a straight and through a bend. Watch the cab brake and briefly steer away
+  while advancing, then return to its line as the trailer swings into the adjacent lane and makes contact.
+- [ ] Repeat as a guest and watch the same attack from the host. Confirm both see the cab's lead-in and the trailer's strike.
+
 ## Village decorations and catch-up tows (0.0.95-dev)
 
 Use matching builds in rooms (protocol 34).

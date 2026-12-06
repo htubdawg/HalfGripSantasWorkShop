@@ -291,6 +291,12 @@ differs. It doesn't compile (no game DLLs there): run `tools/check.sh` before th
 
 ## Status (keep current)
 
+**Coordinated side swipe (2026-12-06, 0.0.96-dev).** The owner asked for the cab to participate in the swipe. The previous
+build braked the cab on its line while the hitch turned the trailer alone. The cab now countersteers away from the target while
+advancing, then straightens as the fifth wheel swings the trailer toward the target. The moving cab carries the hitch through
+the maneuver and the trailer delivers the contact through the game's collision solver. Both Half Grip 0.419 compiles, the boss
+sim and the route check passed. Use matching builds (protocol 35) for the [live checks](docs/TESTING.md#coordinated-truck-side-swipe-0096-dev).
+
 **Village decorations and anti-lapping tow (2026-12-06, 0.0.95-dev).** The owner's follow-up replaces the Village railing
 with smooth snowdrifts and partly buried Christmas ornaments. The visible snow mesh and round ornament bodies supply
 low-friction contact. Catch-up reindeer lift a healthy driver if the boss's cumulative route distance is more than

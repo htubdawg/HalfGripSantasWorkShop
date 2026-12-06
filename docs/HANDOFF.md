@@ -4,6 +4,11 @@
 
 For notes-only and documentation-only changes, review the diff and skip compilation, per the owner. See [AGENTS.md](../AGENTS.md).
 
+0.0.96-dev gives the cab a small countersteer away from the target before the trailer side swipe. The cab keeps advancing
+and straightens as the fifth wheel directs the trailer toward the target. The host's attack cue plays the same steering
+sequence on guests. Both Half Grip 0.419 compiles, boss sim and route check passed. Use matching builds (protocol 35) for the
+[live checklist](TESTING.md#coordinated-truck-side-swipe-0096-dev) covering both sides, bends and room playback.
+
 0.0.95-dev uses rounded snowdrifts and oversized baubles for Village Streets contact. The pack can drive past them at the
 open junctions. Reindeer now collect healthy human drivers once the boss is more than three-quarters of its current loop
 ahead on the unrolled route. Catch-up pickups start at the car's actual position and hand off behind the pack or the truck if

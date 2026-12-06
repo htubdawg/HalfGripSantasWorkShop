@@ -176,7 +176,7 @@ namespace HalfGripSantasWorkshop
 		internal const byte Tag = 0xB5;
 
 		/// <summary>The messages' layout and meaning. Raise it with any change to what they carry.</summary>
-		internal const byte Version = 34;
+		internal const byte Version = 35;
 		internal const float CatchupStarted = -1f;
 
 		/// <summary>How often the host sends its state, in seconds.</summary>

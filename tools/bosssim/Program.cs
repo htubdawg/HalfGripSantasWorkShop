@@ -924,10 +924,23 @@ static void CheckCutoff()
 	float near = host.CutoffScore(-54f, 14f, 0f, 0f, out float sweep);
 	float far = host.CutoffScore(-47f, 11f, 0f, 0f, out _);
 	Require(float.IsFinite(near) && float.IsFinite(far) && near < far && sweep == 12f &&
-		BossBrain.CutoffOffset(BossBrain.BrakeRelease, sweep) == 0f &&
-		BossBrain.CutoffOffset(BossBrain.CutoffPeak, sweep) == sweep &&
-		BossBrain.CutoffOffset(BossBrain.CutoffDuration, sweep) == 0f,
+		BossBrain.CutoffSteering(BossBrain.BrakeRelease, sweep).Trailer == 0f &&
+		BossBrain.CutoffSteering(BossBrain.CutoffPeak, sweep) == (0f, sweep) &&
+		BossBrain.CutoffSteering(BossBrain.CutoffDuration, sweep) == (0f, 0f),
 		"The cutoff didn't brake first, prioritize overlap, reach the target or recover.");
+	foreach (float side in new[] { -1f, 1f })
+	{
+		float signedSweep = sweep * side;
+		var leadIn = BossBrain.CutoffSteering(BossBrain.CutoffRelease, signedSweep);
+		Require(leadIn.Cab * side < -2f && leadIn.Trailer == 0f,
+			"The cab did not countersteer before the trailer started moving toward the target.");
+		for (float time = 0f; time <= BossBrain.CutoffDuration; time += Tick)
+		{
+			var (cab, trailer) = BossBrain.CutoffSteering(time, signedSweep);
+			Require(cab * side <= 0f && Math.Abs(cab) <= 2.5f && trailer * side >= 0f,
+				"The cab steered into the target lane or the trailer swung to the wrong side.");
+		}
+	}
 	foreach (float roadYaw in new[] { -11f, 0f, 11f })
 	{
 		foreach (float side in new[] { -1f, 1f })
@@ -956,8 +969,10 @@ static void CheckCutoff()
 	float startingSpeed = host.Speed;
 	for (int i = 1; i <= 130; i++)
 	{
+		float before = host.Distance;
 		var release = host.Tick(Tick, host.Distance - 26f, host.Distance - 26f, host.Speed + 8f);
 		Require(release == follower.FollowTick(Tick), "The host and follower released the cutoff on different ticks.");
+		Require(host.Distance > before, "The cab stopped advancing down the road during the swipe.");
 		if (release == BossBrain.Throw.Cutoff)
 		{
 			Require(i * Tick >= BossBrain.CutoffRelease - 0.001f && i * Tick <= BossBrain.CutoffRelease + Tick + 0.001f, "The strike missed its cue.");
@@ -972,7 +987,7 @@ static void CheckCutoff()
 		host.Tick(Tick, host.Distance - 26f, host.Distance - 26f, host.Speed + 8f);
 	}
 	Require(TryCutoff(-47f, 11f, 0f), "The truck couldn't respond to another pass after cooldown.");
-	Console.WriteLine("Truck cutoff: passing window, cooldown, and shared launch and strike timing passed.");
+	Console.WriteLine("Truck cutoff: forward travel, cab countersteer, trailer sweep, and shared strike timing passed.");
 
 	bool TryCutoff(float lead, float lateral, float closing, float lateralSpeed = 0f) =>
 		host.TryCutoff(host.CutoffScore(lead, lateral, closing, lateralSpeed, out _));

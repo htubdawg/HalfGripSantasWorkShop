@@ -385,9 +385,10 @@ namespace HalfGripSantasWorkshop
 			bool frontRam = ramming ?? brain.FrontRamActive;
 			float ramLane = frontRam ? Mathf.Clamp(targetLane, -BarrelRules.LaneWidth, BarrelRules.LaneWidth) : 0f;
 			frontRamOffset = Mathf.MoveTowards(frontRamOffset, ramLane, 18f * dt);
-			float maneuver = frontRamOffset;
-			var front = path.Sample(brain.Distance, maneuver);
-			// Steer the cab along its own path. A side swipe only changes the trailer heading at the fifth wheel.
+			bool swiping = brain.Attack == BossBrain.Throw.Cutoff;
+			var (cabSteer, trailerSteer) = swiping ? BossBrain.CutoffSteering(brain.AttackTime, cutoffSweep) : default;
+			var front = path.Sample(brain.Distance, frontRamOffset + cabSteer);
+			// Drive the cab through the countersteer. The fifth wheel follows the moving cab and guides the trailer's sweep.
 			Vector3 roadAxis = path.Sample(brain.Distance + 9f).Point - path.Sample(brain.Distance - 9f).Point;
 			Vector3 travel = front.Point - plannedPosition;
 			Vector3 axis = posed && dt > 0f && travel.sqrMagnitude is > 0.01f and < 100f
@@ -397,11 +398,10 @@ namespace HalfGripSantasWorkshop
 			plannedVelocity = !jumped && dt > 0f ? (front.Point - plannedPosition) / dt : Vector3.zero;
 			plannedPosition = front.Point;
 
-			float yaw = TruckHitch.RoadYaw(path.Course, brain.Distance, maneuver, front.Point, heading);
-			if (brain.Attack == BossBrain.Throw.Cutoff)
+			float yaw = TruckHitch.RoadYaw(path.Course, brain.Distance, frontRamOffset, front.Point, heading);
+			if (swiping)
 			{
-				float offset = BossBrain.CutoffOffset(brain.AttackTime, cutoffSweep);
-				yaw = TruckHitch.SwipeYaw(yaw, offset);
+				yaw = TruckHitch.SwipeYaw(yaw, trailerSteer);
 			}
 			bool guided = hitch.Simulates && (brain.Phase is BossBrain.State.Sprinting or BossBrain.State.Regrouping);
 			if (guided && !jumped)

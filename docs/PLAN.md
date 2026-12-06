@@ -247,7 +247,8 @@ along the driven route. [In-game checklist](TESTING.md#village-decorations-and-c
    including the bends, forks and merges.
 2. **Strike with the trailer in a side swipe.** The truck currently bends back toward the player and strikes with
    the cab. Keep the cab moving forward along the road and have the trailer sweep laterally toward the alongside
-   player. Check the movement and contact point on both sides, on straights and through bends.
+   player. In 0.0.96-dev the cab leads with a short countersteer and straightens as the trailer swings. Check the movement
+   and contact point on both sides, on straights and through bends. [Side-swipe checklist](TESTING.md#coordinated-truck-side-swipe-0096-dev)
 3. **Restore the freeze for driving in front of the truck.** Bring back the frost and braking when a driver pulls
    ahead during combat. The earlier behavior held the driver until the trailer passed. Restore the freeze while
    keeping ordinary vehicle collisions for any impact. Check the freeze and thaw in solo and from a room guest.
