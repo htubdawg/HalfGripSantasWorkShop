@@ -398,6 +398,24 @@ foreach (bool lake in new[] { false, true })
 	}
 }
 
+{
+	var (gardenSurfaces, baubles) = VillageSnow.Build();
+	float roadHalf = TestRoute.HalfWidth;
+	Require(baubles.Count > 100, "The Village snow gardens lost their ornaments.");
+	foreach (var (center, radius) in baubles)
+	{
+		Require(GardenClearance(center.x, center.z) > roadHalf + radius,
+			$"A Village ornament reaches into a road at {center.x:0},{center.z:0}.");
+	}
+	foreach (var vertex in gardenSurfaces[0].Vertices.Where((_, i) => i % 12 == 0))
+	{
+		Require(GardenClearance(vertex.x, vertex.z) >= roadHalf, $"A joined snowdrift reaches into a road at {vertex.x:0},{vertex.z:0}.");
+	}
+	Console.WriteLine($"Village snow gardens: {baubles.Count} round ornaments and snowdrift contact clear of the asphalt.");
+
+	float GardenClearance(float x, float z) => MathF.Sqrt(legs.Min(leg => leg.Nearest(x, z, 0f, leg.Length).Error));
+}
+
 // Arctic start: the ice wall stands between the parked truck and the grid, covers the road, keeps off the dressing, breaks
 // just after green, and its fragments come to rest well behind the back row and sink out of sight before it is removed.
 {

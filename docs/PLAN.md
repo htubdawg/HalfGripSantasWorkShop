@@ -236,7 +236,10 @@ Implemented in 0.0.93-dev. The Village Streets wall design needs revision per th
 
 ## Playtest corrections for Village Streets and truck attacks (2026-12-06)
 
-Implemented in 0.0.94-dev. [In-game checklist](TESTING.md#village-streets-and-truck-attacks-0094-dev)
+Implemented in 0.0.94-dev. The owner asked to replace the railing with smooth decorations. Version 0.0.95-dev shapes the Village
+roadside out of rounded, ornament-filled snowdrifts. The owner also asked to prevent healthy drivers from falling a full loop
+behind. Reindeer start a catch-up tow once the gap to the boss exceeds three-quarters of its current combat loop, measured
+along the driven route. [In-game checklist](TESTING.md#village-decorations-and-catch-up-tows-0095-dev)
 
 1. **Redesign the Village Streets enclosure.** The owner rejected the current masonry walls. Rework the street as
    a Christmas-themed ride, with the enclosure integrated into the village scenery. Preserve smooth contact along

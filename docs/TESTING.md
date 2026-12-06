@@ -6,6 +6,18 @@ the owner's results in `CLAUDE.md`'s Status. See the build sequence in [PLAN.md]
 Setup: HalfGripTools 1.0.6, `SantasWorkshop/` in `<game>\BepInEx\HalfGripMods\`, `Debug.VerboseLog=true` in the mod's cfg. The log is
 `BepInEx\LogOutput.log`.
 
+## Village decorations and catch-up tows (0.0.95-dev)
+
+Use matching builds in rooms (protocol 34).
+
+- [ ] Drive Village Streets past the snowdrifts and oversized ornaments. Graze them on a straight and in a bend, and drive
+  through both junctions. Check that contact follows the visible slopes and the road stays open.
+- [ ] During combat, slow down and let the boss gain more than three-quarters of the loop. Check that reindeer lift the car
+  from where it is, return it behind the pack, then release it in a clear lane with its current damage. Repeat as a room guest
+  and confirm that the host sees the pickup and the correct lap after release.
+- [ ] Go through a loop fork just ahead of the cab and confirm the front-pass frost uses the real lead across the lap seam.
+  Leave another driver on a different lap and confirm that sharing the same physical stretch does not trigger their freeze.
+
 ## Village Streets and truck attacks (0.0.94-dev)
 
 Use matching builds in a two-player room (protocol 33).

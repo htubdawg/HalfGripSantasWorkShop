@@ -23,6 +23,8 @@
     <Compile Include="../../SantasWorkshop/src/LoopCourse.cs" Link="LoopCourse.cs" />
     <Compile Include="../../SantasWorkshop/src/CourseLayout.cs" Link="CourseLayout.cs" />
     <Compile Include="../../SantasWorkshop/src/CourseWallPlan.cs" Link="CourseWallPlan.cs" />
+    <Compile Include="../../SantasWorkshop/src/CourseWalls.cs" Link="CourseWalls.cs" />
+    <Compile Include="../../SantasWorkshop/src/VillageSnow.cs" Link="VillageSnow.cs" />
     <Compile Include="../../SantasWorkshop/src/DressingPlan.cs" Link="DressingPlan.cs" />
     <Compile Include="../../SantasWorkshop/src/StreetLampMesh.cs" Link="StreetLampMesh.cs" />
     <Compile Include="../../SantasWorkshop/src/BossModel.cs" Link="BossModel.cs" />
@@ -34,5 +36,6 @@
     <Compile Include="../../SantasWorkshop/src/IceSpill.cs" Link="IceSpill.cs" />
     <Reference Include="Assembly-CSharp" HintPath="$(GameManaged)/Assembly-CSharp.dll" />
     <Reference Include="UnityEngine.CoreModule" HintPath="$(GameManaged)/UnityEngine.CoreModule.dll" />
+    <Reference Include="UnityEngine.PhysicsModule" HintPath="$(GameManaged)/UnityEngine.PhysicsModule.dll" />
   </ItemGroup>
 </Project>

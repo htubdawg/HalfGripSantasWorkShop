@@ -15,6 +15,8 @@ namespace HalfGripSantasWorkshop
 		/// <summary>Cars within this distance behind the leader are the pack (about 75 m): a straggler further back isn't its tail.</summary>
 		internal const float PackSpan = 250f;
 
+		internal static bool NeedsCatchup(float truck, float driver, float lapLength) => truck - driver > lapLength * 0.75f;
+
 		/// <summary>A common countdown gives all machines time to receive the release before it happens.</summary>
 		internal const float ReleaseLead = 0.9f;
 		internal const float AirReleaseLead = 1.1f;

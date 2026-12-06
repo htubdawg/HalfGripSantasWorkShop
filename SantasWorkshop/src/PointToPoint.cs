@@ -15,6 +15,8 @@ namespace HalfGripSantasWorkshop
 		// Leaderboard percentage scale before the finish is known: roughly one lap of each loop plus the roads.
 		private const float NominalRoute = 34000f;
 
+		internal bool TryDistance(GameObject car, out float distance) => lastDistance.TryGetValue(car, out distance);
+
 		internal void Relocated(GameObject car, float distance)
 		{
 			lastDistance[car] = distance;

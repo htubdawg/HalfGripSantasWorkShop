@@ -176,7 +176,8 @@ namespace HalfGripSantasWorkshop
 		internal const byte Tag = 0xB5;
 
 		/// <summary>The messages' layout and meaning. Raise it with any change to what they carry.</summary>
-		internal const byte Version = 33;
+		internal const byte Version = 34;
+		internal const float CatchupStarted = -1f;
 
 		/// <summary>How often the host sends its state, in seconds.</summary>
 		internal const float StateInterval = 0.1f;
@@ -217,6 +218,28 @@ namespace HalfGripSantasWorkshop
 			Shot = 15,
 			/// <summary>A follower's ammo present claim, echoed by the host when granted.</summary>
 			Resupply = 16,
+			/// <summary>A driver's own catch-up pickup or the unrolled distance where the driver was released.</summary>
+			Catchup = 17,
+		}
+
+		internal static byte[] Catchup(float distance)
+		{
+			using var stream = new MemoryStream();
+			using BinaryWriter writer = Start(stream, Msg.Catchup);
+			writer.Write(distance);
+			return stream.ToArray();
+		}
+
+		internal static bool ReadCatchup(byte[] data, out float distance)
+		{
+			distance = 0f;
+			if (Kind(data) != Msg.Catchup || data.Length != 7)
+			{
+				return false;
+			}
+			using BinaryReader reader = Body(data);
+			distance = reader.ReadSingle();
+			return Finite(distance) && (distance == CatchupStarted || distance >= 0f);
 		}
 
 		internal static byte[] Resupply(int index) => new byte[] { Tag, Version, (byte)Msg.Resupply, (byte)index };

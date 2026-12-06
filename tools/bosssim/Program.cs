@@ -17,6 +17,7 @@ CheckTruckFinale();
 CheckArcticRewardPickups();
 CheckHealthScale();
 CheckReindeerTow();
+CheckCatchupTow();
 CheckTowsBehindTruck();
 CheckBarrelPlayback();
 CheckLaunch();
@@ -1004,6 +1005,29 @@ static void CheckRoomRam()
 	Require(!follower.FrontRamActive && Math.Abs(follower.Speed - got.Speed) < 0.25f,
 		"The follower failed to play back the host truck's motion.");
 	Console.WriteLine("Room ram: the host's target, lane and motion reached the follower.");
+}
+
+static void CheckCatchupTow()
+{
+	var course = new LoopCourse();
+	int leg = CourseLayout.ArcticLoop;
+	float length = course.Legs[leg].Length;
+	float driver = course.Unrolled(leg, CourseLayout.Merge(0) + 20f, 0f);
+	course.Decide(false);
+	course.Decide(false);
+	float threshold = driver + 0.75f * length;
+	Require(!course.NeedsCatchup(threshold - 1f, driver) && course.NeedsCatchup(threshold + 1f, driver),
+		"Catch-up did not trigger at three-quarters of the current loop.");
+	var before = course.Sample(driver);
+	var after = course.Sample(driver + length);
+	Require(Math.Abs(before.X - after.X) < 0.1f && Math.Abs(before.Z - after.Z) < 0.1f &&
+		course.NeedsCatchup(driver + length, driver) && !course.NeedsCatchup(driver, driver + length),
+		"Coincident positions on separate copies of a loop collapsed the lap gap.");
+	Require(!course.NeedsCatchup(20f, -200f), "A catch-up tow triggered on the staging road.");
+	Require(BossRoom.ReadCatchup(BossRoom.Catchup(BossRoom.CatchupStarted), out float start) && start == BossRoom.CatchupStarted &&
+		BossRoom.ReadCatchup(BossRoom.Catchup(driver + length), out float arrival) && arrival == driver + length &&
+		!BossRoom.ReadCatchup(BossRoom.Catchup(float.NaN), out _), "Catch-up room messages lost the pickup or release lap.");
+	Console.WriteLine("Catch-up tow: three-quarter-lap trigger, coincident positions on different laps, and room handoff passed.");
 }
 
 static void CheckTailgate()

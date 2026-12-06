@@ -4,6 +4,14 @@
 
 For notes-only and documentation-only changes, review the diff and skip compilation, per the owner. See [AGENTS.md](../AGENTS.md).
 
+0.0.95-dev uses rounded snowdrifts and oversized baubles for Village Streets contact. The pack can drive past them at the
+open junctions. Reindeer now collect healthy human drivers once the boss is more than three-quarters of its current loop
+ahead on the unrolled route. Catch-up pickups start at the car's actual position and hand off behind the pack or the truck if
+the pack is absent. The room receives a release distance that preserves the lap. The front-pass freeze still uses the running
+route lead, including completed loops. Both Half Grip 0.419 compiles, the boss sim and the route check passed. Reviewed the
+[offline preview](village-snow-gardens.jpg). Use matching builds (protocol 34). Next is the
+[solo and guest playtest](TESTING.md#village-decorations-and-catch-up-tows-0095-dev).
+
 0.0.94-dev implements the [Village Streets and truck corrections](PLAN.md#playtest-corrections-for-village-streets-and-truck-attacks-2026-12-06).
 The shopfront railing carries garlands and Christmas lights over the existing smooth road-facing collision surface.
 The fifth wheel angles the trailer into the side swipe while the cab tracks forward. The host still picks one passing driver

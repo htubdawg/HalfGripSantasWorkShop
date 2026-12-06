@@ -10,7 +10,7 @@ using UnityEngine;
 namespace HalfGripSantasWorkshop
 {
 	/// <summary>
-	/// Returns wrecked drivers to the pack and pulls the whole field to the next start between phases. Each machine moves the
+	/// Returns wrecked and trailing drivers to the pack and pulls the field to the next start between phases. Each machine moves the
 	/// cars it owns. Stand-ins keep their Multiplayer poses and get cosmetic reindeer.
 	/// </summary>
 	internal sealed class WorkshopRescue : MonoBehaviour
@@ -31,6 +31,7 @@ namespace HalfGripSantasWorkshop
 		private readonly List<float> tail = new List<float>(TestRoute.GridSize);
 		private readonly List<float> tailSpeeds = new List<float>(TestRoute.GridSize);
 		private readonly Dictionary<EnemyController, ReindeerTeam.Flight> remoteTeams = new Dictionary<EnemyController, ReindeerTeam.Flight>();
+		private readonly List<EnemyController> endedTeams = new List<EnemyController>();
 		private readonly List<TowClearance.Vehicle> vehiclePoses = new List<TowClearance.Vehicle>(TestRoute.GridSize);
 		private readonly Dictionary<CarControllerNew, VehicleSample> vehicleSamples = new Dictionary<CarControllerNew, VehicleSample>();
 
@@ -51,6 +52,7 @@ namespace HalfGripSantasWorkshop
 			internal int Slot;
 			internal float TransferAge;
 			internal PhaseFlight Flight;
+			internal float CatchupFlightTime;
 			internal TowRules.Pickup Pickup;
 			internal LoopCourse.RewardTowRoute RewardRoute;
 			internal Vector3 TowVelocity, FlightCorrection;
@@ -292,7 +294,17 @@ namespace HalfGripSantasWorkshop
 
 		private bool Advance(Rescue rescue, float dt)
 		{
-			var (rear, rearSpeed) = PackTail(rescue.Car);
+			if (rescue.CatchupFlightTime > 0f && rescue.Stride < rescue.CatchupFlightTime)
+			{
+				rescue.Stride = Mathf.Min(rescue.Stride + dt, rescue.CatchupFlightTime);
+				var (point, forward) = rescue.Flight.Sample(rescue.Stride);
+				Rigidbody body = rescue.Car.rb;
+				rescue.TowVelocity = (point - body.position) / dt;
+				SetPose(body, point, Quaternion.RotateTowards(body.rotation, Quaternion.LookRotation(forward), PhaseFlight.TurnRate * dt));
+				return false;
+			}
+
+			var (rear, rearSpeed) = PackTail(rescue.Car, tracked: rescue.CatchupFlightTime > 0f);
 			float start = rescue.Team != null ? rescue.WreckDistance : path.Project(rescue.Car.transform.position);
 			float frontLimit = towLimit();
 			float goal = TowRules.Destination(rear, start, path.Finish, frontLimit);
@@ -317,17 +329,45 @@ namespace HalfGripSantasWorkshop
 				rescue.Lane = Mathf.MoveTowards(rescue.Lane, OpenLane(rescue, rescue.Distance, rescue.Lane), 18f * dt);
 			}
 			var road = path.Sample(rescue.Distance, rescue.Lane);
-			Vector3 position = road.Point + Vector3.up * 1.9f;
+			if (rescue.CatchupFlightTime > 0f && LaneClear(rescue, rescue.Distance, rescue.Lane))
+			{
+				rescue.TransferAge += dt;
+			}
+			float touchdown = rescue.CatchupFlightTime > 0f ? Mathf.Clamp01(rescue.TransferAge / 1.1f) : 1f;
+			float height = Mathf.SmoothStep(TowRules.AirApproachHeight, 1.9f, touchdown);
+			Vector3 position = road.Point + Vector3.up * height;
 			Quaternion heading = Quaternion.LookRotation(road.Forward, Vector3.up);
 			rescue.TowVelocity = (road.Point - path.Sample(previousDistance, previousLane).Point) / dt;
 			SetPose(rescue.Car.rb, position, heading);
 
-			if (!atTail || rescue.Stride < TowRules.MinimumTime || !LaneClear(rescue, rescue.Distance, rescue.Lane))
+			if (!atTail || touchdown < 1f || rescue.Stride < TowRules.MinimumTime || !LaneClear(rescue, rescue.Distance, rescue.Lane))
 			{
 				return false;
 			}
 
 			Unhook(rescue, position, road.Forward, TowRules.ReleaseSpeed(rearSpeed), rescue.Distance);
+			return true;
+		}
+
+		/// <summary>Fly across the loop from the actual pickup, then use the regular moving-pack tow for the handoff.</summary>
+		internal bool BeginCatchup(CarControllerNew car, float distance, float frontLimit)
+		{
+			if (!Running || car.rb == null || car.rb.isKinematic || FindRescue(car) != null ||
+				CaptureFlightPickup(car) is not { } pickup)
+			{
+				return false;
+			}
+			var (tail, _) = PackTail(car, tracked: true);
+			float destination = float.IsPositiveInfinity(tail) || tail < distance + TowRules.PackSpan
+				? frontLimit - 45f : Mathf.Min(frontLimit, tail - 25f);
+			var tow = new Rescue { Car = car, Wrecked = false, Distance = destination, WreckDistance = distance };
+			tow.Lane = OpenLane(tow, destination, TowLanes[0]);
+			var road = path.Sample(destination, tow.Lane);
+			float span = Vector3.Distance(car.rb.position, road.Point);
+			tow.CatchupFlightTime = TowRules.AirCruiseTime(span);
+			tow.Flight = new PhaseFlight(pickup, road.Point, road.Forward, tow.CatchupFlightTime);
+			BeginTow(tow);
+			rescues.Add(tow);
 			return true;
 		}
 
@@ -484,46 +524,48 @@ namespace HalfGripSantasWorkshop
 			}
 		}
 
-		internal void ShowRemoteTeams(bool active, bool follower, float frontLimit)
+		internal void ShowRemoteTeams(bool active, bool follower, float frontLimit, Func<EnemyController, bool> catchingUp)
 		{
-			if (!active)
+			endedTeams.Clear();
+			foreach (var pair in remoteTeams)
 			{
-				foreach (var pair in remoteTeams)
+				if (WantsTeam(pair.Key))
 				{
-					if (pair.Key != null)
-					{
-						Transform car = pair.Key.transform;
-						flights.Add(pair.Value);
-						StartCoroutine(FlyAway(pair.Value, car.position + Vector3.up * 1.1f, car.forward, Time.time));
-					}
-					else
-					{
-						pair.Value.Destroy();
-					}
+					continue;
 				}
-				remoteTeams.Clear();
-				return;
+				if (pair.Key != null)
+				{
+					Transform car = pair.Key.transform;
+					flights.Add(pair.Value);
+					StartCoroutine(FlyAway(pair.Value, car.position + Vector3.up * 1.1f, car.forward, Time.time));
+				}
+				else
+				{
+					pair.Value.Destroy();
+				}
+				endedTeams.Add(pair.Key);
 			}
-
+			foreach (EnemyController enemy in endedTeams)
+			{
+				remoteTeams.Remove(enemy);
+			}
 			foreach (EnemyController enemy in manager.Enemies)
 			{
-				if (enemy == null || (!follower && !BossChase.IsStandIn(enemy)))
-				{
-					continue;
-				}
-				if (!float.IsPositiveInfinity(frontLimit) && path.Project(enemy.transform.position) > frontLimit)
-				{
-					if (remoteTeams.TryGetValue(enemy, out var staleTeam))
-					{
-						staleTeam.Destroy();
-						remoteTeams.Remove(enemy);
-					}
-					continue;
-				}
-				if (!remoteTeams.ContainsKey(enemy))
+				if (WantsTeam(enemy) && !remoteTeams.ContainsKey(enemy))
 				{
 					remoteTeams.Add(enemy, reindeer.Launch(transform));
 				}
+			}
+
+			bool WantsTeam(EnemyController enemy)
+			{
+				if (enemy == null)
+				{
+					return false;
+				}
+				bool standIn = BossChase.IsStandIn(enemy);
+				return (standIn && catchingUp(enemy)) || (active && (follower || standIn) &&
+					(float.IsPositiveInfinity(frontLimit) || path.Project(enemy.transform.position) <= frontLimit));
 			}
 		}
 
@@ -539,19 +581,20 @@ namespace HalfGripSantasWorkshop
 		/// The pack's last car and its speed along the road: the rearmost car still with the leader (<see cref="TowRules.PackTail"/>),
 		/// so a straggler far back, wrecked or towed doesn't stand for the pack. Every other car on this machine counts, stand-ins too.
 		/// </summary>
-		private (float Distance, float Speed) PackTail(CarControllerNew towed)
+		private (float Distance, float Speed) PackTail(CarControllerNew towed, bool tracked)
 		{
 			tail.Clear();
 			tailSpeeds.Clear();
+			PointToPoint route = tracked ? Track.RouteFor(manager.lapManager) : null;
 			if (manager.playerCarlink != null && manager.playerCarlink.hp > 0f)
 			{
-				ReadCar(manager.playerCarController, towed);
+				ReadCar(manager.playerCarController, towed, route);
 			}
 			foreach (EnemyController enemy in manager.Enemies)
 			{
 				if (enemy != null && enemy.alive)
 				{
-					ReadCar(enemy.carController, towed);
+					ReadCar(enemy.carController, towed, route);
 				}
 			}
 			int last = TowRules.PackTail(tail);
@@ -562,13 +605,18 @@ namespace HalfGripSantasWorkshop
 			return (tail[last], tailSpeeds[last]);
 		}
 
-		private void ReadCar(CarControllerNew car, CarControllerNew towed)
+		private void ReadCar(CarControllerNew car, CarControllerNew towed, PointToPoint route)
 		{
-			if (car == null || car == towed || IsTowed(car))
+			if (car == null || car == towed || IsTowed(car) || car.transform.position.y > TowRules.AirApproachHeight)
 			{
 				return;
 			}
-			float distance = path.Project(car.transform.position);
+			float hint = path.Reference;
+			if (route != null && !route.TryDistance(car.gameObject, out hint))
+			{
+				return;
+			}
+			float distance = path.Project(car.transform.position, hint);
 			tail.Add(distance);
 			// A stand-in's body is kinematic: its velocity reads zero, so the tow paces it at the slowest tow speed.
 			tailSpeeds.Add(car.rb == null ? 0f : Vector3.Dot(car.rb.linearVelocity, path.Sample(distance).Forward));

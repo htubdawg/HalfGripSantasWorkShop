@@ -88,6 +88,8 @@ namespace HalfGripSantasWorkshop
 		private readonly List<Human> humans = new List<Human>(TestRoute.GridSize);
 		private readonly List<EnemyController> standIns = new List<EnemyController>(TestRoute.GridSize);
 		private readonly List<EnemyController> realCars = new List<EnemyController>(TestRoute.GridSize);
+		private readonly Dictionary<ulong, (float Distance, float Expires)> remoteCatchups = new();
+		private bool localCatchup;
 		private float nextPaceLog;
 
 		/// <summary>Another player's car as the host sees it (the Multiplayer mod's stand-in), measured along the road.</summary>
@@ -360,6 +362,15 @@ namespace HalfGripSantasWorkshop
 			bool driving = vulnerablePlayer != null && vulnerablePlayer.hp > 0f && player.rb != null && !player.rb.isKinematic;
 			bool onRoad = Mathf.Abs(lateral) <= TestRoute.HalfWidth && Mathf.Abs(position.y - axis.Point.y) < 4.5f;
 			bool follower = role == Role.Follower;
+			if (driving && (!follower || haveState) && brain.Fighting && !brain.Launching &&
+				path.Course.NeedsCatchup(brain.Distance, playerDistance) && rescue.BeginCatchup(player, playerDistance, TowLimit()))
+			{
+				localCatchup = true;
+				driving = false;
+				vulnerablePlayer = null;
+				SendCatchup(BossRoom.CatchupStarted);
+				TextController.EnqueueRandomText(1.2f, "REINDEER TOW BACK TO THE PACK");
+			}
 			float lead = playerDistance - brain.Distance;
 			if (follower ? ObserveFrontRam(lead, driving) : DecideRam(lead, driving, onRoad))
 			{
@@ -374,6 +385,11 @@ namespace HalfGripSantasWorkshop
 			BossBrain.Throw release;
 			if (follower)
 			{
+				if (remoteCatchups.Count != 0)
+				{
+					SplitStandIns();
+					MeasureHumans(dt);
+				}
 				MovePhaseTow(dt);
 				release = brain.FollowTick(dt);
 				if (!haveState && Time.realtimeSinceStartup >= nextHello)
@@ -788,6 +804,7 @@ namespace HalfGripSantasWorkshop
 		{
 			if (phaseTow.Drivers == null)
 			{
+				if (role != Role.Solo) rescue.ShowRemoteTeams(false, role == Role.Follower, float.PositiveInfinity, RemoteCatchup);
 				return;
 			}
 			float clock = Clock;
@@ -843,7 +860,7 @@ namespace HalfGripSantasWorkshop
 			if (role != Role.Solo)
 			{
 				rescue.ShowRemoteTeams(localTow == phaseTow.Destination && localTowProgress < 1f, role == Role.Follower,
-					reward ? frontLimit : float.PositiveInfinity);
+					reward ? frontLimit : float.PositiveInfinity, RemoteCatchup);
 			}
 		}
 
@@ -1800,6 +1817,22 @@ namespace HalfGripSantasWorkshop
 				float hint = wasInFlight && slot >= 0
 					? TowRules.TransferSlot(brain.ZoneStart(phaseTow.Destination), slot).Distance
 					: human.Seen ? human.Distance : brain.Distance - 60f;
+				if (remoteCatchups.TryGetValue(human.Peer, out var catchup))
+				{
+					if (Clock >= catchup.Expires)
+					{
+						remoteCatchups.Remove(human.Peer);
+					}
+					else if (catchup.Distance >= 0f && (path.Sample(catchup.Distance).Point - position).sqrMagnitude < 120f * 120f)
+					{
+						hint = catchup.Distance;
+						remoteCatchups.Remove(human.Peer);
+						if (car.carController != null)
+						{
+							Track.RouteFor(manager.lapManager)?.Relocated(car.carController.gameObject, hint);
+						}
+					}
+				}
 				float distance = human.InPhaseFlight ? hint : path.Project(position, hint);
 				if (wasInFlight && !human.InPhaseFlight && car.carController != null)
 				{
@@ -1815,7 +1848,7 @@ namespace HalfGripSantasWorkshop
 				human.Speed = human.Seen ? Mathf.Lerp(human.Speed, speed, 0.25f) : speed;
 				human.Distance = distance;
 				human.Lateral = lateral;
-				human.Seen = car.alive;
+				human.Seen = car.alive && !remoteCatchups.ContainsKey(human.Peer);
 				human.OnRoad = !human.InPhaseFlight && Mathf.Abs(human.Lateral) <= TestRoute.HalfWidth && Mathf.Abs(position.y - axis.Point.y) < 4.5f;
 				if (index >= 0)
 				{
@@ -2047,6 +2080,12 @@ namespace HalfGripSantasWorkshop
 					case BossRoom.Msg.Resupply when BossRoom.ReadResupply(data, out int gift):
 						ReceiveResupply(gift, from, data);
 						break;
+					case BossRoom.Msg.Catchup when from != Net.LocalId && manager.raceStarted && BossRoom.ReadCatchup(data, out float arrival):
+						if (arrival == BossRoom.CatchupStarted || arrival <= path.Course.End)
+						{
+							remoteCatchups[from] = (arrival, Clock + (arrival == BossRoom.CatchupStarted ? 60f : 2f));
+						}
+						break;
 					case BossRoom.Msg.WheelRam when role == Role.Host && BossRoom.ReadWheelRam(data, out var ramZone, out float wheelDamage, out bool ramTruck):
 						if (ramZone == brain.CurrentZone && ramTruck == brain.TruckTarget &&
 							(!peerWheelRams.TryGetValue(from, out float ready) || brain.Elapsed >= ready) &&
@@ -2241,11 +2280,27 @@ namespace HalfGripSantasWorkshop
 			if (ally == null)
 			{
 				SetPlayerDistance(distance);
+				if (localCatchup)
+				{
+					localCatchup = false;
+					SendCatchup(distance);
+				}
 				return;
 			}
 			allies?.Relocated(ally, distance);
 			Track.RouteFor(manager.lapManager)?.Relocated(car.gameObject, distance);
 		}
+
+		private void SendCatchup(float distance)
+		{
+			if (role != Role.Solo)
+			{
+				Mod.Wire.Send(BossRoom.Catchup(distance), Net.Everyone, true);
+			}
+		}
+
+		private bool RemoteCatchup(EnemyController car) => remoteCatchups.TryGetValue(PeerOf(car), out var catchup) &&
+			catchup.Distance == BossRoom.CatchupStarted && Clock < catchup.Expires;
 
 		private void SetPlayerDistance(float distance)
 		{

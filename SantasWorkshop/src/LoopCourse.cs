@@ -336,6 +336,13 @@ namespace HalfGripSantasWorkshop
 			return (piece.Leg, piece.From + within);
 		}
 
+		/// <summary>Compare unrolled progress so a later copy of the same loop cannot disguise a full-lap gap.</summary>
+		internal bool NeedsCatchup(float truck, float driver)
+		{
+			int leg = Locate(truck).Leg;
+			return Legs[leg].Closed && TowRules.NeedsCatchup(truck, driver, Legs[leg].Length);
+		}
+
 		/// <summary>Give each pickup a route to the next Arctic exit, including drivers still on the road from Toy Works.</summary>
 		internal RewardTowRoute RewardTowFrom(float distance)
 		{

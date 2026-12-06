@@ -291,6 +291,15 @@ differs. It doesn't compile (no game DLLs there): run `tools/check.sh` before th
 
 ## Status (keep current)
 
+**Village decorations and anti-lapping tow (2026-12-06, 0.0.95-dev).** The owner's follow-up replaces the Village railing
+with smooth snowdrifts and partly buried Christmas ornaments. The visible snow mesh and round ornament bodies supply
+low-friction contact. Catch-up reindeer lift a healthy driver if the boss's cumulative route distance is more than
+three-quarters of its current loop ahead. They land behind the pack and keep the car's health. Room peers send their tow
+start and release distance so peers can show the reindeer and recover the correct lap. Both Half Grip 0.419 compiles, the
+boss sim and the route check passed, including the three-quarter threshold across two laps and the roadside clearance of the
+new mesh and ornaments. Reviewed the [offline Village preview](docs/village-snow-gardens.jpg). Use matching builds (protocol
+34) for the [live checks](docs/TESTING.md#village-decorations-and-catch-up-tows-0095-dev).
+
 **Owner playtest corrections (2026-12-06).** The Village Streets masonry walls miss the requested themed-ride look.
 The side swipe curls the cab back into cars, and the owner wants contact from the trailer. Restore the freeze for drivers
 who pass the truck. Commit `003fdcb` removed the frost and braking when moving truck impacts to native collision.
