@@ -4,6 +4,10 @@
 
 For notes-only and documentation-only changes, review the diff and skip compilation, per the owner. See [AGENTS.md](../AGENTS.md).
 
+0.0.89-dev enlarges the local blizzard shell from 36 to 126 units across and adds rotating clouds with wind-driven snow.
+Both 0.419 compiles, the boss sim and the route check passed. Reviewed the [offline animation](blizzard-preview.gif).
+The [live check](TESTING.md#rotating-blizzard-0089-dev) is pending. Room protocol is 31.
+
 0.0.88-dev implements the seven 2026-12-06 playtest requests. The opaque snow cloud and frost-bolt shell exist only on the
 affected driver's machine. Both ice puddles share their visual outline with the grip check. The barrel blast radii doubled,
 heavy rolls use 1,100 mass units, and opening wall gains fell 25%. The host ranks cars for the brake-and-swipe. The overturned

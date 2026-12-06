@@ -289,6 +289,11 @@ differs. It doesn't compile (no game DLLs there): run `tools/check.sh` before th
 
 ## Status (keep current)
 
+**Larger blizzard (2026-12-06, 0.0.89-dev).** The owner asked for three to four times the size and moving snow. The local
+opaque shell for snow clouds and frost bolts is now 126 units across (3.5×), with rotating clouds and dense diagonal
+snowfall that follows the car. Both 0.419 compiles, the boss sim and the route check passed. Reviewed the
+[offline animation](docs/blizzard-preview.gif). The [live check](docs/TESTING.md#rotating-blizzard-0089-dev) is pending.
+
 **Owner playtest follow-up (2026-12-06, 0.0.88-dev).** A snow cloud or frost-bolt hit draws an opaque snowy sphere around the
 affected local car for three seconds. Both ground ice attacks leave an irregular puddle with grip loss inside its outline.
 Red and unclaimed ammo blast radii doubled to 22 and 18.7 units, and the fireball, shock ring and truck crash explosion doubled.

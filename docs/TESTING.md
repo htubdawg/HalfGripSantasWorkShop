@@ -6,6 +6,13 @@ the owner's results in `CLAUDE.md`'s Status. See the build sequence in [PLAN.md]
 Setup: HalfGripTools 1.0.6, `SantasWorkshop/` in `<game>\BepInEx\HalfGripMods\`, `Debug.VerboseLog=true` in the mod's cfg. The log is
 `BepInEx\LogOutput.log`.
 
+## Rotating blizzard (0.0.89-dev)
+
+- [ ] Catch a snow cloud and a frost bolt at driving speed. From the cockpit, check that the 126-unit shell follows the car,
+  rotates visibly, and fills the foreground with diagonal snow right from the hit. Check that the particles clear when the effect ends.
+- [ ] In a two-player room, have the second player watch from outside the attack. Check that only the affected driver's view
+  fills with the blizzard.
+
 ## Ice attacks, truck swipes and wreck clearance (0.0.88-dev)
 
 - [ ] In a two-player room, place one car in a snow cloud or frost-bolt impact and the other outside it. Confirm the affected
