@@ -260,7 +260,7 @@ namespace HalfGripSantasWorkshop
 			Traffic car = teammate.Position;
 			EnemyController enemy = teammate.Enemy;
 			// Shorten the chord through bends. When recovering, steer back to the center before resuming lane changes.
-			float radius = CarPace.Radius(path.Course, car.Distance + lookAhead * 0.5f);
+			float radius = path.Course.CornerRadius(car.Distance + lookAhead * 0.5f);
 			lookAhead = Mathf.Min(lookAhead, Mathf.Max(18f, radius * 0.24f));
 			if (!car.OnRoad)
 			{

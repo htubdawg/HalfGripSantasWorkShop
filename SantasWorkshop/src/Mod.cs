@@ -39,7 +39,7 @@ namespace HalfGripSantasWorkshop
 				"Multiply the shared Yeti health for the next chase. The fight already adds 60% for each car past the first, AI included. In a room the host's setting applies.",
 				new AcceptableValueRange<float>(BossBrain.MinHealthScale, BossBrain.MaxHealthScale)));
 			TruckSpeed = ctx.Config.Bind("Truck", "CruiseSpeed", BossBrain.DefaultDashboardSpeed,
-				"The truck's normal cruise on the stock speedometer scale. Use a positive number. In a room the host's setting applies when the next chase starts.");
+				"The truck's straight-line combat speed on the stock speedometer scale. The truck brakes for bends. In a room the host's setting applies when the next chase starts.");
 
 			Wire = ctx.Net;
 			try

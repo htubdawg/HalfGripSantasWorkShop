@@ -6,6 +6,13 @@ the owner's results in `CLAUDE.md`'s Status. See the build sequence in [PLAN.md]
 Setup: HalfGripTools 1.0.6, `SantasWorkshop/` in `<game>\BepInEx\HalfGripMods\`, `Debug.VerboseLog=true` in the mod's cfg. The log is
 `BepInEx\LogOutput.log`.
 
+## Truck cornering (0.0.81-dev)
+
+- With `[Truck] CruiseSpeed = 158`, watch the truck approach a tight North Pole bend. It should brake before turning, then
+  accelerate back to cruise. The host's `Workshop combat pace` entry shows `cruise`, the geometry-limited `road` speed,
+  the selected `target` after attack overrides, and `actual` in game units/s.
+- Watch a phase sprint through a bend and the Workshop boarding approach. Check that the pack tow still releases on time in a room.
+
 ## Configured truck cruise (0.0.80-dev)
 
 - With `[Truck] CruiseSpeed = 158`, check the host's `Workshop combat pace` log on a straight and a bend. `cruise` should read

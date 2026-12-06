@@ -332,6 +332,20 @@ namespace HalfGripSantasWorkshop
 			return length > 0f ? (p.X, p.Z, fx / length, fz / length) : (p.X, p.Z, 1f, 0f);
 		}
 
+		private const float CurveProbe = 10f;
+
+		/// <summary>The road's radius of curvature here, from the heading a little before and after (infinite on a straight).</summary>
+		internal float CornerRadius(float distance)
+		{
+			var a = Sample(distance - CurveProbe);
+			var b = Sample(distance + CurveProbe);
+			float cross = Math.Abs(a.Fx * b.Fz - a.Fz * b.Fx);
+			float dot = a.Fx * b.Fx + a.Fz * b.Fz;
+			// The turned angle from its sine and cosine without Atan2: good to a few percent up to a right angle over 20 units.
+			float angle = dot > 0f ? cross * (1f + cross * cross / 6f) : (float)Math.PI - cross;
+			return angle < 1e-4f ? float.PositiveInfinity : 2f * CurveProbe / angle;
+		}
+
 		private (float X, float Z) PointAt(float distance)
 		{
 			var (leg, local) = Locate(distance);

@@ -39,8 +39,12 @@ namespace HalfGripSantasWorkshop
 		private const float FrontRamWindup = 0.25f;
 		private const float FrontRamSpeed = 65f;
 		private const float FrontPassSpeed = 55f;
-		private const float ChaseAcceleration = 85f;
+		private const float ChaseAcceleration = 28f;
 		private const float ChaseBraking = 180f;
+		private const float RoadBraking = 45f;
+		private const float CornerAcceleration = 40f;
+		private const float SprintCornerAcceleration = 150f;
+		private const float RoadProbeStep = 10f;
 		internal const float TransferSpeed = 165f;
 		internal const float SprintSpeed = 375f;
 		private const float SprintPull = 115f, SprintBraking = 180f;
@@ -94,6 +98,7 @@ namespace HalfGripSantasWorkshop
 		internal float Distance { get; private set; } = StartDistance;
 		internal float Speed { get; private set; } = LaunchSpeed;
 		internal float CruiseSpeed { get; }
+		internal float CombatRoadSpeed { get; private set; }
 		/// <summary>The current combat target after attack and debris overrides.</summary>
 		internal float? CombatTargetSpeed { get; private set; }
 		internal const float AttackDamageScale = 1.10f;
@@ -428,9 +433,10 @@ namespace HalfGripSantasWorkshop
 				return Throw.None;
 			}
 
-			// The truck holds its configured cruise as cars gain or fall behind.
+			// Preview the road so the truck brakes on approach and pulls out of the turn.
 			float gap = Distance - playerDistance;
-			float targetSpeed = CruiseSpeed;
+			float roadSpeed = RoadSpeed(Distance, CruiseSpeed, RoadBraking);
+			float targetSpeed = roadSpeed;
 			if (FrontIceActive)
 			{
 				if (FrontRamActive && gap >= -17f)
@@ -441,9 +447,10 @@ namespace HalfGripSantasWorkshop
 				{
 					frontRamLunging = true;
 				}
-				targetSpeed = FrontRamActive
+				float ramSpeed = FrontRamActive
 					? (FrontRamLunging ? FrontRamSpeed : Math.Clamp(playerSpeed, 0f, FrontRamSpeed))
 					: FrontPassSpeed;
+				targetSpeed = Math.Min(roadSpeed, ramSpeed);
 			}
 			else if (Attack == Throw.BrakeCheck && Braking(AttackTime + dt))
 			{
@@ -453,9 +460,7 @@ namespace HalfGripSantasWorkshop
 			{
 				targetSpeed = Math.Min(targetSpeed, 35f);
 			}
-			CombatTargetSpeed = targetSpeed;
-			Speed = MoveToward(Speed, targetSpeed, (targetSpeed < Speed ? ChaseBraking : ChaseAcceleration) * dt);
-			Distance += Speed * dt;
+			DriveCombat(dt, roadSpeed, targetSpeed);
 			float goalDoor = FrontIceActive || IsTruckAttack(Attack) ? 0f
 				: TwoYeti ? (IsBarrel(Attack) && AttackTime + dt < UnderhandRelease ? DoorAjar : 0f)
 				: Math.Clamp(Elapsed - doorReadyAt, 0f, 1f);
@@ -533,7 +538,8 @@ namespace HalfGripSantasWorkshop
 
 		private Throw TickTruckFight(float dt)
 		{
-			float speed = CruiseSpeed;
+			float roadSpeed = RoadSpeed(Distance, CruiseSpeed, RoadBraking);
+			float speed = roadSpeed;
 			if (Attack == Throw.BrakeCheck && Braking(AttackTime + dt))
 			{
 				speed = Math.Min(speed, 32f);
@@ -542,9 +548,7 @@ namespace HalfGripSantasWorkshop
 			{
 				speed = Math.Min(speed, 35f);
 			}
-			CombatTargetSpeed = speed;
-			Speed = MoveToward(Speed, speed, (speed < Speed ? ChaseBraking : ChaseAcceleration) * dt);
-			Distance += Speed * dt;
+			DriveCombat(dt, roadSpeed, speed);
 			if (Attack != Throw.None)
 			{
 				float previous = AttackTime;
@@ -877,19 +881,41 @@ namespace HalfGripSantasWorkshop
 			Distance += Speed * dt;
 		}
 
-		private static float SprintVelocity(float distance, float speed, float dt, float brakeAt, float exitSpeed, float boost)
+		private float SprintVelocity(float distance, float speed, float dt, float brakeAt, float exitSpeed, float boost)
 		{
 			float before = Math.Max(0f, brakeAt - distance - speed * dt);
-			float targetSpeed = Math.Min(SprintSpeed + TransferBoostSpeed * boost,
+			float straightSpeed = Math.Min(SprintSpeed + TransferBoostSpeed * boost,
 				(float)Math.Sqrt(exitSpeed * exitSpeed + 2f * SprintBraking * before));
+			float targetSpeed = RoadSpeed(distance, straightSpeed, SprintBraking, SprintCornerAcceleration);
 			return MoveToward(speed, targetSpeed, (speed > targetSpeed ? SprintBraking : SprintPull + TransferBoostPull * boost) * dt);
+		}
+
+		private void DriveCombat(float dt, float roadSpeed, float targetSpeed)
+		{
+			CombatRoadSpeed = roadSpeed;
+			CombatTargetSpeed = targetSpeed;
+			float braking = targetSpeed < roadSpeed ? ChaseBraking : RoadBraking;
+			Speed = MoveToward(Speed, targetSpeed, (targetSpeed < Speed ? braking : ChaseAcceleration) * dt);
+			Distance += Speed * dt;
+		}
+
+		private float RoadSpeed(float distance, float straightSpeed, float braking, float cornerAcceleration = CornerAcceleration)
+		{
+			float limitSquared = straightSpeed * straightSpeed;
+			// v² = a × radius in the bend, plus the speed the truck can shed before it reaches that point.
+			for (float ahead = 0f; ahead <= 450f && 2f * braking * ahead <= limitSquared; ahead += RoadProbeStep)
+			{
+				float bendSquared = cornerAcceleration * course.CornerRadius(distance + ahead);
+				limitSquared = Math.Min(limitSquared, bendSquared + 2f * braking * ahead);
+			}
+			return (float)Math.Sqrt(limitSquared);
 		}
 
 		/// <summary>Out of combat: drive on at <paramref name="targetSpeed"/> with the doors shut, whatever the cars behind do.</summary>
 		private void DriveOn(float dt, float targetSpeed, float boost)
 		{
 			Door = Math.Max(0f, Door - 3f * dt);
-			targetSpeed += TransferBoostSpeed * boost;
+			targetSpeed = RoadSpeed(Distance, targetSpeed + TransferBoostSpeed * boost, TransferBraking);
 			float pull = TransferAcceleration + TransferBoostPull * boost;
 			Speed = MoveToward(Speed, targetSpeed, (Speed > targetSpeed ? TransferBraking : pull) * dt);
 			Distance += Speed * dt;
@@ -899,7 +925,7 @@ namespace HalfGripSantasWorkshop
 		{
 			Door = Math.Max(0f, Door - 3f * dt);
 			float remaining = Math.Max(0f, sprintGoal - Distance);
-			float targetSpeed = Math.Min(TransferSpeed, (float)Math.Sqrt(2f * TransferBraking * remaining));
+			float targetSpeed = RoadSpeed(Distance, Math.Min(TransferSpeed, (float)Math.Sqrt(2f * TransferBraking * remaining)), TransferBraking);
 			float change = (Speed > targetSpeed ? TransferBraking : TransferAcceleration) * dt;
 			Speed = MoveToward(Speed, targetSpeed, change);
 			// Snap only the final fraction of a physics step so a slow approach cannot stall short of the mark.

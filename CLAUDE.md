@@ -289,6 +289,11 @@ differs. It doesn't compile (no game DLLs there): run `tools/check.sh` before th
 
 ## Status (keep current)
 
+**Truck cornering (0.0.81-dev).** The host's cruise setting is the straight-line ceiling in combat. The truck looks ahead at the
+course radius, brakes on approach and accelerates away from bends. Scripted phase sprints have their own faster pace and also
+brake for bends. The live sprint and tow forecast share the speed calculation. With the default setting, the offline North Pole
+truck ran 74.4–87.8 units/s. Both compiles, boss sim and route check passed. See [in-game checks](docs/TESTING.md#truck-cornering-0081-dev).
+
 **Fixed truck cruise (0.0.80-dev).** `[Truck] CruiseSpeed` defaults to 158 on the stock speedometer (87.8 game units/s).
 The host reads it at chase setup. Field pace estimates and the follower car-stats packet are removed. AI allies still use their
 own car stats to brake for bends. Scripted attack and transfer speeds remain in place. The verbose log records `cruise`, `target`

@@ -205,8 +205,9 @@ into the dark), then the results.
 
 ## The Yeti and his truck
 
-- **Path and pace.** The truck drives a spline at the host's `[Truck] CruiseSpeed`, even when the pack falls behind. The default
-  is 158 on the stock speedometer, about 87.8 game units/s. Brake checks, front-pass rams and gift debris can slow it. It sprints
+- **Path and pace.** `[Truck] CruiseSpeed` sets the truck's maximum combat speed on a straight. The default is 158 on the stock
+  speedometer, about 87.8 game units/s. The truck brakes in advance of bends and accelerates out of them. Road geometry sets
+  that pace even if the pack falls behind. Brake checks, front-pass rams and gift debris can slow it further. It sprints
   along connectors, then slows for the next grid or the Workshop boarding scene. Combat resumes when the reindeer release the
   pack. Destroying the truck ends the final fight.
 - **Doors**: one leaf opens while he throws (he can be hit). Both shut while he hunkers down or sets up a ram.

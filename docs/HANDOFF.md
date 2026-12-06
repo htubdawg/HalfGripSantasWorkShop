@@ -4,6 +4,10 @@
 
 For notes-only and documentation-only changes, review the diff and skip compilation, per the owner. See [AGENTS.md](../AGENTS.md).
 
+0.0.81-dev uses `[Truck] CruiseSpeed` as the straight-line combat ceiling, with advance braking and recovery based on the road
+radius. The truck still uses its own speed during phase sprints, with a faster cornering profile and the same calculation in
+the tow forecast. Both compiles, boss sim and route check passed. [In-game cornering](TESTING.md#truck-cornering-0081-dev) is pending.
+
 0.0.80-dev sets the truck's normal cruise from `[Truck] CruiseSpeed`, default 158 on the stock speedometer or 87.8 game units/s.
 The host reads it at chase setup. The truck no longer uses field car estimates, and the room no longer sends them. AI cornering
 still uses local AI car stats. Both compiles, boss sim and route check passed. See the [configured cruise checklist](TESTING.md#configured-truck-cruise-0080-dev).

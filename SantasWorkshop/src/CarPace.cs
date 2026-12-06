@@ -36,7 +36,7 @@ namespace HalfGripSantasWorkshop
 			float limit = TopSpeed;
 			for (float ahead = 0f; ahead <= 144f; ahead += 24f)
 			{
-				float radius = Math.Max(1f, Radius(course, distance + ahead) - Math.Abs(lane));
+				float radius = Math.Max(1f, course.CornerRadius(distance + ahead) - Math.Abs(lane));
 				float bend = CornerSpeed(radius, gravity) * 0.97f;
 				limit = Math.Min(limit, (float)Math.Sqrt(bend * bend + 2f * braking * ahead));
 			}
@@ -93,18 +93,5 @@ namespace HalfGripSantasWorkshop
 			return samples[i] + (samples[i + 1] - samples[i]) * (at - i);
 		}
 
-		private const float Probe = 10f;
-
-		/// <summary>The road's radius of curvature here, from the heading a little before and after (infinite on a straight).</summary>
-		internal static float Radius(LoopCourse course, float distance)
-		{
-			var a = course.Sample(distance - Probe);
-			var b = course.Sample(distance + Probe);
-			float cross = Math.Abs(a.Fx * b.Fz - a.Fz * b.Fx);
-			float dot = a.Fx * b.Fx + a.Fz * b.Fz;
-			// The turned angle from its sine and cosine without Atan2: good to a few percent up to a right angle over 20 units.
-			float angle = dot > 0f ? cross * (1f + cross * cross / 6f) : (float)Math.PI - cross;
-			return angle < 1e-4f ? float.PositiveInfinity : 2f * Probe / angle;
-		}
 	}
 }

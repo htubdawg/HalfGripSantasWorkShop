@@ -25,7 +25,7 @@ CheckCutoff();
 CheckTrailerGuide();
 CheckRoomReplay();
 CheckAllyPace();
-CheckFixedCruise();
+CheckRoadCruise();
 CheckThreat();
 CheckTailgate();
 CheckNorthPoleAmmoCadence();
@@ -678,7 +678,7 @@ static void CheckAllyPace()
 	float approach = 0f, tightest = float.PositiveInfinity;
 	for (float at = 120f; at < 4500f; at += 6f)
 	{
-		float radius = CarPace.Radius(course, at);
+		float radius = course.CornerRadius(at);
 		if (radius < tightest)
 		{
 			approach = at;
@@ -695,29 +695,47 @@ static void CheckAllyPace()
 	Console.WriteLine($"Ally corner approach: {icy.TopSpeed:0} on a straight, {center:0} at the bend center, {flank:0} in the tighter lane.");
 }
 
-static void CheckFixedCruise()
+static void CheckRoadCruise()
 {
 	foreach (int dashboardSpeed in new[] { 158, 126, 189 })
 	{
 		var host = new BossBrain(new LoopCourse(), 42, dashboardSpeed: dashboardSpeed);
 		float expected = dashboardSpeed / 1.8f;
 		FinishLaunch(host);
-		bool hitBend = false;
-		for (int i = 0; i < 2400; i++)
+		while (!host.CanDamage && host.Elapsed < 30f)
 		{
-			float before = host.Distance;
-			float playerDistance = i % 2 == 0 ? before - 100f : before - 900f;
-			host.Tick(Tick, playerDistance, playerDistance, i % 2 == 0 ? 140f : 0f);
-			hitBend |= CarPace.Radius(host.Course, before) < 400f;
-			Require(host.CombatTargetSpeed == expected && (i < 40 || Math.Abs(host.Speed - expected) < 0.001f),
-				"The truck's normal target or speed changed with the pack or road.");
+			host.Tick(Tick, host.Distance - 500f, host.Distance - 500f, 0f);
 		}
-		Require(hitBend, "The cruise check never reached a bend.");
+		Require(host.Hit(1000f) && host.Course.Decide(true), "The cruise check could not take the North Pole exit.");
+		float grid = host.ZoneStart(BossBrain.Zone.NorthPole);
+		for (int i = 0; i < 5000 && host.CurrentZone != BossBrain.Zone.NorthPole; i++)
+		{
+			host.Tick(Tick, grid, grid - 100f, 0f);
+		}
+		Require(host.CurrentZone == BossBrain.Zone.NorthPole, "The cruise check never reached the tight bends.");
+
+		float lowest = expected;
+		bool brakedOnApproach = false, recovered = false;
+		for (int i = 0; i < 3500; i++)
+		{
+			float radius = host.Course.CornerRadius(host.Distance);
+			float playerDistance = host.Distance - (i % 2 == 0 ? 100f : 900f);
+			host.Tick(Tick, playerDistance, playerDistance, i % 2 == 0 ? 140f : 0f);
+			Require(host.CombatTargetSpeed == host.CombatRoadSpeed && host.CombatRoadSpeed <= expected + 0.01f,
+				"The combat pace ignored the configured ceiling or changed with the drivers.");
+			lowest = Math.Min(lowest, host.Speed);
+			brakedOnApproach |= radius > 220f && host.CombatRoadSpeed < expected - 1f;
+			recovered |= lowest < expected - 3f && host.Speed >= expected - 0.01f;
+		}
+		Require(dashboardSpeed == 126 || recovered, "The truck did not slow for a bend and accelerate back to cruise.");
+		Require(dashboardSpeed != 158 || brakedOnApproach && lowest is >= 70f and <= 79f,
+			$"The default truck missed the approach braking or the tight-bend speed band (lowest {lowest:0.0} units/s).");
+
 		var follower = new BossBrain(new LoopCourse(), 55, dashboardSpeed: 90);
 		follower.Follow(host.Capture(host.Elapsed), 0f);
-		Require(Math.Abs(follower.Speed - expected) < 0.001f, "A follower used its own cruise setting over the host's speed.");
+		Require(Math.Abs(follower.Speed - host.Speed) < 0.001f, "A follower used its own cruise setting over the host's speed.");
+		Console.WriteLine($"Road cruise at dashboard {dashboardSpeed}: {lowest:0.0}–{expected:0.0} units/s at the North Pole.");
 	}
-	Console.WriteLine("Fixed truck cruise: defaults, custom speeds, bends, varying packs and host playback passed.");
 }
 
 static void CheckSixCarRun()
@@ -1106,7 +1124,7 @@ static void CheckZoneAttacks()
 			previousProgress = progress;
 		}
 		Require(Math.Abs(reachedGrid - begin - (flightTime - 0.45f)) < 0.75f,
-			$"The flight forecast into {next} differed from the truck's arrival.");
+			$"The flight forecast into {next} was {flightTime - 0.45f:0.00}s, arrival was {reachedGrid - begin:0.00}s.");
 		Require(boss.CurrentZone == next && previousProgress == 1f,
 			$"The tow did not release the pack into {next} within 35 seconds.");
 		Require(boss.Elapsed - begin < (truckReady - truckStart) / boss.CruiseSpeed,
@@ -1258,7 +1276,7 @@ static void CheckDebrisStun()
 	Advance(0.6f);
 	Require(boss.Speed <= 35.1f && boss.Health == BossBrain.MaxHealth, "Debris failed to slow the truck or dealt damage.");
 	Require(boss.CombatTargetSpeed == 35f, "The selected speed lost the debris cap.");
-	Advance(1.4f);
+	Advance(2.6f);
 	Require(boss.Speed > 80f, "The truck did not resume its normal pace after hitting debris.");
 	Require(boss.Hit(1000f) && !boss.StunFromDebris(), "Roadside debris interrupted a phase transfer.");
 	Advance(Tick);

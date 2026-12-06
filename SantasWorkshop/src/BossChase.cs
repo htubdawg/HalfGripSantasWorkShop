@@ -1927,7 +1927,7 @@ namespace HalfGripSantasWorkshop
 			}
 			nextPaceLog = brain.Elapsed + 2f;
 			string location = FormattableString.Invariant($"t={brain.Elapsed:0.0}s zone={brain.CurrentZone} phase={brain.Phase} distance={distance:0.0}");
-			string speeds = FormattableString.Invariant($"cruise={brain.CruiseSpeed:0.0} target={target:0.0} actual={brain.Speed:0.0}");
+			string speeds = FormattableString.Invariant($"cruise={brain.CruiseSpeed:0.0} road={brain.CombatRoadSpeed:0.0} target={target:0.0} actual={brain.Speed:0.0}");
 			Mod.Info($"Workshop combat pace: {location} {speeds} units/s.");
 		}
 
