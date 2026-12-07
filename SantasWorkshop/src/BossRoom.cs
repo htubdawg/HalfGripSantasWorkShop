@@ -30,6 +30,7 @@ namespace HalfGripSantasWorkshop
 		public ulong RamTarget;
 		public bool RamActive;
 		public float RamLane;
+		public float RamAge;
 		/// <summary>The simulated trailer's orientation relative to its tractor at the shared kingpin.</summary>
 		public float HitchPitch, HitchYaw, HitchRoll;
 		public PhaseTow Tow;
@@ -176,7 +177,7 @@ namespace HalfGripSantasWorkshop
 		internal const byte Tag = 0xB5;
 
 		/// <summary>The messages' layout and meaning. Raise it with any change to what they carry.</summary>
-		internal const byte Version = 35;
+		internal const byte Version = 36;
 		internal const float CatchupStarted = -1f;
 
 		/// <summary>How often the host sends its state, in seconds.</summary>
@@ -347,6 +348,7 @@ namespace HalfGripSantasWorkshop
 			w.Write(s.RamTarget);
 			w.Write(s.RamActive);
 			w.Write(s.RamLane);
+			w.Write(s.RamAge);
 			w.Write(s.HitchPitch);
 			w.Write(s.HitchYaw);
 			w.Write(s.HitchRoll);
@@ -456,6 +458,7 @@ namespace HalfGripSantasWorkshop
 				s.RamTarget = r.ReadUInt64();
 				s.RamActive = r.ReadBoolean();
 				s.RamLane = r.ReadSingle();
+				s.RamAge = r.ReadSingle();
 				s.HitchPitch = r.ReadSingle();
 				s.HitchYaw = r.ReadSingle();
 				s.HitchRoll = r.ReadSingle();
@@ -535,7 +538,7 @@ namespace HalfGripSantasWorkshop
 				s.Zone = (BossBrain.Zone)zone;
 				return phase <= (byte)BossBrain.State.TruckCrash && zone <= (byte)BossBrain.Zone.ArcticExit &&
 					Finite(s.Clock) && Finite(s.Distance) && Finite(s.Speed) && Finite(s.Acceleration) && Finite(s.Health) && Finite(s.CombatTime) &&
-					Finite(s.Door) && Finite(s.ConfigScale) && Finite(s.RamLane) && Finite(s.FinaleDistance) &&
+					Finite(s.Door) && Finite(s.ConfigScale) && Finite(s.RamLane) && Finite(s.RamAge) && s.RamAge >= 0f && Finite(s.FinaleDistance) &&
 					Finite(s.FinaleAge) && s.FinaleAge >= 0f && Finite(s.CrashAge) && s.CrashAge >= 0f &&
 					Finite(s.GiftDrops.First) && Finite(s.GiftDrops.Second) && Finite(s.GiftDrops.Third) &&
 					s.GiftDrops.First >= 0f && s.GiftDrops.First <= s.FinaleAge && s.GiftDrops.Second >= 0f &&

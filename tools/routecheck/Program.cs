@@ -399,15 +399,16 @@ foreach (bool lake in new[] { false, true })
 }
 
 {
-	var (gardenSurfaces, baubles) = VillageSnow.Build();
+	var (gardenSurfaces, gardenContact, baubles) = VillageSnow.Build();
 	float roadHalf = TestRoute.HalfWidth;
-	Require(baubles.Count > 100, "The Village snow gardens lost their ornaments.");
+	Require(baubles.Count > 35 && gardenSurfaces[8].Vertices.Count > 50 && gardenSurfaces[6].Vertices.Count > 50,
+		"The Village lost ornaments, fences or storefronts.");
 	foreach (var (center, radius) in baubles)
 	{
 		Require(GardenClearance(center.x, center.z) > roadHalf + radius,
 			$"A Village ornament reaches into a road at {center.x:0},{center.z:0}.");
 	}
-	foreach (var vertex in gardenSurfaces[0].Vertices.Where((_, i) => i % 12 == 0))
+	foreach (var vertex in gardenContact.Vertices.Where((_, i) => i % 12 == 0))
 	{
 		Require(GardenClearance(vertex.x, vertex.z) >= roadHalf, $"A joined snowdrift reaches into a road at {vertex.x:0},{vertex.z:0}.");
 	}

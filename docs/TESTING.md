@@ -6,6 +6,22 @@ the owner's results in `CLAUDE.md`'s Status. See the build sequence in [PLAN.md]
 Setup: HalfGripTools 1.0.6, `SantasWorkshop/` in `<game>\BepInEx\HalfGripMods\`, `Debug.VerboseLog=true` in the mod's cfg. The log is
 `BepInEx\LogOutput.log`.
 
+## Six playtest fixes (0.0.97-dev)
+
+Use matching room builds (protocol 36).
+
+- [ ] Match the trailer's speed on either side during the opening Arctic fight. Over several separate approaches, expect
+  some swipes and some passes. Hold position after a pass and check it does not reroll. On a swipe, check the cab and trailer
+  move over at road speed and that contact comes from the trailer when alongside it.
+- [ ] Graze the snowdrifts, fences, wrapped presents and shopfront sections on both sides of Village Streets. Drive across the
+  transitions and through its junctions and check for smooth contact and room to steer away.
+- [ ] Take a frost bolt or snow cloud and check the larger cloud envelope, added layers, and that it clears on the affected client.
+- [ ] Let the AI engage the roof Yeti. Check the hit log and shared health before and after the ice barrier appears. Watch for
+  shots during a cast and check that a ray through the slab still gets blocked.
+- [ ] Fall just under and then over half a combat loop behind. Check the pickup and the release behind the pack, including as a guest.
+- [ ] Pull ahead of the cab. Brake during the warning on one pass and stay ahead on another. Check that the first pass can
+  escape the freeze and the second builds frost and braking while the cab lines up, in solo and as a guest.
+
 ## Coordinated truck side swipe (0.0.96-dev)
 
 Use matching builds in rooms (protocol 35).

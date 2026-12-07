@@ -166,9 +166,12 @@ void CheckFrontRam()
 	float driverSpeed = 100f;
 	float driver = truck.Distance + 40f;
 	bool heldAlongside = false;
-	for (int i = 0; i < 225 && truck.FrontRamActive; i++)
+	for (int i = 0; i < 365 && truck.FrontRamActive; i++)
 	{
-		driverSpeed = Math.Max(0f, driverSpeed - BossBrain.FrontIceBraking * Tick);
+		float ice = BossBrain.FrontFreeze(truck.FrontRamAge);
+		if (truck.FrontRamAge < BossBrain.FrontRamWarning)
+			Require(ice == 0f, "The warning consumed the driver's braking grace.");
+		driverSpeed = Math.Max(0f, driverSpeed - BossBrain.FrontIceBraking * ice * ice * Tick);
 		driver += driverSpeed * Tick;
 		truck.Tick(Tick, driver, driver, driverSpeed);
 		float lead = driver - truck.Distance;
@@ -178,6 +181,18 @@ void CheckFrontRam()
 	Require(heldAlongside && !truck.FrontRamActive && BossBrain.FrontPassCleared(driver - truck.Distance),
 		"The freeze did not hold until the trailer cleared the driver.");
 
+	truck = new BossBrain(new LoopCourse(), 42);
+	FinishLaunch(truck);
+	Require(truck.BeginFrontPass(), "The brake-out test could not start a front ram.");
+	driver = truck.Distance + 40f;
+	while (truck.FrontRamActive)
+	{
+		Require(BossBrain.FrontFreeze(truck.FrontRamAge) == 0f, "A driver who braked during the warning was frozen.");
+		driver += 60f * Tick;
+		truck.Tick(Tick, driver, driver, 60f);
+	}
+	Require(driver < truck.Distance + 26f && BossBrain.FrontFreeze(BossBrain.FrontRamWarning + 0.7f) is > 0f and < 1f,
+		"The front-pass warning did not allow braking out or build ice progressively.");
 	truck = new BossBrain(new LoopCourse(), 42);
 	FinishLaunch(truck);
 	Require(truck.BeginFrontPass(), "The fast-driver test could not start a front ram.");
@@ -191,7 +206,7 @@ void CheckFrontRam()
 	Require(!truck.FrontRamActive && driver - truck.Distance > 40f, "The truck did not give up after the faster driver got away.");
 	truck.Escape();
 	Require(!truck.FrontRamActive && !truck.BeginFrontPass(), "A front ram stayed available after combat.");
-	Console.WriteLine("Front pass: the freeze held until the trailer cleared and timed out if the truck could not catch up.");
+	Console.WriteLine("Front pass: braking out, gradual ice, trailer clearance and a driver escaping the warning passed.");
 }
 
 static void FinishLaunch(BossBrain truck)
@@ -921,24 +936,30 @@ static void CheckCutoff()
 	Require(!TryCutoff(-70f, 11f, 8f) && !TryCutoff(-45f, 0f, 8f) &&
 		!TryCutoff(-45f, 11f, 8f, 14f) && !TryCutoff(0f, 11f, 18f),
 		"The truck swiped at a driver who would miss the rig during the maneuver.");
-	float near = host.CutoffScore(-54f, 14f, 0f, 0f, out float sweep);
+	float near = host.CutoffScore(-27f, 14f, 0f, 0f, out float sweep);
 	float far = host.CutoffScore(-47f, 11f, 0f, 0f, out _);
+	Require(host.CurrentZone == BossBrain.Zone.ArcticStart && float.IsFinite(host.CutoffScore(-29f, 10f, 0f, 0f, out _)),
+		"A driver matching the trailer's speed alongside stage one never qualified for a swipe.");
+	var peak = BossBrain.CutoffSteering(BossBrain.CutoffPeak, sweep);
 	Require(float.IsFinite(near) && float.IsFinite(far) && near < far && sweep == 12f &&
-		BossBrain.CutoffSteering(BossBrain.BrakeRelease, sweep).Trailer == 0f &&
-		BossBrain.CutoffSteering(BossBrain.CutoffPeak, sweep) == (0f, sweep) &&
+		BossBrain.CutoffSteering(BossBrain.CutoffRelease, sweep) == (0f, 0f) &&
+		Math.Abs(peak.Cab + peak.Trailer - sweep) < 0.01f &&
 		BossBrain.CutoffSteering(BossBrain.CutoffDuration, sweep) == (0f, 0f),
-		"The cutoff didn't brake first, prioritize overlap, reach the target or recover.");
+		"The swipe did not prioritize overlap, reach the target, or return to line.");
+	var rolls = new BossBrain(new LoopCourse(), 42);
+	int accepted = Enumerable.Range(0, 1000).Count(_ => rolls.RollCutoff());
+	Require(accepted is >= 455 and <= 545, $"Expected approximately half the encounters to allow a swipe. Got {accepted}/1000.");
 	foreach (float side in new[] { -1f, 1f })
 	{
 		float signedSweep = sweep * side;
-		var leadIn = BossBrain.CutoffSteering(BossBrain.CutoffRelease, signedSweep);
-		Require(leadIn.Cab * side < -2f && leadIn.Trailer == 0f,
-			"The cab did not countersteer before the trailer started moving toward the target.");
+		var leadIn = BossBrain.CutoffSteering(BossBrain.CutoffRelease + 0.1f, signedSweep);
+		Require(leadIn.Cab * side > 0f && leadIn.Trailer == 0f,
+			"The cab did not begin the lane change before the trailer swung.");
 		for (float time = 0f; time <= BossBrain.CutoffDuration; time += Tick)
 		{
 			var (cab, trailer) = BossBrain.CutoffSteering(time, signedSweep);
-			Require(cab * side <= 0f && Math.Abs(cab) <= 2.5f && trailer * side >= 0f,
-				"The cab steered into the target lane or the trailer swung to the wrong side.");
+			Require(cab * side >= 0f && Math.Abs(cab) <= 6.8f && trailer * side >= 0f,
+				"The cab or trailer moved away from the selected lane.");
 		}
 	}
 	foreach (float roadYaw in new[] { -11f, 0f, 11f })
@@ -976,7 +997,7 @@ static void CheckCutoff()
 		if (release == BossBrain.Throw.Cutoff)
 		{
 			Require(i * Tick >= BossBrain.CutoffRelease - 0.001f && i * Tick <= BossBrain.CutoffRelease + Tick + 0.001f, "The strike missed its cue.");
-			Require(host.Speed < startingSpeed - 20f, "The truck did not brake hard before the swipe.");
+			Require(host.Speed >= startingSpeed - 0.1f, "The truck slowed on a straight during the swipe.");
 			strikes++;
 		}
 	}
@@ -987,7 +1008,7 @@ static void CheckCutoff()
 		host.Tick(Tick, host.Distance - 26f, host.Distance - 26f, host.Speed + 8f);
 	}
 	Require(TryCutoff(-47f, 11f, 0f), "The truck couldn't respond to another pass after cooldown.");
-	Console.WriteLine("Truck cutoff: forward travel, cab countersteer, trailer sweep, and shared strike timing passed.");
+	Console.WriteLine("Truck cutoff: stage-one overlap, 50% roll, combined lane change, maintained speed, and room timing passed.");
 
 	bool TryCutoff(float lead, float lateral, float closing, float lateralSpeed = 0f) =>
 		host.TryCutoff(host.CutoffScore(lead, lateral, closing, lateralSpeed, out _));
@@ -1000,11 +1021,12 @@ static void CheckRoomRam()
 	FinishLaunch(host);
 	BossSnapshot sent = host.Capture(12.5f);
 	sent.RamSeq = 7; sent.RamTarget = 0xABCDEF0123UL; sent.RamActive = true; sent.RamLane = -11f;
+	sent.RamAge = BossBrain.FrontRamWarning + 0.7f;
 	sent.HitchPitch = -0.4f;
 	sent.HitchYaw = 42f;
 	sent.HitchRoll = 1.8f;
 	Require(BossRoom.Read(BossRoom.Write(sent), out BossSnapshot got) && got.RamSeq == 7 && got.RamTarget == sent.RamTarget && got.RamActive &&
-		got.RamLane == -11f && got.Distance == sent.Distance, "The state lost the ram's fields.");
+		got.RamLane == -11f && got.RamAge == sent.RamAge && got.Distance == sent.Distance, "The state lost the ram's fields.");
 	Require(got.HitchPitch == sent.HitchPitch && got.HitchYaw == sent.HitchYaw && got.HitchRoll == sent.HitchRoll,
 		"The state lost the host trailer's hitch angles.");
 	sent.HitchYaw = float.NaN;
@@ -1030,9 +1052,9 @@ static void CheckCatchupTow()
 	float driver = course.Unrolled(leg, CourseLayout.Merge(0) + 20f, 0f);
 	course.Decide(false);
 	course.Decide(false);
-	float threshold = driver + 0.75f * length;
+	float threshold = driver + 0.5f * length;
 	Require(!course.NeedsCatchup(threshold - 1f, driver) && course.NeedsCatchup(threshold + 1f, driver),
-		"Catch-up did not trigger at three-quarters of the current loop.");
+		"Catch-up did not trigger at half of the current loop.");
 	var before = course.Sample(driver);
 	var after = course.Sample(driver + length);
 	Require(Math.Abs(before.X - after.X) < 0.1f && Math.Abs(before.Z - after.Z) < 0.1f &&
@@ -1042,7 +1064,7 @@ static void CheckCatchupTow()
 	Require(BossRoom.ReadCatchup(BossRoom.Catchup(BossRoom.CatchupStarted), out float start) && start == BossRoom.CatchupStarted &&
 		BossRoom.ReadCatchup(BossRoom.Catchup(driver + length), out float arrival) && arrival == driver + length &&
 		!BossRoom.ReadCatchup(BossRoom.Catchup(float.NaN), out _), "Catch-up room messages lost the pickup or release lap.");
-	Console.WriteLine("Catch-up tow: three-quarter-lap trigger, coincident positions on different laps, and room handoff passed.");
+	Console.WriteLine("Catch-up tow: half-lap trigger, coincident positions on different laps, and room handoff passed.");
 }
 
 static void CheckTailgate()

@@ -388,7 +388,7 @@ namespace HalfGripSantasWorkshop
 			bool swiping = brain.Attack == BossBrain.Throw.Cutoff;
 			var (cabSteer, trailerSteer) = swiping ? BossBrain.CutoffSteering(brain.AttackTime, cutoffSweep) : default;
 			var front = path.Sample(brain.Distance, frontRamOffset + cabSteer);
-			// Drive the cab through the countersteer. The fifth wheel follows the moving cab and guides the trailer's sweep.
+			// The cab changes lanes at road speed and takes the fifth wheel with it.
 			Vector3 roadAxis = path.Sample(brain.Distance + 9f).Point - path.Sample(brain.Distance - 9f).Point;
 			Vector3 travel = front.Point - plannedPosition;
 			Vector3 axis = posed && dt > 0f && travel.sqrMagnitude is > 0.01f and < 100f
@@ -398,7 +398,7 @@ namespace HalfGripSantasWorkshop
 			plannedVelocity = !jumped && dt > 0f ? (front.Point - plannedPosition) / dt : Vector3.zero;
 			plannedPosition = front.Point;
 
-			float yaw = TruckHitch.RoadYaw(path.Course, brain.Distance, frontRamOffset, front.Point, heading);
+			float yaw = TruckHitch.RoadYaw(path.Course, brain.Distance, frontRamOffset + cabSteer, front.Point, heading);
 			if (swiping)
 			{
 				yaw = TruckHitch.SwipeYaw(yaw, trailerSteer);
@@ -450,9 +450,9 @@ namespace HalfGripSantasWorkshop
 				wheel.localRotation = Quaternion.Euler(wheelAngle, 0f, 0f);
 			}
 			bool flashBrakes = (int)(brain.AttackTime * 9f) % 2 == 0;
-			brakeLamp.enabled = brain.Attack is BossBrain.Throw.BrakeCheck or BossBrain.Throw.Cutoff
+			brakeLamp.enabled = brain.Attack == BossBrain.Throw.BrakeCheck
 				? BossBrain.Braking(brain.AttackTime) || (brain.AttackTime < BossBrain.BrakeRelease && flashBrakes)
-				: BossBrain.IsTruckAttack(brain.Attack) && flashBrakes;
+				: brain.Attack == BossBrain.Throw.Cutoff && brain.AttackTime < BossBrain.CutoffRelease && flashBrakes;
 			PoseYeti(BossBrain.IsRoofAttack(brain.Attack) ? BossBrain.Throw.None : brain.Attack, brain.AttackTime);
 			PoseRoofYeti(brain, dt);
 			barrelLamp.enabled = (brain.Attack is BossBrain.Throw.Explosive or BossBrain.Throw.IceBarrel) &&

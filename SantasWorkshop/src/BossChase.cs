@@ -88,6 +88,8 @@ namespace HalfGripSantasWorkshop
 		private readonly List<Human> humans = new List<Human>(TestRoute.GridSize);
 		private readonly List<EnemyController> standIns = new List<EnemyController>(TestRoute.GridSize);
 		private readonly List<EnemyController> realCars = new List<EnemyController>(TestRoute.GridSize);
+		private readonly Dictionary<Transform, float> cutoffEncounters = new Dictionary<Transform, float>();
+		private readonly List<Transform> expiredCutoffEncounters = new List<Transform>();
 		private readonly Dictionary<ulong, (float Distance, float Expires)> remoteCatchups = new();
 		private bool localCatchup;
 		private float nextPaceLog;
@@ -374,8 +376,7 @@ namespace HalfGripSantasWorkshop
 			float lead = playerDistance - brain.Distance;
 			if (follower ? ObserveFrontRam(lead, driving) : DecideRam(lead, driving, onRoad))
 			{
-				effects.FreezeDriver(position);
-				TextController.EnqueueRandomText(0.8f, "ICED! TRUCK RAM INCOMING");
+				TextController.EnqueueRandomText(1.15f, "TRUCK RAM INCOMING! BRAKE NOW");
 			}
 
 			BossBrain.Throw previous = brain.Attack;
@@ -426,10 +427,7 @@ namespace HalfGripSantasWorkshop
 					BroadcastAttack(brake);
 				}
 			}
-			if (!LocalIced)
-			{
-				effects.ClearDriverIce();
-			}
+			effects.SetDriverIce(LocalFreeze, position);
 			guidance.UpdateGates();
 			guidance.PointDriver(player.transform, playerDistance, playerSpeed);
 			props.Tick(Clock);
@@ -954,11 +952,19 @@ namespace HalfGripSantasWorkshop
 		/// <summary>Rank projected overlap before committing the truck to one side.</summary>
 		private void StartCutoff(Rigidbody playerBody)
 		{
-			if (!brain.CanCutoff)
+			bool ready = brain.CanCutoff;
+			if (!ready && cutoffEncounters.Count == 0)
 			{
 				return;
 			}
+			expiredCutoffEncounters.Clear();
+			foreach (var encounter in cutoffEncounters)
+			{
+				if (encounter.Key == null || encounter.Value + 0.45f < brain.Elapsed) expiredCutoffEncounters.Add(encounter.Key);
+			}
+			foreach (Transform car in expiredCutoffEncounters) cutoffEncounters.Remove(car);
 			float best = float.PositiveInfinity;
+			Transform candidate = null;
 			AttackCue cue = default;
 			if (playerBody != null)
 			{
@@ -968,7 +974,7 @@ namespace HalfGripSantasWorkshop
 			{
 				if (human.Seen && human.OnRoad && human.Peer != NoHuman && human.Car != null)
 				{
-					Rank(human.Distance, human.Lateral, human.Speed, human.SideSpeed, human.Peer);
+					Rank(human.Car.transform, human.Distance, human.Lateral, human.Speed, human.SideSpeed, human.Peer);
 				}
 			}
 			foreach (EnemyController ally in realCars)
@@ -982,9 +988,10 @@ namespace HalfGripSantasWorkshop
 					}
 				}
 			}
-			if (brain.TryCutoff(best))
+			if (candidate != null)
 			{
-				SendCutoff(cue);
+				cutoffEncounters[candidate] = brain.Elapsed;
+				if (brain.RollCutoff() && brain.TryCutoff(best)) SendCutoff(cue);
 			}
 
 			void Consider(Rigidbody body, float at, ulong peer)
@@ -995,20 +1002,29 @@ namespace HalfGripSantasWorkshop
 				if (Mathf.Abs(body.position.y - road.Point.y) < 4.5f)
 				{
 					float along = Vector3.Dot(body.linearVelocity, road.Forward);
-					Rank(at, across, along, Vector3.Dot(body.linearVelocity, right), peer);
+					Rank(body.transform, at, across, along, Vector3.Dot(body.linearVelocity, right), peer);
 				}
 			}
 
-			void Rank(float at, float across, float along, float acrossSpeed, ulong peer)
+			void Rank(Transform car, float at, float across, float along, float acrossSpeed, ulong peer)
 			{
+				float lead = at - brain.Distance;
+				if (cutoffEncounters.ContainsKey(car))
+				{
+					if (lead is >= -77f and <= 1f && Mathf.Abs(across) <= TestRoute.HalfWidth + 2f)
+						cutoffEncounters[car] = brain.Elapsed;
+					return;
+				}
+				if (!ready || (peer == NoHuman && brain.CurrentZone == BossBrain.Zone.ArcticStart && cue.TargetPeer != NoHuman && candidate != null)) return;
 				if (Mathf.Abs(across) > TestRoute.HalfWidth)
 				{
 					return;
 				}
-				float score = brain.CutoffScore(at - brain.Distance, across, along - brain.Speed, acrossSpeed, out float sweep);
+				float score = brain.CutoffScore(lead, across, along - brain.Speed, acrossSpeed, out float sweep);
 				if (float.IsFinite(score) && (score < best || (score == best && peer < cue.TargetPeer)))
 				{
 					best = score;
+					candidate = car;
 					cue = new AttackCue { TargetDistance = at, TargetLateral = sweep, TargetPeer = peer };
 				}
 			}
@@ -1048,8 +1064,10 @@ namespace HalfGripSantasWorkshop
 		private TruckWreck wreck;
 		/// <summary>Drivers who have had their ram on this pass (cleared once they drop behind the rig again).</summary>
 		private readonly HashSet<ulong> passUsed = new HashSet<ulong>();
-		private bool LocalIced => ramTarget == LocalHuman && brain.Phase == BossBrain.State.Chasing &&
-			(role == Role.Follower ? remoteRam.RamActive : brain.FrontRamActive);
+		private float LocalFreeze => ramTarget == LocalHuman && brain.Phase == BossBrain.State.Chasing
+			? BossBrain.FrontFreeze(role == Role.Follower
+				? remoteRam.RamAge + Mathf.Clamp(Clock - remoteRam.Clock, 0f, 0.15f) : brain.FrontRamAge)
+			: 0f;
 
 		private void EndRam()
 		{
@@ -1092,6 +1110,7 @@ namespace HalfGripSantasWorkshop
 				}
 				if (!brain.FrontRamActive || BossBrain.FrontPassCleared(lead) || (ramTarget == LocalHuman && !driving))
 				{
+					if (lead < 26f || lead > 90f) passUsed.Remove(ramTarget);
 					EndRam();
 				}
 			}
@@ -1170,6 +1189,7 @@ namespace HalfGripSantasWorkshop
 			snapshot.RamActive = brain.FrontRamActive && ramTarget != NoHuman;
 			snapshot.RamTarget = ramTarget == LocalHuman ? Net.LocalId : ramTarget;
 			snapshot.RamLane = ramLane;
+			snapshot.RamAge = brain.FrontRamAge;
 			Vector3 hitch = truck.HitchAngles;
 			snapshot.HitchPitch = hitch.x;
 			snapshot.HitchYaw = hitch.y;
@@ -1509,7 +1529,7 @@ namespace HalfGripSantasWorkshop
 				BossBrain.Throw.FrostBolt => "FROST BOLT",
 				BossBrain.Throw.IceWall => "ICE WALL",
 				BossBrain.Throw.BrakeCheck => "BRAKE CHECK",
-				BossBrain.Throw.Cutoff => lateral < 0f ? "BRAKE CHECK / LEFT SWIPE" : "BRAKE CHECK / RIGHT SWIPE",
+				BossBrain.Throw.Cutoff => lateral < 0f ? "LEFT SWIPE" : "RIGHT SWIPE",
 				_ => "SIDE SWIPE"
 			};
 			if (attack != BossBrain.Throw.BrakeCheck || aimedAtMe)
@@ -2616,17 +2636,19 @@ namespace HalfGripSantasWorkshop
 			{
 				__state = null;
 				BossChase chase = current;
-				if (chase == null || __instance != chase.manager.playerCarController || !chase.LocalIced ||
+				if (chase == null || __instance != chase.manager.playerCarController ||
 					chase.rescue.PlayerInTow || chase.manager.playerCarlink == null || chase.manager.playerCarlink.hp <= 0f ||
 					RaceTracker.Ended || GameManager.raceOver || __instance.rb == null || __instance.rb.isKinematic)
 				{
 					return;
 				}
+				float ice = chase.LocalFreeze;
+				if (ice <= 0f) return;
 				__state = (__instance.engineAccel, __instance.brakeAccel);
-				__instance.engineAccel = 0f;
-				__instance.brakeAccel = __instance.carStats.brakeDeccel;
+				__instance.engineAccel *= 1f - ice;
+				__instance.brakeAccel = Mathf.Max(__instance.brakeAccel, __instance.carStats.brakeDeccel * ice);
 				Vector3 velocity = __instance.rb.linearVelocity;
-				__instance.rb.linearVelocity = Vector3.MoveTowards(velocity, Vector3.up * velocity.y, BossBrain.FrontIceBraking * Time.fixedDeltaTime);
+				__instance.rb.linearVelocity = Vector3.MoveTowards(velocity, Vector3.up * velocity.y, BossBrain.FrontIceBraking * ice * ice * Time.fixedDeltaTime);
 			}
 
 			private static void Postfix(CarControllerNew __instance, (float Engine, float Brake)? __state)

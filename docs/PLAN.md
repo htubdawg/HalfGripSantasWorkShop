@@ -236,6 +236,12 @@ Implemented in 0.0.93-dev. The Village Streets wall design needs revision per th
 
 ## Playtest corrections for Village Streets and truck attacks (2026-12-06)
 
+Follow-up in 0.0.97-dev. The opening Arctic fight can swipe at road speed, with one 50% roll per eligible alongside
+encounter. The Village alternates snowdrifts, fences, presents and shopfronts. The ice effect expands to eight shells.
+Allies get roof-phase ammo reserves and aim over the trailer lip at exposed poses. The catch-up tow starts at half a loop.
+The front ram warns for 1.25 s before frost builds. Braking out of the approach during the warning cancels it.
+[Playtest checklist](TESTING.md#six-playtest-fixes-0097-dev)
+
 Implemented in 0.0.94-dev. The owner asked to replace the railing with smooth decorations. Version 0.0.95-dev shapes the Village
 roadside out of rounded, ornament-filled snowdrifts. The owner also asked to prevent healthy drivers from falling a full loop
 behind. Reindeer start a catch-up tow once the gap to the boss exceeds three-quarters of its current combat loop, measured

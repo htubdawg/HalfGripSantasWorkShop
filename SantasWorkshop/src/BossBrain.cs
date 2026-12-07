@@ -22,8 +22,8 @@ namespace HalfGripSantasWorkshop
 		internal const float TimeLimit = 420f;
 		internal const float UnderhandRelease = 23f / 24f;
 		internal const float UnderhandDuration = 45f / 24f;
-		internal const float CutoffRelease = 0.88f;
-		internal const float CutoffPeak = 1.58f;
+		internal const float CutoffRelease = 0.48f;
+		internal const float CutoffPeak = 1.22f;
 		internal const float CutoffDuration = 2.4f;
 		internal const float BrakeRelease = 0.65f;
 		private const float BrakeEnd = 1.4f;
@@ -37,9 +37,10 @@ namespace HalfGripSantasWorkshop
 		private const float LaunchEnd = 103f;
 		internal const float TrailerClearance = 60f; // Distance behind the tractor for the trailer and car to clear.
 		internal const float FrontIceBraking = 125f;
-		private const float FrontRamWindup = 0.45f;
-		private const float FrontRamDuration = 4.5f;
-		private const float FrontRamBoost = 18f;
+		internal const float FrontRamWarning = 1.25f;
+		private const float FrontFreezeTime = 1.65f;
+		private const float FrontRamDuration = 6.75f;
+		private const float FrontRamBoost = 22f;
 		private const float ChaseAcceleration = 28f;
 		private const float ChaseBraking = 180f;
 		private const float RoadBraking = 45f;
@@ -83,6 +84,7 @@ namespace HalfGripSantasWorkshop
 			Throw.Explosive, Throw.IceBarrel, Throw.Underhand };
 		private readonly LoopCourse course;
 		private readonly Rng rng;
+		private readonly Rng cutoffRng;
 		/// <summary>The host's CFG scale, read once when the chase starts.</summary>
 		internal float ConfigScale { get; private set; }
 		/// <summary>Cars in the field, AI included. Grows as the stock grid spawns after the scene callback.</summary>
@@ -135,6 +137,7 @@ namespace HalfGripSantasWorkshop
 		internal bool TruckGone { get; private set; }
 		internal bool Launching => Phase == State.Chasing && Distance < LaunchEnd;
 		internal bool FrontRamActive => Phase == State.Chasing && frontRamAt >= 0f;
+		internal float FrontRamAge => FrontRamActive ? Math.Max(0f, Elapsed - frontRamAt) : 0f;
 		internal bool CanDamage => BayExposed || RoofExposed || TruckTarget;
 		internal const float MaxWheelRamDamage = 66f;
 		internal bool CanRamWheels => Fighting && !Launching;
@@ -182,6 +185,7 @@ namespace HalfGripSantasWorkshop
 		{
 			this.course = course;
 			rng = new Rng(seed);
+			cutoffRng = new Rng(seed ^ 0xC434EAA8727DD6CBUL);
 			CruiseSpeed = (dashboardSpeed > 0 ? dashboardSpeed : DefaultDashboardSpeed) / DashboardSpeedScale;
 			ConfigScale = float.IsNaN(healthScale) || float.IsInfinity(healthScale)
 				? 1f : Math.Clamp(healthScale, MinHealthScale, MaxHealthScale);
@@ -217,6 +221,8 @@ namespace HalfGripSantasWorkshop
 		/// <summary>The lead at which the truck can try to catch a passing driver.</summary>
 		internal static bool FrontPassWindow(float lead) => lead >= 34f && lead <= 70f;
 		internal static bool FrontPassCleared(float lead) => lead <= -TrailerClearance;
+		internal static float FrontFreeze(float age) => Math.Clamp((age - FrontRamWarning) / FrontFreezeTime, 0f, 1f);
+		internal static bool FrontPassAborted(float lead, float age) => age <= FrontRamWarning && (lead < 26f || lead > 90f);
 
 		internal bool BeginFrontPass()
 		{
@@ -232,20 +238,17 @@ namespace HalfGripSantasWorkshop
 
 		internal bool CanCutoff => Fighting && !Launching && !FrontRamActive && Attack == Throw.None &&
 			Speed >= 42f && Elapsed >= nextBrake && Elapsed >= spillClearsAt;
+		internal bool RollCutoff() => (cutoffRng.Next() & 1UL) == 0;
 
-		/// <summary>Pick a car that will overlap the trailer after the truck brakes into its path.</summary>
+		/// <summary>Pick a car that will still be alongside the trailer when it moves into the adjacent lane.</summary>
 		internal float CutoffScore(float lead, float lateral, float closing, float acrossSpeed, out float sweep)
 		{
-			const float aimAt = 1.25f;
-			float brakingTime = aimAt - BrakeRelease;
-			float speedLost = Math.Max(0f, Speed - 14f);
-			float ramp = Math.Min(brakingTime, speedLost / ChaseBraking);
-			float projectedLead = lead + closing * aimAt + 0.5f * ChaseBraking * ramp * ramp + speedLost * (brakingTime - ramp);
+			float projectedLead = lead + closing * CutoffPeak;
 			float side = lateral < 0f ? -1f : 1f;
-			float projectedOffset = (lateral + acrossSpeed * aimAt) * side;
+			float projectedOffset = (lateral + acrossSpeed * CutoffPeak) * side;
 			sweep = side * Math.Clamp(projectedOffset - 2f, 5f, 12f);
-			if (lead < -66f || lead > 5f || Math.Abs(lateral) < 6.5f ||
-				projectedLead < -49f || projectedLead > -14f || projectedOffset < 6.5f || projectedOffset > 21f)
+			if (lead < -68f || lead > -8f || Math.Abs(lateral) < 5.5f ||
+				projectedLead < -51f || projectedLead > -13f || projectedOffset < 5.5f || projectedOffset > 21f)
 			{
 				return float.PositiveInfinity;
 			}
@@ -258,16 +261,16 @@ namespace HalfGripSantasWorkshop
 			{
 				return false;
 			}
-			BeginBrake(Throw.Cutoff);
+			BeginTruckAttack(Throw.Cutoff);
 			return true;
 		}
 
-		/// <summary>Lead with a short countersteer, then straighten the cab as the trailer swings toward the target.</summary>
+		/// <summary>The cab changes lanes first and the trailer swings wider as the rig overtakes alongside.</summary>
 		internal static (float Cab, float Trailer) CutoffSteering(float time, float sweep)
 		{
-			float cab = Rise(0.32f, CutoffRelease) - Rise(CutoffRelease, CutoffPeak);
-			float trailer = Rise(CutoffRelease, CutoffPeak) - Rise(CutoffPeak, CutoffDuration);
-			return (-0.20f * sweep * cab, sweep * trailer);
+			float cab = Rise(CutoffRelease, CutoffPeak - 0.18f) - Rise(CutoffPeak, CutoffDuration - 0.16f);
+			float trailer = Rise(CutoffRelease + 0.12f, CutoffPeak) - Rise(CutoffPeak, CutoffDuration);
+			return (0.56f * sweep * cab, 0.44f * sweep * trailer);
 
 			float Rise(float start, float end)
 			{
@@ -294,11 +297,11 @@ namespace HalfGripSantasWorkshop
 			{
 				return false;
 			}
-			BeginBrake(Throw.BrakeCheck);
+			BeginTruckAttack(Throw.BrakeCheck);
 			return true;
 		}
 
-		private void BeginBrake(Throw attack)
+		private void BeginTruckAttack(Throw attack)
 		{
 			Attack = attack;
 			AttackTime = 0f;
@@ -391,18 +394,19 @@ namespace HalfGripSantasWorkshop
 			float gap = Distance - playerDistance;
 			float roadSpeed = RoadSpeed(Distance, CruiseSpeed, RoadBraking);
 			float targetSpeed = roadSpeed;
-			if (FrontRamActive && (FrontPassCleared(-gap) || Elapsed - frontRamAt >= FrontRamDuration))
+			if (FrontRamActive && (FrontPassCleared(-gap) || FrontPassAborted(-gap, FrontRamAge) || FrontRamAge >= FrontRamDuration))
 			{
 				EndFrontRam();
 			}
-			if (FrontRamActive && gap < 0f && Elapsed - frontRamAt >= FrontRamWindup)
+			if (FrontRamActive && gap < 0f)
 			{
 				// Close the gap using the truck's own throttle and the corner speed limit.
-				float cap = Math.Clamp(playerSpeed + FrontRamBoost, CruiseSpeed, CruiseSpeed + FrontRamBoost);
+				float closing = FrontFreeze(FrontRamAge);
+				float cap = CruiseSpeed + FrontRamBoost * closing;
 				roadSpeed = RoadSpeed(Distance, cap, RoadBraking);
 				targetSpeed = roadSpeed;
 			}
-			else if ((Attack is Throw.BrakeCheck or Throw.Cutoff) && Braking(AttackTime + dt))
+			else if (Attack == Throw.BrakeCheck && Braking(AttackTime + dt))
 			{
 				targetSpeed = Math.Min(targetSpeed, 14f);
 			}
@@ -490,7 +494,7 @@ namespace HalfGripSantasWorkshop
 		{
 			float roadSpeed = RoadSpeed(Distance, CruiseSpeed, RoadBraking);
 			float speed = roadSpeed;
-			if ((Attack is Throw.BrakeCheck or Throw.Cutoff) && Braking(AttackTime + dt))
+			if (Attack == Throw.BrakeCheck && Braking(AttackTime + dt))
 			{
 				speed = Math.Min(speed, 14f);
 			}

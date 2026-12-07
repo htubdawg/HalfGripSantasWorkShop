@@ -291,6 +291,16 @@ differs. It doesn't compile (no game DLLs there): run `tools/check.sh` before th
 
 ## Status (keep current)
 
+**Six playtest fixes (0.0.97-dev).** The prior swipe prediction treated an adjacent driver as overtaking during a hard brake.
+Swipes now move the rig laterally at road speed, including in the Arctic, with one 50% roll per eligible encounter.
+The front ram warns for 1.25 s and progressively builds ice over the following 1.65 s if the driver stays ahead. Rooms
+sync the warning age (protocol 36). Reindeer catch up drivers at half a loop. Village snow grades into fences, parcels and
+lit shopfronts. Frost and snow use eight unevenly spaced shells. Allies have fresh ammo when the roof phase starts and
+when the ice barrier appears. They stay farther back and sample the posed head and chest for clear shots. Offline rays
+against the exported trailer, Yeti poses and slab verified clear cast angles and that the slab can still block shots.
+See the [Village render](docs/village-mixed-roadside.jpg), [ice render](docs/expanded-ice-effect.jpg) and
+[in-game checks](docs/TESTING.md#six-playtest-fixes-0097-dev).
+
 **Coordinated side swipe (2026-12-06, 0.0.96-dev).** The owner asked for the cab to participate in the swipe. The previous
 build braked the cab on its line while the hitch turned the trailer alone. The cab now countersteers away from the target while
 advancing, then straightens as the fifth wheel swings the trailer toward the target. The moving cab carries the hitch through

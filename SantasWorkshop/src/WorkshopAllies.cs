@@ -10,6 +10,12 @@ namespace HalfGripSantasWorkshop
 		private const float CloseShotRange = 80f, ShotRange = 175f;
 		// More drivers get a turn, with the same maximum damage per second for the whole AI pack.
 		private const float ShotSpacing = 1.8f;
+		private const float RoofShotSpacing = 1.1f;
+		private static readonly Vector2[] RoofAimOffsets =
+		{
+			new Vector2(-0.65f, 0.25f), new Vector2(0.65f, 0.25f), new Vector2(0f, 0.75f),
+			new Vector2(-1.2f, -0.25f), new Vector2(1.2f, -0.25f), new Vector2(0f, -0.65f),
+		};
 		private const float ShotDamage = 2.25f;
 		private const float FollowingSpace = 22f;
 		private const float LaunchPace = 44f;
@@ -25,6 +31,7 @@ namespace HalfGripSantasWorkshop
 		private readonly ChaseEffects effects;
 		private readonly Rng aimRng;
 		private float rearDistance, nextShot;
+		private bool roofAmmoIssued, coverAmmoIssued;
 		private int firingSlot;
 		private Driver collector;
 		// Where the collector is heading: the ammo barrel's place, or its expected stop during the wind-up (CollectAmmo).
@@ -230,7 +237,8 @@ namespace HalfGripSantasWorkshop
 			}
 			bool exposed = brain.CanDamage;
 			bool roof = brain.RoofExposed;
-			float standOff = (roof ? 30f : exposed ? 36f : 67f) + (roof ? 21f : 25f) * (index / Lanes.Length);
+			// A little more distance behind the trailer lets low-mounted guns see over its rear roof edge.
+			float standOff = (roof ? 46f : exposed ? 36f : 67f) + (roof ? 18f : 25f) * (index / Lanes.Length);
 			float lane = roof && index % Lanes.Length == 0 ? (index == 0 ? -15f : 15f) : Lanes[index % Lanes.Length];
 			bool collecting = collector == teammate;
 			float pickup = pickupDistance;
@@ -476,6 +484,15 @@ namespace HalfGripSantasWorkshop
 		{
 			LastShooter = null;
 			rearDistance = path.Project(truck.RearPoint, brain.Distance);
+			bool roof = brain.RoofExposed;
+			if (roof && truck.RoofSeated && (!roofAmmoIssued || brain.RoofCover && !coverAmmoIssued))
+			{
+				roofAmmoIssued = true;
+				coverAmmoIssued |= brain.RoofCover;
+				foreach (Driver driver in drivers) driver.Ammo = AmmoCapacity;
+				Mod.Info(brain.RoofCover ? "Workshop allies reloaded when the roof Yeti raised the ice cover." :
+					"Workshop allies reloaded for the roof Yeti phase.");
+			}
 			if (!brain.CanDamage || brain.Elapsed < nextShot)
 			{
 				return 0f;
@@ -495,7 +512,6 @@ namespace HalfGripSantasWorkshop
 				Vector3 origin = gun != null && gun.gunMount != null ? gun.gunMount.position :
 					enemy.transform.TransformPoint(0f, 2.3f, 4.5f);
 				// In the finale the Yeti in the bay hides: teammates shoot at the one on the roof.
-				bool roof = brain.RoofExposed;
 				Vector3 target = brain.TruckTarget ? truck.TruckAimPoint : roof ? truck.RoofAimPoint : truck.AimPoint;
 				Vector3 direction = (target - origin).normalized;
 				Vector3 hit;
@@ -508,8 +524,7 @@ namespace HalfGripSantasWorkshop
 				}
 				else if (roof)
 				{
-					clear = RoofShot(enemy, origin, truck.RoofHeadAimPoint, out hit) ||
-						RoofShot(enemy, origin, target, out hit);
+					clear = FindRoofShot(enemy, origin, target, out hit);
 				}
 				else
 				{
@@ -522,7 +537,7 @@ namespace HalfGripSantasWorkshop
 				}
 				driver.Ammo--;
 				firingSlot = (index + 1) % drivers.Count;
-				nextShot = brain.Elapsed + ShotSpacing;
+				nextShot = brain.Elapsed + (roof ? RoofShotSpacing : ShotSpacing);
 				float distance = Vector3.Distance(origin, hit);
 				float accuracy = Mathf.Lerp(1f, 0.35f, Mathf.InverseLerp(CloseShotRange, ShotRange, distance));
 				ulong roll = aimRng.Next();
@@ -541,7 +556,21 @@ namespace HalfGripSantasWorkshop
 				LastShooter = enemy;
 				return ShotDamage;
 			}
+			if (roof) nextShot = brain.Elapsed + 0.10f;
 			return 0f;
+		}
+		private bool FindRoofShot(EnemyController enemy, Vector3 origin, Vector3 chest, out Vector3 hit)
+		{
+			Vector3 head = truck.RoofHeadAimPoint;
+			if (RoofShot(enemy, origin, head, out hit) || RoofShot(enemy, origin, chest, out hit)) return true;
+			Vector3 right = Vector3.Cross(Vector3.up, truck.Rearward);
+			Vector3 torso = Vector3.Lerp(chest, head, 0.35f);
+			foreach (Vector2 offset in RoofAimOffsets)
+			{
+				Vector3 bias = right * offset.x + Vector3.up * offset.y;
+				if (RoofShot(enemy, origin, head + bias, out hit) || RoofShot(enemy, origin, torso + bias, out hit)) return true;
+			}
+			return false;
 		}
 
 		private bool RoofShot(EnemyController enemy, Vector3 origin, Vector3 target, out Vector3 hit)
@@ -549,13 +578,13 @@ namespace HalfGripSantasWorkshop
 			Vector3 direction = (target - origin).normalized;
 			var ray = new Ray(origin, direction);
 			float reach = truck.Shot(ray, ShotRange, false, out Vector3 trailerHit, out _) ? Vector3.Distance(origin, trailerHit) : ShotRange;
-			return truck.ShotRoof(ray, reach, out hit) && CanFire(enemy, origin, direction, hit);
+			return truck.ShotRoof(ray, reach, out hit) && CanFire(enemy, origin, direction, hit, floor: 0.66f);
 		}
 
-		private bool CanFire(EnemyController enemy, Vector3 origin, Vector3 direction, Vector3 hit)
+		private bool CanFire(EnemyController enemy, Vector3 origin, Vector3 direction, Vector3 hit, float floor = 0.80f)
 		{
 			Vector3 yaw = Vector3.ProjectOnPlane(direction, Vector3.up).normalized;
-			return Vector3.Dot(enemy.transform.forward, yaw) >= 0.80f &&
+			return Vector3.Dot(enemy.transform.forward, yaw) >= floor &&
 				ClearShot(enemy, origin, direction, Vector3.Distance(origin, hit));
 		}
 
@@ -567,7 +596,8 @@ namespace HalfGripSantasWorkshop
 			{
 				Collider collider = sight[i].collider;
 				bool alreadyTested = brain.TruckTarget ? truck.OwnsBody(collider.attachedRigidbody) : rear && truck.IsTrailerProxy(collider);
-				if (!collider.transform.IsChildOf(shooter.transform) && !alreadyTested)
+				bool self = collider.attachedRigidbody != null && collider.attachedRigidbody == shooter.carController.rb;
+				if (!self && !collider.transform.IsChildOf(shooter.transform) && !alreadyTested)
 				{
 					return false;
 				}

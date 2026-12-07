@@ -10,10 +10,10 @@ namespace HalfGripSantasWorkshop
 	{
 		private const float WaveDuration = 0.32f;
 		private const float FlashDuration = 0.18f;
-		private static readonly float[] SnowRadii = { 9f, 16f, 25f, 37f, 51f };
-		private const byte SnowLayerAlpha = 128;
+		private static readonly float[] SnowRadii = { 14f, 23f, 34f, 47f, 63f, 84f, 110f, 142f };
+		private const byte SnowLayerAlpha = 88;
 		private const float WhiteoutFogStart = 3f;
-		private const float FrostFogEnd = 24f, SnowFogEnd = 32f;
+		private const float FrostFogEnd = 40f, SnowFogEnd = 53f;
 		private const float SnowSpin = 52f;
 		private static readonly Color WaveColor = new Color(0.76f, 0.94f, 1f);
 		private readonly List<Object> assets = new List<Object>();
@@ -33,7 +33,8 @@ namespace HalfGripSantasWorkshop
 		private Vector3 spillCenter, spillForward, spillRight;
 		private float spillDistance;
 		private float slickLeft, spillLeft, snowLeft, frostLeft;
-		private bool frontIced, fogApplied, previousFog;
+		private float frontIce;
+		private bool fogApplied, previousFog;
 		private FogMode previousFogMode;
 		private Color previousFogColor;
 		private float previousFogStart, previousFogEnd;
@@ -53,7 +54,7 @@ namespace HalfGripSantasWorkshop
 			{
 				return 0.20f;
 			}
-			return localDriver && (frontIced || frostLeft > 0f) ? 0.55f : 1f;
+			return localDriver ? Mathf.Lerp(1f, 0.55f, frostLeft > 0f ? 1f : frontIce) : 1f;
 		}
 
 		private bool OnIceSpill(Vector3 position)
@@ -339,7 +340,7 @@ namespace HalfGripSantasWorkshop
 			var shape = flakes.shape;
 			shape.enabled = true;
 			shape.shapeType = ParticleSystemShapeType.Box;
-			shape.scale = new Vector3(62f, 34f, 62f);
+			shape.scale = new Vector3(96f, 45f, 96f);
 			var emission = flakes.emission;
 			emission.rateOverTime = 1250f;
 			var wind = flakes.velocityOverLifetime;
@@ -501,18 +502,17 @@ namespace HalfGripSantasWorkshop
 		/// <summary>The scene's lit, emissive material in a flat palette colour, for other Workshop effects.</summary>
 		internal Material Paint(Shader shader, Color color, float emission) => MakeMaterial(shader, color, emission);
 
-		internal void FreezeDriver(Vector3 position)
+		internal void SetDriverIce(float amount, Vector3 position)
 		{
-			frontIced = true;
-			Burst(frost, position + Vector3.up, 24);
+			if (frontIce == amount) return;
+			if (frontIce <= 0f && amount > 0f) Burst(frost, position + Vector3.up, 24);
+			frontIce = amount;
 			DrawWhiteout();
 		}
 
 		internal void ClearDriverIce()
 		{
-			if (!frontIced) return;
-			frontIced = false;
-			DrawWhiteout();
+			SetDriverIce(0f, default);
 		}
 
 		/// <summary>A frost bolt caught the driver: frosted view and the ice grip for <paramref name="seconds"/>.</summary>
@@ -566,7 +566,7 @@ namespace HalfGripSantasWorkshop
 		private void SetWhiteout(bool active)
 		{
 			snowStorm.gameObject.SetActive(active);
-			if (!active && !frontIced)
+			if (!active && frontIce <= 0f)
 			{
 				if (fogApplied)
 				{
@@ -593,7 +593,7 @@ namespace HalfGripSantasWorkshop
 				RenderSettings.fog = true;
 				fogApplied = true;
 			}
-			RenderSettings.fogEndDistance = frostLeft > 0f ? FrostFogEnd : active ? SnowFogEnd : 72f;
+			RenderSettings.fogEndDistance = frostLeft > 0f ? FrostFogEnd : active ? SnowFogEnd : Mathf.Lerp(180f, 58f, frontIce);
 		}
 
 		internal void Tick(float dt)
@@ -687,7 +687,7 @@ namespace HalfGripSantasWorkshop
 		internal void Clear()
 		{
 			slickLeft = spillLeft = frostLeft = snowLeft = 0f;
-			frontIced = false;
+			frontIce = 0f;
 			breath.Clear();
 			slick.gameObject.SetActive(false);
 			iceSpill.gameObject.SetActive(false);
@@ -699,7 +699,7 @@ namespace HalfGripSantasWorkshop
 			if (snowStorm != null)
 			{
 				snowLeft = frostLeft = 0f;
-				frontIced = false;
+				frontIce = 0f;
 				SetWhiteout(false);
 			}
 			if (wave != null)

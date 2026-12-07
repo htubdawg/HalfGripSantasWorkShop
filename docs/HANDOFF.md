@@ -4,6 +4,13 @@
 
 For notes-only and documentation-only changes, review the diff and skip compilation, per the owner. See [AGENTS.md](../AGENTS.md).
 
+0.0.97-dev covers the six playtest items. The road-speed swipe uses one 50% roll per alongside encounter and works in the
+opening Arctic fight. The front freeze has a braking grace period before it ramps up. Catch-up begins at half a loop. Allies
+reload at roof phase and ice cover entry, aim from farther behind the roof edge, and check multiple posed targets. Village
+roadside transitions between snowdrifts, fencing, parcels and shopfronts. The larger frost cloud uses eight unevenly spaced
+shells. Both 0.419 compiles, boss sim and route check passed. Reviewed the two offline renders. Use matching room builds
+(protocol 36). Next is the [live checklist](TESTING.md#six-playtest-fixes-0097-dev).
+
 0.0.96-dev gives the cab a small countersteer away from the target before the trailer side swipe. The cab keeps advancing
 and straightens as the fifth wheel directs the trailer toward the target. The host's attack cue plays the same steering
 sequence on guests. Both Half Grip 0.419 compiles, boss sim and route check passed. Use matching builds (protocol 35) for the
