@@ -230,6 +230,56 @@ foreach (var surface in new[] { roadMesh, paint, snow })
 		Require(Vector3.Cross(b - a, c - a).y > 0f, "Mesh triangle was folded or degenerate.");
 	}
 
+// Ice clips at the asphalt, then tests grip with those same triangles.
+var straightRoad = new TestRoute.Surface();
+straightRoad.Quad(new Vector3(-22f, 0f, 0f), new Vector3(22f, 0f, 0f),
+	new Vector3(-22f, 0f, 40f), new Vector3(22f, 0f, 40f));
+var straightIce = new TruckIceSurface(straightRoad);
+float fullIce = TruckFinaleRules.IceHalfWidth(60f);
+var centeredIce = straightIce.ClipStrip(new Vector2(-fullIce, 5f), new Vector2(fullIce, 5f),
+	new Vector2(-fullIce, 15f), new Vector2(fullIce, 15f));
+Require(TruckIceSurface.Covers(new Vector2(fullIce - 0.1f, 10f), centeredIce) &&
+	!TruckIceSurface.Covers(new Vector2(fullIce + 0.1f, 10f), centeredIce), "The centered trail did not cover two-thirds of the road.");
+var edgeIce = straightIce.ClipStrip(new Vector2(7f, 33f), new Vector2(38f, 33f),
+	new Vector2(10f, 45f), new Vector2(40f, 45f));
+Require(edgeIce.Length > 0 && edgeIce.All(vertex => vertex.x <= 22.001f && vertex.y <= 40.001f) &&
+	TruckIceSurface.Covers(new Vector2(21.9f, 39.9f), edgeIce) &&
+	!TruckIceSurface.Covers(new Vector2(22.1f, 39.9f), edgeIce) &&
+	!TruckIceSurface.Covers(new Vector2(21.9f, 40.1f), edgeIce), "Ice or grip extended beyond the shoulder or an open road end.");
+
+var lakeIce = new TruckIceSurface(roadMesh);
+float lakeMerge = CourseLayout.Merge(3);
+foreach (float distance in new[] { 0f, lakeMerge - 3f, lakeMerge + 3f, legs[CourseLayout.LakeLoop].Length * 0.5f })
+{
+	var from = ChasePath.OnLeg(CourseLayout.LakeLoop, distance, 19f);
+	var to = ChasePath.OnLeg(CourseLayout.LakeLoop, distance + 7f, 19f);
+	Vector3 acrossFrom = Vector3.Cross(Vector3.up, from.Forward) * fullIce;
+	Vector3 acrossTo = Vector3.Cross(Vector3.up, to.Forward) * fullIce;
+	var patch = lakeIce.ClipStrip(TruckIceSurface.Ground(from.Point - acrossFrom), TruckIceSurface.Ground(from.Point + acrossFrom),
+		TruckIceSurface.Ground(to.Point - acrossTo), TruckIceSurface.Ground(to.Point + acrossTo));
+	Require(patch.Length > 0, "A trailer on the Frozen Lake road lost its trail.");
+	for (int i = 0; i < patch.Length; i += 3)
+	{
+		Vector2 center = (patch[i] + patch[i + 1] + patch[i + 2]) / 3f;
+		Require(OnAsphalt(center), $"Ice crossed a pavement boundary at Frozen Lake distance {distance:0}.");
+	}
+}
+Console.WriteLine("Truck ice covers two-thirds of a straight and stays on asphalt at a shoulder, open end, loop seam and merge.");
+
+bool OnAsphalt(Vector2 point)
+{
+	for (int i = 0; i < roadMesh.Triangles.Count; i += 3)
+	{
+		Vector2 a = TruckIceSurface.Ground(roadMesh.Vertices[roadMesh.Triangles[i]]);
+		Vector2 b = TruckIceSurface.Ground(roadMesh.Vertices[roadMesh.Triangles[i + 1]]);
+		Vector2 c = TruckIceSurface.Ground(roadMesh.Vertices[roadMesh.Triangles[i + 2]]);
+		if (OnRight(a, b) && OnRight(b, c) && OnRight(c, a)) return true;
+	}
+	return false;
+
+	bool OnRight(Vector2 a, Vector2 b) => (b.x - a.x) * (point.y - a.y) - (b.y - a.y) * (point.x - a.x) <= 0.02f;
+}
+
 // The factory hall sits on the Toy Works road's straight, inside the Workshop phase.
 int hallLeg = WorkshopStageLayout.Leg;
 float hallLocal = WorkshopStageLayout.Local;

@@ -14,7 +14,7 @@ namespace HalfGripSantasWorkshop
 		public BossBrain.Zone Zone;
 		public int FieldCars;
 		public bool TruckGone;
-		public float FinaleAge, FinaleDistance, CrashAge;
+		public float RoofCoverAge, FinaleAge, FinaleDistance, CrashAge;
 		public (float First, float Second, float Third) GiftDrops;
 		public TruckWreck Wreck;
 		public ushort ResupplyTaken;
@@ -40,15 +40,16 @@ namespace HalfGripSantasWorkshop
 	/// <summary>One host sample at the rear of the trailer. Adjacent samples form the ice strip.</summary>
 	internal readonly struct TruckIcePoint
 	{
-		internal readonly float At, X, Z, RightX, RightZ;
+		internal readonly float At, X, Z, RightX, RightZ, HalfWidth;
 
-		internal TruckIcePoint(float at, float x, float z, float rightX, float rightZ)
+		internal TruckIcePoint(float at, float x, float z, float rightX, float rightZ, float halfWidth)
 		{
 			At = at;
 			X = x;
 			Z = z;
 			RightX = rightX;
 			RightZ = rightZ;
+			HalfWidth = halfWidth;
 		}
 	}
 
@@ -177,7 +178,7 @@ namespace HalfGripSantasWorkshop
 		internal const byte Tag = 0xB5;
 
 		/// <summary>The messages' layout and meaning. Raise it with any change to what they carry.</summary>
-		internal const byte Version = 36;
+		internal const byte Version = 37;
 		internal const float CatchupStarted = -1f;
 
 		/// <summary>How often the host sends its state, in seconds.</summary>
@@ -280,7 +281,7 @@ namespace HalfGripSantasWorkshop
 		}
 
 		/// <summary>How a barrel went off when a car touched it.</summary>
-		internal enum BurstKind : byte { Blast = 1, Slick = 2 }
+		internal enum BurstKind : byte { Blast = 1, Slick = 2, Ammo = 3 }
 
 		/// <summary>How often the host sends its barrel's state, in seconds (Open World's 15 a second for bodies).</summary>
 		internal const double BarrelInterval = 1.0 / 15.0;
@@ -309,6 +310,7 @@ namespace HalfGripSantasWorkshop
 			w.Write((byte)s.Zone);
 			w.Write((byte)Math.Clamp(s.FieldCars, 0, 255));
 			w.Write(s.TruckGone);
+			w.Write(s.RoofCoverAge);
 			w.Write(s.FinaleAge);
 			w.Write(s.FinaleDistance);
 			w.Write(s.CrashAge);
@@ -332,6 +334,7 @@ namespace HalfGripSantasWorkshop
 				w.Write(point.Z);
 				w.Write(point.RightX);
 				w.Write(point.RightZ);
+				w.Write(point.HalfWidth);
 			}
 			int count = Math.Min(s.Decisions?.Length ?? 0, 255);
 			w.Write((byte)count);
@@ -420,6 +423,7 @@ namespace HalfGripSantasWorkshop
 				byte phase = r.ReadByte(), zone = r.ReadByte();
 				s.FieldCars = r.ReadByte();
 				s.TruckGone = r.ReadBoolean();
+				s.RoofCoverAge = r.ReadSingle();
 				s.FinaleAge = r.ReadSingle();
 				s.FinaleDistance = r.ReadSingle();
 				s.CrashAge = r.ReadSingle();
@@ -435,8 +439,9 @@ namespace HalfGripSantasWorkshop
 				float lastIce = -1f;
 				for (int i = 0; i < icePoints; i++)
 				{
-					var point = new TruckIcePoint(r.ReadSingle(), r.ReadSingle(), r.ReadSingle(), r.ReadSingle(), r.ReadSingle());
+					var point = new TruckIcePoint(r.ReadSingle(), r.ReadSingle(), r.ReadSingle(), r.ReadSingle(), r.ReadSingle(), r.ReadSingle());
 					if (!Finite(point.At) || point.At <= lastIce || point.At > s.Clock || !Finite(point.X) || !Finite(point.Z) ||
+						!Finite(point.HalfWidth) || point.HalfWidth < TruckFinaleRules.IceStartHalfWidth || point.HalfWidth > TruckFinaleRules.IceMaxHalfWidth ||
 						!Finite(point.RightX) || !Finite(point.RightZ) || Math.Abs(point.RightX) > 1.01f || Math.Abs(point.RightZ) > 1.01f)
 					{
 						return false;
@@ -539,6 +544,7 @@ namespace HalfGripSantasWorkshop
 				return phase <= (byte)BossBrain.State.TruckCrash && zone <= (byte)BossBrain.Zone.ArcticExit &&
 					Finite(s.Clock) && Finite(s.Distance) && Finite(s.Speed) && Finite(s.Acceleration) && Finite(s.Health) && Finite(s.CombatTime) &&
 					Finite(s.Door) && Finite(s.ConfigScale) && Finite(s.RamLane) && Finite(s.RamAge) && s.RamAge >= 0f && Finite(s.FinaleDistance) &&
+					Finite(s.RoofCoverAge) && (s.RoofCoverAge == -1f || s.RoofCoverAge >= 0f) &&
 					Finite(s.FinaleAge) && s.FinaleAge >= 0f && Finite(s.CrashAge) && s.CrashAge >= 0f &&
 					Finite(s.GiftDrops.First) && Finite(s.GiftDrops.Second) && Finite(s.GiftDrops.Third) &&
 					s.GiftDrops.First >= 0f && s.GiftDrops.First <= s.FinaleAge && s.GiftDrops.Second >= 0f &&
@@ -736,7 +742,7 @@ namespace HalfGripSantasWorkshop
 			x = BitConverter.ToSingle(data, 7);
 			y = BitConverter.ToSingle(data, 11);
 			z = BitConverter.ToSingle(data, 15);
-			return (kind == BurstKind.Blast || kind == BurstKind.Slick) && Finite(x) && Finite(y) && Finite(z);
+			return (kind is BurstKind.Blast or BurstKind.Slick or BurstKind.Ammo) && Finite(x) && Finite(y) && Finite(z);
 		}
 
 		internal static byte[] Prop(int index) => new byte[] { Tag, Version, (byte)Msg.Prop, (byte)index };

@@ -10,11 +10,14 @@ namespace HalfGripSantasWorkshop
 	{
 		private const float IceStep = 4f;
 		private const float IceMaxJoin = 18f;
+		private const float IceHeight = 0.07f;
+		private const float IceReach = IceMaxJoin + TruckFinaleRules.IceMaxHalfWidth;
 		private readonly Transform[] gifts = new Transform[TruckFinaleRules.GiftCount];
 		private readonly List<IceSample> trail = new List<IceSample>(128);
 		private readonly List<Vector3> vertices = new List<Vector3>(512);
 		private readonly List<int> indices = new List<int>(768);
 		private ChasePath path;
+		private TruckIceSurface iceSurface;
 		private SleighRig sleigh;
 		private AudioSource bells;
 		private Mesh cube, ice;
@@ -25,13 +28,14 @@ namespace HalfGripSantasWorkshop
 
 		private struct IceSample
 		{
-			internal float At;
-			internal Vector3 Center, Right;
+			internal TruckIcePoint Point;
+			internal Vector2[] Patch;
 		}
 
-		internal void Build(ChasePath route, string folder, Shader shader, ChaseEffects effects)
+		internal void Build(ChasePath route, string folder, Shader shader, ChaseEffects effects, TestRoute.Surface road)
 		{
 			path = route;
+			iceSurface = new TruckIceSurface(road);
 			cube = WorkshopProps.UnitCube();
 			Material wrap = effects.Paint(shader, new Color(0.10f, 0.53f, 0.30f), 0.35f);
 			Material ribbon = effects.Paint(shader, new Color(1f, 0.69f, 0.14f), 1.2f);
@@ -47,7 +51,7 @@ namespace HalfGripSantasWorkshop
 			}
 			BuildSleigh(folder, shader);
 
-			ice = new Mesh { name = "Truck wheel-width ice trail" };
+			ice = new Mesh { name = "Truck ice trail" };
 			ice.MarkDynamic();
 			gameObject.AddComponent<MeshFilter>().sharedMesh = ice;
 			var renderer = gameObject.AddComponent<MeshRenderer>();
@@ -162,8 +166,7 @@ namespace HalfGripSantasWorkshop
 			var points = new TruckIcePoint[count];
 			for (int i = 0; i < count; i++)
 			{
-				IceSample sample = trail[trail.Count - count + i];
-				points[i] = new TruckIcePoint(sample.At, sample.Center.x, sample.Center.z, sample.Right.x, sample.Right.z);
+				points[i] = trail[trail.Count - count + i].Point;
 			}
 			return points;
 		}
@@ -175,17 +178,15 @@ namespace HalfGripSantasWorkshop
 			{
 				if (point.At > newestIce)
 				{
-					trail.Add(new IceSample { At = point.At, Center = new Vector3(point.X, 0.07f, point.Z),
-						Right = new Vector3(point.RightX, 0f, point.RightZ) });
+					AddIce(point);
 					newestIce = point.At;
-					iceDirty = true;
 				}
 			}
 		}
 
 		internal void Ice(BossBrain brain, BossTruck truck, float clock, bool authority)
 		{
-			while (trail.Count > 0 && clock - trail[0].At > TruckFinaleRules.IceLife)
+			while (trail.Count > 0 && clock - trail[0].Point.At > TruckFinaleRules.IceLife)
 			{
 				trail.RemoveAt(0);
 				iceDirty = true;
@@ -194,10 +195,9 @@ namespace HalfGripSantasWorkshop
 			{
 				Vector3 right = Vector3.Cross(Vector3.up, truck.HitFrame.forward).normalized;
 				Vector3 center = truck.RearPoint;
-				center.y = 0.07f;
-				trail.Add(new IceSample { At = clock, Center = center, Right = right });
+				AddIce(new TruckIcePoint(clock, center.x, center.z, right.x, right.z, TruckFinaleRules.IceHalfWidth(brain.FinaleAge)));
 				lastIceDistance = brain.Distance;
-				hasIce = iceDirty = true;
+				hasIce = true;
 			}
 			if (iceDirty)
 			{
@@ -206,28 +206,36 @@ namespace HalfGripSantasWorkshop
 			}
 		}
 
+		private void AddIce(TruckIcePoint point)
+		{
+			Vector2[] patch = System.Array.Empty<Vector2>();
+			if (trail.Count > 0)
+			{
+				TruckIcePoint prior = trail[trail.Count - 1].Point;
+				Vector2 a = new Vector2(prior.X, prior.Z);
+				Vector2 b = new Vector2(point.X, point.Z);
+				if ((b - a).sqrMagnitude is >= 0.01f and <= IceMaxJoin * IceMaxJoin)
+				{
+					Vector2 sideA = new Vector2(prior.RightX, prior.RightZ) * prior.HalfWidth;
+					Vector2 sideB = new Vector2(point.RightX, point.RightZ) * point.HalfWidth;
+					patch = iceSurface.ClipStrip(a - sideA, a + sideA, b - sideB, b + sideB);
+				}
+			}
+			trail.Add(new IceSample { Point = point, Patch = patch });
+			iceDirty = true;
+		}
+
 		private void DrawIce()
 		{
 			vertices.Clear();
 			indices.Clear();
-			foreach (IceSample sample in trail)
+			for (int i = 1; i < trail.Count; i++)
 			{
-				var across = sample.Right * TruckFinaleRules.IceHalfWidth;
-				vertices.Add(transform.InverseTransformPoint(sample.Center - across));
-				vertices.Add(transform.InverseTransformPoint(sample.Center + across));
-			}
-			for (int i = 0; i + 3 < vertices.Count; i += 2)
-			{
-				if (!JoinIce(trail[i / 2 + 1].Center - trail[i / 2].Center))
+				foreach (Vector2 point in trail[i].Patch)
 				{
-					continue;
+					indices.Add(vertices.Count);
+					vertices.Add(transform.InverseTransformPoint(new Vector3(point.x, IceHeight, point.y)));
 				}
-				indices.Add(i);
-				indices.Add(i + 2);
-				indices.Add(i + 1);
-				indices.Add(i + 1);
-				indices.Add(i + 2);
-				indices.Add(i + 3);
 			}
 			ice.Clear();
 			ice.SetVertices(vertices);
@@ -237,32 +245,19 @@ namespace HalfGripSantasWorkshop
 
 		internal bool OnIce(Vector3 car)
 		{
-			if (car.y > 3f)
-			{
-				return false;
-			}
+			if (car.y > 3f) return false;
+			Vector2 point = TruckIceSurface.Ground(car);
 			for (int i = 1; i < trail.Count; i++)
 			{
-				Vector3 a = trail[i - 1].Center, span = trail[i].Center - a;
-				if (!JoinIce(span))
-				{
-					continue;
-				}
-				float along = Vector3.Dot(car - a, span) / span.sqrMagnitude;
-				if (along is < 0f or > 1f)
-				{
-					continue;
-				}
-				Vector3 across = Vector3.Lerp(trail[i - 1].Right, trail[i].Right, along);
-				if (Mathf.Abs(Vector3.Dot(car - a - span * along, across.normalized)) <= TruckFinaleRules.IceHalfWidth)
+				IceSample sample = trail[i];
+				Vector2 center = new Vector2(sample.Point.X, sample.Point.Z);
+				if ((point - center).sqrMagnitude <= IceReach * IceReach && TruckIceSurface.Covers(point, sample.Patch))
 				{
 					return true;
 				}
 			}
 			return false;
 		}
-
-		private static bool JoinIce(Vector3 span) => span.sqrMagnitude is >= 0.01f and <= IceMaxJoin * IceMaxJoin;
 
 		private void OnDestroy()
 		{

@@ -85,7 +85,8 @@ sleigh sparkles were hard to notice. This pass is implemented in 0.0.43–0.0.46
   successful Yeti hits. At the end of P5, the second Yeti falls off the roof when that phase's HP is depleted.
 - **Final truck fight (P6).** Santa arrives early and drops ammo presents to the drivers. The bay Yeti stays behind closed doors
   and the pack targets the truck. The truck mainly attacks by ramming and wrecking cars. It leaves a short-lived strip of ice
-  behind it throughout the phase, spanning the truck's wheel width. Depleting the truck's HP triggers its crash and explosion,
+  behind it throughout the phase. It starts at half its original width and grows to two-thirds of the road after one minute.
+  The trail stays within the asphalt. Depleting the truck's HP triggers its crash and explosion,
   then the Arctic reward. P6 starts at zero roof HP. The new bar represents 24 base damage before the existing per-pack and
   configuration scales. Santa flies in for the first 7.8 seconds and drops three waves of presents across the three lanes. The
   ice fades after 2.8 seconds. The truck's crash lasts 1.35 seconds. The reindeer then tow each player along the rest of
@@ -208,7 +209,8 @@ Implemented in 0.0.92-dev. The [playtest checklist](TESTING.md#workshop-playtest
 2. **Blizzard layers.** Make the outermost sphere fully opaque. Keep the inner spheres at about 50% opacity so the
    view fades through successive layers before reaching the edge of the storm.
 3. **Roof Yeti cover.** When the second Yeti reaches half of its own HP, have it create an ice barrier on the roof
-   about half its standing height. Let it duck behind the barrier between attacks and rise to attack.
+   about half its standing height. The Yeti raises a blue orb and a snow burst reveals the barrier. It takes no damage
+   during the cast, then ducks behind the barrier between attacks and rises to attack.
 4. **Multiplayer field and loadouts.** Use Open World's Multiplayer settings override as a reference for the Workshop.
    Enable Hardcore mode and fill empty seats in the six-car field with AI using Late Run loadouts. Make sure each
    bot spawns with a gun.
@@ -324,7 +326,8 @@ The Yeti and truck signal attacks with wind-ups, effects and road warnings.
 | Present grab | P4 | Seen through the workshop's openings | The set piece, no damage. Owner (2026-12-05): the truck sprints a lead on the pack after the Village gate, then crawls through the hall while the Yeti grabs a present, runs out past the hall's far end and leaps into the rear bay as the first car arrives. |
 
 Offensive barrels are physics bodies on the road. The blue ammo barrel is a drive-through pickup with no solid contact
-(owner, 2026-12-07). The current escape clock is **seven minutes of combat**.
+(owner, 2026-12-07). The host confirms the timed blast of an unclaimed barrel. Each machine applies the damage to the
+cars it drives. The escape clock is **6:15 of combat**.
 
 **The standings board** (top right) shows the Yeti's health, with a mark at each phase gate, and the zone's name. The lap counter is
 replaced by the time to beat (the lose condition).

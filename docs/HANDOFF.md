@@ -4,6 +4,13 @@
 
 For notes-only and documentation-only changes, review the diff and skip compilation, per the owner. See [AGENTS.md](../AGENTS.md).
 
+0.0.104-dev sets the escape clock to 6:15 of combat. The roof Yeti casts a blue orb and a burst of snow at half health and
+is immune throughout the cast. The host confirms ammo detonations so guests can apply damage locally. The final truck ice
+strip starts at 4.4 units across and grows to two-thirds of the road in 60 seconds. The visual ice and grip are clipped to the
+same pavement triangles. Both 0.419 compiles, the boss sim, and routecheck passed. Reviewed the
+[offline trail preview](truck-ice-preview.jpg). Use matching room builds (protocol 37) for the
+[live checklist](TESTING.md#combat-timer-roof-barrier-and-ammo-blast-00104-dev).
+
 0.0.103-dev makes the blue ammo barrel a drive-through pickup. It rolls along the road with the collider disabled. Players
 and bots can collect it while it rolls, gun claims still work, and the timed blast still fires if it goes unclaimed. Offensive
 barrels use normal physics. Room protocol stays 36. Both compiles and the boss simulation passed. Next is the

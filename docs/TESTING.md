@@ -6,6 +6,20 @@ the owner's results in `CLAUDE.md`'s Status. See the build sequence in [PLAN.md]
 Setup: HalfGripTools 1.0.6, `SantasWorkshop/` in `<game>\BepInEx\HalfGripMods\`, `Debug.VerboseLog=true` in the mod's cfg. The log is
 `BepInEx\LogOutput.log`.
 
+## Combat timer, roof barrier, and ammo blast (0.0.104-dev)
+
+- [ ] Check that the timer starts at 6:15 at green, pauses during transfers and the Workshop drive, and triggers the
+  escape at zero.
+- [ ] At half the roof Yeti's own HP, watch the blue orb charge in its hand and the snow burst reveal the ice. Fire
+  through the cast and confirm that health stays at the half-health mark. After the cast, hit the exposed Yeti and
+  check that the slab still blocks shots through it. Repeat with another driver in a matching room.
+- [ ] With a full ammo rack, let a blue barrel expire near the car and verify that HP falls once. Repeat just outside
+  the ring and then with a depleted rack, claiming it before detonation. In a matching room, repeat from both the host
+  and guest seats. Check that nearby AI take damage.
+- [ ] Keep the final truck fight going for at least a minute. Check that the trail starts at half its original width
+  and reaches roughly two-thirds of the road. Follow it through bends, junctions and a swerve near roadside props.
+  Check on the host and guest that only the visible ice affects grip, all the way to the asphalt edge.
+
 ## Ammo barrel pickup (0.0.103-dev)
 
 - [ ] Drive through the rolling blue barrel. With a depleted rack it should refill ammo without an impact. With a full rack,

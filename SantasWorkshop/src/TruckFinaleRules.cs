@@ -11,7 +11,11 @@ namespace HalfGripSantasWorkshop
 		internal const float GiftFallTime = 0.95f;
 		internal const float GiftLife = 26f;
 		internal const float GiftLead = 70f, SleighSpeed = 138f;
-		internal const float IceLife = 2.8f, IceHalfWidth = 4.4f;
+		internal const float IceLife = 2.8f;
+		internal const float IceStartHalfWidth = 2.2f;
+		internal const float IceMaxHalfWidth = CourseLayout.RoadHalfWidth * 2f / 3f;
+		internal static float IceHalfWidth(float age) => age >= 60f ? IceMaxHalfWidth :
+			IceStartHalfWidth + (IceMaxHalfWidth - IceStartHalfWidth) * Math.Max(0f, age / 60f);
 		internal const float IceGrip = 0.16f;
 
 		internal static float WaveDistance(float start, float lapLength, int wave) => start + lapLength * (wave + 1) / 4f;

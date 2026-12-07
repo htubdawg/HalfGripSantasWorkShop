@@ -12,7 +12,7 @@ namespace HalfGripSantasWorkshop
 		internal static readonly float FinishX = CourseLayout.FinishX;
 		internal static readonly float FinishZ = CourseLayout.FinishZ;
 		internal const float Runoff = CourseLayout.Runoff;
-		internal const float HalfWidth = 22f;
+		internal const float HalfWidth = CourseLayout.RoadHalfWidth;
 		internal const float GridLaneOffset = 11f;
 		internal const float SnowHeight = -0.15f;
 		internal const int GridSize = 6;

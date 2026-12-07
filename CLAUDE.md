@@ -123,7 +123,7 @@ docs/results-card.png      a mock of the per-car results card (tools/dressing/re
 | `SleighAssets.cs`, `SleighHarness.cs`, `SleighRig.cs` | Sleigh assets, five-buck rig, reins and harness |
 | `PackedMesh.cs` | Shared reader for compact truck, Yeti and village mesh data |
 | `FinaleTimeline.cs` | Where the train stops, its approach and braking, and the sleigh's sampled flight line (no Unity types) |
-| `TruckFinaleRules.cs`, `TruckFinaleScene.cs` | P6 resupply timing, gift pickups, and the host's wheel-width ice trail |
+| `TruckFinaleRules.cs`, `TruckFinaleScene.cs`, `TruckIceSurface.cs` | P6 resupply, gift pickups, and the growing ice trail clipped to the road |
 | `ArcticFinale.cs` | The Arctic exit's reward: the train runs in and stands at the station, the sleigh sweeps in behind it |
 | `IceWallPlan.cs` | The Arctic start's ice wall: where it stands, when it breaks and each fragment's flight (no Unity types) |
 | `ArcticStart.cs` | Builds the ice wall and bursts it as the truck reaches it, with its crack and landing thuds; the aurora ribbon round the camera over the Arctic roads |
@@ -290,6 +290,15 @@ differs. It doesn't compile (no game DLLs there): run `tools/check.sh` before th
 - Discussion first when the owner says "discussion only": no code, no commits.
 
 ## Status (keep current)
+
+**Combat timer, roof barrier and ammo blast (0.0.104-dev).** The owner requested 6:15 of combat, a protected orb and snow
+cast for the roof Yeti's barrier, ammo blast damage, and truck ice that grows from half its original width. The barrier starts at half the
+Yeti's health, reveals during the cast and stays up afterward. The ammo fuse previously ran damage only on the barrel
+holder. Stock `AreaBlast` searches the cars in that machine's physics scene. The host now confirms the ammo blast and each
+machine damages the cars it drives. The final strip grows from 4.4 to 29.3 units across in 60 seconds. Rendering and grip use
+the same ice triangles, clipped against the asphalt. Reviewed the [offline geometry preview](docs/truck-ice-preview.jpg).
+Both Half Grip 0.419 compiles, the boss sim, and routecheck passed. Room protocol is 37. Live visuals and blast damage
+remain to be checked in the game. See the [live checks](docs/TESTING.md#combat-timer-roof-barrier-and-ammo-blast-00104-dev).
 
 **Ammo barrel pickup (0.0.103-dev).** The blue barrel shared the offensive barrels' solid capsule. At the owner's request
 it now rolls along the road with its collider disabled. Swept pickup checks, gun claims, and the timed explosion remain.

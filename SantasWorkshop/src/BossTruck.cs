@@ -624,7 +624,10 @@ namespace HalfGripSantasWorkshop
 		internal Vector3 RightGrip => bones[BossModel.Hand].TransformPoint(new Vector3(0f, 0.54f, 0f));
 
 		/// <summary>The Workshop Yeti's hand and facing, for the present he carries.</summary>
-		internal Vector3 RoofGrip => roofBones[BossModel.Hand].TransformPoint(new Vector3(0f, 0.54f, 0f));
+		internal Transform RoofHand => roofBones[BossModel.Hand];
+		internal Vector3 RoofGrip => RoofHand.TransformPoint(new Vector3(0f, 0.54f, 0f));
+		internal Transform RoofCoverAnchor => roofCover;
+		internal Vector3 RoofCoverCenter => roofCover.TransformPoint(new Vector3(0f, 2.1f, 0f));
 		internal Quaternion RoofRotation => roofYeti.rotation;
 
 		/// <summary>The Workshop Yeti put away again (after the hall's set-up measured his grip).</summary>
@@ -691,9 +694,11 @@ namespace HalfGripSantasWorkshop
 				return;
 			}
 			BossBrain.Throw attack = brain.Attack;
-			bool casting = BossBrain.IsRoofAttack(attack);
+			bool formingCover = brain.FormingRoofCover;
+			if (formingCover) attack = BossBrain.Throw.Explosive; // Reuse the two-handed overhead lift.
+			bool casting = formingCover || BossBrain.IsRoofAttack(attack);
 			if (!casting) attack = BossBrain.Throw.None;
-			float time = casting ? brain.AttackTime : 0f;
+			float time = formingCover ? brain.RoofCoverAge : casting ? brain.AttackTime : 0f;
 			float duck = Mathf.MoveTowards(roofDuckAmount, cover && !casting ? 1f : 0f, dt * 5f);
 			// Bone transforms are local to the rig. Road movement alone does not invalidate the baked shot mesh.
 			if (roofPoseAttack == attack && roofPoseTime == time && roofDuckAmount == duck)
@@ -705,6 +710,7 @@ namespace HalfGripSantasWorkshop
 			roofDuckAmount = duck;
 			Quaternion[] keys = attack switch
 			{
+				BossBrain.Throw.Explosive => attackClips[BossBrain.Throw.Explosive],
 				BossBrain.Throw.FrostBolt => attackClips[BossBrain.Throw.Snow],
 				BossBrain.Throw.IceWall => attackClips[BossBrain.Throw.Ice],
 				_ => underhand,

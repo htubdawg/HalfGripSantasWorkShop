@@ -13,6 +13,10 @@ namespace HalfGripSantasWorkshop
 		private static readonly float[] SnowRadii = { 14f, 23f, 34f, 47f, 63f, 84f, 110f, 142f };
 		private const byte SnowLayerAlpha = 88;
 		private const float WhiteoutFogStart = 3f;
+		private Transform coverOrb;
+		private ParticleSystem coverSnow;
+		private bool coverSnowPlayed;
+
 		private const float FrostFogEnd = 40f, SnowFogEnd = 53f;
 		private const float SnowSpin = 52f;
 		private static readonly Color WaveColor = new Color(0.76f, 0.94f, 1f);
@@ -90,7 +94,7 @@ namespace HalfGripSantasWorkshop
 					Vector3.Dot(offset, slickForward) / IceSpill.SlickLengthScale);
 		}
 
-		internal void Build(Shader shader, TrackManager trackManager, Transform tractor)
+		internal void Build(Shader shader, TrackManager trackManager, Transform tractor, Transform roofHand, Transform roofCover)
 		{
 			manager = trackManager;
 			chip = new Mesh { name = "Workshop particle" };
@@ -102,6 +106,22 @@ namespace HalfGripSantasWorkshop
 			sparks = Emitter("Blast sparks", MakeMaterial(shader, new Color(1f, 0.68f, 0.22f), 3f), 46f, 0.72f, 0.96f, 1.1f);
 			smoke = Emitter("Blast smoke", MakeMaterial(shader, new Color(0.24f, 0.27f, 0.33f), 0.1f), 12f, 1.7f, 6.4f, -0.38f);
 			frost = Emitter("Frost burst", MakeMaterial(shader, new Color(0.63f, 0.87f, 1f), 0.7f), 11f, 1.25f, 1.15f, 0.25f);
+			coverOrb = new GameObject("Roof Yeti barrier orb").transform;
+			coverOrb.SetParent(roofHand, false);
+			coverOrb.localPosition = new Vector3(0f, 0.54f, 0f);
+			coverOrb.gameObject.AddComponent<MeshFilter>().sharedMesh = chip;
+			MeshRenderer orbRenderer = coverOrb.gameObject.AddComponent<MeshRenderer>();
+			orbRenderer.sharedMaterial = MakeMaterial(shader, new Color(0.22f, 0.65f, 1f), 3.5f);
+			orbRenderer.shadowCastingMode = ShadowCastingMode.Off;
+			coverOrb.gameObject.SetActive(false);
+			coverSnow = Emitter("Roof Yeti barrier snow", MakeMaterial(shader, new Color(0.86f, 0.96f, 1f), 1.2f),
+				14f, 0.85f, 1.35f, 0.45f);
+			var coverMain = coverSnow.main;
+			coverMain.simulationSpace = ParticleSystemSimulationSpace.Custom;
+			coverMain.customSimulationSpace = roofCover;
+			var coverShape = coverSnow.shape;
+			coverShape.shapeType = ParticleSystemShapeType.Sphere;
+			coverShape.radius = 2.8f;
 			breath = Emitter("Yeti frost breath", MakeMaterial(shader, new Color(0.68f, 0.87f, 1f), 1.15f), 12f, 0.65f, 0.49f, -0.08f);
 			var breathShape = breath.shape;
 			breathShape.shapeType = ParticleSystemShapeType.Cone;
@@ -494,6 +514,24 @@ namespace HalfGripSantasWorkshop
 		{
 			breath.transform.rotation = Quaternion.LookRotation(direction);
 			Burst(breath, mouth, 27);
+		}
+
+		internal void PoseRoofBarrier(BossBrain brain, BossTruck truck)
+		{
+			float age = brain.RoofCoverAge;
+			bool visible = truck.RoofSeated && brain.FormingRoofCover && age < BossBrain.UnderhandRelease;
+			if (coverOrb.gameObject.activeSelf != visible) coverOrb.gameObject.SetActive(visible);
+			if (visible)
+			{
+				float charge = Mathf.SmoothStep(0f, 1f, age / BossBrain.UnderhandRelease);
+				coverOrb.localScale = Vector3.one * Mathf.Lerp(0.16f, 1.05f, charge);
+				coverOrb.localRotation = Quaternion.Euler(age * 130f, age * 270f, 20f);
+			}
+			if (!coverSnowPlayed && truck.RoofSeated && brain.RoofCover && brain.FormingRoofCover)
+			{
+				coverSnowPlayed = true;
+				Burst(coverSnow, truck.RoofCoverCenter, 65);
+			}
 		}
 
 		internal void IcePound(Vector3 deck) => Burst(frost, deck, 15);

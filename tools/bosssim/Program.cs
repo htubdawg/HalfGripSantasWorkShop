@@ -319,21 +319,21 @@ Console.WriteLine($"Stopped-pack gap {braking.Distance - player:0.0}, truck's sl
 Require(stoppedSlowest > 60f && braking.Distance - player > 1500f, "The truck waited for a stopped pack.");
 
 BossBrain timeout = new BossBrain(new LoopCourse(), 42);
-Require(timeout.TimeLeft == 420f, "The chase did not start with seven minutes of combat.");
+Require(timeout.TimeLeft == 375f, "The chase did not start with 6:15 of combat.");
 for (int i = 0; i < (int)(364f / Tick) && timeout.CombatTime < 360f && timeout.Phase != BossBrain.State.Escaped; i++)
 {
 	timeout.Tick(Tick, -80f, -80f, 0f);
 }
-Require(timeout.Fighting && Math.Abs(timeout.TimeLeft - 60f) <= Tick,
-	"The truck escaped at the old six-minute limit or the clock lost the extra minute.");
+Require(timeout.Fighting && Math.Abs(timeout.TimeLeft - 15f) <= Tick,
+	"The truck should still have 15 seconds left after six minutes of combat.");
 for (int i = 0; i < (int)(64f / Tick) && timeout.Phase != BossBrain.State.Escaped; i++)
 {
 	timeout.Tick(Tick, -80f, -80f, 0f);
 }
 Require(timeout.Phase == BossBrain.State.Escaped && timeout.Health == BossBrain.MaxHealth && !timeout.CanDamage,
 	"The timer did not close the encounter with health remaining.");
-Require(timeout.TimeLeft == 0f && timeout.CombatTime < 420f + Tick,
-	"The truck did not escape on the first step at the seven-minute limit.");
+Require(timeout.TimeLeft == 0f && timeout.CombatTime < 375f + Tick,
+	"The truck did not escape on the first step at the 6:15 limit.");
 float homeward = -80f;
 for (int i = 0; i < 40000 && !(homeward > timeout.Course.Finish); i++)
 {
@@ -366,7 +366,13 @@ static void CheckTruckFinale()
 		}
 		boss.Tick(Tick, boss.Distance, boss.Distance - 100f, 90f);
 	}
-	Require(boss.RoofExposed && boss.Hit(800f) && boss.TruckTarget && boss.RoofDefeated && !boss.RoofExposed &&
+	Require(boss.RoofExposed && boss.Hit(800f) && boss.FormingRoofCover,
+		"The roof Yeti skipped the barrier cast on the way to the truck phase.");
+	while (boss.FormingRoofCover)
+	{
+		boss.Tick(Tick, boss.Distance, boss.Distance - 100f, 90f);
+	}
+	Require(boss.Hit(800f) && boss.TruckTarget && boss.RoofDefeated && !boss.RoofExposed &&
 		!boss.BayExposed && boss.Door == 0f && boss.Health == BossBrain.MaxHealth && !boss.TruckGone,
 		"Roof damage did not seal the bay and hand off to a fresh truck target.");
 	float start = boss.FinaleDistance;
@@ -426,11 +432,11 @@ static void CheckTruckFinale()
 	Require(!BossRoom.ReadResupply(BossRoom.Resupply(TruckFinaleRules.GiftCount), out _), "An out-of-range gift claim was accepted.");
 	var snapshot = boss.Capture(boss.Elapsed);
 	snapshot.ResupplyTaken = 0b101;
-	snapshot.TruckIce = new[] { new TruckIcePoint(snapshot.Clock - 0.1f, 100f, 400f, 1f, 0f) };
+	snapshot.TruckIce = new[] { new TruckIcePoint(snapshot.Clock - 0.1f, 100f, 400f, 1f, 0f, TruckFinaleRules.IceHalfWidth(30f)) };
 	Require(BossRoom.Read(BossRoom.Write(snapshot), out BossSnapshot received) && received.FinaleDistance == start &&
 		received.FinaleAge == snapshot.FinaleAge && received.GiftDrops == snapshot.GiftDrops && received.ResupplyTaken == snapshot.ResupplyTaken &&
 		received.TruckIce.SequenceEqual(snapshot.TruckIce),
-		"The follower received different resupply timing or collected gifts.");
+		"The follower received different resupply timing, collected gifts or ice width.");
 	var follower = new BossBrain(new LoopCourse(), 19);
 	follower.Follow(received, 0.2f);
 	Require(follower.TruckTarget && follower.RoofDefeated && follower.FinaleAge > snapshot.FinaleAge && follower.GiftDrops == boss.GiftDrops,
@@ -1231,9 +1237,36 @@ static void CheckZoneAttacks()
 	Require(!boss.RoofCover, "Roof cover appeared above half health.");
 	float toHalf = (boss.Health - 15f) * boss.HealthScale;
 	Require(boss.Hit(toHalf - boss.HealthScale) && !boss.RoofCover, "Roof cover appeared at 16% of the chase bar.");
-	Require(boss.Hit(boss.HealthScale) && boss.RoofCover, "Roof cover did not appear at half of the second Yeti's health.");
-	follower.Follow(boss.Capture(boss.Elapsed), 0f);
-	Require(follower.RoofCover, "A follower did not raise ice cover at the same health as the host.");
+	Require(boss.Hit(20f * boss.HealthScale) && boss.Health == 15f && boss.FormingRoofCover && !boss.RoofCover,
+		"A large hit should start the barrier cast at half health before revealing the ice.");
+	Require(!boss.Hit(boss.HealthScale) && !boss.Hit(boss.HealthScale, wheelRam: true),
+		"The roof Yeti took damage during the barrier cast.");
+	Require(BossRoom.Read(BossRoom.Write(boss.Capture(boss.Elapsed)), out BossSnapshot forming),
+		"The room could not read the barrier cast's start.");
+	follower.Follow(forming, 0f);
+	Require(follower.FormingRoofCover && !follower.RoofCover && !follower.CanDamage,
+		"The follower did not start the same protected barrier cast.");
+	while (boss.RoofCoverAge < BossBrain.UnderhandDuration)
+	{
+		boss.Tick(Tick, hallExit, boss.Distance - 100f, 0f);
+		follower.FollowTick(Tick);
+		Require(follower.RoofCover == boss.RoofCover && follower.FormingRoofCover == boss.FormingRoofCover,
+			"The host and follower disagreed about the barrier or its cast.");
+		if (boss.FormingRoofCover)
+		{
+			Require(!boss.Hit(boss.HealthScale), "The roof Yeti took damage before the barrier cast ended.");
+		}
+	}
+	Require(boss.RoofCover && boss.CanDamage, "The barrier did not stay up after the Yeti became vulnerable.");
+	Require(BossRoom.ReadBurst(BossRoom.Burst(11, 0, BossRoom.BurstKind.Ammo, 1f, 2f, 3f),
+		out int ammoSeq, out int ammoTake, out var ammoKind, out float ammoX, out float ammoY, out float ammoZ) &&
+		ammoSeq == 11 && ammoTake == 0 && ammoKind == BossRoom.BurstKind.Ammo && ammoX == 1f && ammoY == 2f && ammoZ == 3f,
+		"The room did not receive the confirmed ammo blast position.");
+	float iceAtStart = TruckFinaleRules.IceHalfWidth(0f), iceAtMinute = TruckFinaleRules.IceHalfWidth(60f);
+	Require(iceAtStart == 2.2f && Math.Abs(iceAtMinute * 3f - CourseLayout.RoadHalfWidth * 2f) < 0.001f &&
+		Math.Abs(TruckFinaleRules.IceHalfWidth(30f) - (iceAtStart + iceAtMinute) * 0.5f) < 0.001f &&
+		TruckFinaleRules.IceHalfWidth(120f) == iceAtMinute,
+		"The final ice trail did not grow from half the original width to two-thirds of the road after one minute.");
 	Require(boss.Hit(20f * boss.HealthScale) && !boss.RoofCover && boss.TruckTarget,
 		"Roof cover remained after the Yeti fell.");
 	Require(BarrelRules.RedBlastRadius == 22f && Math.Abs(BarrelRules.AmmoBlastRadius - 18.7f) < 0.001f,

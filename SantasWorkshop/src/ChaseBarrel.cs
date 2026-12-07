@@ -75,6 +75,7 @@ namespace HalfGripSantasWorkshop
 
 		/// <summary>Called when a car on this machine takes the ammo barrel, so the room can clear it everywhere.</summary>
 		internal System.Action Taken;
+		internal System.Action<Vector3> AmmoBlast;
 		/// <summary>Report the first trigger to the host, or publish the host's settled burst.</summary>
 		internal System.Action<BossRoom.BurstKind, Vector3> Burst;
 		// Where the next ammo barrel is expected to stop, from the wind-up, so a teammate can set off before the throw.
@@ -83,13 +84,20 @@ namespace HalfGripSantasWorkshop
 		private bool ammoRangeShown;
 		private bool touchingAmmo;
 		private bool fuseLit;
+		private int lastAmmoBurst = -1;
 		private bool takePending, burstSent;
 		private Vector3? burstAt;
 		private bool IsAmmo => attack == BossBrain.Throw.AmmoRoll;
 		private float Height => MeshRadius * barrel.localScale.x;
 		private bool HasFuse => IsAmmo || attack == BossBrain.Throw.Explosive;
 		private bool IsTimedOffense => attack is BossBrain.Throw.Explosive or BossBrain.Throw.IceBarrel;
-		private BossRoom.BurstKind OffensiveBurst => attack == BossBrain.Throw.IceBarrel ? BossRoom.BurstKind.Slick : BossRoom.BurstKind.Blast;
+		private BossRoom.BurstKind TimedBurst => attack switch
+		{
+			BossBrain.Throw.AmmoRoll => BossRoom.BurstKind.Ammo,
+			BossBrain.Throw.IceBarrel => BossRoom.BurstKind.Slick,
+			_ => BossRoom.BurstKind.Blast,
+		};
+		private bool MatchesBurst(BossRoom.BurstKind kind) => (IsAmmo || IsTimedOffense) && kind == TimedBurst;
 		private float BlastRadius => IsAmmo ? BarrelRules.AmmoBlastRadius : BarrelRules.RedBlastRadius;
 		private bool IsHeavy => attack == BossBrain.Throw.Underhand;
 		private float RolloutSpeed => IsAmmo ? AmmoRollSpeed : 32f;
@@ -194,6 +202,11 @@ namespace HalfGripSantasWorkshop
 
 		internal void Launch(Vector3 release, int seq)
 		{
+			if (IsAmmo && seq == lastAmmoBurst)
+			{
+				Clear();
+				return;
+			}
 			ResetPhysics();
 			hold.Begin(seq, Room ? Host : Local);
 			released = false;
@@ -502,10 +515,8 @@ namespace HalfGripSantasWorkshop
 			{
 				if (Holding)
 				{
-					AreaBlast.Apply(position, BlastRadius, 18f * BossBrain.AttackDamageScale, 4f, BlastSource.World);
+					SettleBurst(Seq, Takes, Local, BossRoom.BurstKind.Ammo, position);
 				}
-				effects.Explosion(position, Ground(position).Point, BlastRadius);
-				Clear();
 				return;
 			}
 
@@ -622,18 +633,18 @@ namespace HalfGripSantasWorkshop
 					burstSent = true;
 					if (!Room || Local == Host)
 					{
-						SettleBurst(Seq, Takes, hold.Holder, OffensiveBurst, first);
+						SettleBurst(Seq, Takes, hold.Holder, TimedBurst, first);
 					}
 					else
 					{
-						Burst?.Invoke(OffensiveBurst, first);
+						Burst?.Invoke(TimedBurst, first);
 					}
 					return;
 				}
 			}
 			else if (Local == Host && elapsed >= fuse + BurstReportGrace)
 			{
-				SettleBurst(Seq, Takes, hold.Holder, OffensiveBurst, at);
+				SettleBurst(Seq, Takes, hold.Holder, TimedBurst, at);
 				return;
 			}
 			if (attack == BossBrain.Throw.Explosive)
@@ -652,7 +663,7 @@ namespace HalfGripSantasWorkshop
 		/// <summary>Apply damage once on the host and tell the room where to play the effect.</summary>
 		internal void SettleBurst(int seq, int take, ulong who, BossRoom.BurstKind kind, Vector3 at)
 		{
-			if (!live || !IsTimedOffense || kind != OffensiveBurst || !hold.TryBurst(seq, take, who))
+			if (!live || !MatchesBurst(kind) || (IsAmmo && Room && who != Host) || !hold.TryBurst(seq, take, who))
 			{
 				return;
 			}
@@ -670,18 +681,28 @@ namespace HalfGripSantasWorkshop
 		/// <summary>Play the confirmed effect at the same position on every machine and retire its barrel.</summary>
 		internal void BurstHere(int seq, BossRoom.BurstKind kind, Vector3 at)
 		{
-			if (!live || seq != Seq || !IsTimedOffense || kind != OffensiveBurst)
+			if (kind == BossRoom.BurstKind.Ammo)
+			{
+				// A delayed guest can receive the host's decision before ticking the launch or after trying to claim the barrel.
+				if (seq == lastAmmoBurst) return;
+				lastAmmoBurst = seq;
+				if (live && IsAmmo && Seq == seq) Clear();
+				effects.Explosion(at, Ground(at).Point, BarrelRules.AmmoBlastRadius);
+				AmmoBlast?.Invoke(at);
+				return;
+			}
+			if (!live || seq != Seq || !MatchesBurst(kind))
 			{
 				return;
 			}
 			Clear();
-			if (kind == BossRoom.BurstKind.Blast)
+			if (kind == BossRoom.BurstKind.Slick)
 			{
-				effects.Explosion(at, Ground(at).Point, BlastRadius);
+				DrawIceSpill(at);
 			}
 			else
 			{
-				DrawIceSpill(at);
+				effects.Explosion(at, Ground(at).Point, BlastRadius);
 			}
 		}
 

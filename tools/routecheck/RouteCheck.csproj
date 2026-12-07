@@ -17,6 +17,7 @@
     <Compile Include="../../SantasWorkshop/src/RunStats.cs" Link="RunStats.cs" />
     <Compile Include="../../SantasWorkshop/src/TowRules.cs" Link="TowRules.cs" />
     <Compile Include="../../SantasWorkshop/src/TowClearance.cs" Link="TowClearance.cs" />
+    <Compile Include="../../SantasWorkshop/src/TruckIceSurface.cs" Link="TruckIceSurface.cs" />
     <Compile Include="../../SantasWorkshop/src/TruckFinaleRules.cs" Link="TruckFinaleRules.cs" />
     <Compile Include="../../SantasWorkshop/src/BodyPlayback.cs" Link="BodyPlayback.cs" />
     <Compile Include="../../SantasWorkshop/src/Rng.cs" Link="Rng.cs" />

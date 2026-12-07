@@ -68,6 +68,7 @@ namespace HalfGripSantasWorkshop
 		private BossBrain.State sentPhase;
 		private BossBrain.Zone sentZone;
 		private int sentForks, sentField;
+		private bool sentCoverCast;
 		private PhaseTow phaseTow;
 		private PhaseFlight[] phaseFlights;
 		private int shotId;
@@ -177,7 +178,7 @@ namespace HalfGripSantasWorkshop
 			return Net.IsHost ? Role.Host : Role.Follower;
 		}
 
-		internal static void Place(Transform course, TrackManager manager, ChasePath path, Shader shader, int floorLayer, string folder)
+		internal static void Place(Transform course, TrackManager manager, ChasePath path, Shader shader, int floorLayer, string folder, TestRoute.Surface road)
 		{
 			Role role = RoleHere(out bool supported);
 			if (!supported)
@@ -202,15 +203,16 @@ namespace HalfGripSantasWorkshop
 					simulateTrailer: role != Role.Follower);
 				chase.truck.TruckContact = chase.OnTruckContact;
 				chase.effects = encounter.AddComponent<ChaseEffects>();
-				chase.effects.Build(shader, manager, chase.truck.Tractor);
+				chase.effects.Build(shader, manager, chase.truck.Tractor, chase.truck.RoofHand, chase.truck.RoofCoverAnchor);
 				chase.finale = encounter.AddComponent<TruckFinaleScene>();
-				chase.finale.Build(path, folder, shader, chase.effects);
+				chase.finale.Build(path, folder, shader, chase.effects, road);
 				chase.effects.Finale = chase.finale;
 				chase.magic = encounter.AddComponent<RoofMagic>();
 				chase.magic.Build(shader, chase.effects, chase.path);
 				chase.barrel = encounter.AddComponent<ChaseBarrel>();
 				chase.barrel.Build(chase.path, shader, floorLayer, chase.effects);
 				chase.barrel.Taken = chase.AmmoTaken;
+				chase.barrel.AmmoBlast = chase.ApplyAmmoBlast;
 				// In a room the barrel is one body on one machine, handed to whoever is about to touch it (Open World's physics cars).
 				chase.barrel.Room = role != Role.Solo;
 				chase.barrel.Local = Net.LocalId;
@@ -461,6 +463,7 @@ namespace HalfGripSantasWorkshop
 			{
 				truck.gameObject.SetActive(visible);
 			}
+			effects.PoseRoofBarrier(brain, truck);
 			effects.Nitro(visible && phaseTow.Drivers != null ? brain.TransferBoost(phaseTow.TruckStart) : 0f);
 			stage?.Tick(dt, playerDistance, brain);
 			if (!brain.TruckGone && brain.RoofDefeated)
@@ -1740,10 +1743,12 @@ namespace HalfGripSantasWorkshop
 				return true;
 			}
 			var before = brain.Phase;
+			var attackBefore = brain.Attack;
 			if (!brain.Hit(damage, wheelRam))
 			{
 				return false;
 			}
+			EndInterruptedRoofWarning(attackBefore);
 			if (who != NoHuman)
 			{
 				threat.Record(who, brain.Elapsed, damage);
@@ -2025,8 +2030,10 @@ namespace HalfGripSantasWorkshop
 			}
 			int forks = brain.Course.Decisions.Count;
 			bool ramOn = brain.FrontRamActive && ramTarget != NoHuman;
+			bool coverCast = brain.FormingRoofCover;
 			bool changed = sentPhase != brain.Phase || sentZone != brain.CurrentZone || sentForks != forks || sentField != brain.FieldCars ||
-				sentRamSeq != ramSeq || sentRamOn != ramOn || sentTow != phaseTow.Destination || sentTowRelease != phaseTow.Release;
+				sentRamSeq != ramSeq || sentRamOn != ramOn || sentCoverCast != coverCast ||
+				sentTow != phaseTow.Destination || sentTowRelease != phaseTow.Release;
 			changed |= props.TakeChanged();
 			sentRamSeq = ramSeq;
 			sentRamOn = ramOn;
@@ -2039,6 +2046,7 @@ namespace HalfGripSantasWorkshop
 			sentZone = brain.CurrentZone;
 			sentForks = forks;
 			sentField = brain.FieldCars;
+			sentCoverCast = coverCast;
 			sentTow = phaseTow.Destination;
 			sentTowRelease = phaseTow.Release;
 			Mod.Wire.Send(BossRoom.Write(Snapshot()), Net.Everyone, changed);
@@ -2160,7 +2168,9 @@ namespace HalfGripSantasWorkshop
 			stateClock = snapshot.Clock;
 			remoteRam = snapshot;
 			BossBrain.State before = brain.Phase;
+			var attackBefore = brain.Attack;
 			brain.Follow(snapshot, now - snapshot.Clock);
+			EndInterruptedRoofWarning(attackBefore);
 			wreck = snapshot.Wreck;
 			if (snapshot.Phase == BossBrain.State.Cleared)
 			{
@@ -2216,6 +2226,66 @@ namespace HalfGripSantasWorkshop
 			{
 				Mod.Wire.SendToHost(data, true);
 			}
+		}
+
+		private void EndInterruptedRoofWarning(BossBrain.Throw before)
+		{
+			if (BossBrain.IsRoofAttack(before) && brain.FormingRoofCover && brain.Attack == BossBrain.Throw.None && !magic.BoltInFlight)
+			{
+				barrel.EndWarning();
+			}
+		}
+
+		private readonly Dictionary<Component, Vector3> ammoBlastTargets = new Dictionary<Component, Vector3>(TestRoute.GridSize);
+
+		/// <summary>The host confirms the center. Each machine damages the cars it drives using the nearest hitbox, as AreaBlast does.</summary>
+		private void ApplyAmmoBlast(Vector3 center)
+		{
+			CarControllerNew player = manager.playerCarController;
+			CarLink link = manager.playerCarlink;
+			bool hitPlayer = vulnerablePlayerNow && link != null && link.hp > 0f && player != null &&
+				player.rb != null && !player.rb.isKinematic;
+			float radius = BarrelRules.AmmoBlastRadius;
+			ammoBlastTargets.Clear();
+			foreach (Collider collider in Physics.OverlapSphere(center, radius, LayerMask.GetMask("Player", "Enemy"), QueryTriggerInteraction.Ignore))
+			{
+				Component target;
+				if (hitPlayer && (collider.attachedRigidbody == player.rb || collider.GetComponentInParent<CarControllerNew>() == player))
+				{
+					target = link;
+				}
+				else
+				{
+					EnemyController enemy = collider.GetComponentInParent<EnemyController>();
+					if (role == Role.Follower || enemy == null || !enemy.alive || !realCars.Contains(enemy) ||
+						collider.attachedRigidbody == null || collider.attachedRigidbody.isKinematic)
+					{
+						continue;
+					}
+					target = enemy;
+				}
+				Vector3 point = collider.ClosestPoint(center);
+				if (!ammoBlastTargets.TryGetValue(target, out Vector3 previous) || (point - center).sqrMagnitude < (previous - center).sqrMagnitude)
+				{
+					ammoBlastTargets[target] = point;
+				}
+			}
+
+			foreach (var target in ammoBlastTargets)
+			{
+				Vector3 offset = target.Value - center;
+				float damage = Mathf.Lerp(18f * BossBrain.AttackDamageScale, 4f, offset.magnitude / radius);
+				if (target.Key == link)
+				{
+					link.TakeCrashDamage(damage, shake: true, DamageKind.Crash);
+				}
+				else
+				{
+					Vector3 normal = offset.sqrMagnitude > 0.0001f ? offset.normalized : Vector3.up;
+					((EnemyController)target.Key).TakeDamage(damage, target.Value, normal, DamageMarkKind.Impact, byPlayer: false);
+				}
+			}
+			ammoBlastTargets.Clear();
 		}
 
 		/// <summary>This machine's driver (or, on the host, an AI teammate) took the ammo barrel: it goes on every machine.</summary>

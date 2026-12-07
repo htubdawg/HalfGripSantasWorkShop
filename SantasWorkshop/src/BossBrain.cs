@@ -17,9 +17,9 @@ namespace HalfGripSantasWorkshop
 		internal const float MinHealthScale = 0.25f;
 		internal const float MaxHealthScale = 4f;
 		/// <summary>
-		/// The seven-minute escape clock runs during combat, so transfers and the Workshop drive give the pack a breather.
+		/// The 6:15 escape clock runs during combat, so transfers and the Workshop drive give the pack a breather.
 		/// </summary>
-		internal const float TimeLimit = 420f;
+		internal const float TimeLimit = 375f;
 		internal const float UnderhandRelease = 23f / 24f;
 		internal const float UnderhandDuration = 45f / 24f;
 		internal const float CutoffRelease = 0.48f;
@@ -138,15 +138,19 @@ namespace HalfGripSantasWorkshop
 		internal bool Launching => Phase == State.Chasing && Distance < LaunchEnd;
 		internal bool FrontRamActive => Phase == State.Chasing && frontRamAt >= 0f;
 		internal float FrontRamAge => FrontRamActive ? Math.Max(0f, Elapsed - frontRamAt) : 0f;
-		internal bool CanDamage => BayExposed || RoofExposed || TruckTarget;
+		internal bool CanDamage => BayExposed || (RoofExposed && !FormingRoofCover) || TruckTarget;
 		internal const float MaxWheelRamDamage = 66f;
-		internal bool CanRamWheels => Fighting && !Launching;
+		internal bool CanRamWheels => Fighting && !Launching && !FormingRoofCover;
 		/// <summary>The Yeti in the trailer can be hit through the open door (never in the two-Yeti phase: he hides).</summary>
 		internal bool BayExposed => Phase == State.Chasing && !TwoYeti && Door >= 1f && !FrontRamActive && !IsTruckAttack(Attack);
 		/// <summary>The roof Yeti remains the target. His ice cover is tested against each shot.</summary>
 		internal bool RoofExposed => Phase == State.Chasing && TwoYeti;
 		// The finale starts at the Workshop gate, so half the roof Yeti's own share is 15% of the full chase bar.
-		internal bool RoofCover => RoofExposed && Health <= (HealthFloors[(int)Zone.Workshop] + HealthFloors[(int)Zone.Finale]) * 0.5f;
+		private static readonly float RoofCoverHealth = (HealthFloors[(int)Zone.Workshop] + HealthFloors[(int)Zone.Finale]) * 0.5f;
+		private float roofCoverAt = float.NegativeInfinity;
+		internal float RoofCoverAge => float.IsNegativeInfinity(roofCoverAt) ? -1f : Math.Max(0f, Elapsed - roofCoverAt);
+		internal bool FormingRoofCover => RoofExposed && RoofCoverAge >= 0f && RoofCoverAge < UnderhandDuration;
+		internal bool RoofCover => RoofExposed && RoofCoverAge >= UnderhandRelease;
 		/// <summary>
 		/// Owner (2026-12-05): the Yeti picked up at the Workshop rides the trailer roof in the finale and is the one to hit; the
 		/// trailer's Yeti hides.
@@ -236,7 +240,7 @@ namespace HalfGripSantasWorkshop
 
 		internal void EndFrontRam() => frontRamAt = -1f;
 
-		internal bool CanCutoff => Fighting && !Launching && !FrontRamActive && Attack == Throw.None &&
+		internal bool CanCutoff => Fighting && !FormingRoofCover && !Launching && !FrontRamActive && Attack == Throw.None &&
 			Speed >= 42f && Elapsed >= nextBrake && Elapsed >= spillClearsAt;
 		internal bool RollCutoff() => (cutoffRng.Next() & 1UL) == 0;
 
@@ -279,7 +283,7 @@ namespace HalfGripSantasWorkshop
 			}
 		}
 
-		internal bool CanBrakeCheck => Fighting && (CurrentZone == Zone.Village || TwoYeti || TruckTarget) &&
+		internal bool CanBrakeCheck => Fighting && !FormingRoofCover && (CurrentZone == Zone.Village || TwoYeti || TruckTarget) &&
 			!FrontRamActive && Attack == Throw.None && Speed >= 42f && Elapsed >= nextBrake &&
 			Elapsed >= nextAttack - BrakeEarly && Elapsed >= spillClearsAt;
 
@@ -457,7 +461,7 @@ namespace HalfGripSantasWorkshop
 				return Throw.None;
 			}
 
-			if (!FrontRamActive && Elapsed >= nextAttack && gap >= (TwoYeti ? CloseMinGap : 72f) && gap <= 240f)
+			if (!FormingRoofCover && !FrontRamActive && Elapsed >= nextAttack && gap >= (TwoYeti ? CloseMinGap : 72f) && gap <= 240f)
 			{
 				if (TwoYeti)
 				{
@@ -537,7 +541,7 @@ namespace HalfGripSantasWorkshop
 			{
 				Clock = clock, Distance = Distance, Speed = Speed, Acceleration = acceleration, Health = Health, CombatTime = CombatTime, Door = Door,
 				ConfigScale = ConfigScale, Phase = Phase, Zone = CurrentZone, FieldCars = FieldCars, TruckGone = TruckGone,
-				FinaleAge = FinaleAge, FinaleDistance = FinaleDistance, GiftDrops = GiftDrops, CrashAge = CrashAge,
+				RoofCoverAge = RoofCoverAge, FinaleAge = FinaleAge, FinaleDistance = FinaleDistance, GiftDrops = GiftDrops, CrashAge = CrashAge,
 				Decisions = forks,
 			};
 		}
@@ -587,6 +591,11 @@ namespace HalfGripSantasWorkshop
 			FieldCars = Math.Max(FieldCars, s.FieldCars);
 			ConfigScale = Math.Clamp(s.ConfigScale, MinHealthScale, MaxHealthScale);
 			TruckGone = s.TruckGone;
+			roofCoverAt = s.RoofCoverAge >= 0f ? Elapsed - s.RoofCoverAge - age : float.NegativeInfinity;
+			if (FormingRoofCover && IsRoofAttack(Attack))
+			{
+				Attack = Throw.None;
+			}
 			FinaleDistance = s.FinaleDistance;
 			GiftDrops = s.GiftDrops;
 			finaleAt = s.FinaleAge > 0f ? Elapsed - s.FinaleAge - age : float.NegativeInfinity;
@@ -611,7 +620,7 @@ namespace HalfGripSantasWorkshop
 		/// <summary>A follower starts the host's attack, <paramref name="since"/> seconds into it by the shared clock.</summary>
 		internal bool BeginAttack(Throw kind, float since)
 		{
-			if (!Fighting || since >= AttackDuration(kind))
+			if (!Fighting || since >= AttackDuration(kind) || FormingRoofCover && IsRoofAttack(kind))
 			{
 				return false;
 			}
@@ -724,7 +733,19 @@ namespace HalfGripSantasWorkshop
 
 			float floor = TruckTarget ? 0f : HealthFloors[(int)CurrentZone];
 			float scale = TruckTarget ? HealthScale * TruckDurability / MaxHealth : HealthScale;
-			Health = Math.Max(floor, Health - damage / scale);
+			float remaining = Math.Max(floor, Health - damage / scale);
+			if (RoofExposed && RoofCoverAge < 0f && remaining <= RoofCoverHealth)
+			{
+				// Every run plays the cast, even if a single hit would have emptied the roof Yeti's health.
+				Health = RoofCoverHealth;
+				roofCoverAt = Elapsed;
+				if (IsRoofAttack(Attack))
+				{
+					Attack = Throw.None;
+				}
+				return true;
+			}
+			Health = remaining;
 			if (Health == floor)
 			{
 				transferStartedAt = Distance;

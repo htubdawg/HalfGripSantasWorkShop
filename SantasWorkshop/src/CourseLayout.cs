@@ -11,6 +11,7 @@ namespace HalfGripSantasWorkshop
 	/// </summary>
 	internal static class CourseLayout
 	{
+		internal const float RoadHalfWidth = 22f;
 		internal const int Start = 0, ArcticLoop = 1, ArcticToPole = 2, PoleLoop = 3, PoleToVillage = 4, VillageLoop = 5,
 			VillageToLake = 6, LakeLoop = 7, Exit = 8;
 		internal const float StartZ = -370f;

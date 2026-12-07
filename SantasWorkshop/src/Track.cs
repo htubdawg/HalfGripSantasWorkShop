@@ -115,7 +115,7 @@ namespace HalfGripSantasWorkshop
 
 			PathManager line = BuildLine();
 			Shader shader = ground.GetComponent<MeshRenderer>().sharedMaterial.shader;
-			BuildSurfaces(line, ground.gameObject.layer, shader);
+			TestRoute.Surface road = BuildSurfaces(ground.gameObject.layer, shader);
 			CourseWalls.Place(root.transform, shader, assets);
 
 			// Prepare the generated course first. Any failure before this point leaves Stadium intact.
@@ -146,7 +146,7 @@ namespace HalfGripSantasWorkshop
 
 			RouteDressing.Place(root.transform, shader);
 			PlaceGrid(playerSlot, aiSlots, semaphore);
-			BossChase.Place(root.transform, manager, route.Path, shader, ground.gameObject.layer, modFolder);
+			BossChase.Place(root.transform, manager, route.Path, shader, ground.gameObject.layer, modFolder, road);
 			ArcticFinale.Place(root.transform, manager, shader, modFolder);
 			ArcticStart.Place(root.transform, manager, route.Path, shader, modFolder);
 			Physics.SyncTransforms();
@@ -189,7 +189,7 @@ namespace HalfGripSantasWorkshop
 			return line;
 		}
 
-		private void BuildSurfaces(PathManager line, int floorLayer, Shader shader)
+		private TestRoute.Surface BuildSurfaces(int floorLayer, Shader shader)
 		{
 			Material asphalt = MakeMaterial(shader, new Color(0.16f, 0.20f, 0.27f));
 			Material snow = MakeMaterial(shader, new Color(0.68f, 0.76f, 0.84f));
@@ -207,6 +207,7 @@ namespace HalfGripSantasWorkshop
 			AddSurface("Edge lines, start stripe and finish stripe", paint, snow, floorLayer, false);
 			var zonePaint = MakeMaterial(shader, new Color(0.95f, 0.66f, 0.31f));
 			AddSurface("Zone entrance stripes", BuildZoneMarks(), zonePaint, floorLayer, false);
+			return road;
 		}
 
 		/// <summary>Amber shoulder stripes where each zone begins: the loop merges, the Workshop and the exit road.</summary>
