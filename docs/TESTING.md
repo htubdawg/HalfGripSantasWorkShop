@@ -6,6 +6,13 @@ the owner's results in `CLAUDE.md`'s Status. See the build sequence in [PLAN.md]
 Setup: HalfGripTools 1.0.6, `SantasWorkshop/` in `<game>\BepInEx\HalfGripMods\`, `Debug.VerboseLog=true` in the mod's cfg. The log is
 `BepInEx\LogOutput.log`.
 
+## Frozen Lake waterfront (0.0.100-dev)
+
+- [ ] Drive Frozen Lake from the cockpit. Check the open sightlines across the ice, the far-shore buildings, and the near-side
+  rail, lanterns and piers. Check that the lodge and skate shops read as a different setting from Village Streets at night.
+- [ ] Brush the lake-side curb and rail through a bend and take the open exit. Check contact and confirm that road gameplay
+  and the roadside gift stacks still work.
+
 ## Christmas village frontage (0.0.99-dev)
 
 - [ ] Drive Village Streets and Frozen Lake from the cockpit, including the bends, forks, and merges. Check for a continuous

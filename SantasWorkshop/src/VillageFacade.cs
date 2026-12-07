@@ -15,12 +15,14 @@ namespace HalfGripSantasWorkshop
 			new Color(0.22f, 0.12f, 0.12f), new Color(0.33f, 0.30f, 0.32f), new Color(0.86f, 0.93f, 1f),
 			new Color(1f, 0.69f, 0.31f), new Color(0.08f, 0.24f, 0.18f), new Color(0.80f, 0.20f, 0.19f),
 			new Color(0.99f, 0.88f, 0.53f), new Color(0.37f, 0.36f, 0.28f),
+			new Color(0.23f, 0.43f, 0.45f), new Color(0.40f, 0.43f, 0.52f), new Color(0.52f, 0.31f, 0.24f),
 		};
 		private const int Cream = 5, Timber = 6, Stone = 7, Snow = 8, Pine = 10, Red = 11;
 		private static readonly string[] Shops = { "BAKERY", "TOYS", "POST", "COCOA", "BELLS", "INN", "GIFTS" };
+		private static readonly string[] WaterfrontShops = { "LODGE", "SKATES", "COCOA", "GIFTS", "INN" };
 		private static readonly Dictionary<char, int> Letters = new Dictionary<char, int>
 		{
-			['A'] = 0x2bed, ['B'] = 0x6bae, ['C'] = 0x3923, ['E'] = 0x79a7,
+			['A'] = 0x2bed, ['B'] = 0x6bae, ['C'] = 0x3923, ['D'] = 0x6b6e, ['E'] = 0x79a7,
 			['F'] = 0x79a4, ['G'] = 0x396b, ['I'] = 0x7497, ['K'] = 0x5bad,
 			['L'] = 0x4927, ['N'] = 0x5ffd, ['O'] = 0x2b6a, ['P'] = 0x6ba4,
 			['R'] = 0x6bad, ['S'] = 0x388e, ['T'] = 0x7492, ['Y'] = 0x5a92,
@@ -32,7 +34,7 @@ namespace HalfGripSantasWorkshop
 			internal readonly List<Joint> Neighbors = new List<Joint>(2);
 		}
 
-		internal static (List<TestRoute.Surface[]> Chunks, TestRoute.Surface Contact, int Shops, int Yards) Build(bool lake)
+		internal static (List<TestRoute.Surface[]> Chunks, TestRoute.Surface Contact, int Shops, int Yards, int Shore) Build(bool lake)
 		{
 			var joints = new Dictionary<(int, int), List<Joint>>();
 			var ordered = new List<Joint>();
@@ -46,11 +48,11 @@ namespace HalfGripSantasWorkshop
 			var visited = new HashSet<Joint>();
 			var chunks = new List<TestRoute.Surface[]>();
 			var contact = new TestRoute.Surface();
-			int shops = 0, yards = 0, serial = lake ? 39 : 0;
+			int shops = 0, yards = 0, shore = 0, serial = lake ? 39 : 0;
 			foreach (Joint joint in ordered)
 				if (joint.Neighbors.Count == 1) Walk(joint);
 			foreach (Joint joint in ordered) Walk(joint);
-			return (chunks, contact, shops, yards);
+			return (chunks, contact, shops, yards, shore);
 
 			Joint Weld(System.Numerics.Vector2 point, System.Numerics.Vector2 outward)
 			{
@@ -103,19 +105,23 @@ namespace HalfGripSantasWorkshop
 						chunks.Add(surfaces);
 					}
 					float begin = length * bay / count, end = length * (bay + 1) / count;
-					bool yard = bay > 0 && bay < count - 1 && serial % 8 == 5;
-					if (yard) yards++; else shops++;
-					BuildBay(surfaces, contact, chain, arc, begin, end, serial, yard);
+					int midpoint = arc.BinarySearch((begin + end) * 0.5f);
+					if (midpoint < 0) midpoint = ~midpoint;
+					Vector3 sample = chain[midpoint].Point;
+					bool openShore = lake && LakeScenery.Inside(sample.x, sample.z);
+					bool yard = !openShore && bay > 0 && bay < count - 1 && serial % 8 == 5;
+					if (openShore) shore++; else if (yard) yards++; else shops++;
+					BuildBay(surfaces, contact, chain, arc, begin, end, serial, yard, lake, openShore);
 				}
 			}
 		}
 
 		private static void BuildBay(TestRoute.Surface[] art, TestRoute.Surface contact, List<Joint> chain, List<float> arc,
-			float start, float end, int serial, bool yard)
+			float start, float end, int serial, bool yard, bool lake, bool shore)
 		{
-			float eave = 15.5f + serial % 5 * 0.92f, peak = 4.65f + serial % 3 * 0.95f;
+			float eave = (lake ? 14f : 15.5f) + serial % 5 * 0.92f, peak = (lake ? 6.0f : 4.65f) + serial % 3 * 0.95f;
 			float width = end - start;
-			int paint = (serial + serial / 5) % 5;
+			int paint = lake ? 14 + serial % 3 : (serial + serial / 5) % 5;
 			float Roof(float u) => eave + peak * (serial % 4 == 1
 				? (u is >= 0.20f and <= 0.80f ? 0.66f : 0.17f) : 1f - Mathf.Abs(u * 2f - 1f));
 
@@ -129,6 +135,14 @@ namespace HalfGripSantasWorkshop
 			{
 				float a = cuts[i - 1], b = cuts[i];
 				if (b <= a) continue;
+				if (shore)
+				{
+					Band(art[Stone], a, b, -0.2f, -0.2f, 0.82f, 0.82f, 0f);
+					Band(contact, a, b, -0.2f, -0.2f, 1.78f, 1.78f, 0f);
+					Horizontal(Snow, a, b, 0.82f, 0.82f, 0f, 2.2f);
+					Panel(CourtyardFence, a, b, 1.60f, 1.78f, 0f);
+					continue;
+				}
 				float high = yard ? 2.4f : Roof(a), highB = yard ? 2.4f : Roof(b);
 				Band(art[yard ? Stone : paint], a, b, -0.2f, -0.2f, high, highB, 0f);
 				Band(contact, a, b, -0.2f, -0.2f, yard ? 2.4f : 9f, yard ? 2.4f : 9f, 0f);
@@ -144,6 +158,30 @@ namespace HalfGripSantasWorkshop
 					Panel(CourtyardFence, a, b, 4.22f, 4.52f, 0.04f);
 					Panel(CourtyardFence, a, b, 3.0f, 3.25f, 0.04f);
 				}
+			}
+
+			if (shore)
+			{
+				for (int i = 0; i < 3; i++)
+				{
+					float at = 0.09f + 0.32f * i;
+					Panel(CourtyardFence, at, at + 0.024f, 0.81f, 2.12f, -0.04f);
+					if (serial % 5 == 2 && i == 1)
+					{
+						Panel(Timber, at, at + 0.026f, 2.1f, 4.8f, -0.05f);
+						Panel(WindowLight, at - 0.015f, at + 0.042f, 4.63f, 5.42f, -0.10f);
+					}
+				}
+				var (point, outward) = Frame(0.5f);
+				Vector3 dockEnd = point + outward * 62f;
+				if (serial % 11 == 3 && LakeScenery.Inside(dockEnd.x, dockEnd.z) &&
+					CourseLayout.Legs[CourseLayout.LakeLoop].Nearest(dockEnd.x, dockEnd.z, 0f, CourseLayout.Legs[CourseLayout.LakeLoop].Length).Error > 65f * 65f)
+				{
+					Horizontal(Timber, 0.24f, 0.76f, 0.55f, 0.55f, 1.9f, 62f);
+					for (int i = 0; i < 5; i++)
+						Horizontal(3, 0.25f + i * 0.10f, 0.29f + i * 0.10f, 0.58f, 0.58f, 2f, 61.5f);
+				}
+				return;
 			}
 
 			if (yard)
@@ -189,7 +227,8 @@ namespace HalfGripSantasWorkshop
 			}
 
 			Panel(Timber, 0.195f, 0.805f, 8.98f, 10.82f, -0.13f);
-			Sign(Shops[serial % Shops.Length]);
+			string[] shopNames = lake ? WaterfrontShops : Shops;
+			Sign(shopNames[serial % shopNames.Length]);
 			Wreath(eave + 1.7f);
 			if (serial % 3 == 0)
 			{

@@ -240,6 +240,9 @@ Art direction in 0.0.99-dev. Village Streets and Frozen Lake use continuous Chri
 or a slow themed ride. Short walled or fenced courtyards serve as occasional breaks within the rows. The storefronts
 follow the bends and open junctions and provide a smooth road-facing collision line. [In-game checklist](TESTING.md#christmas-village-frontage-0099-dev)
 
+In 0.0.100-dev, Frozen Lake keeps the joined Christmas shop row on its land side and opens the view across the water with
+a low promenade rail, lanterns, and short piers. The lake has its own sheet of decorative ice. [Waterfront checks](TESTING.md#frozen-lake-waterfront-00100-dev)
+
 Follow-up in 0.0.97-dev. The opening Arctic fight can swipe at road speed, with one 50% roll per eligible alongside
 encounter. The Village alternates snowdrifts, fences, presents and shopfronts. The ice effect expands to eight shells.
 Allies get roof-phase ammo reserves and aim over the trailer lip at exposed poses. The catch-up tow starts at half a loop.

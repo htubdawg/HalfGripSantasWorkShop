@@ -291,6 +291,13 @@ differs. It doesn't compile (no game DLLs there): run `tools/check.sh` before th
 
 ## Status (keep current)
 
+**Frozen Lake waterfront (0.0.100-dev).** The owner approved the Village Streets render and asked to open up Frozen Lake
+while keeping the same village concept. The land side has joined lodges and shops in slate, teal, and cedar. The lake side
+uses a low stone curb and rail with scattered lantern posts and short timber piers. The inset visible ice fills the inside of
+the loop with blue facets and cracks, and the scenery scatter skips the lake interior. Routecheck found 166 low waterfront
+sections, intact junctions, and clearance between the decorative ice and every road. Both 0.419 compiles and the boss sim passed.
+See the [road-level render](docs/frozen-lake-waterfront.jpg) and [live checklist](docs/TESTING.md#frozen-lake-waterfront-00100-dev).
+
 **Christmas village frontage (0.0.99-dev).** The owner asked for a continuous backlot-style Christmas village along
 Village Streets and Frozen Lake, with short walls and fenced yards between shops. The generated facade modules join the
 clipped road edge through bends, forks, and merges. They use gabled and stepped roofs, lit windows and signboards, awnings,

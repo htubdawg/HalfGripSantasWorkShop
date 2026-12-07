@@ -400,7 +400,7 @@ foreach (bool lake in new[] { false, true })
 
 foreach (bool lake in new[] { false, true })
 {
-	var (chunks, shell, shops, yards) = VillageFacade.Build(lake);
+	var (chunks, shell, shops, yards, shore) = VillageFacade.Build(lake);
 	float expected = CourseWallPlan.Build(lake).Sum(edge => System.Numerics.Vector2.Distance(edge.A, edge.B));
 	float length = 0f;
 	for (int i = 0; i < shell.Vertices.Count; i += 4)
@@ -414,11 +414,23 @@ foreach (bool lake in new[] { false, true })
 	}
 	Require(Math.Abs(length - expected) < expected * 0.0005f,
 		$"Storefronts left a section of the clipped frontage uncovered ({length:0.00} of {expected:0.00}).");
-	Require(shops > 200 && yards > 20 && shops >= yards * 6 &&
+	Require(shops > (lake ? 100 : 200) && yards > (lake ? 10 : 20) && shops >= yards * 6 &&
 		chunks.Sum(chunk => chunk[VillageFacade.WindowLight].Triangles.Count) > shops * 26 &&
 		chunks.Sum(chunk => chunk[VillageFacade.CourtyardFence].Triangles.Count) > yards * 60,
 		"The storefront rows lost their lit windows or short fenced yards.");
-	Console.WriteLine($"{(lake ? "Frozen Lake" : "Village Streets")} facade: {shops} shops, {yards} yards and {length:0} units of continuous frontage.");
+	Require(lake ? shore > 100 : shore == 0, "The open waterfront is missing or appeared on Village Streets.");
+	Console.WriteLine($"{(lake ? "Frozen Lake" : "Village Streets")} facade: {shops} shops, {yards} yards, {shore} open shore sections and {length:0} units of joined frontage.");
+}
+
+{
+	var ice = LakeScenery.Build();
+	Require(ice[0].Vertices.Count + ice[1].Vertices.Count > 1000 && ice[4].Vertices.Count > 50, "Frozen Lake lost its ice surface or fracture detail.");
+	foreach (Vector3 point in ice.SelectMany(surface => surface.Vertices).Where((_, index) => index % 8 == 0))
+	{
+		Require(LakeScenery.Inside(point.x, point.z) &&
+			legs.Min(leg => leg.Nearest(point.x, point.z, 0f, leg.Length).Error) > 38f * 38f,
+			"The decorative ice reaches a road or crosses the shore.");
+	}
 }
 
 // Arctic start: the ice wall stands between the parked truck and the grid, covers the road, keeps off the dressing, breaks

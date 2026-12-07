@@ -32,7 +32,7 @@ namespace HalfGripSantasWorkshop
 				string name = lake ? "Frozen Lake village frontage" : "Village Streets frontage";
 				var root = new GameObject(name);
 				root.transform.SetParent(course, false);
-				var (chunks, collision, _, _) = VillageFacade.Build(lake);
+				var (chunks, collision, _, _, _) = VillageFacade.Build(lake);
 				foreach (TestRoute.Surface[] chunk in chunks)
 				{
 					var block = new GameObject("Storefront row");
@@ -49,7 +49,31 @@ namespace HalfGripSantasWorkshop
 				var collider = root.AddComponent<MeshCollider>();
 				collider.sharedMaterial = glide;
 				collider.sharedMesh = shell;
+				if (lake) PlaceIce(root.transform, shader, assets);
 			}
+		}
+
+		private static void PlaceIce(Transform root, Shader shader, List<Object> assets)
+		{
+			var surface = new GameObject("Frozen lake surface");
+			surface.transform.SetParent(root, false);
+			Mesh mesh = MeshFor(surface.name, LakeScenery.Build());
+			assets.Add(mesh);
+			surface.AddComponent<MeshFilter>().sharedMesh = mesh;
+			var materials = new Material[LakeScenery.Palette.Length];
+			for (int i = 0; i < materials.Length; i++)
+			{
+				Color color = LakeScenery.Palette[i];
+				var material = new Material(shader) { color = color, hideFlags = HideFlags.HideAndDontSave };
+				material.SetFloat("_Smoothness", 0.56f);
+				material.EnableKeyword("_EMISSION");
+				material.SetColor("_EmissionColor", color * 0.17f);
+				assets.Add(material);
+				materials[i] = material;
+			}
+			var renderer = surface.AddComponent<MeshRenderer>();
+			renderer.sharedMaterials = materials;
+			renderer.shadowCastingMode = ShadowCastingMode.Off;
 		}
 
 		private static Mesh MeshFor(string name, TestRoute.Surface[] surfaces)

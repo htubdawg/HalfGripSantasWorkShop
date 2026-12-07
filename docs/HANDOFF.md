@@ -4,6 +4,11 @@
 
 For notes-only and documentation-only changes, review the diff and skip compilation, per the owner. See [AGENTS.md](../AGENTS.md).
 
+0.0.100-dev opens Frozen Lake into a waterfront. The land side uses joined lodges and shops. A low rail and curb with
+lanterns and occasional timber piers frames the inner shore. Decorative ice sits off the racing surface. Both Half Grip
+0.419 compiles, boss sim, and route check passed. Reviewed the [offline render](frozen-lake-waterfront.jpg), which uses
+approximate night lighting. Room protocol stays 36. Next is the [live check](TESTING.md#frozen-lake-waterfront-00100-dev).
+
 0.0.99-dev builds both Village Streets and Frozen Lake as joined Christmas shop rows. Short walled and fenced courtyards
 appear between selected shops. New procedural assets follow the clipped road boundary, with one smooth road-facing collision
 mesh per zone. Both Half Grip 0.419 compiles, boss sim, and route check passed. Reviewed the [road-level render](christmas-village-frontage.jpg),

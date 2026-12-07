@@ -236,7 +236,7 @@ namespace HalfGripSantasWorkshop
 					float x = gx + (Unit(seed) - 0.5f) * Spacing * 0.8f;
 					float z = gz + (Unit(seed >> 8) - 0.5f) * Spacing * 0.8f;
 					var (leg, gap) = NearestRoad(x, z, 320f);
-					if (leg < 0 || gap < 70f || Unit(seed >> 16) > 1.15f - gap / 320f)
+					if (leg < 0 || gap < 70f || Unit(seed >> 16) > 1.15f - gap / 320f || LakeScenery.Inside(x, z))
 					{
 						continue;
 					}
