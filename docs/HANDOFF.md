@@ -4,6 +4,11 @@
 
 For notes-only and documentation-only changes, review the diff and skip compilation, per the owner. See [AGENTS.md](../AGENTS.md).
 
+0.0.103-dev makes the blue ammo barrel a drive-through pickup. It rolls along the road with the collider disabled. Players
+and bots can collect it while it rolls, gun claims still work, and the timed blast still fires if it goes unclaimed. Offensive
+barrels use normal physics. Room protocol stays 36. Both compiles and the boss simulation passed. Next is the
+[live ammo barrel check](TESTING.md#ammo-barrel-pickup-00103-dev).
+
 0.0.102-dev restores normal bot–player vehicle contact and damage at the owner's request. Bots retain earlier braking
 and wider avoidance. The deployable road wall shatters and slows cars. The potential solo campaign Finale is noted in
 [PLAN.md](PLAN.md#how-it-will-be-built), pending a true solo playthrough and recap check. Room protocol stays 36.

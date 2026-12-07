@@ -24,10 +24,10 @@ namespace HalfGripSantasWorkshop
 		private const float RollEntryTime = 0.36f;
 		private const float RollSpeed = 44f;
 		private const float RollDuration = 2.8f;
-		/// <summary>Owner (2026-12-05): every barrel is a physics body on the road. The heavy roll stays the heaviest.</summary>
+		/// <summary>The heavy offensive roll stays the heaviest.</summary>
 		private const float AttackBarrelMass = 1100f;
 		private const float RolloutMass = 260f;
-		/// <summary>The ammo, explosive and ice rollouts slow to a stop near where the old scripted roll stopped (v0 / damping).</summary>
+		/// <summary>The explosive and ice rollouts slow to a stop near where the old scripted roll stopped (v0 / damping).</summary>
 		private const float RolloutDamping = 2f / AmmoRollTime;
 		private const float MeshRadius = 1.24f;
 		private const float LaneWidth = BarrelRules.LaneWidth;
@@ -50,7 +50,7 @@ namespace HalfGripSantasWorkshop
 		private bool live;
 
 		/// <summary>
-		/// In a room the barrel is one physics body on one machine, as Open World's physics cars are: the machine holding it simulates it
+		/// In a room an offensive barrel is one physics body on one machine, as Open World's physics cars are: the machine holding it simulates it
 		/// and sends its states (<see cref="BodyState"/>); every other machine draws a kinematic copy played back from them
 		/// (<see cref="TakeState"/>), solid, so it pushes and is met as another player's car is. A machine whose car is about to touch the
 		/// copy takes the body a moment before (<see cref="AboutToTouch"/>, Open World's contact physics), so every car meets a real barrel.
@@ -194,6 +194,7 @@ namespace HalfGripSantasWorkshop
 
 		internal void Launch(Vector3 release, int seq)
 		{
+			ResetPhysics();
 			hold.Begin(seq, Room ? Host : Local);
 			released = false;
 			takePending = burstSent = false;
@@ -239,8 +240,23 @@ namespace HalfGripSantasWorkshop
 				return;
 			}
 
-			// On the road every barrel is a rigidbody: cars shove it, it rolls where the road takes it, and the fuse, the ammo
-			// touch, the blast and the slick all follow where it really is.
+			if (IsAmmo)
+			{
+				// Follow the road with the capsule disabled. Both pickup checks use the swept barrel position.
+				released = true;
+				float time = Mathf.Min(elapsed - RollEntryTime, AmmoRollTime);
+				float travel = AmmoRollSpeed * time * (1f - 0.5f * time / AmmoRollTime);
+				var road = path.Sample(rollStart - travel, lane);
+				Vector3 position = road.Point + Vector3.up * Height;
+				barrel.SetPositionAndRotation(position, Quaternion.LookRotation(road.Forward) *
+					Quaternion.Euler(-travel / Height * Mathf.Rad2Deg, 0f, 0f) * Quaternion.Euler(0f, 0f, 90f));
+				ammoSweepStart = previous;
+				TickAmmo(player, link, playerDistance, position);
+				previous = position;
+				return;
+			}
+
+			// Offensive barrels roll and react to car impacts on the road.
 			SyncHolding();
 			if (!Holding)
 			{
@@ -253,11 +269,6 @@ namespace HalfGripSantasWorkshop
 				{
 					Clear();
 				}
-			}
-			else if (IsAmmo)
-			{
-				ammoSweepStart = previous;
-				TickAmmo(player, link, playerDistance, at);
 			}
 			if (live && IsTimedOffense)
 			{
@@ -364,7 +375,7 @@ namespace HalfGripSantasWorkshop
 		/// </summary>
 		internal bool AboutToTouch(CarControllerNew car)
 		{
-			if (!Room || Holding || !live || !released || car == null || car.rb == null || car.rb.isKinematic)
+			if (!Room || Holding || !live || IsAmmo || !released || car == null || car.rb == null || car.rb.isKinematic)
 			{
 				return false;
 			}
@@ -398,7 +409,7 @@ namespace HalfGripSantasWorkshop
 		/// <summary>The host: machine <paramref name="who"/> claims take <paramref name="take"/>; true if it won (then tell the room).</summary>
 		internal bool SettleTake(int seq, int take, ulong who)
 		{
-			if (!live || !hold.Settle(seq, take, who))
+			if (!live || IsAmmo || !hold.Settle(seq, take, who))
 			{
 				return false;
 			}
@@ -410,7 +421,7 @@ namespace HalfGripSantasWorkshop
 		internal void SetHolder(int seq, int take, ulong who)
 		{
 			ulong before = hold.Holder;
-			if (!live || !hold.Apply(seq, take, who))
+			if (!live || IsAmmo || !hold.Apply(seq, take, who))
 			{
 				return;
 			}
@@ -541,8 +552,8 @@ namespace HalfGripSantasWorkshop
 		}
 
 		/// <summary>
-		/// Where the ammo barrel is for a teammate going for it, and how long until it blows: the body's real place once it is on the
-		/// road (cars shove it), its expected stop during the drop, and during the wind-up (<paramref name="untilThrow"/> seconds before
+		/// Where the ammo barrel is for a teammate going for it, and how long until it blows: its current place once it is on the
+		/// road, its expected stop during the drop, and during the wind-up (<paramref name="untilThrow"/> seconds before
 		/// the throw) the stop worked out from the warning, so a teammate can set off early.
 		/// </summary>
 		internal bool AmmoPickup(out float distance, out float targetLane, out float timeLeft, float untilThrow = float.NaN)
@@ -566,7 +577,7 @@ namespace HalfGripSantasWorkshop
 			}
 			if (released)
 			{
-				Vector3 at = Holding && !barrelBody.isKinematic ? barrelBody.position : barrel.position;
+				Vector3 at = barrel.position;
 				distance = path.Project(at, StopDistance);
 				var road = path.Sample(distance);
 				targetLane = Vector3.Dot(at - road.Point, Vector3.Cross(Vector3.up, road.Forward));
@@ -732,14 +743,19 @@ namespace HalfGripSantasWorkshop
 		internal void Clear()
 		{
 			live = false;
+			ResetPhysics();
+			barrel.gameObject.SetActive(false);
+			marker.gameObject.SetActive(false);
+		}
+
+		private void ResetPhysics()
+		{
 			barrelCollider.enabled = false;
 			if (!barrelBody.isKinematic)
 			{
 				barrelBody.collisionDetectionMode = CollisionDetectionMode.Discrete;
 				barrelBody.isKinematic = true;
 			}
-			barrel.gameObject.SetActive(false);
-			marker.gameObject.SetActive(false);
 		}
 
 		private void MarkBlast(float distance)

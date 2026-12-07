@@ -291,6 +291,10 @@ differs. It doesn't compile (no game DLLs there): run `tools/check.sh` before th
 
 ## Status (keep current)
 
+**Ammo barrel pickup (0.0.103-dev).** The blue barrel shared the offensive barrels' solid capsule. At the owner's request
+it now rolls along the road with its collider disabled. Swept pickup checks, gun claims, and the timed explosion remain.
+Both compiles and the boss simulation passed. See the [live checks](docs/TESTING.md#ammo-barrel-pickup-00103-dev).
+
 **Normal car contact (0.0.102-dev).** The owner asked to remove the bot–player collision override. Normal contact and
 damage are restored. Bots still brake earlier and give players more room during lane changes. Deployable road walls shatter
 and leave 60% of horizontal speed. The possible solo campaign Finale is recorded in [PLAN.md](docs/PLAN.md#how-it-will-be-built).

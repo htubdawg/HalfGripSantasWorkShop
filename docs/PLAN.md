@@ -27,7 +27,7 @@ stand: don't reopen them.
   attack lights on 2026-12-05. Drivers have no attack mode to switch.
 - **Lane-based attacks**: thrown objects land in marked lanes, which also keeps the AI teammates simple.
 - **Damage comes from the weapons already in the game**: the guns, the explosives of the RPG mod, and ramming weapons (the plow, the
-  spike). The Yeti rolls out a **timed ammo barrel** at random. Hit it from the front of the pack to refill. A successful claim
+  spike). The Yeti rolls out a **timed ammo barrel** at random. Drive through it or shoot it from the front of the pack to refill. A successful claim
   removes the barrel and cancels the blast. The cars farther back dodge unclaimed barrels.
 - **No turrets or catapults.** The only extra hazards are a few things you can shoot to break open, which dump debris.
 - **Threat targeting**: the Yeti aims mostly at whoever hurts him most, but spreads attacks around.
@@ -323,8 +323,8 @@ The Yeti and truck signal attacks with wind-ups, effects and road warnings.
 | Brake-check / PIT | P3, P5 | Doors slam, the truck's brake lights flash | Ram on the car behind |
 | Present grab | P4 | Seen through the workshop's openings | The set piece, no damage. Owner (2026-12-05): the truck sprints a lead on the pack after the Village gate, then crawls through the hall while the Yeti grabs a present, runs out past the hall's far end and leaps into the rear bay as the first car arrives. |
 
-Owner (2026-12-05): **every barrel is a physics body on the road**, **1.6 times the old size** (about 1.2 m across). The current escape
-clock is **seven minutes of combat**.
+Offensive barrels are physics bodies on the road. The blue ammo barrel is a drive-through pickup with no solid contact
+(owner, 2026-12-07). The current escape clock is **seven minutes of combat**.
 
 **The standings board** (top right) shows the Yeti's health, with a mark at each phase gate, and the zone's name. The lap counter is
 replaced by the time to beat (the lose condition).

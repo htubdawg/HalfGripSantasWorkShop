@@ -6,6 +6,13 @@ the owner's results in `CLAUDE.md`'s Status. See the build sequence in [PLAN.md]
 Setup: HalfGripTools 1.0.6, `SantasWorkshop/` in `<game>\BepInEx\HalfGripMods\`, `Debug.VerboseLog=true` in the mod's cfg. The log is
 `BepInEx\LogOutput.log`.
 
+## Ammo barrel pickup (0.0.103-dev)
+
+- [ ] Drive through the rolling blue barrel. With a depleted rack it should refill ammo without an impact. With a full rack,
+  it should stay on course and the car should pass through without a shove. Repeat as a guest and watch a low-ammo bot collect one.
+- [ ] Claim a barrel with gunfire and let a different one time out. Check the unclaimed barrel's explosion and verify that a heavy
+  offensive barrel still shoves cars.
+
 ## Ice wall and friendly traffic (0.0.102-dev)
 
 - [ ] Drive into one of the roof Yeti's deployable ice walls at speed. It should shatter and leave the car rolling at about
