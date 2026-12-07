@@ -95,7 +95,7 @@ namespace HalfGripSantasWorkshop
 	internal struct AttackCue
 	{
 		public int Seq;
-		public BossBrain.Throw Kind;
+		public BossBrain.Throw Kind, SecondBarrel;
 		public bool Truck;
 		public float Start, TargetDistance, TargetSpeed, TargetLateral;
 		public float WallDistance;
@@ -178,7 +178,8 @@ namespace HalfGripSantasWorkshop
 		internal const byte Tag = 0xB5;
 
 		/// <summary>The messages' layout and meaning. Raise it with any change to what they carry.</summary>
-		internal const byte Version = 37;
+		internal const byte Version = 38;
+		internal const int SecondBarrelBit = 0x8000;
 		internal const float CatchupStarted = -1f;
 
 		/// <summary>How often the host sends its state, in seconds.</summary>
@@ -566,6 +567,7 @@ namespace HalfGripSantasWorkshop
 			using BinaryWriter w = Start(m, Msg.Attack);
 			w.Write((ushort)a.Seq);
 			w.Write((byte)a.Kind);
+			w.Write((byte)a.SecondBarrel);
 			w.Write(a.Start);
 			w.Write(a.TargetDistance);
 			w.Write(a.TargetSpeed);
@@ -594,6 +596,7 @@ namespace HalfGripSantasWorkshop
 				using BinaryReader r = Body(data);
 				a.Seq = r.ReadUInt16();
 				byte kind = r.ReadByte();
+				a.SecondBarrel = (BossBrain.Throw)r.ReadByte();
 				a.Start = r.ReadSingle();
 				a.TargetDistance = r.ReadSingle();
 				a.TargetSpeed = r.ReadSingle();
@@ -609,7 +612,8 @@ namespace HalfGripSantasWorkshop
 					a.TargetPeer = r.ReadUInt64();
 				}
 				return kind > (byte)BossBrain.Throw.None && kind <= (byte)BossBrain.Throw.Cutoff &&
-					(!a.Truck || BossBrain.IsTruckAttack(a.Kind)) &&
+					a.Seq < SecondBarrelBit && (!a.Truck || BossBrain.IsTruckAttack(a.Kind)) &&
+					(a.SecondBarrel == BossBrain.Throw.None || (BossBrain.IsBarrel(a.Kind) && BossBrain.IsBarrel(a.SecondBarrel))) &&
 				Finite(a.Start) && Finite(a.TargetDistance) && Finite(a.TargetSpeed) && Finite(a.TargetLateral) && Finite(a.WallDistance);
 			}
 			catch (EndOfStreamException)

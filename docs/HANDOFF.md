@@ -4,6 +4,10 @@
 
 For notes-only and documentation-only changes, review the diff and skip compilation, per the owner. See [AGENTS.md](../AGENTS.md).
 
+0.0.105-dev pairs Village Streets barrel throws, fits the dashboard text to the stock board width, starts the combat
+clock at 6:30 and credits results with actual damage before boss health gates and the truck's wreck. Both 0.419 compiles,
+the boss sim, and routecheck passed. Use matching room builds (protocol 38). Next is the [live checklist](TESTING.md#village-barrels-hud-and-results-00105-dev).
+
 0.0.104-dev sets the escape clock to 6:15 of combat. The roof Yeti casts a blue orb and a burst of snow at half health and
 is immune throughout the cast. The host confirms ammo detonations so guests can apply damage locally. The final truck ice
 strip starts at 4.4 units across and grows to two-thirds of the road in 60 seconds. The visual ice and grip are clipped to the

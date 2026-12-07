@@ -29,7 +29,10 @@ namespace HalfGripSantasWorkshop
 		private TrackManager manager;
 		private ChasePath path;
 		private BossTruck truck;
-		private ChaseBarrel barrel;
+		private readonly ChaseBarrel[] barrels = new ChaseBarrel[2];
+		private ChaseBarrel barrel => barrels[0];
+		private ChaseBarrel secondBarrel => barrels[1];
+		private BossBrain.Throw pairedKind;
 		private ChaseEffects effects;
 		private TruckFinaleScene finale;
 		private bool finaleExploded;
@@ -209,14 +212,19 @@ namespace HalfGripSantasWorkshop
 				chase.effects.Finale = chase.finale;
 				chase.magic = encounter.AddComponent<RoofMagic>();
 				chase.magic.Build(shader, chase.effects, chase.path);
-				chase.barrel = encounter.AddComponent<ChaseBarrel>();
-				chase.barrel.Build(chase.path, shader, floorLayer, chase.effects);
-				chase.barrel.Taken = chase.AmmoTaken;
-				chase.barrel.AmmoBlast = chase.ApplyAmmoBlast;
-				// In a room the barrel is one body on one machine, handed to whoever is about to touch it (Open World's physics cars).
-				chase.barrel.Room = role != Role.Solo;
-				chase.barrel.Local = Net.LocalId;
-				chase.barrel.Host = Net.HostId;
+				for (int slot = 0; slot < chase.barrels.Length; slot++)
+				{
+					ChaseBarrel thrown = encounter.AddComponent<ChaseBarrel>();
+					chase.barrels[slot] = thrown;
+					thrown.Build(chase.path, shader, floorLayer, chase.effects, slot);
+					thrown.Taken = () => chase.AmmoTaken(thrown.Seq);
+					thrown.AmmoBlast = chase.ApplyAmmoBlast;
+					thrown.Burst = (kind, at) => chase.SendBurst(thrown, kind, at);
+					// Each barrel has its own body and holder.
+					thrown.Room = role != Role.Solo;
+					thrown.Local = Net.LocalId;
+					thrown.Host = Net.HostId;
+				}
 				chase.props = encounter.AddComponent<WorkshopProps>();
 				chase.props.Build(shader, floorLayer, chase.truck, chase.brain, authority: role != Role.Follower);
 				chase.rescue = encounter.AddComponent<WorkshopRescue>();
@@ -224,8 +232,7 @@ namespace HalfGripSantasWorkshop
 				chase.guidance = encounter.AddComponent<RouteGuidance>();
 				chase.guidance.Build(path, shader);
 				chase.stats.Get(LocalHuman, true, role == Role.Solo ? "You" : LocalName());
-				chase.allies = role == Role.Follower ? null : new WorkshopAllies(chase.path, chase.brain, chase.truck, chase.barrel, chase.effects, seed);
-				chase.barrel.Burst = chase.SendBurst;
+				chase.allies = role == Role.Follower ? null : new WorkshopAllies(chase.path, chase.brain, chase.truck, chase.barrels, chase.effects, seed);
 				WorkshopAllies allies = chase.allies;
 				if (allies != null)
 				{
@@ -431,7 +438,7 @@ namespace HalfGripSantasWorkshop
 				LogCombatPace(paceDistance);
 				if (brake.Kind == BossBrain.Throw.BrakeCheck && brain.Attack == brake.Kind)
 				{
-					attackSeq = (attackSeq + 1) & 0xFFFF;
+					attackSeq = (attackSeq + 1) & (BossRoom.SecondBarrelBit - 1);
 					brake.Seq = attackSeq;
 					brake.Start = Clock - brain.AttackTime;
 					BroadcastAttack(brake);
@@ -500,12 +507,17 @@ namespace HalfGripSantasWorkshop
 				{
 					ReleaseAttack(release, lateral, driving && onRoad);
 				}
-				barrel.Tick(dt, player, vulnerablePlayer, playerDistance);
-				TakeBarrelIfTouching();
-				SendBarrel();
+				foreach (ChaseBarrel thrown in barrels)
+				{
+					thrown.Tick(dt, player, vulnerablePlayer, playerDistance);
+					TakeBarrelIfTouching(thrown);
+				}
+				SendBarrels();
 				if (allies != null)
 				{
-					float untilThrow = brain.Attack == BossBrain.Throw.AmmoRoll && brain.AttackTime < BossBrain.UnderhandRelease
+					bool windingUpAmmo = brain.Attack == BossBrain.Throw.AmmoRoll ||
+						(BossBrain.IsBarrel(brain.Attack) && pairedKind == BossBrain.Throw.AmmoRoll);
+					float untilThrow = windingUpAmmo && brain.AttackTime < BossBrain.UnderhandRelease
 						? BossBrain.UnderhandRelease - brain.AttackTime : float.NaN;
 					allies.CollectAmmo(untilThrow);
 				}
@@ -516,7 +528,7 @@ namespace HalfGripSantasWorkshop
 			}
 			else if (state != brain.Phase)
 			{
-				barrel.Clear();
+				ClearBarrels();
 				effects.Clear();
 				magic.Clear();
 			}
@@ -524,9 +536,11 @@ namespace HalfGripSantasWorkshop
 			{
 				float allyDamage = allies.Attack();
 				EnemyController shooter = allies.LastShooter;
-				if (ApplyHit(allyDamage, NoHuman) && shooter != null)
+				if (shooter != null && ApplyHit(allyDamage, NoHuman, out float applied))
 				{
-					AiRow(shooter).Damage += allyDamage;
+					RunStats.Row row = AiRow(shooter);
+					row.Damage += applied;
+					Mod.Info($"Workshop ally {row.Name} dealt {applied:0.00} damage ({row.Damage:0.00} total).");
 				}
 			}
 			if (state != brain.Phase || zone != brain.CurrentZone)
@@ -879,10 +893,10 @@ namespace HalfGripSantasWorkshop
 		/// </summary>
 		private void StartAttack(float playerSpeed, float lateral)
 		{
-			attackSeq = (attackSeq + 1) & 0xFFFF;
+			attackSeq = (attackSeq + 1) & (BossRoom.SecondBarrelBit - 1);
 			var cue = new AttackCue
 			{
-				Seq = attackSeq, Kind = brain.Attack, Start = Clock - brain.AttackTime,
+				Seq = attackSeq, Kind = brain.Attack, SecondBarrel = brain.SecondBarrel, Start = Clock - brain.AttackTime,
 				TargetDistance = playerDistance, TargetSpeed = playerSpeed, TargetLateral = lateral,
 			};
 			// Owner's threat rule: about half the attacks go to whoever hurt him most lately, the rest spread, never one driver twice
@@ -1043,7 +1057,7 @@ namespace HalfGripSantasWorkshop
 
 		private void SendCutoff(AttackCue cue)
 		{
-			attackSeq = (attackSeq + 1) & 0xFFFF;
+			attackSeq = (attackSeq + 1) & (BossRoom.SecondBarrelBit - 1);
 			cue.Seq = attackSeq;
 			cue.Kind = BossBrain.Throw.Cutoff;
 			cue.Start = Clock;
@@ -1292,7 +1306,7 @@ namespace HalfGripSantasWorkshop
 			{
 				brain.Escape();
 			}
-			barrel.Clear();
+			ClearBarrels();
 			effects.Clear();
 			magic.Clear();
 			Mod.Wire?.Send(BossRoom.Write(Snapshot()), Net.Everyone, true);
@@ -1494,13 +1508,20 @@ namespace HalfGripSantasWorkshop
 		private void WarnAttack(AttackCue cue)
 		{
 			BossBrain.Throw attack = cue.Kind;
+			pairedKind = cue.SecondBarrel;
 			// For the results: an attack aimed at this machine's driver that leaves the car unhurt is a dodge (an ammo roll is a gift).
-			aimedAtMe = attack != BossBrain.Throw.AmmoRoll && !rescue.PlayerInTow && !localFinished &&
+			aimedAtMe = (attack != BossBrain.Throw.AmmoRoll || pairedKind is not (BossBrain.Throw.None or BossBrain.Throw.AmmoRoll)) && !rescue.PlayerInTow && !localFinished &&
 				(attack is BossBrain.Throw.BrakeCheck or BossBrain.Throw.Cutoff ? cue.TargetPeer == LocalHuman : Mathf.Abs(cue.TargetDistance - playerDistance) < 25f);
 			float lateral = cue.TargetLateral, speed = cue.TargetSpeed;
 			if (BossBrain.IsBarrel(attack))
 			{
 				barrel.Warn(attack, cue.TargetDistance, speed, lateral, brain.Distance, brain.Speed);
+				if (pairedKind != BossBrain.Throw.None)
+				{
+					float secondLane = BarrelRules.PairedLane(pairedKind, barrel.Lane, lateral);
+					secondBarrel.Warn(pairedKind, cue.TargetDistance, speed, lateral, brain.Distance, brain.Speed, secondLane);
+					Mod.Info($"Workshop Village barrel pair: {attack} in lane {barrel.Lane:0.#}, {pairedKind} in lane {secondLane:0.#}.");
+				}
 				return;
 			}
 
@@ -1560,7 +1581,14 @@ namespace HalfGripSantasWorkshop
 			if (BossBrain.IsBarrel(attack))
 			{
 				// In the finale the Yeti in the bay only cracks a leaf open to push a barrel out.
-				barrel.Launch(truck.ReleasePoint(brain.TwoYeti), attackSeq);
+				Vector3 release = truck.ReleasePoint(brain.TwoYeti);
+				if (pairedKind != BossBrain.Throw.None)
+				{
+					Vector3 apart = truck.HitFrame.right * (3.1f * Mathf.Sign(secondBarrel.Lane - barrel.Lane));
+					secondBarrel.Launch(release + apart, attackSeq | BossRoom.SecondBarrelBit);
+					release -= apart;
+				}
+				barrel.Launch(release, attackSeq);
 			}
 			else if (attack == BossBrain.Throw.FrostBolt)
 			{
@@ -1726,8 +1754,11 @@ namespace HalfGripSantasWorkshop
 		}
 
 		/// <summary>A hit on the Yeti from <paramref name="who"/> (a human's room id, or <see cref="NoHuman"/> for the AI).</summary>
-		private bool ApplyHit(float damage, ulong who, bool wheelRam = false)
+		private bool ApplyHit(float damage, ulong who, bool wheelRam = false) => ApplyHit(damage, who, out _, wheelRam);
+
+		private bool ApplyHit(float damage, ulong who, out float applied, bool wheelRam = false)
 		{
+			applied = 0f;
 			if (role == Role.Follower)
 			{
 				// The host decides: its next state carries the health and any gate this hit reached.
@@ -1736,26 +1767,23 @@ namespace HalfGripSantasWorkshop
 					return false;
 				}
 				Mod.Wire.SendToHost(wheelRam ? BossRoom.WheelRam(brain.CurrentZone, damage, brain.TruckTarget) : BossRoom.Hit(Mathf.Min(damage, 200f)));
-				if (who == LocalHuman)
-				{
-					stats.Get(LocalHuman, true).Damage += Mathf.Min(damage, 200f);
-				}
 				return true;
 			}
 			var before = brain.Phase;
 			var attackBefore = brain.Attack;
-			if (!brain.Hit(damage, wheelRam))
+			applied = brain.ApplyDamage(damage, wheelRam);
+			if (applied <= 0f)
 			{
 				return false;
 			}
 			EndInterruptedRoofWarning(attackBefore);
 			if (who != NoHuman)
 			{
-				threat.Record(who, brain.Elapsed, damage);
+				threat.Record(who, brain.Elapsed, applied);
 			}
 			if (who == LocalHuman)
 			{
-				stats.Get(LocalHuman, true).Damage += damage;
+				stats.Get(LocalHuman, true).Damage += applied;
 			}
 			if (brain.Phase != before)
 			{
@@ -1763,7 +1791,7 @@ namespace HalfGripSantasWorkshop
 				{
 					wreck = truck.CaptureWreck();
 				}
-				barrel.Clear();
+				ClearBarrels();
 				effects.Clear();
 				magic.Clear();
 				string message = brain.Phase switch
@@ -1969,32 +1997,43 @@ namespace HalfGripSantasWorkshop
 		private double nextBarrel;
 
 		/// <summary>The barrel's body, from whichever machine holds it, 15 times a second and unreliably (the playback covers a lost one).</summary>
-		private void SendBarrel()
+		private void SendBarrels()
 		{
-			if (role == Role.Solo || !barrel.Holding || Time.realtimeSinceStartupAsDouble < nextBarrel || !barrel.BodyState(out BodyState state))
-			{
-				return;
-			}
+			if (role == Role.Solo || Time.realtimeSinceStartupAsDouble < nextBarrel) return;
 			nextBarrel = Time.realtimeSinceStartupAsDouble + BossRoom.BarrelInterval;
-			Mod.Wire.Send(BossRoom.Write(barrel.Seq, state), Net.Everyone, false);
+			foreach (ChaseBarrel thrown in barrels)
+			{
+				if (thrown.Holding && thrown.BodyState(out BodyState state))
+				{
+					Mod.Wire.Send(BossRoom.Write(thrown.Seq, state), Net.Everyone, false);
+				}
+			}
+		}
+
+		private ChaseBarrel BarrelFor(int sequence) => (sequence & BossRoom.SecondBarrelBit) == 0 ? barrel : secondBarrel;
+
+		private void ClearBarrels()
+		{
+			foreach (ChaseBarrel thrown in barrels) thrown.Clear();
+			pairedKind = BossBrain.Throw.None;
 		}
 
 		/// <summary>
 		/// This machine's cars (its driver; on the host its AI too) about to touch the barrel another machine holds take its body a moment
 		/// before (Open World's contact physics): the host settles at once, a follower takes it here and claims it from the host.
 		/// </summary>
-		private void TakeBarrelIfTouching()
+		private void TakeBarrelIfTouching(ChaseBarrel thrown)
 		{
-			if (role == Role.Solo || barrel.Holding)
+			if (role == Role.Solo || thrown.Holding)
 			{
 				return;
 			}
-			bool touching = barrel.AboutToTouch(manager.playerCarController);
+			bool touching = thrown.AboutToTouch(manager.playerCarController);
 			if (!touching && role == Role.Host)
 			{
 				foreach (EnemyController enemy in manager.Enemies)
 				{
-					if (enemy != null && enemy.alive && !IsStandIn(enemy) && barrel.AboutToTouch(enemy.carController))
+					if (enemy != null && enemy.alive && !IsStandIn(enemy) && thrown.AboutToTouch(enemy.carController))
 					{
 						touching = true;
 						break;
@@ -2005,17 +2044,17 @@ namespace HalfGripSantasWorkshop
 			{
 				return;
 			}
-			int seq = barrel.Seq, take = barrel.Takes;
+			int seq = thrown.Seq, take = thrown.Takes;
 			if (role == Role.Host)
 			{
-				if (barrel.SettleTake(seq, take, Net.LocalId))
+				if (thrown.SettleTake(seq, take, Net.LocalId))
 				{
-					Mod.Wire.Send(BossRoom.Holder(seq, barrel.Takes, Net.LocalId));
+					Mod.Wire.Send(BossRoom.Holder(seq, thrown.Takes, Net.LocalId));
 				}
 			}
 			else
 			{
-				barrel.TakeHere();
+				thrown.TakeHere();
 				Mod.Wire.SendToHost(BossRoom.Take(seq, take));
 			}
 			Mod.Info($"Workshop room: took the barrel's body here (take {take}).");
@@ -2075,37 +2114,47 @@ namespace HalfGripSantasWorkshop
 						{
 							attackSeq = cue.Seq;
 							WarnAttack(cue);
+							if (BossBrain.IsBarrel(cue.Kind) && brain.AttackTime >= BossBrain.ReleaseTime(cue.Kind))
+							{
+								ReleaseAttack(cue.Kind, 0f, false);
+							}
 						}
 						break;
 					case BossRoom.Msg.Barrel when BossRoom.Read(data, out int barrelSeq, out BodyState body):
-						if (barrelSeq == barrel.Seq)
-						{
-							barrel.TakeState(from, body);
-						}
+						ChaseBarrel currentBarrel = BarrelFor(barrelSeq);
+						if (barrelSeq == currentBarrel.Seq) currentBarrel.TakeState(from, body);
 						break;
 					case BossRoom.Msg.Take when role == Role.Host && BossRoom.ReadTake(data, out int takeSeq, out int take):
 						// First come: the winner goes to everybody; a claim that came second gets the holder back, so it lets go.
-						if (barrel.SettleTake(takeSeq, take, from))
+						ChaseBarrel requestedBarrel = BarrelFor(takeSeq);
+						if (requestedBarrel.SettleTake(takeSeq, take, from))
 						{
-							Mod.Wire.Send(BossRoom.Holder(takeSeq, barrel.Takes, from));
+							Mod.Wire.Send(BossRoom.Holder(takeSeq, requestedBarrel.Takes, from));
 						}
-						else if (takeSeq == barrel.Seq)
+						else if (takeSeq == requestedBarrel.Seq)
 						{
-							Mod.Wire.Send(BossRoom.Holder(takeSeq, barrel.Takes, barrel.Holder), from);
+							Mod.Wire.Send(BossRoom.Holder(takeSeq, requestedBarrel.Takes, requestedBarrel.Holder), from);
 						}
 						break;
-					case BossRoom.Msg.Holder when role == Role.Follower && BossRoom.ReadHolder(data, out int holdSeq, out int holdTake, out ulong holder):
-						barrel.SetHolder(holdSeq, holdTake, holder);
+					case BossRoom.Msg.Holder when role == Role.Follower && from == Net.HostId && BossRoom.ReadHolder(data, out int holdSeq, out int holdTake, out ulong holder):
+						BarrelFor(holdSeq).SetHolder(holdSeq, holdTake, holder);
 						break;
-					case BossRoom.Msg.Hit when role == Role.Host && !brain.TruckTarget && BossRoom.ReadHit(data, out float damage):
-						ApplyHit(damage, from);
+					case BossRoom.Msg.Hit when BossRoom.ReadHit(data, out float damage):
+						if (role == Role.Host && !brain.TruckTarget && ApplyHit(damage, from, out float appliedBlast))
+						{
+							Mod.Wire.Send(BossRoom.Hit(appliedBlast), from, true);
+						}
+						else if (role == Role.Follower && from == Net.HostId)
+						{
+							stats.Get(LocalHuman, true).Damage += damage;
+						}
 						break;
 					case BossRoom.Msg.Shot when BossRoom.ReadShot(data, out int id, out var shotZone, out var shotPhase, out float shotDamage):
 						if (role == Role.Host && shotZone == brain.CurrentZone && shotPhase == brain.Phase && peerShots.Add((from, id)))
 						{
-							if (ApplyHit(shotDamage, from))
+							if (ApplyHit(shotDamage, from, out float appliedShot))
 							{
-								Mod.Wire.Send(data, from);
+								Mod.Wire.Send(BossRoom.Shot(id, shotZone, shotPhase, appliedShot), from);
 							}
 						}
 						else if (role == Role.Follower && from == Net.HostId)
@@ -2122,12 +2171,17 @@ namespace HalfGripSantasWorkshop
 							remoteCatchups[from] = (arrival, Clock + (arrival == BossRoom.CatchupStarted ? 60f : 2f));
 						}
 						break;
-					case BossRoom.Msg.WheelRam when role == Role.Host && BossRoom.ReadWheelRam(data, out var ramZone, out float wheelDamage, out bool ramTruck):
-						if (ramZone == brain.CurrentZone && ramTruck == brain.TruckTarget &&
+					case BossRoom.Msg.WheelRam when BossRoom.ReadWheelRam(data, out var ramZone, out float wheelDamage, out bool ramTruck):
+						if (role == Role.Host && ramZone == brain.CurrentZone && ramTruck == brain.TruckTarget &&
 							(!peerWheelRams.TryGetValue(from, out float ready) || brain.Elapsed >= ready) &&
-							ApplyHit(wheelDamage, from, wheelRam: true))
+							ApplyHit(wheelDamage, from, out float appliedRam, wheelRam: true))
 						{
 							peerWheelRams[from] = brain.Elapsed + 0.6f;
+							Mod.Wire.Send(BossRoom.WheelRam(ramZone, appliedRam, ramTruck), from, true);
+						}
+						else if (role == Role.Follower && from == Net.HostId)
+						{
+							stats.Get(LocalHuman, true).Damage += wheelDamage;
 						}
 						break;
 					case BossRoom.Msg.Prop when role == Role.Host && manager.raceStarted && BossRoom.ReadProp(data, out int prop):
@@ -2137,21 +2191,21 @@ namespace HalfGripSantasWorkshop
 						Vector3 burstAt = new Vector3(bx, by, bz);
 						if (role == Role.Host)
 						{
-							barrel.SettleBurst(burstSeq, burstTake, from, burstKind, burstAt);
+							BarrelFor(burstSeq).SettleBurst(burstSeq, burstTake, from, burstKind, burstAt);
 						}
 						else if (from == Net.HostId)
 						{
-							barrel.BurstHere(burstSeq, burstKind, burstAt);
+							BarrelFor(burstSeq).BurstHere(burstSeq, burstKind, burstAt);
 						}
 						break;
 					case BossRoom.Msg.Ammo when BossRoom.ReadAmmo(data, out int seq):
-						if (seq == attackSeq)
+						if (role == Role.Host && BarrelFor(seq).ClearAmmo(seq))
 						{
-							barrel.Clear();
-							if (role == Role.Host)
-							{
-								Mod.Wire.Send(data);
-							}
+							Mod.Wire.Send(data);
+						}
+						else if (role == Role.Follower && from == Net.HostId)
+						{
+							BarrelFor(seq).ReceiveAmmoClaim(seq);
 						}
 						break;
 				}
@@ -2186,7 +2240,7 @@ namespace HalfGripSantasWorkshop
 			}
 			if (before != brain.Phase && (before is BossBrain.State.Chasing or BossBrain.State.TruckFight or BossBrain.State.TruckCrash))
 			{
-				barrel.Clear();
+				ClearBarrels();
 				effects.Clear();
 				magic.Clear();
 				string message = brain.Phase switch
@@ -2215,9 +2269,9 @@ namespace HalfGripSantasWorkshop
 		}
 
 		/// <summary>The holder reports a trigger to the host, which confirms the one burst shown by the whole room.</summary>
-		private void SendBurst(BossRoom.BurstKind kind, Vector3 at)
+		private void SendBurst(ChaseBarrel thrown, BossRoom.BurstKind kind, Vector3 at)
 		{
-			byte[] data = BossRoom.Burst(barrel.Seq, barrel.Takes, kind, at.x, at.y, at.z);
+			byte[] data = BossRoom.Burst(thrown.Seq, thrown.Takes, kind, at.x, at.y, at.z);
 			if (role == Role.Host)
 			{
 				Mod.Wire.Send(data, Net.Everyone, true);
@@ -2289,15 +2343,15 @@ namespace HalfGripSantasWorkshop
 		}
 
 		/// <summary>This machine's driver (or, on the host, an AI teammate) took the ammo barrel: it goes on every machine.</summary>
-		private void AmmoTaken()
+		private void AmmoTaken(int sequence)
 		{
 			if (role == Role.Follower)
 			{
-				Mod.Wire.SendToHost(BossRoom.Ammo(attackSeq));
+				Mod.Wire.SendToHost(BossRoom.Ammo(sequence));
 			}
 			else if (role == Role.Host)
 			{
-				Mod.Wire.Send(BossRoom.Ammo(attackSeq));
+				Mod.Wire.Send(BossRoom.Ammo(sequence));
 			}
 		}
 
@@ -2322,7 +2376,7 @@ namespace HalfGripSantasWorkshop
 			return standIn;
 		}
 
-		private string Board()
+		private string Board(TextMeshPro display)
 		{
 			int health = Mathf.CeilToInt(brain.Health);
 			if (shownHealth == health && shownPhase == brain.Phase && shownZone == brain.CurrentZone)
@@ -2334,7 +2388,7 @@ namespace HalfGripSantasWorkshop
 			shownZone = brain.CurrentZone;
 			string zone = brain.CurrentZone switch
 			{
-				BossBrain.Zone.NorthPole => "NORTH POLE CROSSING",
+				BossBrain.Zone.NorthPole => "NORTH POLE",
 				BossBrain.Zone.Village => "VILLAGE STREETS",
 				BossBrain.Zone.Workshop => "TOY WORKS ROAD",
 				BossBrain.Zone.Finale => "FROZEN LAKE",
@@ -2343,8 +2397,8 @@ namespace HalfGripSantasWorkshop
 			};
 			string status = brain.Phase switch
 			{
-				BossBrain.State.Sprinting or BossBrain.State.Regrouping => "REINDEER TOW TO THE NEXT PHASE",
-				BossBrain.State.Workshop => "DRIVE THROUGH THE WORKSHOP",
+				BossBrain.State.Sprinting or BossBrain.State.Regrouping => "REINDEER TOW",
+				BossBrain.State.Workshop => "WORKSHOP DRIVE",
 				BossBrain.State.TruckFight => "TRUCK " + health + "%",
 				BossBrain.State.TruckCrash => "TRUCK GOING DOWN",
 				BossBrain.State.Cleared => "CHASE CLEARED",
@@ -2362,7 +2416,22 @@ namespace HalfGripSantasWorkshop
 				}
 				healthBar.Append(block <= blocks ? "<color=#B3EAF7>|</color>" : "<color=#536773>|</color>");
 			}
-			return boardText = zone + "\n" + status + "\n" + healthBar;
+			// StatusInfo normally fits the text to the stock leaderboard width. Our prefix replaces its Update.
+			float width = BoardLineWidth(display, "8. NNNNNNNNNNNN");
+			return boardText = FitBoardLine(display, zone, width) + "\n" + FitBoardLine(display, status, width) + "\n" +
+				FitBoardLine(display, healthBar.ToString(), width);
+		}
+
+		private static float BoardLineWidth(TextMeshPro display, string line)
+		{
+			Vector4 margin = display.margin;
+			return display.GetPreferredValues(line).x - Mathf.Max(0f, margin.x) - Mathf.Max(0f, margin.z);
+		}
+
+		private static string FitBoardLine(TextMeshPro display, string line, float width)
+		{
+			float measured = BoardLineWidth(display, line);
+			return width > 0f && measured > width ? $"<size={Mathf.FloorToInt(100f * width / measured)}%>{line}</size>" : line;
 		}
 
 		private void OnDisable()
@@ -2616,11 +2685,17 @@ namespace HalfGripSantasWorkshop
 				}
 
 				Ray ray = new Ray(origin, direction.normalized);
-				bool ammo = chase.barrel.AimAtAmmo(ray, out float reach);
-				if (!ammo)
+				ChaseBarrel ammo = null;
+				float reach = float.PositiveInfinity;
+				foreach (ChaseBarrel thrown in chase.barrels)
 				{
-					reach = StockReach;
+					if (thrown.AimAtAmmo(ray, out float hitAmmo) && hitAmmo < reach)
+					{
+						ammo = thrown;
+						reach = hitAmmo;
+					}
 				}
+				if (ammo == null) reach = StockReach;
 				int prop = chase.props.Aim(ray, ref reach);
 				bool truckHit = false, exposed = false;
 				Vector3 point = default;
@@ -2638,7 +2713,7 @@ namespace HalfGripSantasWorkshop
 						truckHit = exposed = true;
 					}
 				}
-				if ((!truckHit && !ammo && prop < 0) || StockRaycast(ray, out _, reach, __instance.hitLayers, __instance) ||
+				if ((!truckHit && ammo == null && prop < 0) || StockRaycast(ray, out _, reach, __instance.hitLayers, __instance) ||
 					CarTireDamage.Seen(ray, reach, __instance.hitLayers, out _, out _, out _) != null)
 				{
 					return true;
@@ -2659,7 +2734,7 @@ namespace HalfGripSantasWorkshop
 				else
 				{
 					float distance = chase.path.Project(chase.manager.playerCarController.transform.position, chase.playerDistance);
-					chase.barrel.ClaimAmmo(chase.manager.playerCarlink, distance, __instance);
+					ammo.ClaimAmmo(chase.manager.playerCarlink, distance, __instance);
 				}
 				if (__instance.bulletHitEffect != null)
 				{
@@ -2792,7 +2867,7 @@ namespace HalfGripSantasWorkshop
 				{
 					return true;
 				}
-				string text = chase.Board();
+				string text = chase.Board(___statusText);
 				if (___statusText.text != text)
 				{
 					___statusText.text = text;
@@ -2811,9 +2886,10 @@ namespace HalfGripSantasWorkshop
 				{
 					return true;
 				}
+				int seconds = Mathf.CeilToInt(chase.brain.TimeLeft);
 				string text = chase.brain.Phase is not (BossBrain.State.Cleared or BossBrain.State.Escaped)
-					? "CHASE " + Mathf.CeilToInt(chase.brain.TimeLeft) + "s"
-					: "REACH THE EXIT";
+					? $"CHASE {seconds / 60}:{seconds % 60:00}"
+					: "TO THE EXIT";
 				if (__instance.lapCounter.text != text)
 				{
 					__instance.lapCounter.text = text;
@@ -2843,7 +2919,7 @@ namespace HalfGripSantasWorkshop
 				{
 					chase.brain.Escape();
 				}
-				chase.barrel.Clear();
+				chase.ClearBarrels();
 				chase.effects.Clear();
 				chase.magic.Clear();
 				TextController.EnqueueRandomText(2f, chase.brain.Phase == BossBrain.State.Cleared ? "CHASE CLEARED" : "YETI ESCAPED");

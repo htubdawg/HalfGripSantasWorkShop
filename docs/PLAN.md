@@ -327,7 +327,8 @@ The Yeti and truck signal attacks with wind-ups, effects and road warnings.
 
 Offensive barrels are physics bodies on the road. The blue ammo barrel is a drive-through pickup with no solid contact
 (owner, 2026-12-07). The host confirms the timed blast of an unclaimed barrel. Each machine applies the damage to the
-cars it drives. The escape clock is **6:15 of combat**.
+cars it drives. Village Streets barrel attacks release two barrels in one throw. The second uses an independent draw from the
+same barrel types, so pairs can match. The escape clock is **6:30 of combat**.
 
 **The standings board** (top right) shows the Yeti's health, with a mark at each phase gate, and the zone's name. The lap counter is
 replaced by the time to beat (the lose condition).
@@ -353,7 +354,7 @@ replaced by the time to beat (the lose condition).
   Once it reaches the back of the pack the harness unhooks and they fly off.
   In a room the reindeer replace the Multiplayer mod's own wreck rule for each machine's own driver (2026-12-05); the host's AI
   follow the room's rule. Between phases, the pack tow preserves the condition of healthy cars.
-- **Results**: damage dealt, dodges, respawns and finish time per car, with a time medal after a victory. The results appear in
+- **Results**: boss durability removed, dodges, respawns and finish time per car, with a time medal after a victory. The results appear in
   the regular solo summary or Multiplayer results table.
 
 ## Track and zones

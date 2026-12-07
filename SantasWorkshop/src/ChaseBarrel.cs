@@ -33,6 +33,8 @@ namespace HalfGripSantasWorkshop
 		private const float LaneWidth = BarrelRules.LaneWidth;
 
 		private ChasePath path;
+		private int slot;
+		internal float Lane => lane;
 		private ChaseEffects effects;
 		private Material wood, hoops, paint, ammoPaint, explosivePaint, iceBarrelPaint;
 		private MeshRenderer barrelRenderer, markerRenderer;
@@ -84,7 +86,7 @@ namespace HalfGripSantasWorkshop
 		private bool ammoRangeShown;
 		private bool touchingAmmo;
 		private bool fuseLit;
-		private int lastAmmoBurst = -1;
+		private int lastAmmoBurst = -1, lastAmmoClaim = -1;
 		private bool takePending, burstSent;
 		private Vector3? burstAt;
 		private bool IsAmmo => attack == BossBrain.Throw.AmmoRoll;
@@ -121,9 +123,10 @@ namespace HalfGripSantasWorkshop
 			_ => attackMaterials
 		};
 
-		internal void Build(ChasePath route, Shader shader, int floorLayer, ChaseEffects chaseEffects)
+		internal void Build(ChasePath route, Shader shader, int floorLayer, ChaseEffects chaseEffects, int slot)
 		{
 			path = route;
+			this.slot = slot;
 			effects = chaseEffects;
 			wood = Material(shader, new Color(0.63f, 0.24f, 0.08f));
 			hoops = Material(shader, new Color(0.18f, 0.23f, 0.29f));
@@ -168,17 +171,14 @@ namespace HalfGripSantasWorkshop
 			markerRenderer = marker.GetComponent<MeshRenderer>();
 		}
 
-		internal void Warn(BossBrain.Throw kind, float playerDistance, float playerSpeed, float lateral, float truckDistance, float truckSpeed)
+		internal void Warn(BossBrain.Throw kind, float playerDistance, float playerSpeed, float lateral, float truckDistance, float truckSpeed, float? fixedLane = null)
 		{
+			if (live) Clear();
 			attack = kind;
 			ammoFullShown = false;
 			ammoRangeShown = false;
 			touchingAmmo = false;
-			lane = Mathf.Clamp(Mathf.Round(lateral / LaneWidth), -1f, 1f) * LaneWidth;
-			if (kind == BossBrain.Throw.Explosive)
-			{
-				lane = BarrelRules.RedBlastLane(lane, lateral);
-			}
+			lane = fixedLane ?? BarrelRules.TargetLane(kind, lateral);
 			float windup = BossBrain.UnderhandRelease;
 			float rearAtRelease = truckDistance + truckSpeed * windup - 65f;
 			markerRenderer.sharedMaterial = Warning;
@@ -202,7 +202,7 @@ namespace HalfGripSantasWorkshop
 
 		internal void Launch(Vector3 release, int seq)
 		{
-			if (IsAmmo && seq == lastAmmoBurst)
+			if (IsAmmo && (seq == lastAmmoBurst || seq == lastAmmoClaim))
 			{
 				Clear();
 				return;
@@ -657,7 +657,7 @@ namespace HalfGripSantasWorkshop
 		{
 			float distance = path.Project(at);
 			var road = path.Sample(distance);
-			effects.FreezeSpill(new Vector3(at.x, road.Point.y, at.z), road.Forward, distance);
+			effects.FreezeSpill(new Vector3(at.x, road.Point.y, at.z), road.Forward, distance, slot);
 		}
 
 		/// <summary>Apply damage once on the host and tell the room where to play the effect.</summary>
@@ -687,7 +687,7 @@ namespace HalfGripSantasWorkshop
 				if (seq == lastAmmoBurst) return;
 				lastAmmoBurst = seq;
 				if (live && IsAmmo && Seq == seq) Clear();
-				effects.Explosion(at, Ground(at).Point, BarrelRules.AmmoBlastRadius);
+				effects.Explosion(at, Ground(at).Point, BarrelRules.AmmoBlastRadius, slot);
 				AmmoBlast?.Invoke(at);
 				return;
 			}
@@ -702,7 +702,7 @@ namespace HalfGripSantasWorkshop
 			}
 			else
 			{
-				effects.Explosion(at, Ground(at).Point, BlastRadius);
+				effects.Explosion(at, Ground(at).Point, BlastRadius, slot);
 			}
 		}
 
@@ -759,6 +759,19 @@ namespace HalfGripSantasWorkshop
 			float t = span.sqrMagnitude > 0.001f ? Mathf.Clamp01(Vector3.Dot(contact - a, span) / span.sqrMagnitude) : 0f;
 			Vector3 delta = contact - (a + t * span);
 			return Mathf.Abs(delta.y) <= 3.2f && new Vector2(delta.x, delta.z).sqrMagnitude <= (radius + 2f) * (radius + 2f);
+		}
+
+		internal void ReceiveAmmoClaim(int seq)
+		{
+			lastAmmoClaim = seq;
+			ClearAmmo(seq);
+		}
+
+		internal bool ClearAmmo(int seq)
+		{
+			if (!live || !IsAmmo || Seq != seq) return false;
+			Clear();
+			return true;
 		}
 
 		internal void Clear()

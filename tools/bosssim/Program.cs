@@ -229,7 +229,7 @@ for (int i = 0; i < 375; i++)
 Require(chase.Distance - player is > 65f and < 205f, "Pack median put the boss beyond the human's reach.");
 Require(!chase.Hit(float.NaN) && !chase.Hit(-1f), "Invalid damage was accepted.");
 Require(chase.Hit(10f) && chase.Health == 90f, "An exposed hit did not decrease health.");
-Require(chase.Hit(500f) && chase.Phase == BossBrain.State.Sprinting && chase.Health == 80f,
+Require(chase.ApplyDamage(500f) == 10f && chase.Phase == BossBrain.State.Sprinting && chase.Health == 80f,
 	"The P1 health gate did not start the sprint or stop overkill.");
 Require(chase.Attack == BossBrain.Throw.None && !chase.CanDamage && !chase.Hit(1f), "Gate did not cancel combat.");
 Require(BossBrain.PackLeader(new float[] { 10f, 20f, 30f }) == 30f && float.IsNegativeInfinity(BossBrain.PackLeader(Array.Empty<float>())),
@@ -319,21 +319,21 @@ Console.WriteLine($"Stopped-pack gap {braking.Distance - player:0.0}, truck's sl
 Require(stoppedSlowest > 60f && braking.Distance - player > 1500f, "The truck waited for a stopped pack.");
 
 BossBrain timeout = new BossBrain(new LoopCourse(), 42);
-Require(timeout.TimeLeft == 375f, "The chase did not start with 6:15 of combat.");
+Require(timeout.TimeLeft == 390f, "The chase did not start with 6:30 of combat.");
 for (int i = 0; i < (int)(364f / Tick) && timeout.CombatTime < 360f && timeout.Phase != BossBrain.State.Escaped; i++)
 {
 	timeout.Tick(Tick, -80f, -80f, 0f);
 }
-Require(timeout.Fighting && Math.Abs(timeout.TimeLeft - 15f) <= Tick,
-	"The truck should still have 15 seconds left after six minutes of combat.");
+Require(timeout.Fighting && Math.Abs(timeout.TimeLeft - 30f) <= Tick,
+	"The truck should still have 30 seconds left after six minutes of combat.");
 for (int i = 0; i < (int)(64f / Tick) && timeout.Phase != BossBrain.State.Escaped; i++)
 {
 	timeout.Tick(Tick, -80f, -80f, 0f);
 }
 Require(timeout.Phase == BossBrain.State.Escaped && timeout.Health == BossBrain.MaxHealth && !timeout.CanDamage,
 	"The timer did not close the encounter with health remaining.");
-Require(timeout.TimeLeft == 0f && timeout.CombatTime < 375f + Tick,
-	"The truck did not escape on the first step at the 6:15 limit.");
+Require(timeout.TimeLeft == 0f && timeout.CombatTime < 390f + Tick,
+	"The truck did not escape on the first step at the 6:30 limit.");
 float homeward = -80f;
 for (int i = 0; i < 40000 && !(homeward > timeout.Course.Finish); i++)
 {
@@ -366,13 +366,13 @@ static void CheckTruckFinale()
 		}
 		boss.Tick(Tick, boss.Distance, boss.Distance - 100f, 90f);
 	}
-	Require(boss.RoofExposed && boss.Hit(800f) && boss.FormingRoofCover,
+	Require(boss.RoofExposed && boss.ApplyDamage(800f) == 15f && boss.FormingRoofCover && boss.ApplyDamage(2.25f) == 0f,
 		"The roof Yeti skipped the barrier cast on the way to the truck phase.");
 	while (boss.FormingRoofCover)
 	{
 		boss.Tick(Tick, boss.Distance, boss.Distance - 100f, 90f);
 	}
-	Require(boss.Hit(800f) && boss.TruckTarget && boss.RoofDefeated && !boss.RoofExposed &&
+	Require(boss.ApplyDamage(800f) == 15f && boss.TruckTarget && boss.RoofDefeated && !boss.RoofExposed &&
 		!boss.BayExposed && boss.Door == 0f && boss.Health == BossBrain.MaxHealth && !boss.TruckGone,
 		"Roof damage did not seal the bay and hand off to a fresh truck target.");
 	float start = boss.FinaleDistance;
@@ -454,7 +454,8 @@ static void CheckTruckFinale()
 	float impactDistance = boss.Distance;
 	Require(impactSpeed < 0.7f * cruise,
 		"The brake check must slow sharply without activating a scripted ram.");
-	Require(boss.Hit(BossBrain.TruckDurability - 1f) && boss.TruckTarget && boss.Health > 0f && boss.Hit(1.01f) &&
+	Require(boss.Hit(BossBrain.TruckDurability - 1f) && boss.TruckTarget && boss.Health > 0f &&
+		Math.Abs(boss.ApplyDamage(1.01f) - 1f) < 0.001f &&
 		boss.Phase == BossBrain.State.TruckCrash && !boss.Hit(1f) && boss.Health == 0f,
 		"The shared truck bar failed to trigger exactly one crash.");
 	var wreckState = boss.Capture(boss.Elapsed);
@@ -1107,6 +1108,47 @@ static void CheckTailgate()
 	Arrive(boss, BossBrain.Zone.Village);
 	var village = Close(boss, 60f, 24f);
 	Require(village.Contains(BossBrain.Throw.BrakeCheck) && village.Contains(BossBrain.Throw.Underhand), $"The Village's close attacks were {string.Join(",", village)}.");
+	var kinds = new HashSet<BossBrain.Throw>();
+	int same = 0, mixed = 0;
+	float until = boss.Elapsed + 205f;
+	var follower = new BossBrain(new LoopCourse(), 111);
+	while (boss.Elapsed < until)
+	{
+		var before = boss.Attack;
+		float playerDistance = boss.Distance - 130f;
+		boss.Tick(Tick, playerDistance, playerDistance, boss.Speed);
+		if (before != BossBrain.Throw.None || boss.Attack == BossBrain.Throw.None) continue;
+		if (!BossBrain.IsBarrel(boss.Attack))
+		{
+			Require(boss.SecondBarrel == BossBrain.Throw.None, "A non-barrel Village attack gained a barrel.");
+			continue;
+		}
+		Require(BossBrain.IsBarrel(boss.SecondBarrel), "A Village throw had no second barrel.");
+		kinds.Add(boss.SecondBarrel);
+		if (boss.Attack == boss.SecondBarrel) same++;
+		else mixed++;
+		var cue = new AttackCue { Seq = same + mixed, Kind = boss.Attack, SecondBarrel = boss.SecondBarrel, Start = boss.Elapsed };
+		Require(BossRoom.Read(BossRoom.Write(cue), out AttackCue copy) && copy.SecondBarrel == cue.SecondBarrel && copy.Kind == cue.Kind,
+			"The room lost the second barrel's type.");
+		var firstHold = new BossRoom.BarrelHold();
+		var secondHold = new BossRoom.BarrelHold();
+		firstHold.Begin(copy.Seq, 10UL);
+		secondHold.Begin(copy.Seq | BossRoom.SecondBarrelBit, 10UL);
+		Require(secondHold.Settle(secondHold.Seq, 0, 11UL) && firstHold.Holder == 10UL &&
+			!firstHold.TryBurst(secondHold.Seq, secondHold.Takes, 11UL), "The second barrel's ownership affected the first.");
+		follower.Follow(boss.Capture(boss.Elapsed), 0f);
+		Require(follower.BeginAttack(copy.Kind, 0f), "The guest rejected the paired throw.");
+		BossBrain.Throw released = BossBrain.Throw.None;
+		for (int j = 0; j < 100 && released == BossBrain.Throw.None; j++) released = follower.FollowTick(Tick);
+		Require(released == copy.Kind && follower.AttackTime >= BossBrain.ReleaseTime(copy.SecondBarrel),
+			"The shared release did not apply to both barrel types.");
+		float firstLane = BarrelRules.TargetLane(copy.Kind, 0f);
+		float secondLane = BarrelRules.PairedLane(copy.SecondBarrel, firstLane, 0f);
+		Require(firstLane != secondLane, "The paired barrels targeted the same lane.");
+	}
+	Require(kinds.Count == 4 && same > 0 && mixed > same,
+		$"The Village's independent choice produced {kinds.Count} kinds, {same} matching pairs and {mixed} mixed pairs.");
+	Console.WriteLine($"Village barrel pairs: {mixed} mixed, {same} same-kind; both use the same release clock.");
 	Console.WriteLine($"Tailgating: {arctic.Count} drops in 24 s in the Arctic, {village.Count} drops and brake-checks in the Village, none alongside or at range.");
 
 	// Close attacks seen while a car holds `gap` behind the tractor for `seconds`.
@@ -1127,6 +1169,8 @@ static void CheckTailgate()
 			if (before == BossBrain.Throw.None && boss.Attack != BossBrain.Throw.None && boss.CloseAttack)
 			{
 				Require(Math.Abs(boss.CloseTarget - (boss.Distance - gap)) < 5f, "The close attack lost its tailgater.");
+				Require(BossBrain.IsBarrel(boss.SecondBarrel) == (boss.CurrentZone == BossBrain.Zone.Village),
+					"Close attacks paired barrels in the wrong phase.");
 				list.Add(boss.Attack);
 			}
 		}
@@ -1186,7 +1230,8 @@ static void CheckResults()
 	Require(other2.TakeRoomRow(race, race, 5UL, 42UL, 99UL, outcome, still) && other2.Result == RunStats.Outcome.Incomplete &&
 		other2.TakeRoomRow(race, race, 42UL, 42UL, 99UL, outcome, copy) && other2.Result == RunStats.Outcome.Won &&
 		other2.TakeRoomRow(race, race, 42UL, 42UL, 99UL, RunStats.Outcome.Incomplete, elf) && other2.Result == RunStats.Outcome.Won &&
-		other2.Find(42UL)?.Damage == 412.5f && other2.Find(42UL)?.Name == "Host", "A valid row or host outcome was not retained.");
+		other2.Find(42UL)?.Damage == 412.5f && other2.Find(42UL)?.Name == "Host" &&
+		other2.Find(elf.Key)?.Damage == elf.Damage, "A valid row or host outcome was not retained.");
 	BossRoom.Received(42UL, BossRoom.Result(race, outcome, copy));
 	BossRoom.Received(42UL, BossRoom.Hello());
 	BossRoom.Reset();

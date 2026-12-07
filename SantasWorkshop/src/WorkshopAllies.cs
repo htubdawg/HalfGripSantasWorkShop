@@ -27,7 +27,7 @@ namespace HalfGripSantasWorkshop
 		private readonly ChasePath path;
 		private readonly BossBrain brain;
 		private readonly BossTruck truck;
-		private readonly ChaseBarrel barrel;
+		private readonly ChaseBarrel[] barrels;
 		private readonly ChaseEffects effects;
 		private readonly Rng aimRng;
 		private float rearDistance, nextShot;
@@ -59,12 +59,12 @@ namespace HalfGripSantasWorkshop
 			internal int Ammo = AmmoCapacity;
 		}
 
-		internal WorkshopAllies(ChasePath path, BossBrain brain, BossTruck truck, ChaseBarrel barrel, ChaseEffects effects, ulong seed)
+		internal WorkshopAllies(ChasePath path, BossBrain brain, BossTruck truck, ChaseBarrel[] barrels, ChaseEffects effects, ulong seed)
 		{
 			this.path = path;
 			this.brain = brain;
 			this.truck = truck;
-			this.barrel = barrel;
+			this.barrels = barrels;
 			this.effects = effects;
 			aimRng = new Rng(seed ^ 0xD2B74407B1CE6E93UL);
 		}
@@ -319,7 +319,7 @@ namespace HalfGripSantasWorkshop
 		internal RoofMagic Magic;
 
 		private bool Hazard(float start, float end, float lane) =>
-			barrel.WarnsLane(start, end, lane) || effects.IceInLane(path, start, end, lane) ||
+			barrels[0].WarnsLane(start, end, lane) || barrels[1].WarnsLane(start, end, lane) || effects.IceInLane(path, start, end, lane) ||
 			(Magic != null && Magic.Blocks(start, end, lane));
 
 		private float OpenLane(float start, float end, float preferred)
@@ -344,10 +344,15 @@ namespace HalfGripSantasWorkshop
 		/// </summary>
 		internal void CollectAmmo(float untilThrow)
 		{
+			ChaseBarrel barrel = barrels[0];
 			if (!barrel.AmmoPickup(out float distance, out float lane, out float timeLeft, untilThrow))
 			{
-				collector = null;
-				return;
+				barrel = barrels[1];
+				if (!barrel.AmmoPickup(out distance, out lane, out timeLeft, untilThrow))
+				{
+					collector = null;
+					return;
+				}
 			}
 
 			// Before the throw everybody keeps driving: arrivals are judged from where each car will be at the throw.

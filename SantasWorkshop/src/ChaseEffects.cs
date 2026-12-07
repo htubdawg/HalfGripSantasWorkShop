@@ -24,19 +24,31 @@ namespace HalfGripSantasWorkshop
 		private ParticleSystem flame, sparks, smoke, frost, breath;
 		private readonly ParticleSystem[] nitro = new ParticleSystem[2];
 		private Mesh chip;
-		private Transform slick, iceSpill, snowStorm;
+		private Transform slick, snowStorm;
 		private readonly Transform[] snowShells = new Transform[SnowRadii.Length];
-		private Material ice, allyTracer, waveMaterial;
+		private Material ice, allyTracer;
 		private TrackManager manager;
 		private GameObject stockBlast;
 		private AudioClip stockBoom;
-		private Transform wave;
-		private Light flash;
-		private float blastAge, blastRadius;
+		private sealed class BlastWave
+		{
+			internal Transform Shape;
+			internal Material Paint;
+			internal Light Flash;
+			internal float Age, Radius;
+		}
+
+		private sealed class BarrelSpill
+		{
+			internal Transform Shape;
+			internal Vector3 Center, Forward, Right;
+			internal float Distance, Left;
+		}
+
+		private readonly BlastWave[] waves = { new BlastWave(), new BlastWave() };
+		private readonly BarrelSpill[] spills = { new BarrelSpill(), new BarrelSpill() };
 		private Vector3 slickCenter, slickForward;
-		private Vector3 spillCenter, spillForward, spillRight;
-		private float spillDistance;
-		private float slickLeft, spillLeft, snowLeft, frostLeft;
+		private float slickLeft, snowLeft, frostLeft;
 		private float frontIce;
 		private bool fogApplied, previousFog;
 		private FogMode previousFogMode;
@@ -47,7 +59,7 @@ namespace HalfGripSantasWorkshop
 
 		internal float Grip(Vector3 position, bool localDriver)
 		{
-			if (OnIceSpill(position))
+			if (OnIceSpill(spills[0], position) || OnIceSpill(spills[1], position))
 			{
 				return IceSpill.Grip;
 			}
@@ -62,28 +74,26 @@ namespace HalfGripSantasWorkshop
 			return localDriver ? Mathf.Lerp(1f, 0.55f, frostLeft > 0f ? 1f : frontIce) : 1f;
 		}
 
-		private bool OnIceSpill(Vector3 position)
+		private static bool OnIceSpill(BarrelSpill spill, Vector3 position)
 		{
-			Vector3 offset = position - spillCenter;
-			return spillLeft > 0f && Mathf.Abs(offset.y) < 3f &&
-				IceSpill.Contains(Vector3.Dot(offset, spillRight), Vector3.Dot(offset, spillForward));
+			Vector3 offset = position - spill.Center;
+			return spill.Left > 0f && Mathf.Abs(offset.y) < 3f &&
+				IceSpill.Contains(Vector3.Dot(offset, spill.Right), Vector3.Dot(offset, spill.Forward));
 		}
 
 		internal bool IceInLane(ChasePath path, float start, float end, float lane)
 		{
-			if (spillLeft <= 0f)
+			foreach (BarrelSpill spill in spills)
 			{
-				return false;
-			}
-			float from = Mathf.Max(start, spillDistance - 18f), to = Mathf.Min(end, spillDistance + 18f);
-			for (float distance = from; distance <= to; distance += 3f)
-			{
-				if (OnIceSpill(path.Sample(distance, lane).Point))
+				if (spill.Left <= 0f) continue;
+				float from = Mathf.Max(start, spill.Distance - 18f), to = Mathf.Min(end, spill.Distance + 18f);
+				for (float distance = from; distance <= to; distance += 3f)
 				{
-					return true;
+					if (OnIceSpill(spill, path.Sample(distance, lane).Point)) return true;
 				}
+				if (from <= to && OnIceSpill(spill, path.Sample(to, lane).Point)) return true;
 			}
-			return from <= to && OnIceSpill(path.Sample(to, lane).Point);
+			return false;
 		}
 
 		private bool OnSlick(Vector3 position)
@@ -149,23 +159,24 @@ namespace HalfGripSantasWorkshop
 			Mesh puddle = SpillMesh();
 			slick = EffectMesh("Workshop slick", puddle, ice);
 			slick.localScale = new Vector3(IceSpill.SlickWidthScale, 1f, IceSpill.SlickLengthScale);
-			iceSpill = EffectMesh("Barrel ice spill", puddle, MakeMaterial(shader, new Color(0.48f, 0.77f, 0.93f), 0.55f));
+			Material spillPaint = MakeMaterial(shader, new Color(0.48f, 0.77f, 0.93f), 0.55f);
+			foreach (BarrelSpill spill in spills)
+			{
+				spill.Shape = EffectMesh("Barrel ice spill", puddle, spillPaint);
+			}
 			BuildSnowStorm(shader);
 
-			wave = new GameObject("Barrel shock ring").transform;
-			wave.SetParent(transform, false);
-			waveMaterial = MakeMaterial(shader, WaveColor, 2.5f);
-			wave.gameObject.AddComponent<MeshFilter>().sharedMesh = WaveMesh();
-			MeshRenderer waveRenderer = wave.gameObject.AddComponent<MeshRenderer>();
-			waveRenderer.sharedMaterial = waveMaterial;
-			waveRenderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
-			wave.gameObject.SetActive(false);
-
-			flash = new GameObject("Barrel blast light").AddComponent<Light>();
-			flash.transform.SetParent(transform, false);
-			flash.type = LightType.Point;
-			flash.color = new Color(1f, 0.62f, 0.27f);
-			flash.enabled = false;
+			Mesh waveMesh = WaveMesh();
+			foreach (BlastWave wave in waves)
+			{
+				wave.Paint = MakeMaterial(shader, WaveColor, 2.5f);
+				wave.Shape = EffectMesh("Barrel shock ring", waveMesh, wave.Paint);
+				wave.Flash = new GameObject("Barrel blast light").AddComponent<Light>();
+				wave.Flash.transform.SetParent(transform, false);
+				wave.Flash.type = LightType.Point;
+				wave.Flash.color = new Color(1f, 0.62f, 0.27f);
+				wave.Flash.enabled = false;
+			}
 		}
 
 		internal void AllyShot(Vector3 origin, Vector3 impact)
@@ -181,7 +192,7 @@ namespace HalfGripSantasWorkshop
 			Object.Destroy(tracer, 0.18f);
 		}
 
-		internal void Explosion(Vector3 center, Vector3 road, float radius)
+		internal void Explosion(Vector3 center, Vector3 road, float radius, int slot = 0)
 		{
 			FindStockBlast();
 			if (stockBlast == null)
@@ -216,13 +227,14 @@ namespace HalfGripSantasWorkshop
 				SoundController.PlaySoundAtPosition(stockBoom, center, 0.8f, 25f, 500f);
 			}
 
-			wave.position = road + Vector3.up * 0.11f;
-			flash.transform.position = center + Vector3.up * 0.65f;
-			flash.range = radius * 4f;
-			blastRadius = radius;
-			blastAge = 0f;
-			wave.gameObject.SetActive(true);
-			UpdateBlast();
+			BlastWave wave = waves[slot];
+			wave.Shape.position = road + Vector3.up * (0.11f + 0.006f * slot);
+			wave.Flash.transform.position = center + Vector3.up * 0.65f;
+			wave.Flash.range = radius * 4f;
+			wave.Radius = radius;
+			wave.Age = 0f;
+			wave.Shape.gameObject.SetActive(true);
+			UpdateBlast(wave);
 		}
 
 		// Stock wreck particles and sound lookup adapted from htubdawg/HalfGripGrenade,
@@ -260,29 +272,29 @@ namespace HalfGripSantasWorkshop
 
 		private void Update()
 		{
-			if (wave != null && wave.gameObject.activeSelf)
+			foreach (BlastWave wave in waves)
 			{
-				blastAge += Time.deltaTime;
-				UpdateBlast();
+				if (wave.Shape == null || !wave.Shape.gameObject.activeSelf) continue;
+				wave.Age += Time.deltaTime;
+				UpdateBlast(wave);
 			}
 		}
 
-		private void UpdateBlast()
+		private static void UpdateBlast(BlastWave wave)
 		{
-			float t = Mathf.Clamp01(blastAge / WaveDuration);
+			float t = Mathf.Clamp01(wave.Age / WaveDuration);
 			float travel = 1f - t;
-			float radius = blastRadius * (1f - 0.82f * travel * travel);
+			float radius = wave.Radius * (1f - 0.82f * travel * travel);
 			float fade = 1f - Mathf.SmoothStep(0f, 1f, (t - 0.3f) / 0.7f);
-			wave.localScale = new Vector3(radius, 1f, radius);
-			waveMaterial.color = Color.Lerp(new Color(0.16f, 0.20f, 0.27f), WaveColor, fade);
-			waveMaterial.SetColor("_EmissionColor", WaveColor * (2.5f * fade * fade));
-			wave.gameObject.SetActive(t < 1f);
+			wave.Shape.localScale = new Vector3(radius, 1f, radius);
+			wave.Paint.color = Color.Lerp(new Color(0.16f, 0.20f, 0.27f), WaveColor, fade);
+			wave.Paint.SetColor("_EmissionColor", WaveColor * (2.5f * fade * fade));
+			wave.Shape.gameObject.SetActive(t < 1f);
 
-			float light = 1f - Mathf.Clamp01(blastAge / FlashDuration);
-			flash.intensity = 25f * light * light;
-			flash.enabled = light > 0f;
+			float light = 1f - Mathf.Clamp01(wave.Age / FlashDuration);
+			wave.Flash.intensity = 25f * light * light;
+			wave.Flash.enabled = light > 0f;
 		}
-
 		private Mesh WaveMesh()
 		{
 			const int segments = 36;
@@ -498,15 +510,16 @@ namespace HalfGripSantasWorkshop
 			return mesh;
 		}
 
-		internal void FreezeSpill(Vector3 center, Vector3 forward, float distance)
+		internal void FreezeSpill(Vector3 center, Vector3 forward, float distance, int slot)
 		{
-			spillCenter = center;
-			spillForward = forward;
-			spillRight = Vector3.Cross(Vector3.up, forward);
-			spillDistance = distance;
-			spillLeft = IceSpill.Life;
-			iceSpill.SetPositionAndRotation(center + Vector3.up * 0.085f, Quaternion.LookRotation(forward));
-			iceSpill.gameObject.SetActive(true);
+			BarrelSpill spill = spills[slot];
+			spill.Center = center;
+			spill.Forward = forward;
+			spill.Right = Vector3.Cross(Vector3.up, forward);
+			spill.Distance = distance;
+			spill.Left = IceSpill.Life;
+			spill.Shape.SetPositionAndRotation(center + Vector3.up * (0.085f + 0.006f * slot), Quaternion.LookRotation(forward));
+			spill.Shape.gameObject.SetActive(true);
 			Burst(frost, center + Vector3.up, 18);
 		}
 
@@ -637,13 +650,11 @@ namespace HalfGripSantasWorkshop
 
 		internal void Tick(float dt)
 		{
-			if (spillLeft > 0f)
+			foreach (BarrelSpill spill in spills)
 			{
-				spillLeft -= dt;
-				if (spillLeft <= 0f)
-				{
-					iceSpill.gameObject.SetActive(false);
-				}
+				if (spill.Left <= 0f) continue;
+				spill.Left -= dt;
+				if (spill.Left <= 0f) spill.Shape.gameObject.SetActive(false);
 			}
 			if (slickLeft > 0f)
 			{
@@ -725,11 +736,15 @@ namespace HalfGripSantasWorkshop
 
 		internal void Clear()
 		{
-			slickLeft = spillLeft = frostLeft = snowLeft = 0f;
+			slickLeft = frostLeft = snowLeft = 0f;
 			frontIce = 0f;
 			breath.Clear();
 			slick.gameObject.SetActive(false);
-			iceSpill.gameObject.SetActive(false);
+			foreach (BarrelSpill spill in spills)
+			{
+				spill.Left = 0f;
+				spill.Shape.gameObject.SetActive(false);
+			}
 			SetWhiteout(false);
 		}
 
@@ -741,13 +756,10 @@ namespace HalfGripSantasWorkshop
 				frontIce = 0f;
 				SetWhiteout(false);
 			}
-			if (wave != null)
+			foreach (BlastWave wave in waves)
 			{
-				wave.gameObject.SetActive(false);
-			}
-			if (flash != null)
-			{
-				flash.enabled = false;
+				if (wave.Shape != null) wave.Shape.gameObject.SetActive(false);
+				if (wave.Flash != null) wave.Flash.enabled = false;
 			}
 		}
 

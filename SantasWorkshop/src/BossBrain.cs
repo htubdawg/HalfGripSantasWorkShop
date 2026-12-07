@@ -17,9 +17,9 @@ namespace HalfGripSantasWorkshop
 		internal const float MinHealthScale = 0.25f;
 		internal const float MaxHealthScale = 4f;
 		/// <summary>
-		/// The 6:15 escape clock runs during combat, so transfers and the Workshop drive give the pack a breather.
+		/// The 6:30 escape clock runs during combat, so transfers and the Workshop drive give the pack a breather.
 		/// </summary>
-		internal const float TimeLimit = 375f;
+		internal const float TimeLimit = 390f;
 		internal const float UnderhandRelease = 23f / 24f;
 		internal const float UnderhandDuration = 45f / 24f;
 		internal const float CutoffRelease = 0.48f;
@@ -70,7 +70,7 @@ namespace HalfGripSantasWorkshop
 
 		// The workshop is a breather. Its health floor matches the preceding combat zone.
 		private static readonly float[] HealthFloors = { 80f, 55f, 30f, 30f, 0f };
-		private static readonly Throw[] NorthPoleAttacks = { Throw.Explosive, Throw.IceBarrel, Throw.Underhand };
+		private static readonly Throw[] BarrelHazards = { Throw.Explosive, Throw.IceBarrel, Throw.Underhand };
 		/// <summary>
 		/// Owner (2026-12-05): in the two-Yeti phase the roof Yeti casts and the trailer's Yeti only drops a barrel now and then
 		/// (<see cref="Throw.None"/> marks a barrel slot: ammo and a hazard by turns). Brake checks depend on the pack's position.
@@ -85,6 +85,7 @@ namespace HalfGripSantasWorkshop
 		private readonly LoopCourse course;
 		private readonly Rng rng;
 		private readonly Rng cutoffRng;
+		private readonly Rng villageBarrelRng;
 		/// <summary>The host's CFG scale, read once when the chase starts.</summary>
 		internal float ConfigScale { get; private set; }
 		/// <summary>Cars in the field, AI included. Grows as the stock grid spawns after the scene callback.</summary>
@@ -132,6 +133,7 @@ namespace HalfGripSantasWorkshop
 		private float finaleAt = float.NegativeInfinity, crashAt = float.NegativeInfinity, crashSpeed;
 		internal Zone CurrentZone { get; private set; }
 		internal Throw Attack { get; private set; }
+		internal Throw SecondBarrel { get; private set; }
 		internal float AttackTime { get; private set; }
 		internal float Door { get; private set; }
 		internal bool TruckGone { get; private set; }
@@ -190,6 +192,7 @@ namespace HalfGripSantasWorkshop
 			this.course = course;
 			rng = new Rng(seed);
 			cutoffRng = new Rng(seed ^ 0xC434EAA8727DD6CBUL);
+			villageBarrelRng = new Rng(seed ^ 0x39A7C58C2CB66D45UL);
 			CruiseSpeed = (dashboardSpeed > 0 ? dashboardSpeed : DefaultDashboardSpeed) / DashboardSpeedScale;
 			ConfigScale = float.IsNaN(healthScale) || float.IsInfinity(healthScale)
 				? 1f : Math.Clamp(healthScale, MinHealthScale, MaxHealthScale);
@@ -436,6 +439,7 @@ namespace HalfGripSantasWorkshop
 				if (AttackTime >= AttackDuration(Attack))
 				{
 					Attack = Throw.None;
+					SecondBarrel = Throw.None;
 					CloseAttack = false;
 				}
 				return released;
@@ -458,6 +462,7 @@ namespace HalfGripSantasWorkshop
 				tailgateTime = 0f;
 				AttackTime = 0f;
 				nextAttack = Elapsed + AttackInterval;
+				PairVillageBarrel();
 				return Throw.None;
 			}
 
@@ -484,12 +489,7 @@ namespace HalfGripSantasWorkshop
 				CloseTarget = playerDistance;
 				AttackTime = 0f;
 				nextAttack = Elapsed + (TwoYeti ? FinaleAttackInterval : AttackInterval);
-				if (Attack == Throw.IceBarrel)
-				{
-					// Give the spill time to melt before a wall or another hazard can claim its escape lane.
-					spillClearsAt = Elapsed + IceSpill.RollTime + IceSpill.Life;
-					nextAttack = spillClearsAt + (TwoYeti ? 0.1f : CloseEarly + 0.1f);
-				}
+				PairVillageBarrel();
 			}
 			return Throw.None;
 		}
@@ -670,6 +670,23 @@ namespace HalfGripSantasWorkshop
 			return released;
 		}
 
+		/// <summary>The primary attack keeps its usual selection. The Village's second barrel uses a separate draw.</summary>
+		private void PairVillageBarrel()
+		{
+			SecondBarrel = Throw.None;
+			if (CurrentZone == Zone.Village && IsBarrel(Attack))
+			{
+				ulong roll = villageBarrelRng.Next();
+				SecondBarrel = (roll & 1UL) == 0 ? Throw.AmmoRoll : BarrelHazards[(int)((roll >> 1) % (ulong)BarrelHazards.Length)];
+			}
+			if (Attack == Throw.IceBarrel || SecondBarrel == Throw.IceBarrel)
+			{
+				// Give either barrel's spill time to melt before the next attack.
+				spillClearsAt = Elapsed + IceSpill.RollTime + IceSpill.Life;
+				nextAttack = spillClearsAt + (TwoYeti ? 0.1f : CloseEarly + 0.1f);
+			}
+		}
+
 		private Throw NextSpecial()
 		{
 			if (CurrentZone == Zone.ArcticStart)
@@ -677,7 +694,7 @@ namespace HalfGripSantasWorkshop
 				return Throw.Underhand;
 			}
 
-			Throw[] attacks = CurrentZone == Zone.NorthPole ? NorthPoleAttacks : WinterAttacks;
+			Throw[] attacks = CurrentZone == Zone.NorthPole ? BarrelHazards : WinterAttacks;
 			return attacks[specialIndex++ % attacks.Length];
 		}
 
@@ -723,16 +740,20 @@ namespace HalfGripSantasWorkshop
 			}
 		}
 
-		internal bool Hit(float damage, bool wheelRam = false)
+		internal bool Hit(float damage, bool wheelRam = false) => ApplyDamage(damage, wheelRam) > 0f;
+
+		/// <summary>Returns only the durability consumed before any gate, immunity or target change.</summary>
+		internal float ApplyDamage(float damage, bool wheelRam = false)
 		{
 			if (!(wheelRam ? CanRamWheels : CanDamage) || !(damage > 0f) || float.IsInfinity(damage) ||
 				(wheelRam && damage > MaxWheelRamDamage))
 			{
-				return false;
+				return 0f;
 			}
 
 			float floor = TruckTarget ? 0f : HealthFloors[(int)CurrentZone];
 			float scale = TruckTarget ? HealthScale * TruckDurability / MaxHealth : HealthScale;
+			float before = Health;
 			float remaining = Math.Max(floor, Health - damage / scale);
 			if (RoofExposed && RoofCoverAge < 0f && remaining <= RoofCoverHealth)
 			{
@@ -743,13 +764,14 @@ namespace HalfGripSantasWorkshop
 				{
 					Attack = Throw.None;
 				}
-				return true;
+				return Math.Min(damage, (before - RoofCoverHealth) * scale);
 			}
 			Health = remaining;
 			if (Health == floor)
 			{
 				transferStartedAt = Distance;
 				Attack = Throw.None;
+				SecondBarrel = Throw.None;
 				EndFrontRam();
 				debrisSlowUntil = 0f;
 				if (TruckTarget)
@@ -774,7 +796,7 @@ namespace HalfGripSantasWorkshop
 					Phase = State.Sprinting;
 				}
 			}
-			return true;
+			return Math.Min(damage, (before - remaining) * scale);
 		}
 
 		internal bool StunFromDebris()
@@ -793,6 +815,7 @@ namespace HalfGripSantasWorkshop
 			{
 				Phase = State.Escaped;
 				Attack = Throw.None;
+				SecondBarrel = Throw.None;
 				EndFrontRam();
 			}
 		}

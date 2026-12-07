@@ -18,6 +18,19 @@ namespace HalfGripSantasWorkshop
 		internal static float RedBlastLane(float lane, float targetLateral) =>
 			lane == 0f ? (targetLateral < 0f ? -LaneWidth : LaneWidth) : lane;
 
+		internal static float TargetLane(BossBrain.Throw kind, float targetLateral)
+		{
+			float lane = Math.Clamp((float)Math.Round(targetLateral / LaneWidth), -1f, 1f) * LaneWidth;
+			return kind == BossBrain.Throw.Explosive ? RedBlastLane(lane, targetLateral) : lane;
+		}
+
+		/// <summary>Keep both throws on the same side so large blasts still leave the opposite edge open.</summary>
+		internal static float PairedLane(BossBrain.Throw kind, float firstLane, float targetLateral)
+		{
+			float side = firstLane == 0f ? (targetLateral < 0f ? -1f : 1f) : Math.Sign(firstLane);
+			return firstLane == 0f ? side * LaneWidth : kind == BossBrain.Throw.Explosive ? side * LaneWidth * 0.5f : 0f;
+		}
+
 		internal static bool CanClaimAmmo(float carDistance, float rolloutDistance)
 		{
 			float offset = carDistance - rolloutDistance;

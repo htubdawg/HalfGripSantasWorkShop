@@ -94,7 +94,7 @@ namespace HalfGripSantasWorkshop
 			table.AppendFormat(Columns, "DAMAGE", "DODGES", "RESPAWNS", "TIME", "MEDAL").Append("</color>");
 			foreach (RunStats.Row row in stats.Ordered(0UL))
 			{
-				table.Append('\n').Append(SafeName(row.Name)).AppendFormat(Columns, $"{row.Damage:0}",
+				table.Append('\n').Append(SafeName(row.Name)).AppendFormat(Columns, $"{row.Damage:0.0}",
 					row.Human ? row.Dodges.ToString() : "—", row.Respawns, row.Finished ? RunStats.Clock(row.Time) : "DNF",
 					MedalText(RunStats.MedalFor(row.Time, stats.Result == RunStats.Outcome.Won)));
 			}

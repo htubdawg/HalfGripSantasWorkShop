@@ -186,7 +186,7 @@ namespace HalfGripSantasWorkshop
 					cells[1].text = WorkshopResults.SafeName(name);
 					cells[1].textWrappingMode = TextWrappingModes.NoWrap;
 					cells[1].overflowMode = TextOverflowModes.Ellipsis;
-					cells[2].text = row == null ? "—" : $"{row.Damage:0}";
+					cells[2].text = row == null ? "—" : $"{row.Damage:0.0}";
 					cells[3].text = time;
 					cells[4].text = row != null && row.Human ? row.Dodges.ToString() : "—";
 					cells[5].text = row != null ? row.Respawns.ToString() : "—";

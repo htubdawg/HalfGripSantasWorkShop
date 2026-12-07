@@ -6,6 +6,16 @@ the owner's results in `CLAUDE.md`'s Status. See the build sequence in [PLAN.md]
 Setup: HalfGripTools 1.0.6, `SantasWorkshop/` in `<game>\BepInEx\HalfGripMods\`, `Debug.VerboseLog=true` in the mod's cfg. The log is
 `BepInEx\LogOutput.log`.
 
+## Village barrels, HUD and results (0.0.105-dev)
+
+- [ ] In Village Streets, watch the two barrels leave on the same wind-up and roll into separate lanes. Check a mixed pair
+  and a matching pair, and compare the pair and its effects in a room. Collect one blue barrel while its partner keeps rolling.
+  Watch for single barrels in the other phases.
+- [ ] In the North Pole tow, check that the zone, `REINDEER TOW`, health blocks and timer fit inside the dash board.
+  Check the other zone names and the Workshop drive status. At green the clock should read `CHASE 6:30`. Let it reach zero.
+- [ ] Let bots deal most of the damage, then compare their result rows with the credited hits in the verbose log. Check a
+  shot that crosses a phase gate or finishes the truck. The host and guest should see the same bot totals.
+
 ## Combat timer, roof barrier, and ammo blast (0.0.104-dev)
 
 - [ ] Check that the timer starts at 6:15 at green, pauses during transfers and the Workshop drive, and triggers the

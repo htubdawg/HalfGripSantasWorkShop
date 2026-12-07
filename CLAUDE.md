@@ -291,6 +291,16 @@ differs. It doesn't compile (no game DLLs there): run `tools/check.sh` before th
 
 ## Status (keep current)
 
+**Village barrels, HUD and results (0.0.105-dev).** The owner asked for paired Village Streets barrel throws, the
+overflowing dash text shown during the North Pole tow, a 6:30 escape clock, and accurate bot damage. The usual primary
+selection now has an independent second draw for Village barrel attacks. Both launch on the same cue in separate lanes,
+with separate body ownership, fuses, pickups, blasts and spills. The Workshop board had bypassed the stock text fitting.
+It now fits each line to the stock board width, uses short tow and zone labels, and shows the countdown in minutes and
+seconds. Results credit the durability actually removed before a health gate or target change, with one decimal place.
+Both Half Grip 0.419 compiles, the boss sim, and routecheck passed. The sim covered mixed and matching pairs, the shared
+release clock, independent room ownership and damage capped at the gates. Room protocol is 38.
+See the [live checks](docs/TESTING.md#village-barrels-hud-and-results-00105-dev).
+
 **Combat timer, roof barrier and ammo blast (0.0.104-dev).** The owner requested 6:15 of combat, a protected orb and snow
 cast for the roof Yeti's barrier, ammo blast damage, and truck ice that grows from half its original width. The barrier starts at half the
 Yeti's health, reveals during the cast and stays up afterward. The ammo fuse previously ran damage only on the barrel
