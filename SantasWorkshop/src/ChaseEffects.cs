@@ -39,6 +39,7 @@ namespace HalfGripSantasWorkshop
 		private Color previousFogColor;
 		private float previousFogStart, previousFogEnd;
 		internal TruckFinaleScene Finale { private get; set; }
+		internal bool IceCloudActive => snowLeft > 0f || frostLeft > 0f;
 
 		internal float Grip(Vector3 position, bool localDriver)
 		{

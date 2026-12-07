@@ -45,6 +45,8 @@ namespace HalfGripSantasWorkshop
 		private ShotSurface roofCoverSurface;
 		private Quaternion[] roofDuck;
 		private float roofDuckAmount;
+		private BossBrain.Throw roofPoseAttack;
+		private float roofPoseTime = -1f;
 		private bool roofFell;
 		private Vector3 roofFallVelocity;
 		private float roofFallTime;
@@ -342,6 +344,7 @@ namespace HalfGripSantasWorkshop
 			var material = MakeMaterial(shader, new Color(0.50f, 0.78f, 0.91f));
 			roofCover = Attach(trailer, "Roof Yeti ice barrier", ice, new[] { material },
 				(RoofStand + Vector3.back * 3.65f) / Scale);
+			roofCover.GetComponent<MeshRenderer>().shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
 			roofCoverSurface = new ShotSurface(roofCover, ice, assets);
 			roofCover.gameObject.SetActive(false);
 		}
@@ -645,6 +648,7 @@ namespace HalfGripSantasWorkshop
 			ApplyClip(roofBones, underhand, 0f);
 			roofBones[0].localPosition = BossModel.Bones[0].Position * Scale;
 			roofSkin.InvalidatePose();
+			roofPoseTime = -1f;
 			RoofSeated = true;
 		}
 
@@ -678,21 +682,34 @@ namespace HalfGripSantasWorkshop
 		private void PoseRoofYeti(BossBrain brain, float dt)
 		{
 			bool cover = RoofSeated && brain.RoofCover;
-			roofCover.gameObject.SetActive(cover);
+			if (roofCover.gameObject.activeSelf != cover)
+			{
+				roofCover.gameObject.SetActive(cover);
+			}
 			if (!RoofSeated)
 			{
 				return;
 			}
 			BossBrain.Throw attack = brain.Attack;
 			bool casting = BossBrain.IsRoofAttack(attack);
-			roofDuckAmount = Mathf.MoveTowards(roofDuckAmount, cover && !casting ? 1f : 0f, dt * 5f);
+			if (!casting) attack = BossBrain.Throw.None;
+			float time = casting ? brain.AttackTime : 0f;
+			float duck = Mathf.MoveTowards(roofDuckAmount, cover && !casting ? 1f : 0f, dt * 5f);
+			// Bone transforms are local to the rig. Road movement alone does not invalidate the baked shot mesh.
+			if (roofPoseAttack == attack && roofPoseTime == time && roofDuckAmount == duck)
+			{
+				return;
+			}
+			roofPoseAttack = attack;
+			roofPoseTime = time;
+			roofDuckAmount = duck;
 			Quaternion[] keys = attack switch
 			{
 				BossBrain.Throw.FrostBolt => attackClips[BossBrain.Throw.Snow],
 				BossBrain.Throw.IceWall => attackClips[BossBrain.Throw.Ice],
 				_ => underhand,
 			};
-			ApplyClip(roofBones, keys, casting ? brain.AttackTime : 0f);
+			ApplyClip(roofBones, keys, time);
 			if (cover || roofDuckAmount > 0f)
 			{
 				for (int i = 0; i < roofBones.Length; i++)

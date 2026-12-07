@@ -6,6 +6,14 @@ the owner's results in `CLAUDE.md`'s Status. See the build sequence in [PLAN.md]
 Setup: HalfGripTools 1.0.6, `SantasWorkshop/` in `<game>\BepInEx\HalfGripMods\`, `Debug.VerboseLog=true` in the mod's cfg. The log is
 `BepInEx\LogOutput.log`.
 
+## Roof and ice wall frame pacing (0.0.98-dev)
+
+- [ ] During the finale, watch frame pacing when the roof barrier appears, while the Yeti remains crouched, and when an ice
+  wall rises across the road. Use `Debug.VerboseLog=true`. The `Workshop slow roof frame` line records frames of at least 50 ms
+  along with the roof cover, road wall count, ice cloud and active attack.
+- [ ] Confirm bots still hit during exposed casts, the slab blocks low shots, and repeated one- and two-lane ice walls still
+  rise, shatter on contact, and disappear cleanly between casts.
+
 ## Six playtest fixes (0.0.97-dev)
 
 Use matching room builds (protocol 36).

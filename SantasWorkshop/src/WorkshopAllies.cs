@@ -33,6 +33,7 @@ namespace HalfGripSantasWorkshop
 		private float rearDistance, nextShot;
 		private bool roofAmmoIssued, coverAmmoIssued;
 		private int firingSlot;
+		private int roofProbeSlot;
 		private Driver collector;
 		// Where the collector is heading: the ammo barrel's place, or its expected stop during the wind-up (CollectAmmo).
 		private float pickupDistance, pickupLane;
@@ -500,7 +501,7 @@ namespace HalfGripSantasWorkshop
 
 			for (int offset = 0; offset < drivers.Count; offset++)
 			{
-				int index = (firingSlot + offset) % drivers.Count;
+				int index = ((roof ? roofProbeSlot : firingSlot) + offset) % drivers.Count;
 				Driver driver = drivers[index];
 				EnemyController enemy = driver.Enemy;
 				float gap = rearDistance - driver.Position.Distance;
@@ -524,6 +525,7 @@ namespace HalfGripSantasWorkshop
 				}
 				else if (roof)
 				{
+					roofProbeSlot = (index + 1) % drivers.Count;
 					clear = FindRoofShot(enemy, origin, target, out hit);
 				}
 				else
@@ -533,6 +535,12 @@ namespace HalfGripSantasWorkshop
 				}
 				if (!clear)
 				{
+					if (roof)
+					{
+						// A covered Yeti can fail every ray. Spread those misses over separate physics steps.
+						nextShot = brain.Elapsed + 0.05f;
+						return 0f;
+					}
 					continue;
 				}
 				driver.Ammo--;
@@ -577,16 +585,20 @@ namespace HalfGripSantasWorkshop
 		{
 			Vector3 direction = (target - origin).normalized;
 			var ray = new Ray(origin, direction);
-			float reach = truck.Shot(ray, ShotRange, false, out Vector3 trailerHit, out _) ? Vector3.Distance(origin, trailerHit) : ShotRange;
-			return truck.ShotRoof(ray, reach, out hit) && CanFire(enemy, origin, direction, hit, floor: 0.66f);
+			hit = default;
+			return AimsAt(enemy, direction, 0.66f) && truck.ShotRoof(ray, ShotRange, out hit) &&
+				!truck.Shot(ray, Vector3.Distance(origin, hit), false, out _, out _) &&
+				ClearShot(enemy, origin, direction, Vector3.Distance(origin, hit));
 		}
 
 		private bool CanFire(EnemyController enemy, Vector3 origin, Vector3 direction, Vector3 hit, float floor = 0.80f)
 		{
-			Vector3 yaw = Vector3.ProjectOnPlane(direction, Vector3.up).normalized;
-			return Vector3.Dot(enemy.transform.forward, yaw) >= floor &&
+			return AimsAt(enemy, direction, floor) &&
 				ClearShot(enemy, origin, direction, Vector3.Distance(origin, hit));
 		}
+
+		private static bool AimsAt(EnemyController enemy, Vector3 direction, float floor) =>
+			Vector3.Dot(enemy.transform.forward, Vector3.ProjectOnPlane(direction, Vector3.up).normalized) >= floor;
 
 		private bool ClearShot(EnemyController shooter, Vector3 origin, Vector3 direction, float distance)
 		{

@@ -22,6 +22,19 @@ namespace HalfGripSantasWorkshop
 
 		private readonly List<Object> assets = new List<Object>();
 		private readonly List<Block> blocks = new List<Block>(4);
+		private readonly Stack<Block> spareBlocks = new Stack<Block>(4);
+		internal int ActiveWalls
+		{
+			get
+			{
+				int count = 0;
+				foreach (Block block in blocks)
+				{
+					if (!block.Broken) count++;
+				}
+				return count;
+			}
+		}
 		private ChaseEffects effects;
 		private ChasePath path;
 		private Transform bolt;
@@ -51,6 +64,8 @@ namespace HalfGripSantasWorkshop
 			bolt = Shape("Frost bolt", slab, glow);
 			bolt.localScale = Vector3.one * BoltSize;
 			bolt.gameObject.SetActive(false);
+			// Two casts can overlap, each with up to two lane blocks.
+			for (int i = 0; i < 4; i++) spareBlocks.Push(CreateBlock());
 		}
 
 		/// <summary>The bolt flies to the marked lane, where the driver's position is checked on impact.</summary>
@@ -71,20 +86,38 @@ namespace HalfGripSantasWorkshop
 			foreach (float lane in lanes)
 			{
 				var at = path.Sample(distance, lane);
-				Block block = new Block
-				{
-					Shape = Shape("Ice wall", slab, ice), Center = at.Point, Distance = distance, Lane = lane,
-				};
+				Block block = spareBlocks.Count > 0 ? spareBlocks.Pop() : CreateBlock();
+				block.Center = at.Point;
+				block.Distance = distance;
+				block.Lane = lane;
+				block.Age = 0f;
+				block.Broken = false;
 				block.Shape.localScale = new Vector3(BlockWidth, 0.01f, BlockDepth);
 				block.Shape.SetPositionAndRotation(at.Point, Quaternion.LookRotation(at.Forward));
-				block.Collider = block.Shape.gameObject.AddComponent<BoxCollider>();
-				block.Collider.center = Vector3.up * 0.5f;
-				block.Collider.enabled = false;
-				WallContact contact = block.Shape.gameObject.AddComponent<WallContact>();
-				contact.Owner = this;
-				contact.Block = block;
+				block.Shape.gameObject.SetActive(true);
 				blocks.Add(block);
 			}
+		}
+
+		private Block CreateBlock()
+		{
+			Transform shape = Shape("Ice wall", slab, ice);
+			shape.gameObject.SetActive(false);
+			BoxCollider collider = shape.gameObject.AddComponent<BoxCollider>();
+			collider.center = Vector3.up * 0.5f;
+			collider.enabled = false;
+			var block = new Block { Shape = shape, Collider = collider };
+			WallContact contact = shape.gameObject.AddComponent<WallContact>();
+			contact.Owner = this;
+			contact.Block = block;
+			return block;
+		}
+
+		private void Recycle(Block block)
+		{
+			block.Collider.enabled = false;
+			block.Shape.gameObject.SetActive(false);
+			spareBlocks.Push(block);
 		}
 
 		/// <summary>Is a stretch of a lane blocked by a standing wall? (The AI steer round it as round a marked lane.)</summary>
@@ -135,7 +168,7 @@ namespace HalfGripSantasWorkshop
 				block.Age += dt;
 				if (block.Age >= WallLife + WallSink)
 				{
-					Object.Destroy(block.Shape.gameObject);
+					Recycle(block);
 					blocks.RemoveAt(i);
 					continue;
 				}
@@ -144,8 +177,13 @@ namespace HalfGripSantasWorkshop
 					continue;
 				}
 				float rise = Mathf.Clamp01(block.Age / WallRise) * (1f - Mathf.Clamp01((block.Age - WallLife) / WallSink));
-				block.Shape.localScale = new Vector3(BlockWidth, Mathf.Max(0.01f, BlockHeight * rise), BlockDepth);
-				block.Collider.enabled = rise >= 0.5f;
+				float height = Mathf.Max(0.01f, BlockHeight * rise);
+				if (block.Shape.localScale.y != height)
+				{
+					block.Shape.localScale = new Vector3(BlockWidth, height, BlockDepth);
+				}
+				bool solid = rise >= 0.5f;
+				if (block.Collider.enabled != solid) block.Collider.enabled = solid;
 			}
 		}
 
@@ -185,7 +223,7 @@ namespace HalfGripSantasWorkshop
 			}
 			foreach (Block block in blocks)
 			{
-				Object.Destroy(block.Shape.gameObject);
+				Recycle(block);
 			}
 			blocks.Clear();
 		}

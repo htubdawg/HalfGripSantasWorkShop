@@ -4,6 +4,12 @@
 
 For notes-only and documentation-only changes, review the diff and skip compilation, per the owner. See [AGENTS.md](../AGENTS.md).
 
+0.0.98-dev addresses a frame spike reported around the finale ice effects. The roof slab skips shadow casting, the roof rig
+keeps the baked shot mesh when its pose settles, and AI roof-shot retries are spread across physics steps. Road ice blocks
+are prebuilt and reused. The source log had no frame timings. The new verbose slow-frame line records which ice effects
+are active when a frame takes at least 50 ms. Both 0.419 compiles, the boss sim and route check passed. Room protocol stays 36. See the
+[live checklist](TESTING.md#roof-and-ice-wall-frame-pacing-0098-dev).
+
 0.0.97-dev covers the six playtest items. The road-speed swipe uses one 50% roll per alongside encounter and works in the
 opening Arctic fight. The front freeze has a braking grace period before it ramps up. Catch-up begins at half a loop. Allies
 reload at roof phase and ice cover entry, aim from farther behind the roof edge, and check multiple posed targets. Village

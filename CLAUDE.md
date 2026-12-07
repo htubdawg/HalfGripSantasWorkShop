@@ -291,6 +291,13 @@ differs. It doesn't compile (no game DLLs there): run `tools/check.sh` before th
 
 ## Status (keep current)
 
+**Finale frame pacing (0.0.98-dev).** The owner reported a sharp FPS drop near the trailer's roof ice or the ice walls.
+The 0.0.97-dev log places roof cover activation between 337.4 and 339.4 s and shows subsequent ally hits, with no frame
+timings. The roof slab's mesh is created at load and now skips shadow casting. Settled roof poses reuse their baked shot
+mesh. Failed roof-shot scans are spread across allies instead of repeating all of them in one physics step. Four road ice
+blocks are prebuilt and reused. A verbose line records roof frames of at least 50 ms with active cover, walls, cloud and cast.
+See the [live checklist](docs/TESTING.md#roof-and-ice-wall-frame-pacing-0098-dev).
+
 **Six playtest fixes (0.0.97-dev).** The prior swipe prediction treated an adjacent driver as overtaking during a hard brake.
 Swipes now move the rig laterally at road speed, including in the Arctic, with one 50% roll per eligible encounter.
 The front ram warns for 1.25 s and progressively builds ice over the following 1.65 s if the driver stays ahead. Rooms

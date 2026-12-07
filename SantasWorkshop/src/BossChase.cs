@@ -278,6 +278,13 @@ namespace HalfGripSantasWorkshop
 			{
 				Rigidbody body = manager.playerCarController != null ? manager.playerCarController.rb : null;
 				truck.Render(body != null ? body.interpolation : RigidbodyInterpolation.Interpolate);
+				if (brain.RoofExposed && Mod.Verbose?.Value == true && Time.unscaledDeltaTime >= 0.05f &&
+					Time.unscaledTime >= nextRoofFrameLog)
+				{
+					nextRoofFrameLog = Time.unscaledTime + 1f;
+					Mod.Info($"Workshop slow roof frame: t={Clock:0.00}s frame={Time.unscaledDeltaTime * 1000f:0.0}ms " +
+						$"cover={brain.RoofCover} roadWalls={magic.ActiveWalls} cloud={effects.IceCloudActive} attack={brain.Attack}.");
+				}
 			}
 			catch (Exception e)
 			{
@@ -290,6 +297,7 @@ namespace HalfGripSantasWorkshop
 		}
 
 		private bool renderWarned;
+		private float nextRoofFrameLog;
 
 		private void FixedUpdate()
 		{
