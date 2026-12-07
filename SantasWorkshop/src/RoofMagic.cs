@@ -6,7 +6,7 @@ namespace HalfGripSantasWorkshop
 {
 	/// <summary>
 	/// The roof Yeti's ice magic (owner, 2026-12-05): a frost bolt thrown at a lane (a car caught gets a frosted view and the ice grip)
-	/// and solid ice walls that shatter when a car hits them.
+	/// and breakaway ice walls that slow cars without a rigid-body impact.
 	/// Each machine shows them from the host's attack cue and settles them for its own cars, as the snow cloud and ice slick are.
 	/// </summary>
 	internal sealed class RoofMagic : MonoBehaviour
@@ -23,6 +23,7 @@ namespace HalfGripSantasWorkshop
 		private readonly List<Object> assets = new List<Object>();
 		private readonly List<Block> blocks = new List<Block>(4);
 		private readonly Stack<Block> spareBlocks = new Stack<Block>(4);
+		private readonly HashSet<Rigidbody> slowedThisStep = new HashSet<Rigidbody>();
 		internal int ActiveWalls
 		{
 			get
@@ -48,7 +49,6 @@ namespace HalfGripSantasWorkshop
 		{
 			internal Transform Shape;
 			internal Vector3 Center;
-			internal BoxCollider Collider;
 			internal float Distance, Lane, Age;
 			internal bool Broken;
 		}
@@ -103,19 +103,11 @@ namespace HalfGripSantasWorkshop
 		{
 			Transform shape = Shape("Ice wall", slab, ice);
 			shape.gameObject.SetActive(false);
-			BoxCollider collider = shape.gameObject.AddComponent<BoxCollider>();
-			collider.center = Vector3.up * 0.5f;
-			collider.enabled = false;
-			var block = new Block { Shape = shape, Collider = collider };
-			WallContact contact = shape.gameObject.AddComponent<WallContact>();
-			contact.Owner = this;
-			contact.Block = block;
-			return block;
+			return new Block { Shape = shape };
 		}
 
 		private void Recycle(Block block)
 		{
-			block.Collider.enabled = false;
 			block.Shape.gameObject.SetActive(false);
 			spareBlocks.Push(block);
 		}
@@ -135,8 +127,9 @@ namespace HalfGripSantasWorkshop
 		}
 
 		/// <summary>Moves the bolt and walls; cars driven on this machine that meet a wall shatter it.</summary>
-		internal void Tick(float dt, CarControllerNew player, CarLink link)
+		internal void Tick(float dt, CarControllerNew player, CarLink link, IReadOnlyList<EnemyController> allies)
 		{
+			slowedThisStep.Clear();
 			if (BoltInFlight)
 			{
 				boltAge += dt;
@@ -182,31 +175,42 @@ namespace HalfGripSantasWorkshop
 				{
 					block.Shape.localScale = new Vector3(BlockWidth, height, BlockDepth);
 				}
-				bool solid = rise >= 0.5f;
-				if (block.Collider.enabled != solid) block.Collider.enabled = solid;
-			}
-		}
-
-		private sealed class WallContact : MonoBehaviour
-		{
-			internal RoofMagic Owner;
-			internal Block Block;
-
-			private void OnCollisionEnter(Collision collision)
-			{
-				Rigidbody body = collision.rigidbody;
-				if (body != null && !body.isKinematic && body.GetComponentInParent<CarControllerNew>() != null)
+				if (rise < 0.5f) continue;
+				if (link != null && link.hp > 0f && HitsWall(block, player, height, dt, 1f))
 				{
-					Owner.ShatterWall(Block);
+					ShatterWall(block, player.rb);
+					continue;
+				}
+				if (allies == null) continue;
+				foreach (EnemyController ally in allies)
+				{
+					if (ally != null && ally.alive && HitsWall(block, ally.carController, height, dt, 1.5f))
+					{
+						ShatterWall(block, ally.carController.rb);
+						break;
+					}
 				}
 			}
 		}
 
-		private void ShatterWall(Block block)
+		private static bool HitsWall(Block block, CarControllerNew car, float height, float dt, float scale)
 		{
-			if (block.Broken)
+			if (car == null || car.rb == null || car.rb.isKinematic) return false;
+			Vector3 offset = car.rb.worldCenterOfMass - block.Center;
+			if (offset.y < -2f || offset.y > height + 2f) return false;
+			Vector3 forward = Vector3.ProjectOnPlane(car.transform.forward, Vector3.up).normalized;
+			Vector3 wallForward = block.Shape.forward, speed = car.rb.linearVelocity;
+			return forward.sqrMagnitude > 0.5f && BarrelRules.Sweeps(offset.x, offset.z, forward.x, forward.z,
+				4.5f * scale, 2.6f * scale, speed.x, speed.z, dt, 0f, 0f, 0f, wallForward.x, wallForward.z,
+				BlockDepth * 0.5f, BlockWidth * 0.5f);
+		}
+
+		private void ShatterWall(Block block, Rigidbody body)
+		{
+			if (slowedThisStep.Add(body))
 			{
-				return;
+				Vector3 velocity = body.linearVelocity;
+				body.linearVelocity = new Vector3(velocity.x * 0.6f, velocity.y, velocity.z * 0.6f);
 			}
 			block.Broken = true;
 			block.Age = WallLife + WallSink;

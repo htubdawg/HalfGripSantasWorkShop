@@ -4,6 +4,12 @@
 
 For notes-only and documentation-only changes, review the diff and skip compilation, per the owner. See [AGENTS.md](../AGENTS.md).
 
+0.0.101-dev restores the deployable road wall's breakaway slowdown and gives bots wider human avoidance. Pairwise
+collision filtering catches late cut-ins in solo and rooms. The potential solo campaign Finale is noted in
+[PLAN.md](PLAN.md#how-it-will-be-built), pending a true solo playthrough and recap check. Room protocol stays 36.
+Both compiles, boss sim, and route check passed. Next is the
+[live ice wall and traffic check](TESTING.md#ice-wall-and-friendly-traffic-00101-dev).
+
 0.0.100-dev opens Frozen Lake into a waterfront. The land side uses joined lodges and shops. A low rail and curb with
 lanterns and occasional timber piers frames the inner shore. Decorative ice sits off the racing surface. Both Half Grip
 0.419 compiles, boss sim, and route check passed. Reviewed the [offline render](frozen-lake-waterfront.jpg), which uses

@@ -14,6 +14,14 @@ namespace HalfGripSantasWorkshop
 		public float Grip;
 		/// <summary>The car's <c>downForce</c>: extra weight of <c>downForce × v² / 10000</c> units/s², so more grip at speed.</summary>
 		public float DownForce;
+
+		/// <summary>Leave a reaction gap and enough road to brake to a player's speed.</summary>
+		internal static float PlayerFollowingLimit(float gap, float playerSpeed)
+		{
+			float speed = Math.Max(0f, playerSpeed);
+			float spare = Math.Max(0f, gap - 24f - speed * 0.50f);
+			return (float)Math.Sqrt(speed * speed + 2f * 23f * spare);
+		}
 		/// <summary>The fastest it can take a bend of this radius: <c>v² = grip(v) × r</c>.</summary>
 		internal float CornerSpeed(float radius, float gravity)
 		{

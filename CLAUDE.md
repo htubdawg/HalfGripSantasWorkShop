@@ -291,6 +291,13 @@ differs. It doesn't compile (no game DLLs there): run `tools/check.sh` before th
 
 ## Status (keep current)
 
+**Breakaway ice and friendly traffic (0.0.101-dev).** The rigid ice-wall collider was stopping cars before the shatter
+callback. Deployable road walls now use a swept contact and leave 60% of horizontal speed. Bots brake earlier for humans
+and give them more room to change lanes. Workshop ignores human–bot body collision pairs, including Multiplayer's bot
+stand-ins, and restores changed pairs when the chase unloads. The potential solo campaign Finale is recorded in
+[PLAN.md](docs/PLAN.md#how-it-will-be-built) for after true solo verification. Campaign selection stays as-is.
+See the [live checks](docs/TESTING.md#ice-wall-and-friendly-traffic-00101-dev).
+
 **Frozen Lake waterfront (0.0.100-dev).** The owner approved the Village Streets render and asked to open up Frozen Lake
 while keeping the same village concept. The land side has joined lodges and shops in slate, teal, and cedar. The lake side
 uses a low stone curb and rail with scattered lantern posts and short timber piers. The inset visible ice fills the inside of

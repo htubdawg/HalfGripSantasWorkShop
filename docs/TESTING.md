@@ -6,6 +6,14 @@ the owner's results in `CLAUDE.md`'s Status. See the build sequence in [PLAN.md]
 Setup: HalfGripTools 1.0.6, `SantasWorkshop/` in `<game>\BepInEx\HalfGripMods\`, `Debug.VerboseLog=true` in the mod's cfg. The log is
 `BepInEx\LogOutput.log`.
 
+## Ice wall and friendly traffic (0.0.101-dev)
+
+- [ ] Drive into one of the roof Yeti's deployable ice walls at speed. It should shatter and leave the car rolling at about
+  60% of its approach speed. Try a glancing pass, then pass safely in the adjacent lane. Repeat as a guest.
+- [ ] Brake ahead of a bot and change lanes alongside one. Check that it yields. If the cars overlap during a late cut-in,
+  check that the bot cannot hit or wreck the player's car. Repeat in a room, with the host and guest taking turns and after a
+  respawn. Vehicle contact with the boss truck and between human drivers should still work.
+
 ## Frozen Lake waterfront (0.0.100-dev)
 
 - [ ] Drive Frozen Lake from the cockpit. Check the open sightlines across the ice, the far-shore buildings, and the near-side

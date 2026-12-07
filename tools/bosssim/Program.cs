@@ -762,6 +762,12 @@ static void CheckRoomReplay()
 
 static void CheckAllyPace()
 {
+	Require(CarPace.PlayerFollowingLimit(24f, 0f) == 0f && CarPace.PlayerFollowingLimit(100f, 0f) < 65f &&
+		CarPace.PlayerFollowingLimit(60f, 80f) == 80f && CarPace.PlayerFollowingLimit(130f, 80f) > 80f,
+		"Allies did not leave braking distance for a stopped or moving human driver.");
+	Require(BarrelRules.Sweeps(0, -11, 0, 1, 4.5, 2.6, 0, 240, 0.02, 0, 0, 0, 0, 1, 2.25, 5.25) &&
+		!BarrelRules.Sweeps(11, -11, 0, 1, 4.5, 2.6, 0, 240, 0.02, 0, 0, 0, 0, 1, 2.25, 5.25),
+		"A high-speed pass missed the ice wall or hit a block from the next lane.");
 	float[] torque = new float[21];
 	for (int i = 0; i <= 20; i++)
 	{

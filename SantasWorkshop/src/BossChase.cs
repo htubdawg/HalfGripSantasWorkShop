@@ -25,6 +25,7 @@ namespace HalfGripSantasWorkshop
 
 		private BossBrain brain;
 		private readonly List<float> pack = new List<float>(TestRoute.GridSize);
+		private readonly WorkshopTrafficContacts trafficContacts = new WorkshopTrafficContacts();
 		private readonly StringBuilder healthBar = new StringBuilder();
 		private TrackManager manager;
 		private ChasePath path;
@@ -119,7 +120,7 @@ namespace HalfGripSantasWorkshop
 		private static bool peerIdLooked;
 
 		/// <summary>The Multiplayer mod's room id for a stand-in (internal <c>RemoteCar.PeerId</c>, read by name), or <see cref="NoHuman"/>.</summary>
-		private static ulong PeerOf(EnemyController car)
+		internal static ulong PeerOf(EnemyController car)
 		{
 			try
 			{
@@ -296,7 +297,7 @@ namespace HalfGripSantasWorkshop
 			}
 		}
 
-		private bool renderWarned;
+		private bool renderWarned, trafficWarned;
 		private float nextRoofFrameLog;
 
 		private void FixedUpdate()
@@ -306,6 +307,18 @@ namespace HalfGripSantasWorkshop
 				return;
 			}
 			truck.ToStep();
+			try
+			{
+				trafficContacts.Refresh(manager);
+			}
+			catch (Exception e)
+			{
+				if (!trafficWarned)
+				{
+					trafficWarned = true;
+					Mod.Log.LogWarning("Santa's Workshop could not update friendly car contacts: " + e);
+				}
+			}
 			try
 			{
 				ReadRoom();
@@ -472,7 +485,7 @@ namespace HalfGripSantasWorkshop
 			if (brain.Fighting)
 			{
 				bool boltInFlight = magic.BoltInFlight;
-				magic.Tick(dt, player, driving ? vulnerablePlayer : null);
+				magic.Tick(dt, player, driving ? vulnerablePlayer : null, follower ? null : realCars);
 				if (boltInFlight && !magic.BoltInFlight)
 				{
 					barrel.EndWarning();
@@ -2297,6 +2310,7 @@ namespace HalfGripSantasWorkshop
 
 		private void OnDisable()
 		{
+			trafficContacts.Restore();
 			if (current == this)
 			{
 				current = null;

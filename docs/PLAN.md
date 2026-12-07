@@ -421,6 +421,11 @@ what the track uses is copied.
 
 ## How it will be built
 
+**Possible solo campaign Finale.** Keep Santa's Workshop out of campaign draws for now. If a true solo playthrough confirms
+the grid, co-op AI, fight, and transition to the campaign recap on victory and escape, consider making it eligible for the
+last campaign race only. Multiplayer's lobby AI settings never run in solo. Workshop's own co-op driving and shooting
+logic applies to solo bots on this course.
+
 A HalfGripTools source mod in `SantasWorkshop/` (`mod.json`, `src/*.cs`, C# 10, netstandard2.1), checked with `tools/check.sh`. Code that doesn't touch Unity is kept separate so offline sims can drive it, as Open World's `deersim` and
 `railsim` do.
 

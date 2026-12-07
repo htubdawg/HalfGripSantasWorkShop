@@ -284,10 +284,10 @@ namespace HalfGripSantasWorkshop
 			{
 				lane = car.Lane;
 			}
-			target = TrafficLimit(target, car, player, lane);
+			target = YieldToPlayer(target, car, player, lane);
 			foreach (Traffic human in remotePlayers)
 			{
-				target = TrafficLimit(target, car, human, lane);
+				target = YieldToPlayer(target, car, human, lane);
 			}
 			foreach (Driver driver in drivers)
 			{
@@ -447,12 +447,22 @@ namespace HalfGripSantasWorkshop
 			return false;
 		}
 
+		private static float YieldToPlayer(float target, Traffic car, Traffic human, float lane)
+		{
+			float gap = human.Distance - car.Distance;
+			if (!human.OnRoad || gap <= 0f || gap > 190f) return target;
+			float projected = human.Lane + human.SideSpeed * 0.85f;
+			float left = Math.Min(human.Lane, projected) - 8.5f, right = Math.Max(human.Lane, projected) + 8.5f;
+			if (Math.Max(car.Lane, lane) < left || Math.Min(car.Lane, lane) > right) return target;
+			return Mathf.Min(target, CarPace.PlayerFollowingLimit(gap, human.Speed));
+		}
+
 		/// <summary>Hold the current line if a human beside us or closing from behind would be in the lane change.</summary>
 		private static bool CrossesPlayer(Traffic car, Traffic human, float lane)
 		{
-			const float LookAhead = 0.65f;
-			const float SideClearance = 7f;
-			if (!car.OnRoad || !human.OnRoad || Mathf.Abs(lane - car.Lane) < 1f)
+			const float LookAhead = 0.95f;
+			const float SideClearance = 8.5f;
+			if (!human.OnRoad || Mathf.Abs(lane - car.Lane) < 1f)
 			{
 				return false;
 			}
@@ -461,8 +471,8 @@ namespace HalfGripSantasWorkshop
 			float side = Mathf.Sign(lane - car.Lane);
 			float across = (human.Lane - car.Lane) * side;
 			float projectedAcross = across + human.SideSpeed * side * LookAhead;
-			return Mathf.Min(gap, projectedGap) <= FollowingSpace && Mathf.Max(gap, projectedGap) >= -FollowingSpace &&
-				Mathf.Max(across, projectedAcross) >= 0f &&
+			return Mathf.Min(gap, projectedGap) <= 28f && Mathf.Max(gap, projectedGap) >= -28f &&
+				Mathf.Max(across, projectedAcross) >= -SideClearance &&
 				Mathf.Min(across, projectedAcross) <= Mathf.Abs(lane - car.Lane) + SideClearance;
 		}
 
