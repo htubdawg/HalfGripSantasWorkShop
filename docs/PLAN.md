@@ -236,6 +236,10 @@ Implemented in 0.0.93-dev. The Village Streets wall design needs revision per th
 
 ## Playtest corrections for Village Streets and truck attacks (2026-12-06)
 
+Art direction in 0.0.99-dev. Village Streets and Frozen Lake use continuous Christmas storefronts, like a backlot street
+or a slow themed ride. Short walled or fenced courtyards serve as occasional breaks within the rows. The storefronts
+follow the bends and open junctions and provide a smooth road-facing collision line. [In-game checklist](TESTING.md#christmas-village-frontage-0099-dev)
+
 Follow-up in 0.0.97-dev. The opening Arctic fight can swipe at road speed, with one 50% roll per eligible alongside
 encounter. The Village alternates snowdrifts, fences, presents and shopfronts. The ice effect expands to eight shells.
 Allies get roof-phase ammo reserves and aim over the trailer lip at exposed poses. The catch-up tow starts at half a loop.

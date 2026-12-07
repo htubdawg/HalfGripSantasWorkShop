@@ -6,6 +6,14 @@ the owner's results in `CLAUDE.md`'s Status. See the build sequence in [PLAN.md]
 Setup: HalfGripTools 1.0.6, `SantasWorkshop/` in `<game>\BepInEx\HalfGripMods\`, `Debug.VerboseLog=true` in the mod's cfg. The log is
 `BepInEx\LogOutput.log`.
 
+## Christmas village frontage (0.0.99-dev)
+
+- [ ] Drive Village Streets and Frozen Lake from the cockpit, including the bends, forks, and merges. Check for a continuous
+  Christmas shop row, with short walled and fenced courtyards between some buildings. Check signs, windows, and trim in
+  the game's night lighting.
+- [ ] Brush the foot of the storefronts and courtyards on each side at driving speed. Confirm the car can recover and that
+  the open fork, merge, and roadside gift stacks remain usable. Check frame pacing through both streets.
+
 ## Roof and ice wall frame pacing (0.0.98-dev)
 
 - [ ] During the finale, watch frame pacing when the roof barrier appears, while the Yeti remains crouched, and when an ice

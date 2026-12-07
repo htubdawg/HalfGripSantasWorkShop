@@ -4,6 +4,11 @@
 
 For notes-only and documentation-only changes, review the diff and skip compilation, per the owner. See [AGENTS.md](../AGENTS.md).
 
+0.0.99-dev builds both Village Streets and Frozen Lake as joined Christmas shop rows. Short walled and fenced courtyards
+appear between selected shops. New procedural assets follow the clipped road boundary, with one smooth road-facing collision
+mesh per zone. Both Half Grip 0.419 compiles, boss sim, and route check passed. Reviewed the [road-level render](christmas-village-frontage.jpg),
+which uses approximate night lighting. Room protocol stays 36. Next is the [live check](TESTING.md#christmas-village-frontage-0099-dev).
+
 0.0.98-dev addresses a frame spike reported around the finale ice effects. The roof slab skips shadow casting, the roof rig
 keeps the baked shot mesh when its pose settles, and AI roof-shot retries are spread across physics steps. Road ice blocks
 are prebuilt and reused. The source log had no frame timings. The new verbose slow-frame line records which ice effects

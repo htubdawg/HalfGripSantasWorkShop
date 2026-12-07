@@ -32,8 +32,8 @@ namespace HalfGripSantasWorkshop
 
 	/// <summary>
 	/// Set dressing for every loop and road (owner, 2026-12-04: mostly facades along the sides of the track). Each zone has its
-	/// own look: ice and firs in the Arctic, shopfronts and stalls round the Pole, cottages and lanterns in the Village streets,
-	/// the factory front and lamps on the Toy Works road, a shore of cottages round the frozen lake and a station at the exit.
+	/// own look: ice and firs in the Arctic, shopfronts and stalls round the Pole, the factory front and lamps on the Toy Works
+	/// road, and a station at the exit. The joined shop rows on Village Streets and Frozen Lake are built by VillageFacade.
 	/// Every piece is fitted against every road, the grid, the gift stacks and the factory hall, so nothing stands on the asphalt.
 	/// Unity-free and fixed, so the route check can verify it and plot it.
 	/// </summary>
@@ -78,17 +78,6 @@ namespace HalfGripSantasWorkshop
 			Scenery.BakeryFacade, Scenery.MarketStall, Scenery.ToyShopFacade, Scenery.VillageLantern, Scenery.PostOfficeFacade,
 			Scenery.ChristmasTree, Scenery.ToyShopFacade, Scenery.CandyCane, Scenery.BakeryFacade, Scenery.PostOfficeFacade,
 		};
-		private static readonly Scenery[] Street =
-		{
-			Scenery.GingerbreadCottage, Scenery.VillageLantern, Scenery.BakeryFacade, Scenery.MintCottage, Scenery.FenceSection,
-			Scenery.PlumCottage, Scenery.VillageLantern, Scenery.PostOfficeFacade, Scenery.ChristmasTree, Scenery.ToyShopFacade,
-			Scenery.MintCottage, Scenery.PresentPallet,
-		};
-		private static readonly Scenery[] Shore =
-		{
-			Scenery.GingerbreadCottage, Scenery.SnowyFir, Scenery.PlumCottage, Scenery.ChristmasTree, Scenery.MintCottage,
-			Scenery.SnowyFir, Scenery.MintCandyCane,
-		};
 		private static readonly Scenery[] ToyWorks =
 		{
 			Scenery.VillageLantern, Scenery.CandyCane, Scenery.VillageLantern, Scenery.PresentPallet, Scenery.VillageLantern,
@@ -116,7 +105,6 @@ namespace HalfGripSantasWorkshop
 				Dress(row, result);
 			}
 			Lamps(CourseLayout.PoleLoop, result);
-			Lamps(CourseLayout.VillageLoop, result);
 			Scatter(result);
 			return result;
 		}
@@ -130,13 +118,9 @@ namespace HalfGripSantasWorkshop
 				yield return new Row { Leg = CourseLayout.ArcticToPole, Side = side, Palette = Ice, GapMin = 12f, GapMax = 60f, SetbackMin = 10f, SetbackMax = 40f, Jitter = 60f, ScaleMax = 3f };
 				yield return new Row { Leg = CourseLayout.PoleLoop, Side = side, Palette = Shops, GapMin = 3f, GapMax = 10f, SetbackMin = 6f, SetbackMax = 9f };
 				yield return new Row { Leg = CourseLayout.PoleToVillage, Side = side, Palette = ToyWorks, GapMin = 22f, GapMax = 40f, SetbackMin = 4f, SetbackMax = 7f };
-				yield return new Row { Leg = CourseLayout.VillageLoop, Side = side, Palette = Street, GapMin = 3f, GapMax = 9f, SetbackMin = 6f, SetbackMax = 10f };
 				yield return new Row { Leg = CourseLayout.VillageToLake, Side = side, Palette = ToyWorks, GapMin = 26f, GapMax = 34f, SetbackMin = 4f, SetbackMax = 5f };
 				yield return new Row { Leg = CourseLayout.Exit, To = CourseLayout.FinishLocal - 120f, Side = side, Palette = Ice, GapMin = 12f, GapMax = 60f, SetbackMin = 10f, SetbackMax = 40f, Jitter = 60f, ScaleMax = 3f };
 			}
-			// Frozen Lake turns mostly left: ice on the lake inside, cottages and firs along the outer shore.
-			yield return new Row { Leg = CourseLayout.LakeLoop, Side = Left, Palette = Ice, GapMin = 8f, GapMax = 45f, SetbackMin = 8f, SetbackMax = 30f, Jitter = 45f, ScaleMax = 2.6f };
-			yield return new Row { Leg = CourseLayout.LakeLoop, Side = Right, Palette = Shore, GapMin = 6f, GapMax = 18f, SetbackMin = 7f, SetbackMax = 14f };
 		}
 
 		/// <summary>Landmarks placed by hand: the Pole plaza, the Village square, the factory front and the station.</summary>
@@ -222,7 +206,7 @@ namespace HalfGripSantasWorkshop
 		internal const float LampSetback = 4.9f;
 
 		/// <summary>
-		/// Open World's decorated street lamps down the kerbs of the two town loops, on alternating sides, after the shopfronts so
+		/// Open World's decorated street lamps down the North Pole kerbs, on alternating sides, after the shopfronts so
 		/// they only fill the pads in front of them. Each lamp's front points left of the direction of travel, so its wreath (on
 		/// the lamp's own left) faces the oncoming cars on either kerb. Junctions and tight inside bends drop out on clearance.
 		/// </summary>
@@ -234,7 +218,7 @@ namespace HalfGripSantasWorkshop
 			{
 				int side = index % 2 == 0 ? 1 : -1;
 				var (x, z, dx, dz) = Frame(leg, along);
-				float offset = (legIndex == CourseLayout.VillageLoop ? CourseWallPlan.SceneryClearance : RoadHalfWidth) + LampSetback;
+				float offset = RoadHalfWidth + LampSetback;
 				float px = x + dz * side * offset, pz = z - dx * side * offset;
 				TryPlace(result, Scenery.StreetLamp, px, pz, Yaw(-dz, dx), true, 3.5f, 1f, 0.3f);
 			}

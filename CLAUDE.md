@@ -291,6 +291,14 @@ differs. It doesn't compile (no game DLLs there): run `tools/check.sh` before th
 
 ## Status (keep current)
 
+**Christmas village frontage (0.0.99-dev).** The owner asked for a continuous backlot-style Christmas village along
+Village Streets and Frozen Lake, with short walls and fenced yards between shops. The generated facade modules join the
+clipped road edge through bends, forks, and merges. They use gabled and stepped roofs, lit windows and signboards, awnings,
+wreaths, garlands, and short courtyard fences and gateposts. Visual meshes are culled in local groups. The joined low-friction
+collision face stays at the frontage. Routecheck measured all 20,854 game units of frontage: 631 shops and 88 single-bay yards.
+Both 0.419 compiles, the boss sim, and route check passed. Reviewed the [offline render](docs/christmas-village-frontage.jpg).
+The [live check](docs/TESTING.md#christmas-village-frontage-0099-dev) covers contact, lighting, and frame pacing.
+
 **Finale frame pacing (0.0.98-dev).** The owner reported a sharp FPS drop near the trailer's roof ice or the ice walls.
 The 0.0.97-dev log places roof cover activation between 337.4 and 339.4 s and shows subsequent ally hits, with no frame
 timings. The roof slab's mesh is created at load and now skips shadow casting. Settled roof poses reuse their baked shot

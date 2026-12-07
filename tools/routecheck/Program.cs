@@ -352,10 +352,10 @@ Require(dressing.Count is > 1500 and < 4000, $"Unexpected amount of dressing ({d
 		Require(v.x >= box.X0 && v.x <= box.X1 && v.z >= box.Z0 && v.z <= box.Z1 && v.y <= StreetLampMesh.PostHeight + 0.01f,
 			$"The street lamp reaches past its footprint at ({v.x:0.00}, {v.y:0.00}, {v.z:0.00}).");
 	}
-	foreach (int legIndex in new[] { CourseLayout.PoleLoop, CourseLayout.VillageLoop })
+	foreach (int legIndex in new[] { CourseLayout.PoleLoop })
 	{
 		CourseLeg town = legs[legIndex];
-		float limit = legIndex == CourseLayout.VillageLoop ? 43f : 30f;
+		const float limit = 30f;
 		int count = dressing.Count(p => p.Piece == Scenery.StreetLamp && Enumerable.Range(0, town.X.Length)
 			.Any(i => (town.X[i] - p.X) * (town.X[i] - p.X) + (town.Z[i] - p.Z) * (town.Z[i] - p.Z) < limit * limit));
 		Require(count * 3 >= town.Length / (DressingPlan.LampSpacing * 0.5f), $"Too few street lamps fit along {town.Name} ({count}).");
@@ -398,23 +398,27 @@ foreach (bool lake in new[] { false, true })
 	}
 }
 
+foreach (bool lake in new[] { false, true })
 {
-	var (gardenSurfaces, gardenContact, baubles) = VillageSnow.Build();
-	float roadHalf = TestRoute.HalfWidth;
-	Require(baubles.Count > 35 && gardenSurfaces[8].Vertices.Count > 50 && gardenSurfaces[6].Vertices.Count > 50,
-		"The Village lost ornaments, fences or storefronts.");
-	foreach (var (center, radius) in baubles)
+	var (chunks, shell, shops, yards) = VillageFacade.Build(lake);
+	float expected = CourseWallPlan.Build(lake).Sum(edge => System.Numerics.Vector2.Distance(edge.A, edge.B));
+	float length = 0f;
+	for (int i = 0; i < shell.Vertices.Count; i += 4)
 	{
-		Require(GardenClearance(center.x, center.z) > roadHalf + radius,
-			$"A Village ornament reaches into a road at {center.x:0},{center.z:0}.");
+		var a = shell.Vertices[i];
+		var b = shell.Vertices[i + 1];
+		length += Vector3.Distance(a, b);
+		Vector3 middle = (a + b) * 0.5f;
+		Require(legs.Min(leg => leg.Nearest(middle.x, middle.z, 0f, leg.Length).Error) >= 29.9f * 29.9f,
+			"A storefront contact face enters a road or junction.");
 	}
-	foreach (var vertex in gardenContact.Vertices.Where((_, i) => i % 12 == 0))
-	{
-		Require(GardenClearance(vertex.x, vertex.z) >= roadHalf, $"A joined snowdrift reaches into a road at {vertex.x:0},{vertex.z:0}.");
-	}
-	Console.WriteLine($"Village snow gardens: {baubles.Count} round ornaments and snowdrift contact clear of the asphalt.");
-
-	float GardenClearance(float x, float z) => MathF.Sqrt(legs.Min(leg => leg.Nearest(x, z, 0f, leg.Length).Error));
+	Require(Math.Abs(length - expected) < expected * 0.0005f,
+		$"Storefronts left a section of the clipped frontage uncovered ({length:0.00} of {expected:0.00}).");
+	Require(shops > 200 && yards > 20 && shops >= yards * 6 &&
+		chunks.Sum(chunk => chunk[VillageFacade.WindowLight].Triangles.Count) > shops * 26 &&
+		chunks.Sum(chunk => chunk[VillageFacade.CourtyardFence].Triangles.Count) > yards * 60,
+		"The storefront rows lost their lit windows or short fenced yards.");
+	Console.WriteLine($"{(lake ? "Frozen Lake" : "Village Streets")} facade: {shops} shops, {yards} yards and {length:0} units of continuous frontage.");
 }
 
 // Arctic start: the ice wall stands between the parked truck and the grid, covers the road, keeps off the dressing, breaks
