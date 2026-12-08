@@ -61,6 +61,29 @@ stand: don't reopen them.
   with host and guest as targets. Check the warning, the visible ice or frost, and the intended movement or grip effect and
   recovery. The short playtest did not establish whether these attacks have the same problem.
 
+**Playtest details.** All barrels looked red to the guest. The guest may also have missed ammo pickups. That part is
+unconfirmed. The guest's car did not slow during the pass, and the owner does not recall a warning.
+
+The Multiplayer mod's [ModBus](https://github.com/4l3x4nd3r0/HalfGripMods/blob/main/mods/Multiplayer/src/ModBus.cs)
+forwards Workshop's raw payload and sender ID. The [RemoteCar](https://github.com/4l3x4nd3r0/HalfGripMods/blob/main/mods/Multiplayer/src/RemoteCar.cs)
+stand-in carries the peer ID and interpolates the remote car's position. The gameplay messages and effects live in Workshop.
+
+- **Barrel diagnosis.** `BossRoom.Write/Read(AttackCue)` already carries both barrel kinds. The guest sets the skin and
+  pickup rules from that cue. `BossChase.ReadRoom` can discard a cue when the guest is in the wrong phase or the cue is
+  too old. Neither the regular snapshot nor barrel motion packets can reconstruct the missed type or spawn. A subsequent
+  barrel launch also starts its local roll and fuse timer at zero even when the guest accepts the cue after release.
+  Compare host and guest by attack sequence, type, release time, and ammo claim. Check whether the guest is missing
+  the blue barrels, rendering them incorrectly, or reaching a barrel that the host already settled. Plan to resync
+  active barrels from the host, including each paired type, release time, and whether the barrel was picked up or burst.
+- **Front-pass diagnosis.** The host selects a target from its view of the remote stand-in and sends the target peer,
+  sequence, and age in `BossSnapshot`. `ObserveFrontRam` records the sequence even if the guest cannot react when it
+  first sees the cue, so later snapshots for that same ram cannot start the warning or freeze. The host can also abort
+  during the warning window based on the stand-in's projected lead. Trace target selection and abort on the host,
+  then peer ID, lead, and cue acceptance on the guest. Allow the targeted guest to accept a still-active ram once
+  eligible while honoring host cancellation. The exact reason the playtest missed the freeze is open.
+- **Other ice attacks.** Frost bolts, walls, and the Yeti's slick use the attack cue and check effects locally on the
+  driving machine. Check their cue delivery separately from front-pass rams, which use snapshot state.
+
 [Multiplayer regression checklist](TESTING.md#multiplayer-barrels-and-freeze)
 
 ## Next gameplay pass

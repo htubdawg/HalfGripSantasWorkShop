@@ -17,6 +17,13 @@ Use a two-human room on matching builds. Give the host and guest a turn as the a
 - [ ] Put each driver in the path of a frost bolt, ice wall, Yeti ice slick, and ice-barrel spill. Check the visuals and the
   intended effect and recovery on the affected driver's car.
 
+- [ ] With room messages delayed around a zone change or initial load, compare each active barrel's type, release time,
+  and pickup or burst on both machines. Check that a settled barrel cannot be restored. For the ammo case, leave free
+  gun slots and confirm the guest's rack actually fills.
+- [ ] On a guest front pass, compare the host's selected peer and any abort with the guest's warning and freeze. Include
+  an active cue received while the guest cannot yet react. Check that it takes effect once eligible and an aborted
+  cue does not freeze the driver later.
+
 ## Repeating Santa drops (0.0.107-dev)
 
 - [ ] Keep the final truck alive for two laps. Check that Santa drops one ammo present per lane at the ¼ and ¾ marks of each lap.

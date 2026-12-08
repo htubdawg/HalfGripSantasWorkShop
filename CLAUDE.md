@@ -296,6 +296,12 @@ type for every barrel. The truck's front-pass freeze worked for the host and fai
 in the [plan](docs/PLAN.md#multiplayer-playtest-follow-up) with a [two-human checklist](docs/TESTING.md#multiplayer-barrels-and-freeze).
 The cause of each issue and the behavior of the other Yeti ice attacks on guests still need to be checked.
 
+**Multiplayer report follow-up.** The guest saw red barrels throughout, ammo pickup was uncertain, and the car did not
+slow when passing the truck. The owner does not recall a warning. Source review found that Multiplayer passes Workshop
+payloads through unchanged. Workshop can drop an attack cue without recovering the active barrel, and its guest ram logic
+can consume the sequence before the driver is eligible to react. The [plan](docs/PLAN.md#multiplayer-playtest-follow-up)
+records the evidence and the checks needed to establish the cause in a room.
+
 **Repeating Santa drops (0.0.107-dev).** The owner changed the resupply to the ¼ and ¾ marks of every lap while the
 truck fight is active. Each wave has three presents, one per lane. The first lap keeps its existing start reference.
 The host tracks live waves separately and sends their times and pickup state. Gift IDs stay distinct across laps, so

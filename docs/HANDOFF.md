@@ -10,6 +10,12 @@ replication and the guest freeze path, then check the other Yeti ice attacks ind
 the other attacks on guests are pending. See the [plan](PLAN.md#multiplayer-playtest-follow-up) and
 [two-human checklist](TESTING.md#multiplayer-barrels-and-freeze).
 
+Follow-up from the owner. Guest barrels all appeared red, ammo pickup was uncertain, and the guest car did not slow.
+No warning was recalled. Multiplayer's mod bus forwards the raw payload. Workshop already sends both barrel kinds in
+the attack cue, but its guest can discard that cue and snapshots cannot restore it. The guest's front-pass state also
+consumes a ram sequence before confirming that the car can react. See the [diagnosis](PLAN.md#multiplayer-playtest-follow-up)
+for the packet and targeting checks. These paths were reviewed in source. Live reproduction is pending.
+
 0.0.107-dev drops three ammo presents at the ¼ and ¾ marks of every lap in the final truck fight. Wave-specific
 pickup IDs and host snapshots keep claims separate across laps. Both 0.419 compiles and the boss sim passed. Use
 matching room builds (protocol 39). Next is the [live checklist](TESTING.md#repeating-santa-drops-00107-dev).
