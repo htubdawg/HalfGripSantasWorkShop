@@ -1,8 +1,12 @@
 # Handoff
 
-## Next session (2026-12-07, `gpt-branch-two`)
+## Next session (2026-12-08, `gpt-branch-two`)
 
 For notes-only and documentation-only changes, review the diff and skip compilation, per the owner. See [AGENTS.md](../AGENTS.md).
+
+0.0.106-dev uses free wheel speed for in-gear RPM and CVT ratio during reindeer tows. The final truck has 36 base HP,
+up from 24. The sim verified its new durability and Santa's ¼, ½ and ¾ wave triggers and room state. Both 0.419 compiles
+and the boss sim passed. Room protocol stays 38. Next is the [live checklist](TESTING.md#tow-tachometer-and-final-truck-00106-dev).
 
 0.0.105-dev pairs Village Streets barrel throws, fits the dashboard text to the stock board width, starts the combat
 clock at 6:30 and credits results with actual damage before boss health gates and the truck's wreck. Both 0.419 compiles,

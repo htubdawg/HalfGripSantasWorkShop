@@ -157,7 +157,8 @@ sleigh sparkles were hard to notice. This pass is implemented in 0.0.43–0.0.46
 - **Smooth the tow and align the car with the team (0.0.84-dev).** The pair starts clearing traffic earlier and eases its
   climb and descent. Cars pitch with the flight, bank into the turns and level off for release.
 - **Allow wheelspin during tows (0.0.84-dev).** The player's driven wheels and speed displays use an estimate of free wheel
-  speed from throttle, brakes and gearing while the car is being carried.
+  speed from throttle, brakes and gearing while the car is being carried. The tachometer also uses that wheel speed for
+  in-gear RPM, while neutral runs the stock throttle response.
 
 ## Latest playtest follow-up (2026-12-05)
 
@@ -196,7 +197,9 @@ Live solo and two-player checks are in [TESTING.md](TESTING.md#truck-movement-an
 6. **Workshop boarding scene.** Give the truck a slightly larger lead over the cars on approach and tighten the scene timing so
    drivers spend less time waiting for the Yeti to jump onto the truck.
 7. **Santa's ammo drops.** In the final truck fight, drop three ammo presents at each of the ¼, ½ and ¾ marks of the first lap,
-   for nine presents total.
+   for up to nine presents total. The truck triggers each wave by reaching its mark while the fight is active. Drops
+   start from the later of the fight start or the Frozen Lake loop entrance. Landed presents are single-use, last 26 seconds,
+   and refill an eligible gun rack. Bots with room for ammo can also collect them.
 8. **Truck destruction.** At zero health, have the truck explode, roll over and slide to a stop. Start the wreck with the truck's
    actual velocity at the moment it loses its last health, including if it is destroyed mid-brake-check.
 

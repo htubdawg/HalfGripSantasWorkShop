@@ -6,6 +6,16 @@ the owner's results in `CLAUDE.md`'s Status. See the build sequence in [PLAN.md]
 Setup: HalfGripTools 1.0.6, `SantasWorkshop/` in `<game>\BepInEx\HalfGripMods\`, `Debug.VerboseLog=true` in the mod's cfg. The log is
 `BepInEx\LogOutput.log`.
 
+## Tow tachometer and final truck (0.0.106-dev)
+
+- [ ] In the cockpit during a tow, accelerate in gear, upshift, coast in neutral, rev in neutral, then brake in gear.
+  Check that RPM follows wheelspin and gearing, and returns to normal at touchdown. Repeat with a CVT and in reverse.
+- [ ] Check that the truck's separate health bar takes more damage to empty after the roof Yeti falls. The old 24 base
+  damage should leave about one-third of its new bar. Use the same field size and health scale when comparing.
+- [ ] Keep the truck alive past the three quarter-lap marks. Watch Santa drop one ammo present in each lane per wave.
+  Try a full rack, then collect a landed present with room for ammo. Compare placement and pickup in a room, and verify
+  that further waves stop when the truck is destroyed.
+
 ## Village barrels, HUD and results (0.0.105-dev)
 
 - [ ] In Village Streets, watch the two barrels leave on the same wind-up and roll into separate lanes. Check a mixed pair

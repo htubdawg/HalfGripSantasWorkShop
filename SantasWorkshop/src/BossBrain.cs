@@ -12,7 +12,7 @@ namespace HalfGripSantasWorkshop
 		internal enum Throw { None, AmmoRoll, Underhand, Explosive, IceBarrel, Snow, Ice, BrakeCheck, FrostBolt, IceWall, Cutoff }
 
 		internal const float MaxHealth = 100f;
-		internal const float TruckDurability = 24f;
+		internal const float TruckDurability = 36f;
 		internal const float CrashDuration = TruckFinaleRules.WreckSlideTime + 0.4f;
 		internal const float MinHealthScale = 0.25f;
 		internal const float MaxHealthScale = 4f;

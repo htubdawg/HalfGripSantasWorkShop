@@ -871,26 +871,34 @@ namespace HalfGripSantasWorkshop
 			}
 		}
 
-		// The analog dial and numeric display both read chassis speed in Half Grip 0.419.
+		// The stock gauges and in-gear RPM use forwardSpeed, which is not driven by the tires during a tow.
 		[HarmonyPatch]
-		private static class TowSpeedometer
+		private static class TowDrivetrainSpeed
 		{
 			private static IEnumerable<MethodBase> TargetMethods()
 			{
 				yield return AccessTools.Method(typeof(SpeedDashboard), "Update");
 				yield return AccessTools.Method(typeof(CarLink), "UpdateDials");
+				yield return AccessTools.Method(typeof(CarLink), "Engine");
+				yield return AccessTools.Method(typeof(CarLink), "GetGearing");
+				yield return AccessTools.Method(typeof(CarLink), nameof(CarLink.MatchRevs));
+				yield return AccessTools.Method(typeof(CarLink), "FixedUpdate");
 			}
 
-			private static IEnumerable<CodeInstruction> Transpiler(IEnumerable<CodeInstruction> instructions)
+			private static IEnumerable<CodeInstruction> Transpiler(IEnumerable<CodeInstruction> instructions, MethodBase original)
 			{
 				var speed = AccessTools.Field(typeof(CarControllerNew), nameof(CarControllerNew.forwardSpeed));
-				var read = AccessTools.Method(typeof(TowSpeedometer), nameof(ReadSpeed));
+				var read = AccessTools.Method(typeof(TowDrivetrainSpeed), nameof(ReadSpeed));
+				// In 0.419 the first read in CarLink.FixedUpdate feeds StepCvt. Later reads handle driving and automatic controls.
+				bool firstOnly = original.DeclaringType == typeof(CarLink) && original.Name == "FixedUpdate";
+				bool replaced = false;
 				foreach (var instruction in instructions)
 				{
-					if (instruction.LoadsField(speed))
+					if ((!firstOnly || !replaced) && instruction.LoadsField(speed))
 					{
 						instruction.opcode = OpCodes.Call;
 						instruction.operand = read;
+						replaced = true;
 					}
 					yield return instruction;
 				}

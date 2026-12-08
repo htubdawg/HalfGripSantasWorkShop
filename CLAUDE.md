@@ -291,6 +291,14 @@ differs. It doesn't compile (no game DLLs there): run `tools/check.sh` before th
 
 ## Status (keep current)
 
+**Tow tachometer and final truck (0.0.106-dev).** The owner reported incorrect tachometer readings while being towed
+and asked for more final-phase HP and confirmation of Santa's drops. In 0.419, `CarLink.Engine` and `MatchRevs` use
+chassis speed to set RPM. During a tow they now read the same free-wheel estimate as the speedometer. The CVT uses
+that input for its ratio, and the stock neutral throttle response still drives RPM in neutral. The final truck's base
+durability is 36 HP, up from 24, with the existing field and health scaling. The boss sim confirmed the three distance-based
+waves of three presents and their shared room state. Both 0.419 compiles and the boss sim passed. Room protocol stays 38.
+See the [live checks](docs/TESTING.md#tow-tachometer-and-final-truck-00106-dev).
+
 **Village barrels, HUD and results (0.0.105-dev).** The owner asked for paired Village Streets barrel throws, the
 overflowing dash text shown during the North Pole tow, a 6:30 escape clock, and accurate bot damage. The usual primary
 selection now has an independent second draw for Village barrel attacks. Both launch on the same cue in separate lanes,

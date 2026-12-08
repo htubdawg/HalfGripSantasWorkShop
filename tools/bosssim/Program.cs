@@ -454,7 +454,11 @@ static void CheckTruckFinale()
 	float impactDistance = boss.Distance;
 	Require(impactSpeed < 0.7f * cruise,
 		"The brake check must slow sharply without activating a scripted ram.");
-	Require(boss.Hit(BossBrain.TruckDurability - 1f) && boss.TruckTarget && boss.Health > 0f &&
+	const float PreviousTruckDurability = 24f;
+	Require(boss.ApplyDamage(PreviousTruckDurability) == PreviousTruckDurability && boss.TruckTarget &&
+		Math.Abs(boss.Health - 100f / 3f) < 0.001f,
+		"The old durability should leave the final truck with one-third of its new health.");
+	Require(boss.Hit(BossBrain.TruckDurability - PreviousTruckDurability - 1f) && boss.TruckTarget && boss.Health > 0f &&
 		Math.Abs(boss.ApplyDamage(1.01f) - 1f) < 0.001f &&
 		boss.Phase == BossBrain.State.TruckCrash && !boss.Hit(1f) && boss.Health == 0f,
 		"The shared truck bar failed to trigger exactly one crash.");
