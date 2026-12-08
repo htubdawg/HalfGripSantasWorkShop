@@ -36,8 +36,7 @@ namespace HalfGripSantasWorkshop
 		private ChaseEffects effects;
 		private TruckFinaleScene finale;
 		private bool finaleExploded;
-		private ushort awardedResupply;
-		private readonly float[] nextResupplyClaim = new float[TruckFinaleRules.GiftCount];
+		private readonly Dictionary<int, float> nextResupplyClaim = new Dictionary<int, float>();
 		private RoofMagic magic;
 		private WorkshopAllies allies;
 		private WorkshopProps props;
@@ -563,34 +562,38 @@ namespace HalfGripSantasWorkshop
 			{
 				return;
 			}
-			for (int i = 0; i < TruckFinaleRules.GiftCount; i++)
+			for (int wave = 0; wave < brain.ResupplyWaves.Count; wave++)
 			{
-				if (vulnerable != null && !rescue.PlayerInTow && finale.NearGift(brain, i, player.rb.position, 5.5f))
+				int first = brain.ResupplyWaves[wave].Index * TruckFinaleRules.GiftsPerWave;
+				for (int i = first; i < first + TruckFinaleRules.GiftsPerWave; i++)
 				{
-					if (role != Role.Follower && BarrelAmmo.Refill(vulnerable, null, out _) > 0)
+					if (vulnerable != null && !rescue.PlayerInTow && finale.NearGift(brain, i, player.rb.position, 5.5f))
 					{
-						finale.Collect(i);
-						TextController.EnqueueRandomText(0.75f, Loc.T("Ammo!"));
+						if (role != Role.Follower && BarrelAmmo.Refill(vulnerable, null, out _) > 0)
+						{
+							brain.CollectGift(i);
+							TextController.EnqueueRandomText(0.75f, Loc.T("Ammo!"));
+							continue;
+						}
+						if (role == Role.Follower && (!nextResupplyClaim.TryGetValue(i, out float nextClaim) || Clock >= nextClaim) && BarrelAmmo.CanRefill(vulnerable))
+						{
+							nextResupplyClaim[i] = Clock + 0.55f;
+							Mod.Wire.SendToHost(BossRoom.Resupply(i));
+						}
+					}
+					if (role == Role.Follower)
+					{
 						continue;
 					}
-					if (role == Role.Follower && Clock >= nextResupplyClaim[i] && BarrelAmmo.CanRefill(vulnerable))
+					foreach (EnemyController ally in realCars)
 					{
-						nextResupplyClaim[i] = Clock + 0.55f;
-						Mod.Wire.SendToHost(BossRoom.Resupply(i));
-					}
-				}
-				if (role == Role.Follower)
-				{
-					continue;
-				}
-				foreach (EnemyController ally in realCars)
-				{
-					CarControllerNew car = ally.carController;
-					if (ally.alive && car != null && car.rb != null && !rescue.InTow(car) &&
-						finale.NearGift(brain, i, car.rb.position, 5.5f) && allies.RefillFromGift(ally))
-					{
-						finale.Collect(i);
-						break;
+						CarControllerNew car = ally.carController;
+						if (ally.alive && car != null && car.rb != null && !rescue.InTow(car) &&
+							finale.NearGift(brain, i, car.rb.position, 5.5f) && allies.RefillFromGift(ally))
+						{
+							brain.CollectGift(i);
+							break;
+						}
 					}
 				}
 			}
@@ -605,16 +608,15 @@ namespace HalfGripSantasWorkshop
 					if (human.Peer == from && human.Seen && human.Car != null &&
 						finale.NearGift(brain, index, human.Car.transform.position, 26f))
 					{
-						finale.Collect(index);
+						brain.CollectGift(index);
 						Mod.Wire.Send(message, from);
 						return;
 					}
 				}
 			}
-			else if (role == Role.Follower && from == Net.HostId && nextResupplyClaim[index] > 0f && (awardedResupply & (1 << index)) == 0)
+			else if (role == Role.Follower && from == Net.HostId && nextResupplyClaim.Remove(index))
 			{
-				awardedResupply |= (ushort)(1 << index);
-				finale.Collect(index);
+				brain.CollectGift(index);
 				CarLink link = manager.playerCarlink;
 				if (link != null && link.hp > 0f && BarrelAmmo.Refill(link, null, out _) > 0)
 				{
@@ -1221,7 +1223,6 @@ namespace HalfGripSantasWorkshop
 			snapshot.HitchRoll = hitch.z;
 			snapshot.Tow = phaseTow;
 			snapshot.Gifts = props.Capture();
-			snapshot.ResupplyTaken = finale.Taken;
 			snapshot.Wreck = wreck;
 			snapshot.TruckIce = finale.CaptureIce();
 			return snapshot;
@@ -2232,7 +2233,7 @@ namespace HalfGripSantasWorkshop
 			}
 			phaseTow = snapshot.Tow;
 			props.Follow(snapshot.Gifts);
-			finale.Follow(snapshot.ResupplyTaken, snapshot.TruckIce);
+			finale.FollowIce(snapshot.TruckIce);
 			if (!haveState)
 			{
 				haveState = true;

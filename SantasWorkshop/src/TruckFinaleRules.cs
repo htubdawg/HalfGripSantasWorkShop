@@ -5,8 +5,7 @@ namespace HalfGripSantasWorkshop
 	/// <summary>The truck phase's common flight, drop and pickup timing.</summary>
 	internal static class TruckFinaleRules
 	{
-		internal const int GiftCount = 9;
-		internal const int WaveCount = 3;
+		internal const int GiftsPerWave = 3;
 		internal const float FlightTime = 2.3f;
 		internal const float GiftFallTime = 0.95f;
 		internal const float GiftLife = 26f;
@@ -18,7 +17,7 @@ namespace HalfGripSantasWorkshop
 			IceStartHalfWidth + (IceMaxHalfWidth - IceStartHalfWidth) * Math.Max(0f, age / 60f);
 		internal const float IceGrip = 0.16f;
 
-		internal static float WaveDistance(float start, float lapLength, int wave) => start + lapLength * (wave + 1) / 4f;
+		internal static float WaveDistance(float start, float lapLength, int wave) => start + lapLength * (0.25f + wave * 0.5f);
 
 		internal static float FlightDistance(float mark, float age) => mark - GiftLead + age * SleighSpeed;
 
@@ -28,7 +27,7 @@ namespace HalfGripSantasWorkshop
 			return 19f + 32f * fromDropHeight * fromDropHeight;
 		}
 
-		internal static float GiftLane(int index) => (index % 3 - 1) * 11f;
+		internal static float GiftLane(int index) => (index % GiftsPerWave - 1) * 11f;
 
 		internal const float WreckSlideTime = 2.8f;
 
@@ -38,6 +37,22 @@ namespace HalfGripSantasWorkshop
 			float time = Math.Clamp(age, 0f, WreckSlideTime);
 			return time * (1f - time / (2f * WreckSlideTime));
 		}
+	}
+
+	/// <summary>A numbered flyover and the pickups claimed from it. IDs stay distinct across laps.</summary>
+	internal readonly struct ResupplyWave
+	{
+		internal readonly int Index;
+		internal readonly float DroppedAt;
+		internal readonly byte Taken;
+
+		internal ResupplyWave(int index, float droppedAt, byte taken = 0) =>
+			(Index, DroppedAt, Taken) = (index, droppedAt, taken);
+
+		internal bool GiftTaken(int gift) => (Taken & (1 << (gift % TruckFinaleRules.GiftsPerWave))) != 0;
+
+		internal ResupplyWave TakeGift(int gift) =>
+			new ResupplyWave(Index, DroppedAt, (byte)(Taken | (1 << (gift % TruckFinaleRules.GiftsPerWave))));
 	}
 
 	internal readonly struct TruckWreck

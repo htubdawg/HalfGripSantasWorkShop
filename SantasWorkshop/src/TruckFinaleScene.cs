@@ -12,7 +12,8 @@ namespace HalfGripSantasWorkshop
 		private const float IceMaxJoin = 18f;
 		private const float IceHeight = 0.07f;
 		private const float IceReach = IceMaxJoin + TruckFinaleRules.IceMaxHalfWidth;
-		private readonly Transform[] gifts = new Transform[TruckFinaleRules.GiftCount];
+		private readonly List<Transform> gifts = new List<Transform>(2 * TruckFinaleRules.GiftsPerWave);
+		private Material giftWrap, giftRibbon;
 		private readonly List<IceSample> trail = new List<IceSample>(128);
 		private readonly List<Vector3> vertices = new List<Vector3>(512);
 		private readonly List<int> indices = new List<int>(768);
@@ -24,7 +25,6 @@ namespace HalfGripSantasWorkshop
 		private float lastIceDistance;
 		private bool hasIce, iceDirty;
 		private float newestIce = float.NegativeInfinity;
-		internal ushort Taken { get; private set; }
 
 		private struct IceSample
 		{
@@ -37,18 +37,9 @@ namespace HalfGripSantasWorkshop
 			path = route;
 			iceSurface = new TruckIceSurface(road);
 			cube = WorkshopProps.UnitCube();
-			Material wrap = effects.Paint(shader, new Color(0.10f, 0.53f, 0.30f), 0.35f);
-			Material ribbon = effects.Paint(shader, new Color(1f, 0.69f, 0.14f), 1.2f);
-			for (int i = 0; i < gifts.Length; i++)
-			{
-				Transform present = new GameObject("Santa's ammo present").transform;
-				present.SetParent(transform, false);
-				WorkshopProps.Cube(present, cube, wrap, Vector3.zero, new Vector3(3.3f, 2.4f, 3.1f));
-				WorkshopProps.Cube(present, cube, ribbon, Vector3.zero, new Vector3(0.48f, 2.46f, 3.16f));
-				WorkshopProps.Cube(present, cube, ribbon, Vector3.zero, new Vector3(3.36f, 2.46f, 0.48f));
-				gifts[i] = present;
-				present.gameObject.SetActive(false);
-			}
+			giftWrap = effects.Paint(shader, new Color(0.10f, 0.53f, 0.30f), 0.35f);
+			giftRibbon = effects.Paint(shader, new Color(1f, 0.69f, 0.14f), 1.2f);
+			for (int i = 0; i < TruckFinaleRules.GiftsPerWave; i++) AddGift();
 			BuildSleigh(folder, shader);
 
 			ice = new Mesh { name = "Truck ice trail" };
@@ -57,6 +48,17 @@ namespace HalfGripSantasWorkshop
 			var renderer = gameObject.AddComponent<MeshRenderer>();
 			renderer.sharedMaterial = effects.Paint(shader, new Color(0.35f, 0.70f, 0.87f), 0.75f);
 			renderer.shadowCastingMode = ShadowCastingMode.Off;
+		}
+
+		private void AddGift()
+		{
+			Transform present = new GameObject("Santa's ammo present").transform;
+			present.SetParent(transform, false);
+			WorkshopProps.Cube(present, cube, giftWrap, Vector3.zero, new Vector3(3.3f, 2.4f, 3.1f));
+			WorkshopProps.Cube(present, cube, giftRibbon, Vector3.zero, new Vector3(0.48f, 2.46f, 3.16f));
+			WorkshopProps.Cube(present, cube, giftRibbon, Vector3.zero, new Vector3(3.36f, 2.46f, 0.48f));
+			gifts.Add(present);
+			present.gameObject.SetActive(false);
 		}
 
 		private void BuildSleigh(string folder, Shader shader)
@@ -90,17 +92,13 @@ namespace HalfGripSantasWorkshop
 		internal void Resupply(BossBrain brain)
 		{
 			float age = brain.FinaleAge;
-			int wave = 0;
-			for (int next = 1; next < TruckFinaleRules.WaveCount && brain.GiftDrop(next) > 0f; next++)
-			{
-				wave = next;
-			}
-			float dropTime = brain.GiftDrop(wave);
-			float flightAge = age - dropTime;
-			bool flying = sleigh != null && brain.TruckTarget && dropTime > 0f && flightAge < TruckFinaleRules.FlightTime;
+			var waves = brain.ResupplyWaves;
+			ResupplyWave latest = waves.Count > 0 ? waves[waves.Count - 1] : default;
+			float flightAge = age - latest.DroppedAt;
+			bool flying = sleigh != null && brain.TruckTarget && waves.Count > 0 && flightAge < TruckFinaleRules.FlightTime;
 			if (flying)
 			{
-				var road = path.Sample(TruckFinaleRules.FlightDistance(brain.GiftMark(wave), flightAge));
+				var road = path.Sample(TruckFinaleRules.FlightDistance(brain.GiftMark(latest.Index), flightAge));
 				float y = TruckFinaleRules.FlightHeight(flightAge);
 				const float LookAhead = 0.1f;
 				sleigh.transform.SetPositionAndRotation(road.Point + Vector3.up * y,
@@ -118,43 +116,43 @@ namespace HalfGripSantasWorkshop
 				sleigh.gameObject.SetActive(false);
 			}
 
-			for (int i = 0; i < gifts.Length; i++)
+			int used = 0;
+			foreach (ResupplyWave wave in waves)
 			{
-				float drop = brain.GiftDrop(i / 3);
-				float giftAge = age - drop;
-				bool shown = brain.TruckTarget && drop > 0f && giftAge <= TruckFinaleRules.GiftFallTime + TruckFinaleRules.GiftLife &&
-					(Taken & (1 << i)) == 0;
-				if (shown)
+				float giftAge = age - wave.DroppedAt;
+				if (!brain.TruckTarget || giftAge > TruckFinaleRules.GiftFallTime + TruckFinaleRules.GiftLife) continue;
+				for (int lane = 0; lane < TruckFinaleRules.GiftsPerWave; lane++)
 				{
+					if (wave.GiftTaken(lane)) continue;
+					if (used == gifts.Count) AddGift();
+					Transform gift = gifts[used++];
 					float fall = Mathf.Clamp01(giftAge / TruckFinaleRules.GiftFallTime);
 					float height = Mathf.Lerp(TruckFinaleRules.FlightHeight(0f) - 1f, 1.24f, fall * fall);
-					var road = path.Sample(brain.GiftMark(i / 3) - TruckFinaleRules.GiftLead * (1f - fall), TruckFinaleRules.GiftLane(i) * fall);
-					gifts[i].SetPositionAndRotation(road.Point + Vector3.up * height,
+					var road = path.Sample(brain.GiftMark(wave.Index) - TruckFinaleRules.GiftLead * (1f - fall), TruckFinaleRules.GiftLane(lane) * fall);
+					gift.SetPositionAndRotation(road.Point + Vector3.up * height,
 						Quaternion.LookRotation(road.Forward) * Quaternion.Euler(0f, 45f + 120f * fall, 30f * Mathf.Sin(fall * Mathf.PI)));
+					if (!gift.gameObject.activeSelf) gift.gameObject.SetActive(true);
 				}
-				if (gifts[i].gameObject.activeSelf != shown)
-				{
-					gifts[i].gameObject.SetActive(shown);
-				}
+			}
+			for (int i = used; i < gifts.Count; i++)
+			{
+				if (gifts[i].gameObject.activeSelf) gifts[i].gameObject.SetActive(false);
 			}
 		}
 
-		internal bool NearGift(BossBrain brain, int index, Vector3 car, float range)
+		internal bool NearGift(BossBrain brain, int gift, Vector3 car, float range)
 		{
-			if (!brain.TruckTarget || index < 0 || index >= gifts.Length || (Taken & (1 << index)) != 0)
+			if (!brain.TruckTarget || !brain.TryGiftWave(gift, out ResupplyWave wave) || wave.GiftTaken(gift))
 			{
 				return false;
 			}
-			float drop = brain.GiftDrop(index / 3);
-			float age = brain.FinaleAge - drop;
-			if (drop <= 0f || age < TruckFinaleRules.GiftFallTime || age > TruckFinaleRules.GiftFallTime + TruckFinaleRules.GiftLife)
+			float age = brain.FinaleAge - wave.DroppedAt;
+			if (age < TruckFinaleRules.GiftFallTime || age > TruckFinaleRules.GiftFallTime + TruckFinaleRules.GiftLife)
 			{
 				return false;
 			}
-			return (car - path.Sample(brain.GiftMark(index / 3), TruckFinaleRules.GiftLane(index)).Point).sqrMagnitude <= range * range;
+			return (car - path.Sample(brain.GiftMark(wave.Index), TruckFinaleRules.GiftLane(gift)).Point).sqrMagnitude <= range * range;
 		}
-
-		internal void Collect(int index) => Taken |= (ushort)(1 << index);
 
 		internal TruckIcePoint[] CaptureIce()
 		{
@@ -171,9 +169,8 @@ namespace HalfGripSantasWorkshop
 			return points;
 		}
 
-		internal void Follow(ushort taken, TruckIcePoint[] points)
+		internal void FollowIce(TruckIcePoint[] points)
 		{
-			Taken |= taken;
 			foreach (TruckIcePoint point in points)
 			{
 				if (point.At > newestIce)

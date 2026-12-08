@@ -410,37 +410,49 @@ static void CheckTruckFinale()
 	}
 	Require(rams >= 2 && boss.Health == 100f, "The truck failed to attack on its own or lost health as it drove.");
 	float lap = boss.Course.Legs[CourseLayout.LakeLoop].Length;
-	Require(boss.GiftDrops == default && Math.Abs(boss.GiftMark(1) - boss.GiftMark(0) - lap / 4f) < 0.01f &&
-		Math.Abs(boss.GiftMark(2) - boss.GiftMark(1) - lap / 4f) < 0.01f,
-		"Santa's drops did not start pending or were not spaced at quarter-lap intervals.");
-	for (int wave = 0; wave < TruckFinaleRules.WaveCount; wave++)
+	float lakeEntry = boss.ZoneStart(BossBrain.Zone.Finale) + boss.Course.Legs[CourseLayout.VillageToLake].Length -
+		CourseLayout.HallLocal - WorkshopStageLayout.Exit;
+	float resupplyStart = Math.Max(start, lakeEntry);
+	Require(boss.ResupplyWaves.Count == 0, "Santa dropped a wave before the first quarter-lap mark.");
+	for (int wave = 0; wave < 6; wave++)
 	{
-		while (boss.Distance < boss.GiftMark(wave))
+		float expected = resupplyStart + lap * (wave / 2 + (wave % 2 == 0 ? 0.25f : 0.75f));
+		Require(Math.Abs(boss.GiftMark(wave) - expected) < 0.01f, "Santa's drops moved off the quarter and three-quarter marks.");
+		int firstGift = wave * TruckFinaleRules.GiftsPerWave;
+		while (boss.Distance < expected && boss.TruckTarget)
 		{
-			Require(boss.GiftDrop(wave) == 0f, "Santa dropped ammo early.");
+			Require(!boss.TryGiftWave(firstGift, out _), "Santa dropped ammo early.");
 			boss.Tick(Tick, boss.Distance - 100f, boss.Distance - 100f, 90f);
 		}
-		Require(boss.GiftDrop(wave) == boss.FinaleAge, "Santa missed a quarter-lap drop.");
-		for (int lane = 0; lane < 3; lane++)
+		Require(boss.TryGiftWave(firstGift, out ResupplyWave spawned) && spawned.DroppedAt == boss.FinaleAge && spawned.Taken == 0,
+			"Santa missed a repeat drop or carried a claim over from an earlier wave.");
+		for (int lane = 0; lane < TruckFinaleRules.GiftsPerWave; lane++)
 		{
-			int index = wave * 3 + lane;
-			Require(TruckFinaleRules.GiftLane(index) == (lane - 1) * 11f &&
-				BossRoom.ReadResupply(BossRoom.Resupply(index), out int copy) && copy == index,
-				"Santa did not drop one claimable present in each lane.");
+			int gift = firstGift + lane;
+			Require(TruckFinaleRules.GiftLane(gift) == (lane - 1) * 11f &&
+				BossRoom.ReadResupply(BossRoom.Resupply(gift), out int copy) && copy == gift,
+				"Santa did not drop one uniquely identified present per lane.");
 		}
+		boss.CollectGift(firstGift);
 	}
-	Require(!BossRoom.ReadResupply(BossRoom.Resupply(TruckFinaleRules.GiftCount), out _), "An out-of-range gift claim was accepted.");
+	Require(!boss.TryGiftWave(0, out _) && !BossRoom.ReadResupply(BossRoom.Resupply(-1), out _),
+		"An expired or invalid gift was still claimable.");
+	int latestGift = 5 * TruckFinaleRules.GiftsPerWave;
 	var snapshot = boss.Capture(boss.Elapsed);
-	snapshot.ResupplyTaken = 0b101;
 	snapshot.TruckIce = new[] { new TruckIcePoint(snapshot.Clock - 0.1f, 100f, 400f, 1f, 0f, TruckFinaleRules.IceHalfWidth(30f)) };
 	Require(BossRoom.Read(BossRoom.Write(snapshot), out BossSnapshot received) && received.FinaleDistance == start &&
-		received.FinaleAge == snapshot.FinaleAge && received.GiftDrops == snapshot.GiftDrops && received.ResupplyTaken == snapshot.ResupplyTaken &&
-		received.TruckIce.SequenceEqual(snapshot.TruckIce),
-		"The follower received different resupply timing, collected gifts or ice width.");
+		received.FinaleAge == snapshot.FinaleAge && received.ResupplyWaves.SequenceEqual(snapshot.ResupplyWaves) &&
+		received.TruckIce.SequenceEqual(snapshot.TruckIce), "The follower received different resupply timing, claims or ice width.");
 	var follower = new BossBrain(new LoopCourse(), 19);
 	follower.Follow(received, 0.2f);
-	Require(follower.TruckTarget && follower.RoofDefeated && follower.FinaleAge > snapshot.FinaleAge && follower.GiftDrops == boss.GiftDrops,
-		"A late-loading follower did not receive the new target and flight clock.");
+	Require(follower.TruckTarget && follower.RoofDefeated && follower.FinaleAge > snapshot.FinaleAge &&
+		follower.TryGiftWave(latestGift, out ResupplyWave followed) && followed.GiftTaken(latestGift),
+		"A late-loading follower did not receive the current wave and its claims.");
+	follower.CollectGift(latestGift + 1);
+	follower.Follow(received, 0.2f);
+	Require(follower.TryGiftWave(latestGift, out followed) && followed.GiftTaken(latestGift + 1),
+		"A snapshot predating a pickup receipt made a claimed gift available again.");
+
 	Require(BossRoom.ReadShot(BossRoom.Shot(5, BossBrain.Zone.Finale, BossBrain.State.TruckFight, 8f),
 		out int shot, out var zone, out var phase, out float damage) && shot == 5 && zone == BossBrain.Zone.Finale &&
 		phase == BossBrain.State.TruckFight && damage == 8f, "The gun claim lost its truck target.");
@@ -460,7 +472,7 @@ static void CheckTruckFinale()
 		"The old durability should leave the final truck with one-third of its new health.");
 	Require(boss.Hit(BossBrain.TruckDurability - PreviousTruckDurability - 1f) && boss.TruckTarget && boss.Health > 0f &&
 		Math.Abs(boss.ApplyDamage(1.01f) - 1f) < 0.001f &&
-		boss.Phase == BossBrain.State.TruckCrash && !boss.Hit(1f) && boss.Health == 0f,
+		boss.Phase == BossBrain.State.TruckCrash && !boss.Hit(1f) && boss.Health == 0f && boss.ResupplyWaves.Count == 0,
 		"The shared truck bar failed to trigger exactly one crash.");
 	var wreckState = boss.Capture(boss.Elapsed);
 	wreckState.Wreck = new TruckWreck(25f, 0f, 11f, 35f, 6f, 14f);

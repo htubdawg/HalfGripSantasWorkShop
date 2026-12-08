@@ -291,6 +291,13 @@ differs. It doesn't compile (no game DLLs there): run `tools/check.sh` before th
 
 ## Status (keep current)
 
+**Repeating Santa drops (0.0.107-dev).** The owner changed the resupply to the ¼ and ¾ marks of every lap while the
+truck fight is active. Each wave has three presents, one per lane. The first lap keeps its existing start reference.
+The host tracks live waves separately and sends their times and pickup state. Gift IDs stay distinct across laps, so
+a late claim or receipt refers to its original gift. Both 0.419 compiles and the boss sim passed, including three laps
+of drops, expiry, pickup receipts, room snapshots and stopping at truck destruction. Room protocol is 39.
+See the [live checks](docs/TESTING.md#repeating-santa-drops-00107-dev).
+
 **Tow tachometer and final truck (0.0.106-dev).** The owner reported incorrect tachometer readings while being towed
 and asked for more final-phase HP and confirmation of Santa's drops. In 0.419, `CarLink.Engine` and `MatchRevs` use
 chassis speed to set RPM. During a tow they now read the same free-wheel estimate as the speedometer. The CVT uses

@@ -87,8 +87,8 @@ sleigh sparkles were hard to notice. This pass is implemented in 0.0.43–0.0.46
   and the pack targets the truck. The truck mainly attacks by ramming and wrecking cars. It leaves a short-lived strip of ice
   behind it throughout the phase. It starts at half its original width and grows to two-thirds of the road after one minute.
   The trail stays within the asphalt. Depleting the truck's HP triggers its crash and explosion,
-  then the Arctic reward. P6 starts at zero roof HP. The new bar represents 24 base damage before the existing per-pack and
-  configuration scales. Santa flies in for the first 7.8 seconds and drops three waves of presents across the three lanes. The
+  then the Arctic reward. P6 starts at zero roof HP. The truck has 36 base HP before the existing per-pack and configuration
+  scales. Santa drops three presents across the lanes at the ¼ and ¾ marks of each lap during the fight. The
   ice fades after 2.8 seconds. The truck's crash lasts 1.35 seconds. The reindeer then tow each player along the rest of
   their current lap to just before the Arctic exit turnoff.
 
@@ -196,9 +196,9 @@ Live solo and two-player checks are in [TESTING.md](TESTING.md#truck-movement-an
 5. **Truck brake check.** Have the truck brake sharply and let the game's normal physics handle collisions.
 6. **Workshop boarding scene.** Give the truck a slightly larger lead over the cars on approach and tighten the scene timing so
    drivers spend less time waiting for the Yeti to jump onto the truck.
-7. **Santa's ammo drops.** In the final truck fight, drop three ammo presents at each of the ¼, ½ and ¾ marks of the first lap,
-   for up to nine presents total. The truck triggers each wave by reaching its mark while the fight is active. Drops
-   start from the later of the fight start or the Frozen Lake loop entrance. Landed presents are single-use, last 26 seconds,
+7. **Santa's ammo drops.** In the final truck fight, drop three ammo presents at the ¼ and ¾ marks of every lap.
+   The truck triggers each wave by reaching its mark while the fight is active. The first lap starts from the later of
+   the fight start or the Frozen Lake loop entrance. Landed presents are single-use, last 26 seconds,
    and refill an eligible gun rack. Bots with room for ammo can also collect them.
 8. **Truck destruction.** At zero health, have the truck explode, roll over and slide to a stop. Start the wreck with the truck's
    actual velocity at the moment it loses its last health, including if it is destroyed mid-brake-check.

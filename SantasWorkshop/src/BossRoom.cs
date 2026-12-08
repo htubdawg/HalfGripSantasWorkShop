@@ -15,9 +15,8 @@ namespace HalfGripSantasWorkshop
 		public int FieldCars;
 		public bool TruckGone;
 		public float RoofCoverAge, FinaleAge, FinaleDistance, CrashAge;
-		public (float First, float Second, float Third) GiftDrops;
+		public ResupplyWave[] ResupplyWaves;
 		public TruckWreck Wreck;
-		public ushort ResupplyTaken;
 		public TruckIcePoint[] TruckIce;
 		/// <summary>The host's fork decisions so far, in order (true: the exit), so every machine unrolls the same road.</summary>
 		public bool[] Decisions;
@@ -178,7 +177,7 @@ namespace HalfGripSantasWorkshop
 		internal const byte Tag = 0xB5;
 
 		/// <summary>The messages' layout and meaning. Raise it with any change to what they carry.</summary>
-		internal const byte Version = 38;
+		internal const byte Version = 39;
 		internal const int SecondBarrelBit = 0x8000;
 		internal const float CatchupStarted = -1f;
 
@@ -245,12 +244,18 @@ namespace HalfGripSantasWorkshop
 			return Finite(distance) && (distance == CatchupStarted || distance >= 0f);
 		}
 
-		internal static byte[] Resupply(int index) => new byte[] { Tag, Version, (byte)Msg.Resupply, (byte)index };
+		internal static byte[] Resupply(int index)
+		{
+			using MemoryStream m = new MemoryStream(7);
+			using BinaryWriter w = Start(m, Msg.Resupply);
+			w.Write(index);
+			return m.ToArray();
+		}
 
 		internal static bool ReadResupply(byte[] data, out int index)
 		{
-			index = data?.Length == 4 ? data[3] : -1;
-			return Kind(data) == Msg.Resupply && index is >= 0 and < TruckFinaleRules.GiftCount;
+			index = Kind(data) == Msg.Resupply && data.Length == 7 ? BitConverter.ToInt32(data, 3) : -1;
+			return index >= 0;
 		}
 
 		internal static byte[] Shot(int id, BossBrain.Zone zone, BossBrain.State phase, float damage)
@@ -315,16 +320,21 @@ namespace HalfGripSantasWorkshop
 			w.Write(s.FinaleAge);
 			w.Write(s.FinaleDistance);
 			w.Write(s.CrashAge);
-			w.Write(s.GiftDrops.First);
-			w.Write(s.GiftDrops.Second);
-			w.Write(s.GiftDrops.Third);
+			int waveCount = Math.Min(s.ResupplyWaves?.Length ?? 0, byte.MaxValue);
+			w.Write((byte)waveCount);
+			for (int i = 0; i < waveCount; i++)
+			{
+				ResupplyWave wave = s.ResupplyWaves[i];
+				w.Write(wave.Index);
+				w.Write(wave.DroppedAt);
+				w.Write(wave.Taken);
+			}
 			w.Write(s.Wreck.X);
 			w.Write(s.Wreck.Y);
 			w.Write(s.Wreck.Z);
 			w.Write(s.Wreck.Yaw);
 			w.Write(s.Wreck.VelocityX);
 			w.Write(s.Wreck.VelocityZ);
-			w.Write(s.ResupplyTaken);
 			int icePoints = Math.Min(s.TruckIce?.Length ?? 0, TruckIceHistory);
 			w.Write((byte)icePoints);
 			for (int i = 0; i < icePoints; i++)
@@ -428,9 +438,22 @@ namespace HalfGripSantasWorkshop
 				s.FinaleAge = r.ReadSingle();
 				s.FinaleDistance = r.ReadSingle();
 				s.CrashAge = r.ReadSingle();
-				s.GiftDrops = (r.ReadSingle(), r.ReadSingle(), r.ReadSingle());
+				int waveCount = r.ReadByte();
+				s.ResupplyWaves = waveCount == 0 ? Array.Empty<ResupplyWave>() : new ResupplyWave[waveCount];
+				int previousWave = -1;
+				for (int i = 0; i < waveCount; i++)
+				{
+					var wave = new ResupplyWave(r.ReadInt32(), r.ReadSingle(), r.ReadByte());
+					if (wave.Index <= previousWave || wave.Index > (int.MaxValue - 2) / TruckFinaleRules.GiftsPerWave ||
+						!Finite(wave.DroppedAt) || wave.DroppedAt <= 0f || wave.DroppedAt > s.FinaleAge ||
+						wave.Taken >= 1 << TruckFinaleRules.GiftsPerWave)
+					{
+						return false;
+					}
+					s.ResupplyWaves[i] = wave;
+					previousWave = wave.Index;
+				}
 				s.Wreck = new TruckWreck(r.ReadSingle(), r.ReadSingle(), r.ReadSingle(), r.ReadSingle(), r.ReadSingle(), r.ReadSingle());
-				s.ResupplyTaken = r.ReadUInt16();
 				int icePoints = r.ReadByte();
 				if (icePoints > TruckIceHistory)
 				{
@@ -547,12 +570,8 @@ namespace HalfGripSantasWorkshop
 					Finite(s.Door) && Finite(s.ConfigScale) && Finite(s.RamLane) && Finite(s.RamAge) && s.RamAge >= 0f && Finite(s.FinaleDistance) &&
 					Finite(s.RoofCoverAge) && (s.RoofCoverAge == -1f || s.RoofCoverAge >= 0f) &&
 					Finite(s.FinaleAge) && s.FinaleAge >= 0f && Finite(s.CrashAge) && s.CrashAge >= 0f &&
-					Finite(s.GiftDrops.First) && Finite(s.GiftDrops.Second) && Finite(s.GiftDrops.Third) &&
-					s.GiftDrops.First >= 0f && s.GiftDrops.First <= s.FinaleAge && s.GiftDrops.Second >= 0f &&
-					s.GiftDrops.Second <= s.FinaleAge && s.GiftDrops.Third >= 0f && s.GiftDrops.Third <= s.FinaleAge &&
 					Finite(s.Wreck.X) && Finite(s.Wreck.Y) && Finite(s.Wreck.Z) && Finite(s.Wreck.Yaw) &&
 					Finite(s.Wreck.VelocityX) && Finite(s.Wreck.VelocityZ) &&
-					s.ResupplyTaken < (1 << TruckFinaleRules.GiftCount) &&
 					Finite(s.HitchPitch) && Finite(s.HitchYaw) && Finite(s.HitchRoll);
 			}
 			catch (EndOfStreamException)

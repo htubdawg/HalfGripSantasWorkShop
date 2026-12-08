@@ -117,18 +117,46 @@ namespace HalfGripSantasWorkshop
 		internal bool TruckTarget => Phase == State.TruckFight;
 		internal float FinaleDistance { get; private set; }
 		internal float FinaleAge => RoofDefeated ? Math.Max(0.001f, Elapsed - finaleAt) : 0f;
-		internal (float First, float Second, float Third) GiftDrops { get; private set; }
+		private readonly List<ResupplyWave> resupplyWaves = new List<ResupplyWave>(2);
+		private int nextResupplyWave;
+		internal IReadOnlyList<ResupplyWave> ResupplyWaves => resupplyWaves;
 		private float FinaleLapStart => Math.Max(FinaleDistance,
 			ZoneStart(Zone.Finale) + course.Legs[CourseLayout.VillageToLake].Length - CourseLayout.HallLocal - WorkshopStageLayout.Exit);
 		internal float GiftMark(int wave) =>
 			TruckFinaleRules.WaveDistance(FinaleLapStart, course.Legs[CourseLayout.LakeLoop].Length, wave);
 
-		internal float GiftDrop(int wave) => wave switch
+		internal bool TryGiftWave(int gift, out ResupplyWave wave)
 		{
-			0 => GiftDrops.First,
-			1 => GiftDrops.Second,
-			_ => GiftDrops.Third,
-		};
+			int index = GiftWaveIndex(gift);
+			if (index >= 0)
+			{
+				wave = resupplyWaves[index];
+				return true;
+			}
+			wave = default;
+			return false;
+		}
+
+		internal void CollectGift(int gift)
+		{
+			int index = GiftWaveIndex(gift);
+			if (index >= 0)
+			{
+				resupplyWaves[index] = resupplyWaves[index].TakeGift(gift);
+			}
+		}
+
+		private int GiftWaveIndex(int gift)
+		{
+			if (gift < 0) return -1;
+			int wave = gift / TruckFinaleRules.GiftsPerWave;
+			for (int i = 0; i < resupplyWaves.Count; i++)
+			{
+				if (resupplyWaves[i].Index == wave) return i;
+			}
+			return -1;
+		}
+
 		internal float CrashAge => float.IsNegativeInfinity(crashAt) ? 0f : Math.Max(0.001f, Elapsed - crashAt);
 		private float finaleAt = float.NegativeInfinity, crashAt = float.NegativeInfinity, crashSpeed;
 		internal Zone CurrentZone { get; private set; }
@@ -507,11 +535,15 @@ namespace HalfGripSantasWorkshop
 				speed = Math.Min(speed, 35f);
 			}
 			DriveCombat(dt, roadSpeed, speed);
-			var drops = GiftDrops;
-			if (drops.First == 0f && Distance >= GiftMark(0)) drops.First = FinaleAge;
-			if (drops.Second == 0f && Distance >= GiftMark(1)) drops.Second = FinaleAge;
-			if (drops.Third == 0f && Distance >= GiftMark(2)) drops.Third = FinaleAge;
-			GiftDrops = drops;
+			float age = FinaleAge;
+			while (resupplyWaves.Count > 0 && age - resupplyWaves[0].DroppedAt > TruckFinaleRules.GiftFallTime + TruckFinaleRules.GiftLife)
+			{
+				resupplyWaves.RemoveAt(0);
+			}
+			while (Distance >= GiftMark(nextResupplyWave))
+			{
+				resupplyWaves.Add(new ResupplyWave(nextResupplyWave++, age));
+			}
 			if (Attack != Throw.None)
 			{
 				float previous = AttackTime;
@@ -541,7 +573,7 @@ namespace HalfGripSantasWorkshop
 			{
 				Clock = clock, Distance = Distance, Speed = Speed, Acceleration = acceleration, Health = Health, CombatTime = CombatTime, Door = Door,
 				ConfigScale = ConfigScale, Phase = Phase, Zone = CurrentZone, FieldCars = FieldCars, TruckGone = TruckGone,
-				RoofCoverAge = RoofCoverAge, FinaleAge = FinaleAge, FinaleDistance = FinaleDistance, GiftDrops = GiftDrops, CrashAge = CrashAge,
+				RoofCoverAge = RoofCoverAge, FinaleAge = FinaleAge, FinaleDistance = FinaleDistance, ResupplyWaves = resupplyWaves.ToArray(), CrashAge = CrashAge,
 				Decisions = forks,
 			};
 		}
@@ -597,7 +629,18 @@ namespace HalfGripSantasWorkshop
 				Attack = Throw.None;
 			}
 			FinaleDistance = s.FinaleDistance;
-			GiftDrops = s.GiftDrops;
+			// A reliable pickup receipt can arrive before the next snapshot carries its claimed bit.
+			var waves = s.ResupplyWaves ?? Array.Empty<ResupplyWave>();
+			for (int i = 0; i < waves.Length; i++)
+			{
+				ResupplyWave wave = waves[i];
+				if (TryGiftWave(wave.Index * TruckFinaleRules.GiftsPerWave, out ResupplyWave prior))
+				{
+					waves[i] = new ResupplyWave(wave.Index, wave.DroppedAt, (byte)(wave.Taken | prior.Taken));
+				}
+			}
+			resupplyWaves.Clear();
+			resupplyWaves.AddRange(waves);
 			finaleAt = s.FinaleAge > 0f ? Elapsed - s.FinaleAge - age : float.NegativeInfinity;
 			crashAt = s.CrashAge > 0f ? Elapsed - s.CrashAge - age : float.NegativeInfinity;
 		}
@@ -777,6 +820,7 @@ namespace HalfGripSantasWorkshop
 				if (TruckTarget)
 				{
 					Phase = State.TruckCrash;
+					resupplyWaves.Clear();
 					crashAt = Elapsed;
 					crashSpeed = Speed;
 				}
@@ -814,6 +858,7 @@ namespace HalfGripSantasWorkshop
 			if (Phase != State.Cleared && Phase != State.Escaped)
 			{
 				Phase = State.Escaped;
+				resupplyWaves.Clear();
 				Attack = Throw.None;
 				SecondBarrel = Throw.None;
 				EndFrontRam();

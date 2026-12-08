@@ -6,6 +6,12 @@ the owner's results in `CLAUDE.md`'s Status. See the build sequence in [PLAN.md]
 Setup: HalfGripTools 1.0.6, `SantasWorkshop/` in `<game>\BepInEx\HalfGripMods\`, `Debug.VerboseLog=true` in the mod's cfg. The log is
 `BepInEx\LogOutput.log`.
 
+## Repeating Santa drops (0.0.107-dev)
+
+- [ ] Keep the final truck alive for two laps. Check that Santa drops one ammo present per lane at the ¼ and ¾ marks of each lap.
+- [ ] Collect a present on the first lap and a fresh one in the same lane the next lap. Repeat as the guest in a matching room
+  and check the host sees both pickups. Destroy the truck and confirm that drops stop.
+
 ## Tow tachometer and final truck (0.0.106-dev)
 
 - [ ] In the cockpit during a tow, accelerate in gear, upshift, coast in neutral, rev in neutral, then brake in gear.

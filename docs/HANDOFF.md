@@ -4,6 +4,10 @@
 
 For notes-only and documentation-only changes, review the diff and skip compilation, per the owner. See [AGENTS.md](../AGENTS.md).
 
+0.0.107-dev drops three ammo presents at the ¼ and ¾ marks of every lap in the final truck fight. Wave-specific
+pickup IDs and host snapshots keep claims separate across laps. Both 0.419 compiles and the boss sim passed. Use
+matching room builds (protocol 39). Next is the [live checklist](TESTING.md#repeating-santa-drops-00107-dev).
+
 0.0.106-dev uses free wheel speed for in-gear RPM and CVT ratio during reindeer tows. The final truck has 36 base HP,
 up from 24. The sim verified its new durability and Santa's ¼, ½ and ¾ wave triggers and room state. Both 0.419 compiles
 and the boss sim passed. Room protocol stays 38. Next is the [live checklist](TESTING.md#tow-tachometer-and-final-truck-00106-dev).
