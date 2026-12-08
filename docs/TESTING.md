@@ -8,21 +8,22 @@ Setup: HalfGripTools 1.0.6, `SantasWorkshop/` in `<game>\BepInEx\HalfGripMods\`,
 
 ## Multiplayer barrels and freeze
 
-Use a two-human room on matching builds. Give the host and guest a turn as the affected driver.
+Use a two-human room on matching builds. Take turns as the affected driver. Capture both logs with `Debug.VerboseLog=true`
+and use the same attack sequence and barrel slot when comparing the two screens.
 
-- [ ] Compare the same ammo, explosive, and ice barrels on both screens at release and after any ownership handoff. Check color,
-  warning, and the resulting ammo pickup, blast, or ice spill. Include a mixed Village Streets pair and track each barrel separately.
-- [ ] Pull ahead of the truck during combat, first as the host and then as the guest. Compare the warning, frost, braking,
-  and thaw. Check that the driver who stays behind retains control.
-- [ ] Put each driver in the path of a frost bolt, ice wall, Yeti ice slick, and ice-barrel spill. Check the visuals and the
-  intended effect and recovery on the affected driver's car.
-
-- [ ] With room messages delayed around a zone change or initial load, compare each active barrel's type, release time,
-  and pickup or burst on both machines. Check that a settled barrel cannot be restored. For the ammo case, leave free
-  gun slots and confirm the guest's rack actually fills.
-- [ ] On a guest front pass, compare the host's selected peer and any abort with the guest's warning and freeze. Include
-  an active cue received while the guest cannot yet react. Check that it takes effect once eligible and an aborted
-  cue does not freeze the driver later.
+- [ ] Watch the same ammo, explosive, and ice barrels on both screens at release, before and during the fuse flash, and after
+  an ownership handoff. Include a mixed Village Streets pair. Compare the displayed color and warning independently of what
+  the barrel does. Leave empty ammo slots and verify the guest's rack fills on a blue barrel pickup. Trigger a red blast and
+  an ice spill and compare their positions and effects.
+- [ ] Run each Yeti attack against both drivers. The snow cloud should obscure the affected driver's view, the slick and the
+  ice-barrel spill should reduce grip within their visible bounds, the frost bolt should frost the view and reduce grip,
+  and contact with the ice wall should shatter it and slow the car. Check warning, world position, effect, and recovery.
+- [ ] Repeat the snow cloud, Yeti slick, frost bolt, and ice wall with a cue arriving after release while the attack is still
+  active. Verify the guest sees and experiences it once at the host's location and timing. Also check the ice spill when
+  its burst arrives before the guest has the matching barrel.
+- [ ] Pass the truck as host and guest. Compare target selection or cancellation on the host against warning, frost, braking,
+  and thaw on the targeted machine. Include an active cue first seen while the guest is temporarily ineligible. Check the
+  driver who stays behind retains control.
 
 ## Repeating Santa drops (0.0.107-dev)
 

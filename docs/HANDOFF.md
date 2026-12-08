@@ -4,17 +4,11 @@
 
 For notes-only and documentation-only changes, review the diff and skip compilation, per the owner. See [AGENTS.md](../AGENTS.md).
 
-The short multiplayer playtest found two issues. Guests saw all barrels as the same type while the host saw the expected
-variants. The truck's front-pass freeze affected the host, but guests could pass without freezing. Start with barrel type
-replication and the guest freeze path, then check the other Yeti ice attacks individually. Root causes and the effect of
-the other attacks on guests are pending. See the [plan](PLAN.md#multiplayer-playtest-follow-up) and
-[two-human checklist](TESTING.md#multiplayer-barrels-and-freeze).
-
-Follow-up from the owner. Guest barrels all appeared red, ammo pickup was uncertain, and the guest car did not slow.
-No warning was recalled. Multiplayer's mod bus forwards the raw payload. Workshop already sends both barrel kinds in
-the attack cue, but its guest can discard that cue and snapshots cannot restore it. The guest's front-pass state also
-consumes a ram sequence before confirming that the car can react. See the [diagnosis](PLAN.md#multiplayer-playtest-follow-up)
-for the packet and targeting checks. These paths were reviewed in source. Live reproduction is pending.
+The guest saw barrels on the road, all rendered red. Guest ammo behavior is unknown. The guest did not slow when
+passing the truck. Diagnose the exact barrel's host and guest type and rendering, and trace each snow and ice attack
+from host release to effect on the guest car. Source review found a late-cue release gap for snow, slicks, bolts, and
+walls. Check it alongside the truck's distinct snapshot path. See the [plan](PLAN.md#multiplayer-playtest-follow-up)
+and [two-human checklist](TESTING.md#multiplayer-barrels-and-freeze). Live reproduction is pending.
 
 0.0.107-dev drops three ammo presents at the ¼ and ¾ marks of every lap in the final truck fight. Wave-specific
 pickup IDs and host snapshots keep claims separate across laps. Both 0.419 compiles and the boss sim passed. Use

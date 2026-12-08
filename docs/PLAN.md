@@ -50,39 +50,36 @@ stand: don't reopen them.
 
 ## Multiplayer playtest follow-up
 
-- [ ] **Sync barrel color and type.** In the short room playtest, the host saw the expected barrel variants while guests saw
-  every barrel as the same type. Check how the host's barrel type reaches the guest when the barrel first appears and after
-  ownership changes. Verify that both players see the same color and warning and get the correct pickup, blast, or ice effect
-  for each barrel. Include mixed pairs in Village Streets and check each barrel independently.
-- [ ] **Restore the truck's front-pass freeze for remote drivers.** The host froze when passing the truck, but guests did not.
-  Trace the host's target selection and freeze cue through to frost, braking, and thaw on the targeted driver's machine.
-  Verify the same behavior for host and guest, with the other driver unaffected.
-- [ ] **Check the Yeti's other ice attacks in a room.** Test frost bolts, ice walls, the Yeti's ice slick, and ice-barrel spills
-  with host and guest as targets. Check the warning, the visible ice or frost, and the intended movement or grip effect and
-  recovery. The short playtest did not establish whether these attacks have the same problem.
-
-**Playtest details.** All barrels looked red to the guest. The guest may also have missed ammo pickups. That part is
-unconfirmed. The guest's car did not slow during the pass, and the owner does not recall a warning.
+The guest saw the barrels on the road, but they all appeared red. The host saw distinct colors. Whether a red-looking
+barrel still gave ammo is unknown. The guest car did not slow when passing the truck, and the owner does not recall seeing
+a warning. Check the Yeti's snow and ice attacks on a guest as part of the same multiplayer pass.
 
 The Multiplayer mod's [ModBus](https://github.com/4l3x4nd3r0/HalfGripMods/blob/main/mods/Multiplayer/src/ModBus.cs)
-forwards Workshop's raw payload and sender ID. The [RemoteCar](https://github.com/4l3x4nd3r0/HalfGripMods/blob/main/mods/Multiplayer/src/RemoteCar.cs)
-stand-in carries the peer ID and interpolates the remote car's position. The gameplay messages and effects live in Workshop.
+forwards the Workshop payload and sender ID. Its [RemoteCar](https://github.com/4l3x4nd3r0/HalfGripMods/blob/main/mods/Multiplayer/src/RemoteCar.cs)
+carries the peer ID and supplies the host's view of the guest's car position. Workshop chooses and applies attack effects.
 
-- **Barrel diagnosis.** `BossRoom.Write/Read(AttackCue)` already carries both barrel kinds. The guest sets the skin and
-  pickup rules from that cue. `BossChase.ReadRoom` can discard a cue when the guest is in the wrong phase or the cue is
-  too old. Neither the regular snapshot nor barrel motion packets can reconstruct the missed type or spawn. A subsequent
-  barrel launch also starts its local roll and fuse timer at zero even when the guest accepts the cue after release.
-  Compare host and guest by attack sequence, type, release time, and ammo claim. Check whether the guest is missing
-  the blue barrels, rendering them incorrectly, or reaching a barrel that the host already settled. Plan to resync
-  active barrels from the host, including each paired type, release time, and whether the barrel was picked up or burst.
-- **Front-pass diagnosis.** The host selects a target from its view of the remote stand-in and sends the target peer,
-  sequence, and age in `BossSnapshot`. `ObserveFrontRam` records the sequence even if the guest cannot react when it
-  first sees the cue, so later snapshots for that same ram cannot start the warning or freeze. The host can also abort
-  during the warning window based on the stand-in's projected lead. Trace target selection and abort on the host,
-  then peer ID, lead, and cue acceptance on the guest. Allow the targeted guest to accept a still-active ram once
-  eligible while honoring host cancellation. The exact reason the playtest missed the freeze is open.
-- **Other ice attacks.** Frost bolts, walls, and the Yeti's slick use the attack cue and check effects locally on the
-  driving machine. Check their cue delivery separately from front-pass rams, which use snapshot state.
+- [ ] **Trace the wrong barrel color on the same barrel.** Compare the host-selected type, guest-decoded type, type stored by
+  `ChaseBarrel.Warn`, material applied at launch and during `FlashFuse`, and the actual ammo, blast, or spill behavior. Match
+  each barrel by sequence and slot, including mixed pairs and ownership handoff. The packet already has both types, and the
+  view chooses its skin from the stored type. The fuse flash temporarily replaces the skin with shared amber bands, so
+  compare before and during the flash. Check whether the type changes or the renderer looks wrong with the expected type.
+  Confirm ammo independently with room in the rack.
+- [ ] **Trace snow and ice from the host's release to the guest's car.** In `BossChase.ReadRoom`, only barrels get an immediate
+  release when a guest accepts a cue after its release time. `BossBrain.FollowTick` emits a release only when crossing that
+  time, so a late accepted snow cloud, slick, frost bolt, or ice wall can show a warning and never run its effect. Exercise
+  cues received before and after release and around phase changes. Use the host race clock and release geometry so an
+  attack still in effect can start exactly once on the guest at the correct age and position. Record the reconstructed
+  lane and position, then distinguish world visuals, local contact, cockpit whiteout, grip, and slowing. For ice-barrel
+  spills, trace the host-confirmed burst as well. The guest currently requires a matching live barrel and type to draw
+  the spill. The late-cue path is a source finding and its role in the playtest is unverified.
+- [ ] **Trace the truck's front-pass freeze through the same host-to-driver checks.** This attack uses snapshot state.
+  Record whether the host selected the guest, kept or cancelled the ram, and sent an active snapshot for their peer ID.
+  On the guest, check cue acceptance, warning, frost, brake force, and thaw. `ObserveFrontRam` can consume the sequence
+  before the guest is eligible to react. Test that case and distinguish it from a host abort or a failure to apply the
+  local effects. The cause of the reported pass is still open.
+- [ ] **Verify each effect in a controlled two-human room.** Run the same attacks with the host and guest taking turns as
+  the affected driver. Compare warning, release, contact, and recovery on both screens and in the logs. Establish where
+  each case diverges before selecting the code changes. A successful truck pass alone doesn't cover the Yeti attacks.
 
 [Multiplayer regression checklist](TESTING.md#multiplayer-barrels-and-freeze)
 
