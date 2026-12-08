@@ -298,6 +298,9 @@ The truck uses snapshot state and needs its own targeting and braking trace. See
 [plan](docs/PLAN.md#multiplayer-playtest-follow-up) and [two-human checklist](docs/TESTING.md#multiplayer-barrels-and-freeze).
 Live verification is pending.
 
+**Next multiplayer playtest.** Add the targeted debug events in the [plan](docs/PLAN.md#multiplayer-playtest-follow-up)
+before the owner joins the room as the second player and returns the guest log.
+
 **Repeating Santa drops (0.0.107-dev).** The owner changed the resupply to the ¼ and ¾ marks of every lap while the
 truck fight is active. Each wave has three presents, one per lane. The first lap keeps its existing start reference.
 The host tracks live waves separately and sends their times and pickup state. Gift IDs stay distinct across laps, so

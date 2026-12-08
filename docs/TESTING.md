@@ -11,6 +11,10 @@ Setup: HalfGripTools 1.0.6, `SantasWorkshop/` in `<game>\BepInEx\HalfGripMods\`,
 Use a two-human room on matching builds. Take turns as the affected driver. Capture both logs with `Debug.VerboseLog=true`
 and use the same attack sequence and barrel slot when comparing the two screens.
 
+For the next playtest, the owner will join as the second player and send the guest's `BepInEx\LogOutput.log`.
+Use the matching build with the planned multiplayer logging. Save the host's log too if available so events can be
+paired by race time and sequence.
+
 - [ ] Watch the same ammo, explosive, and ice barrels on both screens at release, before and during the fuse flash, and after
   an ownership handoff. Include a mixed Village Streets pair. Compare the displayed color and warning independently of what
   the barrel does. Leave empty ammo slots and verify the guest's rack fills on a blue barrel pickup. Trigger a red blast and

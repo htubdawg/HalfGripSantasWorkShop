@@ -77,6 +77,13 @@ carries the peer ID and supplies the host's view of the guest's car position. Wo
   On the guest, check cue acceptance, warning, frost, brake force, and thaw. `ObserveFrontRam` can consume the sequence
   before the guest is eligible to react. Test that case and distinguish it from a host abort or a failure to apply the
   local effects. The cause of the reported pass is still open.
+- [ ] **Add focused debug logging before the next room playtest.** Use `Debug.VerboseLog` on both machines. Include the
+  build and room protocol at startup, then the host or guest role, race time, zone, and attack or ram sequence on relevant
+  events. For barrels, log selected and decoded types, slot, applied material at launch and fuse flash, ownership changes,
+  and pickup or burst outcomes. For snow and ice, log cue age and acceptance or rejection, effect release and position,
+  contact, and effect start and end on the affected driver. For the truck, log the target peer and projected lead, any
+  cancellation reason, and the guest's warning, freeze, braking, and thaw. Log transitions and decisions once per event
+  so both files are easy to compare.
 - [ ] **Verify each effect in a controlled two-human room.** Run the same attacks with the host and guest taking turns as
   the affected driver. Compare warning, release, contact, and recovery on both screens and in the logs. Establish where
   each case diverges before selecting the code changes. A successful truck pass alone doesn't cover the Yeti attacks.

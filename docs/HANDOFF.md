@@ -10,6 +10,10 @@ from host release to effect on the guest car. Source review found a late-cue rel
 walls. Check it alongside the truck's distinct snapshot path. See the [plan](PLAN.md#multiplayer-playtest-follow-up)
 and [two-human checklist](TESTING.md#multiplayer-barrels-and-freeze). Live reproduction is pending.
 
+Next step is to add the focused multiplayer logs in the [plan](PLAN.md#multiplayer-playtest-follow-up) for barrel color,
+Yeti snow and ice, and the truck's front-pass freeze. The owner will arrange a two-player room, join as the guest, and
+send the guest log. Compare with the host log if available.
+
 0.0.107-dev drops three ammo presents at the ¼ and ¾ marks of every lap in the final truck fight. Wave-specific
 pickup IDs and host snapshots keep claims separate across laps. Both 0.419 compiles and the boss sim passed. Use
 matching room builds (protocol 39). Next is the [live checklist](TESTING.md#repeating-santa-drops-00107-dev).
