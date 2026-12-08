@@ -6,6 +6,17 @@ the owner's results in `CLAUDE.md`'s Status. See the build sequence in [PLAN.md]
 Setup: HalfGripTools 1.0.6, `SantasWorkshop/` in `<game>\BepInEx\HalfGripMods\`, `Debug.VerboseLog=true` in the mod's cfg. The log is
 `BepInEx\LogOutput.log`.
 
+## Multiplayer barrels and freeze
+
+Use a two-human room on matching builds. Give the host and guest a turn as the affected driver.
+
+- [ ] Compare the same ammo, explosive, and ice barrels on both screens at release and after any ownership handoff. Check color,
+  warning, and the resulting ammo pickup, blast, or ice spill. Include a mixed Village Streets pair and track each barrel separately.
+- [ ] Pull ahead of the truck during combat, first as the host and then as the guest. Compare the warning, frost, braking,
+  and thaw. Check that the driver who stays behind retains control.
+- [ ] Put each driver in the path of a frost bolt, ice wall, Yeti ice slick, and ice-barrel spill. Check the visuals and the
+  intended effect and recovery on the affected driver's car.
+
 ## Repeating Santa drops (0.0.107-dev)
 
 - [ ] Keep the final truck alive for two laps. Check that Santa drops one ammo present per lane at the ¼ and ¾ marks of each lap.

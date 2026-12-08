@@ -48,6 +48,21 @@ stand: don't reopen them.
 - **The standings board shows the Yeti's health** (with a mark at each phase gate) and the zone, in place of the standings.
 - **Claudeinoid** access comes from the owner when the Yeti work starts.
 
+## Multiplayer playtest follow-up
+
+- [ ] **Sync barrel color and type.** In the short room playtest, the host saw the expected barrel variants while guests saw
+  every barrel as the same type. Check how the host's barrel type reaches the guest when the barrel first appears and after
+  ownership changes. Verify that both players see the same color and warning and get the correct pickup, blast, or ice effect
+  for each barrel. Include mixed pairs in Village Streets and check each barrel independently.
+- [ ] **Restore the truck's front-pass freeze for remote drivers.** The host froze when passing the truck, but guests did not.
+  Trace the host's target selection and freeze cue through to frost, braking, and thaw on the targeted driver's machine.
+  Verify the same behavior for host and guest, with the other driver unaffected.
+- [ ] **Check the Yeti's other ice attacks in a room.** Test frost bolts, ice walls, the Yeti's ice slick, and ice-barrel spills
+  with host and guest as targets. Check the warning, the visible ice or frost, and the intended movement or grip effect and
+  recovery. The short playtest did not establish whether these attacks have the same problem.
+
+[Multiplayer regression checklist](TESTING.md#multiplayer-barrels-and-freeze)
+
 ## Next gameplay pass
 
 Owner priorities from 2026-12-05. The Workshop exit, barrel changes and gift hazards are implemented.

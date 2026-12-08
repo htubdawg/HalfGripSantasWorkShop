@@ -4,6 +4,12 @@
 
 For notes-only and documentation-only changes, review the diff and skip compilation, per the owner. See [AGENTS.md](../AGENTS.md).
 
+The short multiplayer playtest found two issues. Guests saw all barrels as the same type while the host saw the expected
+variants. The truck's front-pass freeze affected the host, but guests could pass without freezing. Start with barrel type
+replication and the guest freeze path, then check the other Yeti ice attacks individually. Root causes and the effect of
+the other attacks on guests are pending. See the [plan](PLAN.md#multiplayer-playtest-follow-up) and
+[two-human checklist](TESTING.md#multiplayer-barrels-and-freeze).
+
 0.0.107-dev drops three ammo presents at the ¼ and ¾ marks of every lap in the final truck fight. Wave-specific
 pickup IDs and host snapshots keep claims separate across laps. Both 0.419 compiles and the boss sim passed. Use
 matching room builds (protocol 39). Next is the [live checklist](TESTING.md#repeating-santa-drops-00107-dev).

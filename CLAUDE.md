@@ -291,6 +291,11 @@ differs. It doesn't compile (no game DLLs there): run `tools/check.sh` before th
 
 ## Status (keep current)
 
+**Short multiplayer playtest.** The owner reported that the host saw the expected barrel variants while guests saw one
+type for every barrel. The truck's front-pass freeze worked for the host and failed for guests. The report is recorded
+in the [plan](docs/PLAN.md#multiplayer-playtest-follow-up) with a [two-human checklist](docs/TESTING.md#multiplayer-barrels-and-freeze).
+The cause of each issue and the behavior of the other Yeti ice attacks on guests still need to be checked.
+
 **Repeating Santa drops (0.0.107-dev).** The owner changed the resupply to the ¼ and ¾ marks of every lap while the
 truck fight is active. Each wave has three presents, one per lane. The first lap keeps its existing start reference.
 The host tracks live waves separately and sends their times and pickup state. Gift IDs stay distinct across laps, so
