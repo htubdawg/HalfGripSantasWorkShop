@@ -50,20 +50,17 @@ stand: don't reopen them.
 
 ## Multiplayer playtest follow-up
 
-The guest saw the barrels on the road, but they all appeared red. The host saw distinct colors. Whether a red-looking
-barrel still gave ammo is unknown. The guest car did not slow when passing the truck, and the owner does not recall seeing
-a warning. Check the Yeti's snow and ice attacks on a guest as part of the same multiplayer pass.
+In the follow-up playtest, the owner joined as the guest and confirmed the barrels were visible, including the ammo barrel
+with blue bands. The earlier report came from a difference in what the players called a “blue barrel.” Close the barrel color
+sync report. Use “ammo barrel with blue bands” in the test notes.
+
+In the first playtest, the guest car did not slow when passing the truck, and the owner did not recall a warning.
+The follow-up addressed barrel appearance. The truck freeze and the Yeti's snow and ice effects still need guest verification.
 
 The Multiplayer mod's [ModBus](https://github.com/4l3x4nd3r0/HalfGripMods/blob/main/mods/Multiplayer/src/ModBus.cs)
 forwards the Workshop payload and sender ID. Its [RemoteCar](https://github.com/4l3x4nd3r0/HalfGripMods/blob/main/mods/Multiplayer/src/RemoteCar.cs)
 carries the peer ID and supplies the host's view of the guest's car position. Workshop chooses and applies attack effects.
 
-- [ ] **Trace the wrong barrel color on the same barrel.** Compare the host-selected type, guest-decoded type, type stored by
-  `ChaseBarrel.Warn`, material applied at launch and during `FlashFuse`, and the actual ammo, blast, or spill behavior. Match
-  each barrel by sequence and slot, including mixed pairs and ownership handoff. The packet already has both types, and the
-  view chooses its skin from the stored type. The fuse flash temporarily replaces the skin with shared amber bands, so
-  compare before and during the flash. Check whether the type changes or the renderer looks wrong with the expected type.
-  Confirm ammo independently with room in the rack.
 - [ ] **Trace snow and ice from the host's release to the guest's car.** In `BossChase.ReadRoom`, only barrels get an immediate
   release when a guest accepts a cue after its release time. `BossBrain.FollowTick` emits a release only when crossing that
   time, so a late accepted snow cloud, slick, frost bolt, or ice wall can show a warning and never run its effect. Exercise
@@ -79,11 +76,10 @@ carries the peer ID and supplies the host's view of the guest's car position. Wo
   local effects. The cause of the reported pass is still open.
 - [ ] **Add focused debug logging before the next room playtest.** Use `Debug.VerboseLog` on both machines. Include the
   build and room protocol at startup, then the host or guest role, race time, zone, and attack or ram sequence on relevant
-  events. For barrels, log selected and decoded types, slot, applied material at launch and fuse flash, ownership changes,
-  and pickup or burst outcomes. For snow and ice, log cue age and acceptance or rejection, effect release and position,
-  contact, and effect start and end on the affected driver. For the truck, log the target peer and projected lead, any
-  cancellation reason, and the guest's warning, freeze, braking, and thaw. Log transitions and decisions once per event
-  so both files are easy to compare.
+  events. For snow and ice, log cue age and acceptance or rejection, effect release and position, contact, and effect start
+  and end on the affected driver. Include the confirmed burst for ice-barrel spills. For the truck, log the target peer and
+  projected lead, any cancellation reason, and the guest's warning, freeze, braking, and thaw. Log transitions and decisions
+  once per event so both files are easy to compare.
 - [ ] **Verify each effect in a controlled two-human room.** Run the same attacks with the host and guest taking turns as
   the affected driver. Compare warning, release, contact, and recovery on both screens and in the logs. Establish where
   each case diverges before selecting the code changes. A successful truck pass alone doesn't cover the Yeti attacks.

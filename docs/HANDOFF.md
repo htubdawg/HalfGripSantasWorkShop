@@ -4,15 +4,14 @@
 
 For notes-only and documentation-only changes, review the diff and skip compilation, per the owner. See [AGENTS.md](../AGENTS.md).
 
-The guest saw barrels on the road, all rendered red. Guest ammo behavior is unknown. The guest did not slow when
-passing the truck. Diagnose the exact barrel's host and guest type and rendering, and trace each snow and ice attack
-from host release to effect on the guest car. Source review found a late-cue release gap for snow, slicks, bolts, and
-walls. Check it alongside the truck's distinct snapshot path. See the [plan](PLAN.md#multiplayer-playtest-follow-up)
-and [two-human checklist](TESTING.md#multiplayer-barrels-and-freeze). Live reproduction is pending.
+The owner joined as guest and confirmed the barrels were visible, including the ammo barrel with blue bands. The first
+report was a misunderstanding of “blue barrel.” Close the barrel color investigation. Guest ammo pickup remains a
+gameplay check.
 
-Next step is to add the focused multiplayer logs in the [plan](PLAN.md#multiplayer-playtest-follow-up) for barrel color,
-Yeti snow and ice, and the truck's front-pass freeze. The owner will arrange a two-player room, join as the guest, and
-send the guest log. Compare with the host log if available.
+Next step is to add focused multiplayer logs for the truck's front-pass freeze and the Yeti's snow and ice effects,
+including ice-barrel spills. Source review found a late-cue release gap for snow, slicks, bolts, and walls. The truck uses
+a separate snapshot path. Both still need guest verification. See the [plan](PLAN.md#multiplayer-playtest-follow-up)
+and [two-human checklist](TESTING.md#multiplayer-barrels-and-freeze). Compare guest and host logs if both are available.
 
 0.0.107-dev drops three ammo presents at the ¼ and ¾ marks of every lap in the final truck fight. Wave-specific
 pickup IDs and host snapshots keep claims separate across laps. Both 0.419 compiles and the boss sim passed. Use

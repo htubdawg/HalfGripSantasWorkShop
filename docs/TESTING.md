@@ -11,14 +11,13 @@ Setup: HalfGripTools 1.0.6, `SantasWorkshop/` in `<game>\BepInEx\HalfGripMods\`,
 Use a two-human room on matching builds. Take turns as the affected driver. Capture both logs with `Debug.VerboseLog=true`
 and use the same attack sequence and barrel slot when comparing the two screens.
 
-For the next playtest, the owner will join as the second player and send the guest's `BepInEx\LogOutput.log`.
-Use the matching build with the planned multiplayer logging. Save the host's log too if available so events can be
-paired by race time and sequence.
+For the next freeze and ice test, use matching builds with the planned multiplayer logging. Save the guest's
+`BepInEx\LogOutput.log` and the host's log if available so events can be paired by race time and sequence.
 
-- [ ] Watch the same ammo, explosive, and ice barrels on both screens at release, before and during the fuse flash, and after
-  an ownership handoff. Include a mixed Village Streets pair. Compare the displayed color and warning independently of what
-  the barrel does. Leave empty ammo slots and verify the guest's rack fills on a blue barrel pickup. Trigger a red blast and
-  an ice spill and compare their positions and effects.
+The owner confirmed as guest that the ammo barrel with blue bands was visible. The color sync report is closed.
+
+- [ ] For a gameplay check, leave empty ammo slots and verify the guest's rack fills after picking up an ammo barrel with
+  blue bands. Check the ice-barrel spill as part of the Yeti attack checks below.
 - [ ] Run each Yeti attack against both drivers. The snow cloud should obscure the affected driver's view, the slick and the
   ice-barrel spill should reduce grip within their visible bounds, the frost bolt should frost the view and reduce grip,
   and contact with the ice wall should shatter it and slow the car. Check warning, world position, effect, and recovery.

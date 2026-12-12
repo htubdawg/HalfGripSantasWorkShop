@@ -291,15 +291,11 @@ differs. It doesn't compile (no game DLLs there): run `tools/check.sh` before th
 
 ## Status (keep current)
 
-**Short multiplayer playtest.** Guest barrels were visible and all appeared red. Guest ammo behavior is unknown.
-The guest did not slow when passing the truck, and the owner does not recall a warning. Source review found that
-the guest catches up a late barrel release, while an accepted late snow, slick, bolt, or wall cue can skip release.
-The truck uses snapshot state and needs its own targeting and braking trace. See the
-[plan](docs/PLAN.md#multiplayer-playtest-follow-up) and [two-human checklist](docs/TESTING.md#multiplayer-barrels-and-freeze).
-Live verification is pending.
-
-**Next multiplayer playtest.** Add the targeted debug events in the [plan](docs/PLAN.md#multiplayer-playtest-follow-up)
-before the owner joins the room as the second player and returns the guest log.
+**Multiplayer playtest follow-up.** The owner joined as guest and confirmed the barrels were visible, including the
+ammo barrel with blue bands. The earlier report came from a difference in what players called a “blue barrel.”
+The barrel color sync report is closed. The truck's front-pass freeze and the Yeti's snow and ice effects still need
+guest verification. Add the targeted debug events in the [plan](docs/PLAN.md#multiplayer-playtest-follow-up) before
+the next [two-human test](docs/TESTING.md#multiplayer-barrels-and-freeze).
 
 **Repeating Santa drops (0.0.107-dev).** The owner changed the resupply to the ¼ and ¾ marks of every lap while the
 truck fight is active. Each wave has three presents, one per lane. The first lap keeps its existing start reference.
