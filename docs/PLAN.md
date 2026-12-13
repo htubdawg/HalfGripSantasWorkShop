@@ -86,6 +86,20 @@ carries the peer ID and supplies the host's view of the guest's car position. Wo
 
 [Multiplayer regression checklist](TESTING.md#multiplayer-barrels-and-freeze)
 
+## Truck freeze, reindeer tow and ammo icon
+
+The owner reported a guest passing the truck, occasional slow Arctic exit tows, and tow jitter on guests. Version 0.0.108-dev
+enables the front-pass ram and freeze during the final truck fight as well as the Yeti fight. It measures the physical gap on
+the same loop without changing race progress and lets the guest accept an active cue once eligible. The warning still gives a
+driver time to back out, and the host keeps target and cancellation authority.
+
+The Arctic reward tow times cruise from the head of the formation, which removes the extra cruise time a straggler added.
+Short trips have a four-second minimum cruise, down from seven. Long trips retain the cruise speed limit and the landing
+continues at 30 units/s. Towed bodies interpolate between physics updates and guests ease corrections to the host's tow clock.
+
+The ammo barrel keeps its blue bands and adds a gold three-cartridge stencil that stays visible during the fuse flash.
+See the [two-player build checks](TESTING.md#truck-freeze-reindeer-tow-and-ammo-icon-00108-dev).
+
 ## Next gameplay pass
 
 Owner priorities from 2026-12-05. The Workshop exit, barrel changes and gift hazards are implemented.

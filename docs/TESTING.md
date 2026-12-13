@@ -6,6 +6,17 @@ the owner's results in `CLAUDE.md`'s Status. See the build sequence in [PLAN.md]
 Setup: HalfGripTools 1.0.6, `SantasWorkshop/` in `<game>\BepInEx\HalfGripMods\`, `Debug.VerboseLog=true` in the mod's cfg. The log is
 `BepInEx\LogOutput.log`.
 
+## Truck freeze, reindeer tow and ammo icon (0.0.108-dev)
+
+- [ ] In a matching room, pass the cab as the guest during a Yeti phase and again after the roof Yeti falls. Hold a lead
+  through the warning to check frost, braking and thaw. Repeat while braking out during the warning. Try a pass at a lap
+  seam and with the two cars a lap apart. Save both logs with `Debug.VerboseLog=true` if the guest can pass without warning.
+- [ ] Destroy the truck with the cars close together, then repeat with one driver well back. Compare the flight from pickup
+  to Arctic touchdown. Check both the guest cockpit and the host's view of the guest for jitter during flight and landing.
+  Also check a between-zone tow on the way there.
+- [ ] Approach an ammo barrel from the cockpit and watch it roll. Check that the gold cartridge stencil reads beside the blue
+  bands, remains visible through the fuse flash, and appears only on the ammo barrel.
+
 ## Multiplayer barrels and freeze
 
 Use a two-human room on matching builds. Take turns as the affected driver. Capture both logs with `Debug.VerboseLog=true`

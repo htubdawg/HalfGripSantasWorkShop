@@ -13,6 +13,12 @@ including ice-barrel spills. Source review found a late-cue release gap for snow
 a separate snapshot path. Both still need guest verification. See the [plan](PLAN.md#multiplayer-playtest-follow-up)
 and [two-human checklist](TESTING.md#multiplayer-barrels-and-freeze). Compare guest and host logs if both are available.
 
+0.0.108-dev handles front-pass freeze in both combat phases and compares the physical gap on a repeated loop.
+An active guest cue can wait for driver eligibility. The Arctic reward tow uses the formation's start distance with a
+shorter minimum cruise. Towed bodies interpolate and the guest eases tow clock corrections. The ammo barrel has a
+gold cartridge stencil. See the [preview](ammo-barrel-icon.jpg) and
+[live checklist](TESTING.md#truck-freeze-reindeer-tow-and-ammo-icon-00108-dev). Both 0.419 compiles and the boss simulator passed. Room protocol stays 39.
+
 0.0.107-dev drops three ammo presents at the ¼ and ¾ marks of every lap in the final truck fight. Wave-specific
 pickup IDs and host snapshots keep claims separate across laps. Both 0.419 compiles and the boss sim passed. Use
 matching room builds (protocol 39). Next is the [live checklist](TESTING.md#repeating-santa-drops-00107-dev).

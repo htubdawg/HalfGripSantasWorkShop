@@ -31,7 +31,7 @@ namespace HalfGripSantasWorkshop
 		private const float FinalApproach = 0.90f;
 		private const float LiftTime = 0.5f, MergeEnd = 1.55f, CarryTime = 1.4f;
 		internal const float RewardApproachSpeed = 30f;
-		private const float RewardCruiseSpeed = 170f, MinRewardCruiseTime = 7f;
+		private const float RewardCruiseSpeed = 170f, MinRewardCruiseTime = 4f;
 		internal const float CruiseHeight = 2.8f;
 		internal const float ReleaseHeight = 1.2f;
 		private const float LiftSpacing = 7f;

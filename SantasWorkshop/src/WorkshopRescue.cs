@@ -31,6 +31,8 @@ namespace HalfGripSantasWorkshop
 		private readonly List<float> tail = new List<float>(TestRoute.GridSize);
 		private readonly List<float> tailSpeeds = new List<float>(TestRoute.GridSize);
 		private readonly Dictionary<EnemyController, ReindeerTeam.Flight> remoteTeams = new Dictionary<EnemyController, ReindeerTeam.Flight>();
+		private readonly Dictionary<EnemyController, (Rigidbody Body, RigidbodyInterpolation Mode)> remoteTowInterpolation =
+			new Dictionary<EnemyController, (Rigidbody, RigidbodyInterpolation)>();
 		private readonly List<EnemyController> endedTeams = new List<EnemyController>();
 		private readonly List<TowClearance.Vehicle> vehiclePoses = new List<TowClearance.Vehicle>(TestRoute.GridSize);
 		private readonly Dictionary<CarControllerNew, VehicleSample> vehicleSamples = new Dictionary<CarControllerNew, VehicleSample>();
@@ -63,6 +65,7 @@ namespace HalfGripSantasWorkshop
 			internal bool Wrecked = true;
 			internal bool HadCollisions;
 			internal CollisionDetectionMode CollisionMode;
+			internal RigidbodyInterpolation Interpolation;
 		}
 
 		internal void Setup(TrackManager track, ChasePath route, Shader shader, BossTruck bossTruck, Func<float> frontLimit,
@@ -338,13 +341,16 @@ namespace HalfGripSantasWorkshop
 			Vector3 position = road.Point + Vector3.up * height;
 			Quaternion heading = Quaternion.LookRotation(road.Forward, Vector3.up);
 			rescue.TowVelocity = (road.Point - path.Sample(previousDistance, previousLane).Point) / dt;
-			SetPose(rescue.Car.rb, position, heading);
+			Rigidbody towBody = rescue.Car.rb;
 
 			if (!atTail || touchdown < 1f || rescue.Stride < TowRules.MinimumTime || !LaneClear(rescue, rescue.Distance, rescue.Lane))
 			{
+				SetPose(towBody, position, heading);
 				return false;
 			}
 
+			towBody.position = position;
+			towBody.rotation = heading;
 			Unhook(rescue, position, road.Forward, TowRules.ReleaseSpeed(rearSpeed), rescue.Distance);
 			return true;
 		}
@@ -514,12 +520,18 @@ namespace HalfGripSantasWorkshop
 				rescue.TowVelocity = step / dt;
 				rescue.Stride += Mathf.Clamp(step.magnitude / 72f, dt * 0.6f, dt * 2.5f);
 				rescue.TransferAge += dt;
-				SetPose(body, position, Quaternion.LookRotation(attitude.Forward, attitude.Up));
+				Quaternion rotation = Quaternion.LookRotation(attitude.Forward, attitude.Up);
 				if (progress >= 1f)
 				{
+					body.position = position;
+					body.rotation = rotation;
 					float rolloutSpeed = flightGrid.HasValue ? TowRules.TransferRolloutSpeed : TowRules.RewardApproachSpeed;
 					Unhook(rescue, position, road.Forward, rolloutSpeed, distance);
 					rescues.RemoveAt(i);
+				}
+				else
+				{
+					SetPose(body, position, rotation);
 				}
 			}
 		}
@@ -548,12 +560,22 @@ namespace HalfGripSantasWorkshop
 			foreach (EnemyController enemy in endedTeams)
 			{
 				remoteTeams.Remove(enemy);
+				if (remoteTowInterpolation.Remove(enemy, out var previous) && previous.Body != null)
+				{
+					previous.Body.interpolation = previous.Mode;
+				}
 			}
 			foreach (EnemyController enemy in manager.Enemies)
 			{
 				if (WantsTeam(enemy) && !remoteTeams.ContainsKey(enemy))
 				{
 					remoteTeams.Add(enemy, reindeer.Launch(transform));
+					Rigidbody body = enemy.carController?.rb;
+					if (body != null)
+					{
+						remoteTowInterpolation.Add(enemy, (body, body.interpolation));
+						body.interpolation = RigidbodyInterpolation.Interpolate;
+					}
 				}
 			}
 
@@ -678,6 +700,7 @@ namespace HalfGripSantasWorkshop
 			Rigidbody body = rescue.Car.rb;
 			rescue.HadCollisions = body.detectCollisions;
 			rescue.CollisionMode = body.collisionDetectionMode;
+			rescue.Interpolation = body.interpolation;
 			rescue.Team = reindeer.Launch(transform);
 			rescue.WheelSpeed = Vector3.Dot(body.linearVelocity, body.rotation * Vector3.forward);
 			body.linearVelocity = Vector3.zero;
@@ -685,6 +708,7 @@ namespace HalfGripSantasWorkshop
 			body.collisionDetectionMode = CollisionDetectionMode.Discrete;
 			body.detectCollisions = false;
 			body.isKinematic = true;
+			body.interpolation = RigidbodyInterpolation.Interpolate;
 			if (rescue.Wrecked && rescue.Ally == null && manager.playerCarlink != null)
 			{
 				manager.playerCarlink.hp = Mathf.Max(1f, manager.playerCarlink.MaxHp);
@@ -694,9 +718,8 @@ namespace HalfGripSantasWorkshop
 
 		private static void SetPose(Rigidbody body, Vector3 position, Quaternion heading)
 		{
-			body.position = position;
-			body.rotation = heading;
-			body.transform.SetPositionAndRotation(position, heading);
+			body.MovePosition(position);
+			body.MoveRotation(heading);
 		}
 
 		private void Release(Rescue rescue, Vector3 velocity)
@@ -705,6 +728,7 @@ namespace HalfGripSantasWorkshop
 			if (body != null)
 			{
 				body.isKinematic = false;
+				body.interpolation = rescue.Interpolation;
 				body.collisionDetectionMode = rescue.CollisionMode;
 				body.detectCollisions = rescue.HadCollisions;
 				body.linearVelocity = velocity;
@@ -783,6 +807,14 @@ namespace HalfGripSantasWorkshop
 				team.Destroy();
 			}
 			remoteTeams.Clear();
+			foreach (var previous in remoteTowInterpolation.Values)
+			{
+				if (previous.Body != null)
+				{
+					previous.Body.interpolation = previous.Mode;
+				}
+			}
+			remoteTowInterpolation.Clear();
 			vehicleSamples.Clear();
 		}
 

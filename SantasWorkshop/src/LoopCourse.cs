@@ -336,6 +336,19 @@ namespace HalfGripSantasWorkshop
 			return (piece.Leg, piece.From + within);
 		}
 
+		/// <summary>Use the physical gap for a truck and car on the same loop, even if one has lapped the other.</summary>
+		internal float FrontPassLead(float truck, float driver)
+		{
+			float lead = driver - truck;
+			int leg = Locate(truck).Leg;
+			if (!Legs[leg].Closed || Locate(driver).Leg != leg)
+			{
+				return lead;
+			}
+			float lap = Legs[leg].Length;
+			return lead - (float)Math.Floor(lead / lap + 0.5f) * lap;
+		}
+
 		/// <summary>Compare unrolled progress so a later copy of the same loop cannot disguise a full-lap gap.</summary>
 		internal bool NeedsCatchup(float truck, float driver)
 		{

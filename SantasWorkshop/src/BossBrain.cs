@@ -166,7 +166,7 @@ namespace HalfGripSantasWorkshop
 		internal float Door { get; private set; }
 		internal bool TruckGone { get; private set; }
 		internal bool Launching => Phase == State.Chasing && Distance < LaunchEnd;
-		internal bool FrontRamActive => Phase == State.Chasing && frontRamAt >= 0f;
+		internal bool FrontRamActive => Fighting && frontRamAt >= 0f;
 		internal float FrontRamAge => FrontRamActive ? Math.Max(0f, Elapsed - frontRamAt) : 0f;
 		internal bool CanDamage => BayExposed || (RoofExposed && !FormingRoofCover) || TruckTarget;
 		internal const float MaxWheelRamDamage = 66f;
@@ -261,7 +261,7 @@ namespace HalfGripSantasWorkshop
 
 		internal bool BeginFrontPass()
 		{
-			if (Phase != State.Chasing || Launching || FrontRamActive || IsTruckAttack(Attack))
+			if (!Fighting || Launching || FrontRamActive || IsTruckAttack(Attack))
 			{
 				return false;
 			}
@@ -411,7 +411,7 @@ namespace HalfGripSantasWorkshop
 
 			if (TruckTarget)
 			{
-				return TickTruckFight(dt);
+				return TickTruckFight(dt, playerDistance);
 			}
 			if (Phase != State.Chasing)
 			{
@@ -427,21 +427,9 @@ namespace HalfGripSantasWorkshop
 
 			// Preview the road so the truck brakes on approach and pulls out of the turn.
 			float gap = Distance - playerDistance;
-			float roadSpeed = RoadSpeed(Distance, CruiseSpeed, RoadBraking);
+			float roadSpeed = FrontRamRoadSpeed(-gap);
 			float targetSpeed = roadSpeed;
-			if (FrontRamActive && (FrontPassCleared(-gap) || FrontPassAborted(-gap, FrontRamAge) || FrontRamAge >= FrontRamDuration))
-			{
-				EndFrontRam();
-			}
-			if (FrontRamActive && gap < 0f)
-			{
-				// Close the gap using the truck's own throttle and the corner speed limit.
-				float closing = FrontFreeze(FrontRamAge);
-				float cap = CruiseSpeed + FrontRamBoost * closing;
-				roadSpeed = RoadSpeed(Distance, cap, RoadBraking);
-				targetSpeed = roadSpeed;
-			}
-			else if (Attack == Throw.BrakeCheck && Braking(AttackTime + dt))
+			if (!(FrontRamActive && gap < 0f) && Attack == Throw.BrakeCheck && Braking(AttackTime + dt))
 			{
 				targetSpeed = Math.Min(targetSpeed, 14f);
 			}
@@ -522,9 +510,19 @@ namespace HalfGripSantasWorkshop
 			return Throw.None;
 		}
 
-		private Throw TickTruckFight(float dt)
+		private float FrontRamRoadSpeed(float lead)
 		{
-			float roadSpeed = RoadSpeed(Distance, CruiseSpeed, RoadBraking);
+			if (FrontRamActive && (FrontPassCleared(lead) || FrontPassAborted(lead, FrontRamAge) || FrontRamAge >= FrontRamDuration))
+			{
+				EndFrontRam();
+			}
+			float boost = FrontRamActive && lead > 0f ? FrontRamBoost * FrontFreeze(FrontRamAge) : 0f;
+			return RoadSpeed(Distance, CruiseSpeed + boost, RoadBraking);
+		}
+
+		private Throw TickTruckFight(float dt, float playerDistance)
+		{
+			float roadSpeed = FrontRamRoadSpeed(playerDistance - Distance);
 			float speed = roadSpeed;
 			if (Attack == Throw.BrakeCheck && Braking(AttackTime + dt))
 			{

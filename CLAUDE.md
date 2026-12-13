@@ -297,6 +297,14 @@ The barrel color sync report is closed. The truck's front-pass freeze and the Ye
 guest verification. Add the targeted debug events in the [plan](docs/PLAN.md#multiplayer-playtest-follow-up) before
 the next [two-human test](docs/TESTING.md#multiplayer-barrels-and-freeze).
 
+**Truck freeze, reindeer tow and ammo icon (0.0.108-dev).** The owner reported another guest overtake, intermittent slow
+Arctic exit tows and jitter in guest tows, and asked for an ammo icon. The truck now uses the same front-pass ram in both fights
+and measures the physical lead on a shared loop. A guest can accept an active ram after becoming eligible. Arctic cruise timing
+starts at the head of the formation and its minimum is four seconds. Towed rigidbodies interpolate, and guests ease tow clock
+corrections. The [ammo stencil](docs/ammo-barrel-icon.jpg) is visible through the fuse flash. Both 0.419 compiles and the boss simulator
+passed, including final-fight freeze, lap seams and the reward cruise timing. Room protocol stays 39.
+See the [live checks](docs/TESTING.md#truck-freeze-reindeer-tow-and-ammo-icon-00108-dev).
+
 **Repeating Santa drops (0.0.107-dev).** The owner changed the resupply to the ¼ and ¾ marks of every lap while the
 truck fight is active. Each wave has three presents, one per lane. The first lap keeps its existing start reference.
 The host tracks live waves separately and sends their times and pickup state. Gift IDs stay distinct across laps, so

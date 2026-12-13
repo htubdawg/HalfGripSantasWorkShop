@@ -1,25 +1,25 @@
 # Santa's Workshop
 
-Version **0.0.107-dev** · for Half Grip 0.419 · needs [HalfGripTools](https://github.com/4l3x4nd3r0/HalfGripTools) 1.0.6
+Version **0.0.108-dev** · for Half Grip 0.419 · needs [HalfGripTools](https://github.com/4l3x4nd3r0/HalfGripTools) 1.0.6
 
 A cooperative Christmas chase at night for [Half Grip](https://store.steampowered.com/app/4163270/). Six cars (players through the
 Multiplayer mod, the rest AI) chase a Yeti who fights from the back of a souped-up tractor trailer, from the Arctic through the
 North Pole, Santa's Village and Santa's Workshop. Beat the Yetis and destroy their truck within 6:30 of combat.
 
 > **Development build.** The full fight runs from the Arctic ice wall through Santa's resupply and the truck crash to the train
-> at the finish. Live two-human verification is pending. See [the playtest checklist](docs/TESTING.md#repeating-santa-drops-00107-dev).
+> at the finish. Live two-human verification is pending. See [the playtest checklist](docs/TESTING.md#truck-freeze-reindeer-tow-and-ammo-icon-00108-dev).
 
 ## Features
 
 - **One shared boss fight.** The Yeti's health and the current zone show on the standings board. Health gates at 80%, 55% and 30%
   close the trailer door and the truck drives on. Reindeer pull every car to the next zone's start and release the pack together.
-- **Readable attacks.** Deep-blue ammo barrels, red explosive barrels and sky-blue ice barrels, snow clouds, ice slicks, brake-checks and side
+- **Readable attacks.** Blue-banded ammo barrels with a cartridge stencil, red explosive barrels and sky-blue ice barrels, snow clouds, ice slicks, brake-checks and side
   swipes. Watch the Yeti and truck for wind-ups and the road for marked hazards.
-- **Ammo on the road.** Shoot or drive into a blue barrel near its drop point to refill the free slots of your gun and cancel its
+- **Ammo on the road.** Shoot or drive into a blue-banded ammo barrel near its drop point to refill the free slots of your gun and cancel its
   fuse. Unclaimed ammo barrels damage cars within 18.7 game units. Red barrels blast two lanes across, and green barrels leave a slippery ice spill.
 - **Damage through the open rear.** Shoot the Yeti through the open left door, or ram the rear frame with a plow or spikes.
   Overtake the cab in combat and the truck ices you and tries one ram.
-- **AI teammates** follow the truck in lanes, take turns firing into the bay and pick up blue barrels when low on ammo.
+- **AI teammates** follow the truck in lanes, take turns firing into the bay and pick up ammo barrels when low on ammo.
 - **Reindeer rescue.** Two winter bucks bring wrecked drivers back to the pack. They also pick up healthy drivers who fall
   more than half of a combat loop behind the boss.
 - **Workshop set piece.** Drive past the conveyor windows to see the Yeti grab a present and run through the loading passage.
@@ -38,7 +38,7 @@ North Pole, Santa's Village and Santa's Workshop. Beat the Yetis and destroy the
 1. Install [HalfGripTools](https://github.com/4l3x4nd3r0/HalfGripTools) 1.0.6.
 2. Copy the `SantasWorkshop` folder into `<game>\BepInEx\HalfGripMods\`, or install it with the
    [jMods](https://github.com/htubdawg/jMods) pack.
-3. Start the game. `BepInEx\LogOutput.log` should contain `Loaded Santa's Workshop 0.0.107-dev`.
+3. Start the game. `BepInEx\LogOutput.log` should contain `Loaded Santa's Workshop 0.0.108-dev`.
 
 No other mod is required. The [Multiplayer mod](https://github.com/4l3x4nd3r0/HalfGripMods) adds the room and map picker.
 

@@ -84,6 +84,13 @@ static void CheckArcticRewardPickups()
 	Require(course.RewardTowFrom(earlyPickup).PickupDistance == earlyPickup, "The tow reindexed Frozen Lake before the exit opened.");
 	Require(course.Decide(false) && course.Decide(false) && course.Decide(true), "Could not open the Arctic exit after two extra laps.");
 	float exit = course.ZoneStart(BossBrain.Zone.ArcticExit);
+	float truckJustBeforeFork = firstFork - 20f;
+	float driverNextLap = firstFork + 20f;
+	Require(Math.Abs(course.FrontPassLead(truckJustBeforeFork, driverNextLap) - 40f) < 0.02f &&
+		Math.Abs(course.FrontPassLead(truckJustBeforeFork, driverNextLap + lap) - 40f) < 0.02f &&
+		Math.Abs(course.FrontPassLead(driverNextLap + lap, truckJustBeforeFork) + 40f) < 0.02f &&
+		course.FrontPassLead(truckJustBeforeFork, connector) == connector - truckJustBeforeFork,
+		"The physical front-pass gap crossed a lap seam incorrectly or wrapped across a different road.");
 	float beforeExit = exit - (firstFork - earlyPickup);
 	var original = course.Sample(earlyPickup);
 	var lifted = course.Sample(course.RewardTowFrom(earlyPickup).PickupDistance);
@@ -453,6 +460,18 @@ static void CheckTruckFinale()
 	Require(follower.TryGiftWave(latestGift, out followed) && followed.GiftTaken(latestGift + 1),
 		"A snapshot predating a pickup receipt made a claimed gift available again.");
 
+	var passingTruck = new BossBrain(new LoopCourse(), 42);
+	passingTruck.Follow(snapshot, 0f);
+	Require(passingTruck.BeginFrontPass(), "The truck could not start a front-pass freeze in the final fight.");
+	while (passingTruck.FrontRamAge <= BossBrain.FrontRamWarning + 0.25f)
+	{
+		passingTruck.Tick(Tick, passingTruck.Distance + 48f, passingTruck.Distance + 48f, passingTruck.Speed);
+		Require(passingTruck.FrontRamActive, "The front-pass freeze ended during the final fight warning.");
+	}
+	Require(BossBrain.FrontFreeze(passingTruck.FrontRamAge) > 0f, "The final fight never built ice on the passing car.");
+	passingTruck.Tick(Tick, passingTruck.Distance - 100f, passingTruck.Distance - 100f, passingTruck.Speed);
+	Require(!passingTruck.FrontRamActive, "The final fight freeze stayed active after the trailer cleared the car.");
+
 	Require(BossRoom.ReadShot(BossRoom.Shot(5, BossBrain.Zone.Finale, BossBrain.State.TruckFight, 8f),
 		out int shot, out var zone, out var phase, out float damage) && shot == 5 && zone == BossBrain.Zone.Finale &&
 		phase == BossBrain.State.TruckFight && damage == 8f, "The gun claim lost its truck target.");
@@ -490,6 +509,8 @@ static void CheckTruckFinale()
 	Require(boss.TruckGone && boss.Phase == BossBrain.State.Cleared && boss.CurrentZone == BossBrain.Zone.ArcticExit &&
 		float.IsFinite(boss.ZoneStart(BossBrain.Zone.ArcticExit)), "The crash did not open the Arctic reward road.");
 	const float begin = 50f;
+	Require(TowRules.RewardCruiseTime(300f) == 4f && Math.Abs(TowRules.RewardCruiseTime(1700f) - 10f) < 0.01f,
+		"A short Arctic tow took too long or a long tow exceeded its cruise speed.");
 	float rewardRelease = begin + TowRules.RewardCruiseTime(0f) + TowRules.ReleaseLead;
 	Require(TowRules.RewardProgress(begin, rewardRelease, begin) == 0f &&
 		TowRules.RewardProgress(begin, rewardRelease, rewardRelease - Tick) < 1f &&

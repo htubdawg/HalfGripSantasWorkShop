@@ -389,7 +389,7 @@ namespace HalfGripSantasWorkshop
 				SendCatchup(BossRoom.CatchupStarted);
 				TextController.EnqueueRandomText(1.2f, "REINDEER TOW BACK TO THE PACK");
 			}
-			float lead = playerDistance - brain.Distance;
+			float lead = FrontPassLead(playerDistance);
 			if (follower ? ObserveFrontRam(lead, driving) : DecideRam(lead, driving, onRoad))
 			{
 				TextController.EnqueueRandomText(1.15f, "TRUCK RAM INCOMING! BRAKE NOW");
@@ -775,25 +775,24 @@ namespace HalfGripSantasWorkshop
 			}
 			phaseTow.Lifts = TowRules.FormationLifts(starts);
 			float approach = TowRules.RewardApproach(grid);
-			float front = float.NegativeInfinity, span = 0f;
+			float front = float.NegativeInfinity;
 			for (int slot = 0; slot < starts.Length; slot++)
 			{
 				if (starts[slot] is { } pickup)
 				{
 					float rowStart = pickup.Distance - TowRules.TransferSlot(0f, slot).Distance;
 					front = Math.Max(front, rowStart);
-					span = Math.Max(span, approach - rowStart);
 				}
 			}
-			if (float.IsNegativeInfinity(front))
-			{
-				span = approach - phaseTow.PackStart;
-			}
-			else
+			if (!float.IsNegativeInfinity(front))
 			{
 				phaseTow.PackStart = Math.Min(approach, front);
 			}
-			phaseTow.Release = phaseTow.Begin + TowRules.RewardCruiseTime(span) + TowRules.ReleaseLead;
+			// Time the moving formation from where it starts. Cars farther back merge into it during pickup.
+			float span = approach - phaseTow.PackStart;
+			float cruise = TowRules.RewardCruiseTime(span);
+			phaseTow.Release = phaseTow.Begin + cruise + TowRules.ReleaseLead;
+			Mod.Info($"Workshop Arctic tow: {phaseTow.Begin:0.00}s pickup span {span:0.0}, cruise {cruise:0.00}s, release {phaseTow.Release:0.00}s.");
 		}
 
 		private (float Distance, float Lane, float Speed, float SideSpeed)? FormationStart(CarControllerNew car, float distance,
@@ -825,6 +824,8 @@ namespace HalfGripSantasWorkshop
 			return flight ?? (rescue.CaptureFlightPickup(car) is { } pickup ? path.PlanFlight(pickup, grid, slot, phaseTow.FlightTime) : null);
 		}
 
+		private float towClock;
+
 		private void MovePhaseTow(float dt)
 		{
 			if (phaseTow.Drivers == null)
@@ -832,8 +833,12 @@ namespace HalfGripSantasWorkshop
 				if (role != Role.Solo) rescue.ShowRemoteTeams(false, role == Role.Follower, float.PositiveInfinity, RemoteCatchup);
 				return;
 			}
-			float clock = Clock;
-			bool activeTow = phaseTow.Active(clock);
+			float raceClock = Clock;
+			bool activeTow = phaseTow.Active(raceClock);
+			// Follow the shared race clock, but ease guest clock corrections so they don't move the whole tow in a single step.
+			float clock = role == Role.Follower && localTow == phaseTow.Destination
+				? Mathf.MoveTowards(towClock + dt, raceClock, dt * 0.25f) : raceClock;
+			towClock = clock;
 			float frontLimit = TowLimit();
 			bool reward = phaseTow.Destination == BossBrain.Zone.ArcticExit && brain.TruckGone;
 			float grid = brain.ZoneStart(phaseTow.Destination);
@@ -1091,7 +1096,7 @@ namespace HalfGripSantasWorkshop
 		private TruckWreck wreck;
 		/// <summary>Drivers who have had their ram on this pass (cleared once they drop behind the rig again).</summary>
 		private readonly HashSet<ulong> passUsed = new HashSet<ulong>();
-		private float LocalFreeze => ramTarget == LocalHuman && brain.Phase == BossBrain.State.Chasing
+		private float LocalFreeze => ramTarget == LocalHuman && brain.Fighting
 			? BossBrain.FrontFreeze(role == Role.Follower
 				? remoteRam.RamAge + Mathf.Clamp(Clock - remoteRam.Clock, 0f, 0.15f) : brain.FrontRamAge)
 			: 0f;
@@ -1113,7 +1118,7 @@ namespace HalfGripSantasWorkshop
 			}
 			foreach (Human human in humans)
 			{
-				if (human.Seen && BossBrain.FrontPassCleared(human.Distance - brain.Distance))
+				if (human.Seen && BossBrain.FrontPassCleared(FrontPassLead(human.Distance)))
 				{
 					passUsed.Remove(human.Peer);
 				}
@@ -1131,12 +1136,13 @@ namespace HalfGripSantasWorkshop
 					{
 						if (human.Seen && human.Peer == ramTarget)
 						{
-							lead = human.Distance - brain.Distance;
+							lead = FrontPassLead(human.Distance);
 						}
 					}
 				}
 				if (!brain.FrontRamActive || BossBrain.FrontPassCleared(lead) || (ramTarget == LocalHuman && !driving))
 				{
+					Mod.Info($"Workshop front pass: {Clock:0.00}s {brain.CurrentZone} ram {ramSeq} ended, target {ramTarget}, lead {lead:0.0}.");
 					if (lead < 26f || lead > 90f) passUsed.Remove(ramTarget);
 					EndRam();
 				}
@@ -1150,6 +1156,7 @@ namespace HalfGripSantasWorkshop
 				passUsed.Add(LocalHuman);
 				ramTarget = LocalHuman;
 				ramSeq = (ramSeq + 1) & 0xFF;
+				LogFrontPass(playerDistance, localLead);
 				return true;
 			}
 			if (role != Role.Host)
@@ -1159,12 +1166,12 @@ namespace HalfGripSantasWorkshop
 			foreach (Human human in humans)
 			{
 				if (human.Seen && human.OnRoad && human.Peer != NoHuman && !passUsed.Contains(human.Peer) &&
-					BossBrain.FrontPassWindow(human.Distance - brain.Distance) && brain.BeginFrontPass())
+					BossBrain.FrontPassWindow(FrontPassLead(human.Distance)) && brain.BeginFrontPass())
 				{
 					passUsed.Add(human.Peer);
 					ramTarget = human.Peer;
 					ramSeq = (ramSeq + 1) & 0xFF;
-					Mod.Info($"Workshop room: the truck rams {human.Peer}, who passed it.");
+					LogFrontPass(human.Distance, FrontPassLead(human.Distance));
 					break;
 				}
 			}
@@ -1180,13 +1187,13 @@ namespace HalfGripSantasWorkshop
 			}
 			if (ramTarget == LocalHuman)
 			{
-				return playerDistance > brain.Distance ? localLateral : 0f;
+				return FrontPassLead(playerDistance) > 0f ? localLateral : 0f;
 			}
 			foreach (Human human in humans)
 			{
 				if (human.Seen && human.Peer == ramTarget)
 				{
-					return human.Distance > brain.Distance ? human.Lateral : 0f;
+					return FrontPassLead(human.Distance) > 0f ? human.Lateral : 0f;
 				}
 			}
 			return 0f;
@@ -1201,12 +1208,25 @@ namespace HalfGripSantasWorkshop
 			}
 			bool mine = remoteRam.RamActive && remoteRam.RamTarget == Net.LocalId;
 			bool newRam = mine && (!sawRamState || ramSeq != remoteRam.RamSeq);
-			sawRamState = true;
-			ramSeq = remoteRam.RamSeq;
 			bool hold = mine && driving && !BossBrain.FrontPassCleared(lead) && (newRam || ramTarget == LocalHuman);
 			ramTarget = hold ? LocalHuman : NoHuman;
+			if (!mine)
+			{
+				sawRamState = false;
+			}
+			else if (hold && newRam)
+			{
+				sawRamState = true;
+				ramSeq = remoteRam.RamSeq;
+				Mod.Info($"Workshop front pass: {Clock:0.00}s {brain.CurrentZone} guest accepted ram {ramSeq}, lead {lead:0.0}, age {remoteRam.RamAge:0.00}.");
+			}
 			return hold && newRam;
 		}
+
+		private float FrontPassLead(float driverDistance) => brain.Course.FrontPassLead(brain.Distance, driverDistance);
+
+		private void LogFrontPass(float driverDistance, float lead) =>
+			Mod.Info($"Workshop front pass: {Clock:0.00}s {brain.CurrentZone} {brain.Phase} ram {ramSeq}, target {ramTarget}, lead {lead:0.0}, race gap {driverDistance - brain.Distance:0.0}.");
 
 		/// <summary>The host's state with the ram's target and swerve.</summary>
 		private BossSnapshot Snapshot()
@@ -1946,13 +1966,13 @@ namespace HalfGripSantasWorkshop
 			{
 				if (ramTarget == LocalHuman)
 				{
-					return (distance, speed);
+					return (brain.Distance + FrontPassLead(distance), speed);
 				}
 				foreach (Human human in humans)
 				{
 					if (human.Seen && human.Peer == ramTarget)
 					{
-						return (human.Distance, human.Speed);
+						return (brain.Distance + FrontPassLead(human.Distance), human.Speed);
 					}
 				}
 			}

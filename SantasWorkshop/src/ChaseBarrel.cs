@@ -39,7 +39,9 @@ namespace HalfGripSantasWorkshop
 		private Material wood, hoops, paint, ammoPaint, explosivePaint, iceBarrelPaint;
 		private MeshRenderer barrelRenderer, markerRenderer;
 		private Material[] attackMaterials, ammoMaterials, fuseMaterials, explosiveMaterials, iceBarrelMaterials;
-		private Mesh model, strip;
+		private Mesh model, strip, ammoIconMesh;
+		private GameObject ammoIcon;
+		private Material ammoIconPaint;
 		private Rigidbody barrelBody;
 		private CapsuleCollider barrelCollider;
 		private Transform barrel, marker;
@@ -148,6 +150,12 @@ namespace HalfGripSantasWorkshop
 			iceBarrelMaterials = new[] { wood, iceBarrelPaint };
 			barrel = Display("Barrel", model, attackMaterials);
 			barrelRenderer = barrel.GetComponent<MeshRenderer>();
+			ammoIconMesh = AmmoIconMesh();
+			ammoIconPaint = Glow(shader, new Color(1f, 0.88f, 0.47f));
+			Transform marking = Display("Ammo stencil", ammoIconMesh, new[] { ammoIconPaint });
+			marking.SetParent(barrel, false);
+			ammoIcon = marking.gameObject;
+			ammoIcon.SetActive(false);
 			int hazardLayer = LayerMask.NameToLayer("DestructibleObject");
 			if (hazardLayer >= 0)
 			{
@@ -220,6 +228,7 @@ namespace HalfGripSantasWorkshop
 			barrel.localScale = Vector3.one * (IsAmmo ? AmmoScale : AttackScale);
 			barrel.position = release;
 			barrelRenderer.sharedMaterials = Skin;
+			ammoIcon.SetActive(IsAmmo);
 			barrel.gameObject.SetActive(true);
 			if (HasFuse)
 			{
@@ -967,10 +976,61 @@ namespace HalfGripSantasWorkshop
 			return mesh;
 		}
 
+		/// <summary>Three pixel-art cartridges on four sides so the marking remains readable as the barrel rolls.</summary>
+		private static Mesh AmmoIconMesh()
+		{
+			string[] pixels =
+			{
+				".#...#...#.",
+				"###.###.###",
+				"###.###.###",
+				"###.###.###",
+				"###.###.###",
+				"...........",
+				"###.###.###",
+			};
+			const float pixel = 0.12f;
+			var vertices = new List<Vector3>();
+			var triangles = new List<int>();
+			for (int face = 0; face < 4; face++)
+			{
+				float azimuth = Mathf.PI * 0.5f * face;
+				for (int row = 0; row < pixels.Length; row++)
+				{
+					for (int column = 0; column < pixels[row].Length; column++)
+					{
+						if (pixels[row][column] != '#') continue;
+						float left = azimuth + (column - pixels[row].Length * 0.5f) * pixel / MeshRadius;
+						float right = left + pixel / MeshRadius;
+						float top = (pixels.Length * 0.5f - row) * pixel;
+						int start = vertices.Count;
+						vertices.Add(Point(left, top - pixel));
+						vertices.Add(Point(left, top));
+						vertices.Add(Point(right, top - pixel));
+						vertices.Add(Point(right, top));
+						triangles.AddRange(new[] { start, start + 1, start + 2, start + 2, start + 1, start + 3 });
+					}
+				}
+			}
+			var mesh = new Mesh { name = "Ammo stencil" };
+			mesh.SetVertices(vertices);
+			mesh.SetTriangles(triangles, 0);
+			mesh.RecalculateNormals();
+			return mesh;
+
+			static Vector3 Point(float angle, float height)
+			{
+				float radius = MeshRadius + 0.012f - 0.05f * Mathf.Abs(height) / 0.96f;
+				return new Vector3(Mathf.Cos(angle) * radius, height, Mathf.Sin(angle) * radius);
+			}
+		}
+
 		private void OnDestroy()
 		{
 			Object.Destroy(model);
 			Object.Destroy(strip);
+			Object.Destroy(ammoIconMesh);
+			Object.Destroy(ammoIconPaint);
 			Object.Destroy(wood);
 			Object.Destroy(hoops);
 			Object.Destroy(paint);
