@@ -567,6 +567,21 @@ namespace HalfGripSantasWorkshop
 			SetDriverIce(0f, default);
 		}
 
+		/// <summary>
+		/// The race is over for this driver: lift the snow and frost whiteout and the front ice. Their countdowns only run while the chase
+		/// drives, so without this a hit in the last three seconds would leave the screen white.
+		/// </summary>
+		internal void ClearDriverView()
+		{
+			if (snowLeft <= 0f && frostLeft <= 0f && frontIce <= 0f)
+			{
+				return;
+			}
+			snowLeft = frostLeft = 0f;
+			frontIce = 0f;
+			SetWhiteout(false);
+		}
+
 		/// <summary>A frost bolt caught the driver: frosted view and the ice grip for <paramref name="seconds"/>.</summary>
 		internal void FrostHit(Vector3 position, float seconds)
 		{

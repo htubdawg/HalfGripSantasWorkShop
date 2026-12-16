@@ -319,16 +319,17 @@ if that version is already tagged or the README's differs. It doesn't compile (n
 
 Short and current. Older entries are in [docs/archive/status-log.md](docs/archive/status-log.md).
 
-**Build 0.0.108-dev** (room protocol 39). The whole run plays: six zones, two Yetis, the final truck fight with Santa's drops, the
-Arctic exit with the train, and results. Both 0.419 compiles, `tools/bosssim` and `tools/routecheck` passed at `21f00f6`.
+**Build 0.0.109-dev** (room protocol 40). The whole run plays: six zones, two Yetis, the final truck fight with Santa's drops, the
+Arctic exit with the train, and results.
 
 **Multiplayer.** The owner has played host and guest. The barrels show on the guest, including the ammo barrel with blue bands.
 Still unconfirmed on a guest: the front-pass freeze and the Yeti's snow and ice effects ([plan](docs/PLAN.md#multiplayer-playtest-follow-up)).
 
-**Audit (2026-12-16).** A full audit and a multiplayer audit read against the Multiplayer mod's source. Agreed fixes, not started
-yet: the ammo barrel can be taken twice; red barrel damage on guests follows the PvP setting; stagger Village Streets' paired
-barrels by about half a second; error handling in `FixedUpdate`; the whiteout can stay on after the race ends; one bad room message
-drops the rest of its batch. Details in [HANDOFF.md](docs/HANDOFF.md#audit-2026-12-16).
+**Audit fixes (0.0.109-dev, 2026-12-16).** The six fixes agreed after the audit: one taker per ammo barrel (the host names the
+winner), explosive barrel damage applied by each machine to its own cars (guests had taken only the PvP share), Village barrel
+pairs staggered by half a second, the physics step's parts guarded, the whiteout lifted at the race's end, and room messages
+read one at a time. 0.419 compile (0 warnings, 0 errors), `tools/bosssim` and `tools/routecheck` passed. Not run in game. Details
+in [HANDOFF.md](docs/HANDOFF.md#audit-fixes-00109-dev), live checks in [TESTING.md](docs/TESTING.md#audit-fixes-00109-dev).
 
 **Owner tests next:** the factory front's collision ([checklist](docs/TESTING.md#factory-front-collision)).
 

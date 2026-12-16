@@ -33,6 +33,9 @@ namespace HalfGripSantasWorkshop
 		private ChaseBarrel barrel => barrels[0];
 		private ChaseBarrel secondBarrel => barrels[1];
 		private BossBrain.Throw pairedKind;
+		/// <summary>The paired barrel's launch on the race clock (negative: none due) and its attack number.</summary>
+		private float secondLaunchAt = -1f;
+		private int secondLaunchSeq;
 		private ChaseEffects effects;
 		private TruckFinaleScene finale;
 		private bool finaleExploded;
@@ -218,6 +221,7 @@ namespace HalfGripSantasWorkshop
 					thrown.Build(chase.path, shader, floorLayer, chase.effects, slot);
 					thrown.Taken = () => chase.AmmoTaken(thrown.Seq);
 					thrown.AmmoBlast = chase.ApplyAmmoBlast;
+					thrown.ExplosiveBlast = chase.ApplyExplosiveBlast;
 					thrown.Burst = (kind, at) => chase.SendBurst(thrown, kind, at);
 					// Each barrel has its own body and holder.
 					thrown.Room = role != Role.Solo;
@@ -304,7 +308,17 @@ namespace HalfGripSantasWorkshop
 			}
 		}
 
-		private bool renderWarned;
+		private bool renderWarned, stepWarned, resultsWarned, endWarned;
+
+		/// <summary>Log a failure in one part of the physics step once; the rest of the step still runs.</summary>
+		private static void WarnOnce(ref bool warned, string what, Exception e)
+		{
+			if (!warned)
+			{
+				warned = true;
+				Mod.Log.LogWarning($"Santa's Workshop {what}: {e}");
+			}
+		}
 		private float nextRoofFrameLog;
 
 		private void FixedUpdate()
@@ -313,42 +327,53 @@ namespace HalfGripSantasWorkshop
 			{
 				return;
 			}
-			truck.ToStep();
 			try
 			{
-				ReadRoom();
+				truck.ToStep();
 			}
 			catch (Exception e)
 			{
-				if (!roomWarned)
-				{
-					roomWarned = true;
-					Mod.Log.LogWarning("Santa's Workshop could not read a room message: " + e);
-				}
+				WarnOnce(ref stepWarned, "could not restore the truck's physics pose", e);
 			}
-			TrackResults();
-			// The host's own finish ends the race for its car only: the Multiplayer mod keeps the scene running until every player
-			// is over the line, and those players' fight is the host's (it alone sends the state).
-			localDone = role == Role.Host && manager.raceStarted && RaceTracker.Ended && !GameManager.raceOver && OthersRacing();
-			if (!manager.raceStarted || ((RaceTracker.Ended || GameManager.raceOver) && !localDone))
+			ReadRoom();
+			try
 			{
-				EndRam();
-				effects.ClearDriverIce();
-				if (carriedOn)
-				{
-					EndRoomFight();
-				}
-				return;
+				TrackResults();
 			}
-			if (localDone && !carriedOn)
+			catch (Exception e)
 			{
-				carriedOn = true;
-				if (ramTarget == LocalHuman)
+				WarnOnce(ref resultsWarned, "could not update the results", e);
+			}
+			try
+			{
+				// The host's own finish ends the race for its car only: the Multiplayer mod keeps the scene running until every player
+				// is over the line, and those players' fight is the host's (it alone sends the state).
+				localDone = role == Role.Host && manager.raceStarted && RaceTracker.Ended && !GameManager.raceOver && OthersRacing();
+				if (!manager.raceStarted || ((RaceTracker.Ended || GameManager.raceOver) && !localDone))
 				{
+					effects.ClearDriverView();
 					EndRam();
+					if (carriedOn)
+					{
+						EndRoomFight();
+					}
+					return;
 				}
-				effects.ClearDriverIce();
-				Mod.Info("Workshop room: the host finished; its chase carries on for the players still driving.");
+				if (localDone && !carriedOn)
+				{
+					carriedOn = true;
+					effects.ClearDriverView();
+					if (ramTarget == LocalHuman)
+					{
+						EndRam();
+					}
+					Mod.Info("Workshop room: the host finished; its chase carries on for the players still driving.");
+				}
+			}
+			catch (Exception e)
+			{
+				WarnOnce(ref endWarned, "could not wind down at the race's end", e);
+				return;
 			}
 
 			try
@@ -478,6 +503,7 @@ namespace HalfGripSantasWorkshop
 			}
 			TickFinale(driving ? vulnerablePlayer : null, player);
 			effects.Tick(dt);
+			LaunchSecondBarrel();
 			if (brain.Fighting)
 			{
 				bool boltInFlight = magic.BoltInFlight;
@@ -1605,9 +1631,11 @@ namespace HalfGripSantasWorkshop
 				Vector3 release = truck.ReleasePoint(brain.TwoYeti);
 				if (pairedKind != BossBrain.Throw.None)
 				{
-					Vector3 apart = truck.HitFrame.right * (3.1f * Mathf.Sign(secondBarrel.Lane - barrel.Lane));
-					secondBarrel.Launch(release + apart, attackSeq | BossRoom.SecondBarrelBit);
-					release -= apart;
+					// The partner follows on the shared clock, counted from the cue's own release so a late guest launches it in step.
+					float releasedAt = Clock - Mathf.Max(0f, brain.AttackTime - BossBrain.ReleaseTime(attack));
+					secondLaunchAt = releasedAt + BarrelRules.PairStagger;
+					secondLaunchSeq = attackSeq | BossRoom.SecondBarrelBit;
+					release -= PairApart();
 				}
 				barrel.Launch(release, attackSeq);
 			}
@@ -2031,12 +2059,35 @@ namespace HalfGripSantasWorkshop
 			}
 		}
 
+		private Vector3 PairApart() => truck.HitFrame.right * (3.1f * Mathf.Sign(secondBarrel.Lane - barrel.Lane));
+
+		/// <summary>Throw the paired barrel once its staggered time comes; drop it if the fight stops first.</summary>
+		private void LaunchSecondBarrel()
+		{
+			if (secondLaunchAt < 0f)
+			{
+				return;
+			}
+			if (!brain.Fighting)
+			{
+				secondLaunchAt = -1f;
+				secondBarrel.Clear();
+				return;
+			}
+			if (Clock >= secondLaunchAt)
+			{
+				secondLaunchAt = -1f;
+				secondBarrel.Launch(truck.ReleasePoint(brain.TwoYeti) + PairApart(), secondLaunchSeq);
+			}
+		}
+
 		private ChaseBarrel BarrelFor(int sequence) => (sequence & BossRoom.SecondBarrelBit) == 0 ? barrel : secondBarrel;
 
 		private void ClearBarrels()
 		{
 			foreach (ChaseBarrel thrown in barrels) thrown.Clear();
 			pairedKind = BossBrain.Throw.None;
+			secondLaunchAt = -1f;
 		}
 
 		/// <summary>
@@ -2121,115 +2172,137 @@ namespace HalfGripSantasWorkshop
 			}
 			foreach ((ulong from, byte[] data) in list)
 			{
-				switch (BossRoom.Kind(data))
+				// Each message on its own: one that fails is logged and skipped, and the rest of the batch still arrives.
+				try
 				{
-					case BossRoom.Msg.Hello when role == Role.Host:
-						Mod.Wire.Send(BossRoom.Write(Snapshot()), from);
-						Mod.Info($"Workshop room: sent the chase to {from}.");
-						break;
-					case BossRoom.Msg.State when role == Role.Follower && from == Net.HostId && BossRoom.Read(data, out BossSnapshot snapshot):
-						TakeState(snapshot);
-						break;
-					case BossRoom.Msg.Attack when role == Role.Follower && from == Net.HostId && BossRoom.Read(data, out AttackCue cue):
-						if (cue.Seq != attackSeq && cue.Truck == brain.TruckTarget && brain.BeginAttack(cue.Kind, Clock - cue.Start))
-						{
-							attackSeq = cue.Seq;
-							WarnAttack(cue);
-							if (BossBrain.IsBarrel(cue.Kind) && brain.AttackTime >= BossBrain.ReleaseTime(cue.Kind))
-							{
-								ReleaseAttack(cue.Kind, 0f, false);
-							}
-						}
-						break;
-					case BossRoom.Msg.Barrel when BossRoom.Read(data, out int barrelSeq, out BodyState body):
-						ChaseBarrel currentBarrel = BarrelFor(barrelSeq);
-						if (barrelSeq == currentBarrel.Seq) currentBarrel.TakeState(from, body);
-						break;
-					case BossRoom.Msg.Take when role == Role.Host && BossRoom.ReadTake(data, out int takeSeq, out int take):
-						// First come: the winner goes to everybody; a claim that came second gets the holder back, so it lets go.
-						ChaseBarrel requestedBarrel = BarrelFor(takeSeq);
-						if (requestedBarrel.SettleTake(takeSeq, take, from))
-						{
-							Mod.Wire.Send(BossRoom.Holder(takeSeq, requestedBarrel.Takes, from));
-						}
-						else if (takeSeq == requestedBarrel.Seq)
-						{
-							Mod.Wire.Send(BossRoom.Holder(takeSeq, requestedBarrel.Takes, requestedBarrel.Holder), from);
-						}
-						break;
-					case BossRoom.Msg.Holder when role == Role.Follower && from == Net.HostId && BossRoom.ReadHolder(data, out int holdSeq, out int holdTake, out ulong holder):
-						BarrelFor(holdSeq).SetHolder(holdSeq, holdTake, holder);
-						break;
-					case BossRoom.Msg.Hit when BossRoom.ReadHit(data, out float damage):
-						if (role == Role.Host && !brain.TruckTarget && ApplyHit(damage, from, out float appliedBlast))
-						{
-							Mod.Wire.Send(BossRoom.Hit(appliedBlast), from, true);
-						}
-						else if (role == Role.Follower && from == Net.HostId)
-						{
-							stats.Get(LocalHuman, true).Damage += damage;
-						}
-						break;
-					case BossRoom.Msg.Shot when BossRoom.ReadShot(data, out int id, out var shotZone, out var shotPhase, out float shotDamage):
-						if (role == Role.Host && shotZone == brain.CurrentZone && shotPhase == brain.Phase && peerShots.Add((from, id)))
-						{
-							if (ApplyHit(shotDamage, from, out float appliedShot))
-							{
-								Mod.Wire.Send(BossRoom.Shot(id, shotZone, shotPhase, appliedShot), from);
-							}
-						}
-						else if (role == Role.Follower && from == Net.HostId)
-						{
-							ConfirmGunHit(id, shotDamage, shotPhase != BossBrain.State.TruckFight);
-						}
-						break;
-					case BossRoom.Msg.Resupply when BossRoom.ReadResupply(data, out int gift):
-						ReceiveResupply(gift, from, data);
-						break;
-					case BossRoom.Msg.Catchup when from != Net.LocalId && manager.raceStarted && BossRoom.ReadCatchup(data, out float arrival):
-						if (arrival == BossRoom.CatchupStarted || arrival <= path.Course.End)
-						{
-							remoteCatchups[from] = (arrival, Clock + (arrival == BossRoom.CatchupStarted ? 60f : 2f));
-						}
-						break;
-					case BossRoom.Msg.WheelRam when BossRoom.ReadWheelRam(data, out var ramZone, out float wheelDamage, out bool ramTruck):
-						if (role == Role.Host && ramZone == brain.CurrentZone && ramTruck == brain.TruckTarget &&
-							(!peerWheelRams.TryGetValue(from, out float ready) || brain.Elapsed >= ready) &&
-							ApplyHit(wheelDamage, from, out float appliedRam, wheelRam: true))
-						{
-							peerWheelRams[from] = brain.Elapsed + 0.6f;
-							Mod.Wire.Send(BossRoom.WheelRam(ramZone, appliedRam, ramTruck), from, true);
-						}
-						else if (role == Role.Follower && from == Net.HostId)
-						{
-							stats.Get(LocalHuman, true).Damage += wheelDamage;
-						}
-						break;
-					case BossRoom.Msg.Prop when role == Role.Host && manager.raceStarted && BossRoom.ReadProp(data, out int prop):
-						props.Break(prop, Clock);
-						break;
-					case BossRoom.Msg.Burst when BossRoom.ReadBurst(data, out int burstSeq, out int burstTake, out var burstKind, out float bx, out float by, out float bz):
-						Vector3 burstAt = new Vector3(bx, by, bz);
-						if (role == Role.Host)
-						{
-							BarrelFor(burstSeq).SettleBurst(burstSeq, burstTake, from, burstKind, burstAt);
-						}
-						else if (from == Net.HostId)
-						{
-							BarrelFor(burstSeq).BurstHere(burstSeq, burstKind, burstAt);
-						}
-						break;
-					case BossRoom.Msg.Ammo when BossRoom.ReadAmmo(data, out int seq):
-						if (role == Role.Host && BarrelFor(seq).ClearAmmo(seq))
-						{
-							Mod.Wire.Send(data);
-						}
-						else if (role == Role.Follower && from == Net.HostId)
-						{
-							BarrelFor(seq).ReceiveAmmoClaim(seq);
-						}
-						break;
+					ReadMessage(from, data);
 				}
+				catch (Exception e)
+				{
+					if (!roomWarned)
+					{
+						roomWarned = true;
+						Mod.Log.LogWarning($"Santa's Workshop could not read a room message ({BossRoom.Kind(data)}): {e}");
+					}
+				}
+			}
+		}
+
+		private void ReadMessage(ulong from, byte[] data)
+		{
+			switch (BossRoom.Kind(data))
+			{
+				case BossRoom.Msg.Hello when role == Role.Host:
+					Mod.Wire.Send(BossRoom.Write(Snapshot()), from);
+					Mod.Info($"Workshop room: sent the chase to {from}.");
+					break;
+				case BossRoom.Msg.State when role == Role.Follower && from == Net.HostId && BossRoom.Read(data, out BossSnapshot snapshot):
+					TakeState(snapshot);
+					break;
+				case BossRoom.Msg.Attack when role == Role.Follower && from == Net.HostId && BossRoom.Read(data, out AttackCue cue):
+					if (cue.Seq != attackSeq && cue.Truck == brain.TruckTarget && brain.BeginAttack(cue.Kind, Clock - cue.Start))
+					{
+						attackSeq = cue.Seq;
+						WarnAttack(cue);
+						if (BossBrain.IsBarrel(cue.Kind) && brain.AttackTime >= BossBrain.ReleaseTime(cue.Kind))
+						{
+							ReleaseAttack(cue.Kind, 0f, false);
+						}
+					}
+					break;
+				case BossRoom.Msg.Barrel when BossRoom.Read(data, out int barrelSeq, out BodyState body):
+					ChaseBarrel currentBarrel = BarrelFor(barrelSeq);
+					if (barrelSeq == currentBarrel.Seq) currentBarrel.TakeState(from, body);
+					break;
+				case BossRoom.Msg.Take when role == Role.Host && BossRoom.ReadTake(data, out int takeSeq, out int take):
+					// First come: the winner goes to everybody; a claim that came second gets the holder back, so it lets go.
+					ChaseBarrel requestedBarrel = BarrelFor(takeSeq);
+					if (requestedBarrel.SettleTake(takeSeq, take, from))
+					{
+						Mod.Wire.Send(BossRoom.Holder(takeSeq, requestedBarrel.Takes, from));
+					}
+					else if (takeSeq == requestedBarrel.Seq)
+					{
+						Mod.Wire.Send(BossRoom.Holder(takeSeq, requestedBarrel.Takes, requestedBarrel.Holder), from);
+					}
+					break;
+				case BossRoom.Msg.Holder when role == Role.Follower && from == Net.HostId && BossRoom.ReadHolder(data, out int holdSeq, out int holdTake, out ulong holder):
+					BarrelFor(holdSeq).SetHolder(holdSeq, holdTake, holder);
+					break;
+				case BossRoom.Msg.Hit when BossRoom.ReadHit(data, out float damage):
+					if (role == Role.Host && !brain.TruckTarget && ApplyHit(damage, from, out float appliedBlast))
+					{
+						Mod.Wire.Send(BossRoom.Hit(appliedBlast), from, true);
+					}
+					else if (role == Role.Follower && from == Net.HostId)
+					{
+						stats.Get(LocalHuman, true).Damage += damage;
+					}
+					break;
+				case BossRoom.Msg.Shot when BossRoom.ReadShot(data, out int id, out var shotZone, out var shotPhase, out float shotDamage):
+					if (role == Role.Host && shotZone == brain.CurrentZone && shotPhase == brain.Phase && peerShots.Add((from, id)))
+					{
+						if (ApplyHit(shotDamage, from, out float appliedShot))
+						{
+							Mod.Wire.Send(BossRoom.Shot(id, shotZone, shotPhase, appliedShot), from);
+						}
+					}
+					else if (role == Role.Follower && from == Net.HostId)
+					{
+						ConfirmGunHit(id, shotDamage, shotPhase != BossBrain.State.TruckFight);
+					}
+					break;
+				case BossRoom.Msg.Resupply when BossRoom.ReadResupply(data, out int gift):
+					ReceiveResupply(gift, from, data);
+					break;
+				case BossRoom.Msg.Catchup when from != Net.LocalId && manager.raceStarted && BossRoom.ReadCatchup(data, out float arrival):
+					if (arrival == BossRoom.CatchupStarted || arrival <= path.Course.End)
+					{
+						remoteCatchups[from] = (arrival, Clock + (arrival == BossRoom.CatchupStarted ? 60f : 2f));
+					}
+					break;
+				case BossRoom.Msg.WheelRam when BossRoom.ReadWheelRam(data, out var ramZone, out float wheelDamage, out bool ramTruck):
+					if (role == Role.Host && ramZone == brain.CurrentZone && ramTruck == brain.TruckTarget &&
+						(!peerWheelRams.TryGetValue(from, out float ready) || brain.Elapsed >= ready) &&
+						ApplyHit(wheelDamage, from, out float appliedRam, wheelRam: true))
+					{
+						peerWheelRams[from] = brain.Elapsed + 0.6f;
+						Mod.Wire.Send(BossRoom.WheelRam(ramZone, appliedRam, ramTruck), from, true);
+					}
+					else if (role == Role.Follower && from == Net.HostId)
+					{
+						stats.Get(LocalHuman, true).Damage += wheelDamage;
+					}
+					break;
+				case BossRoom.Msg.Prop when role == Role.Host && manager.raceStarted && BossRoom.ReadProp(data, out int prop):
+					props.Break(prop, Clock);
+					break;
+				case BossRoom.Msg.Burst when BossRoom.ReadBurst(data, out int burstSeq, out int burstTake, out var burstKind, out float bx, out float by, out float bz):
+					Vector3 burstAt = new Vector3(bx, by, bz);
+					if (role == Role.Host)
+					{
+						BarrelFor(burstSeq).SettleBurst(burstSeq, burstTake, from, burstKind, burstAt);
+					}
+					else if (from == Net.HostId)
+					{
+						BarrelFor(burstSeq).BurstHere(burstSeq, burstKind, burstAt);
+					}
+					break;
+				case BossRoom.Msg.Ammo when BossRoom.ReadAmmo(data, out int seq, out ulong winner):
+					if (role == Role.Host)
+					{
+						// First claim wins. A late one finds the barrel gone and gets no answer of its own: the winner's message clears it.
+						if (BarrelFor(seq).ClearAmmo(seq))
+						{
+							Mod.Info($"Ammo barrel {seq} goes to peer {from}.");
+							Mod.Wire.Send(BossRoom.Ammo(seq, from));
+						}
+					}
+					else if (role == Role.Follower && from == Net.HostId)
+					{
+						BarrelFor(seq).ReceiveAmmoClaim(seq, winner == Net.LocalId, manager.playerCarlink);
+					}
+					break;
 			}
 		}
 
@@ -2314,13 +2387,21 @@ namespace HalfGripSantasWorkshop
 		private readonly Dictionary<Component, Vector3> ammoBlastTargets = new Dictionary<Component, Vector3>(TestRoute.GridSize);
 
 		/// <summary>The host confirms the center. Each machine damages the cars it drives using the nearest hitbox, as AreaBlast does.</summary>
-		private void ApplyAmmoBlast(Vector3 center)
+		private void ApplyAmmoBlast(Vector3 center) => ApplyBlast(center, BarrelRules.AmmoBlastRadius, 18f * BossBrain.AttackDamageScale, 4f);
+
+		/// <summary>The explosive barrel's blast, with the damage the host's stock AreaBlast used to give.</summary>
+		private void ApplyExplosiveBlast(Vector3 center) => ApplyBlast(center, BarrelRules.RedBlastRadius, 26f * BossBrain.AttackDamageScale, 4f);
+
+		/// <summary>
+		/// Damage the cars this machine drives (its player, and the real AI on the host or alone) as the game's AreaBlast does: the
+		/// nearest hitbox, damage falling off linearly to the edge. Stand-ins are left to their own machines.
+		/// </summary>
+		private void ApplyBlast(Vector3 center, float radius, float damageMax, float damageMin)
 		{
 			CarControllerNew player = manager.playerCarController;
 			CarLink link = manager.playerCarlink;
 			bool hitPlayer = vulnerablePlayerNow && link != null && link.hp > 0f && player != null &&
 				player.rb != null && !player.rb.isKinematic;
-			float radius = BarrelRules.AmmoBlastRadius;
 			ammoBlastTargets.Clear();
 			foreach (Collider collider in Physics.OverlapSphere(center, radius, LayerMask.GetMask("Player", "Enemy"), QueryTriggerInteraction.Ignore))
 			{
@@ -2349,7 +2430,7 @@ namespace HalfGripSantasWorkshop
 			foreach (var target in ammoBlastTargets)
 			{
 				Vector3 offset = target.Value - center;
-				float damage = Mathf.Lerp(18f * BossBrain.AttackDamageScale, 4f, offset.magnitude / radius);
+				float damage = Mathf.Lerp(damageMax, damageMin, Mathf.Clamp01(offset.magnitude / radius));
 				if (target.Key == link)
 				{
 					link.TakeCrashDamage(damage, shake: true, DamageKind.Crash);
@@ -2363,16 +2444,19 @@ namespace HalfGripSantasWorkshop
 			ammoBlastTargets.Clear();
 		}
 
-		/// <summary>This machine's driver (or, on the host, an AI teammate) took the ammo barrel: it goes on every machine.</summary>
+		/// <summary>
+		/// This machine's driver (or, on the host, an AI teammate) took the ammo barrel. A guest's take is only a claim until the host
+		/// answers; the host's take goes to every machine with the host as the winner.
+		/// </summary>
 		private void AmmoTaken(int sequence)
 		{
 			if (role == Role.Follower)
 			{
-				Mod.Wire.SendToHost(BossRoom.Ammo(sequence));
+				Mod.Wire.SendToHost(BossRoom.Ammo(sequence, 0UL));
 			}
 			else if (role == Role.Host)
 			{
-				Mod.Wire.Send(BossRoom.Ammo(sequence));
+				Mod.Wire.Send(BossRoom.Ammo(sequence, Net.LocalId));
 			}
 		}
 

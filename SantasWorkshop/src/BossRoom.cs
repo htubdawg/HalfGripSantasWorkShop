@@ -177,7 +177,7 @@ namespace HalfGripSantasWorkshop
 		internal const byte Tag = 0xB5;
 
 		/// <summary>The messages' layout and meaning. Raise it with any change to what they carry.</summary>
-		internal const byte Version = 39;
+		internal const byte Version = 40;
 		internal const int SecondBarrelBit = 0x8000;
 		internal const float CatchupStarted = -1f;
 
@@ -776,12 +776,38 @@ namespace HalfGripSantasWorkshop
 			return index >= 0;
 		}
 
-		internal static byte[] Ammo(int seq) => new byte[] { Tag, Version, (byte)Msg.Ammo, (byte)(seq & 0xFF), (byte)((seq >> 8) & 0xFF) };
-
-		internal static bool ReadAmmo(byte[] data, out int seq)
+		/// <summary>
+		/// An ammo barrel taken. From a guest it is a claim (<paramref name="winner"/> 0); from the host it names the machine whose car got
+		/// the barrel, so only that machine refills.
+		/// </summary>
+		internal static byte[] Ammo(int seq, ulong winner)
 		{
-			seq = Kind(data) == Msg.Ammo && data.Length >= 5 ? data[3] | data[4] << 8 : -1;
-			return seq >= 0;
+			byte[] data = new byte[5 + 8];
+			data[0] = Tag;
+			data[1] = Version;
+			data[2] = (byte)Msg.Ammo;
+			data[3] = (byte)(seq & 0xFF);
+			data[4] = (byte)((seq >> 8) & 0xFF);
+			for (int i = 0; i < 8; i++)
+			{
+				data[5 + i] = (byte)(winner >> (8 * i));
+			}
+			return data;
+		}
+
+		internal static bool ReadAmmo(byte[] data, out int seq, out ulong winner)
+		{
+			winner = 0UL;
+			seq = Kind(data) == Msg.Ammo && data.Length >= 13 ? data[3] | data[4] << 8 : -1;
+			if (seq < 0)
+			{
+				return false;
+			}
+			for (int i = 0; i < 8; i++)
+			{
+				winner |= (ulong)data[5 + i] << (8 * i);
+			}
+			return true;
 		}
 
 		/// <summary>A claim on the barrel's take number <paramref name="take"/> (the takes this machine has seen).</summary>

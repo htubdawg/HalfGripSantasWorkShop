@@ -1776,6 +1776,13 @@ static void CheckBarrelPlayback()
 		"A holder message didn't read back.");
 	onA.Apply(hs, hn, who);
 	onB.Apply(hs, hn, who);
+	// An ammo claim names no winner; the host's answer names the machine whose car got the barrel, so only that one refills.
+	Require(BossRoom.ReadAmmo(BossRoom.Ammo(9 | BossRoom.SecondBarrelBit, 0UL), out int ammoSeq, out ulong claimWinner) &&
+		ammoSeq == (9 | BossRoom.SecondBarrelBit) && claimWinner == 0UL, "An ammo claim didn't read back.");
+	Require(BossRoom.ReadAmmo(BossRoom.Ammo(9, B), out ammoSeq, out ulong ammoWinner) && ammoSeq == 9 && ammoWinner == B &&
+		ammoWinner != A, "The host's ammo answer didn't name its winner.");
+	Require(!BossRoom.ReadAmmo(new byte[] { 0, 0, 0, 9, 0 }, out _, out _), "A short or foreign ammo message was read.");
+	Require(BarrelRules.PairStagger > 0.3f && BarrelRules.PairStagger < 0.8f, "The Village barrel pair isn't staggered by about half a second.");
 	Require(onA.Holder == A && onB.Holder == A && onB.Takes == host.Takes, "A machine that lost a take race didn't follow the winner.");
 	Require(host.Settle(9, onB.Takes, B) && host.Holder == B && !host.Settle(8, host.Takes, A), "A later take, or another barrel's, was settled wrong.");
 	byte[] contact = BossRoom.Burst(9, host.Takes, BossRoom.BurstKind.Blast, 20f, 2f, -11f);

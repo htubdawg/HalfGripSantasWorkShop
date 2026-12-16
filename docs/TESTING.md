@@ -18,6 +18,20 @@ no collision for it.
 - [ ] Drive through the opening at speed. Check that nothing invisible blocks or snags the car.
 - [ ] If a car passes through, say where, and look in the log for a `MeshCollider` or "not readable" error.
 
+## Audit fixes (0.0.109-dev)
+
+Use matching builds in a room (protocol 40). Save both logs with `Debug.VerboseLog=true`.
+
+- [ ] **Ammo barrel, one taker.** As the guest, with empty rack slots, drive through an ammo barrel with blue bands. The rack should
+  fill a moment later (the host answers), and the guest's log has `Host gave ammo barrel … to this car`. Then have the host and the
+  guest reach the same barrel together: only one of them refills. If the guest lost, its log says the barrel went to another car.
+- [ ] **Red barrel damage on the guest.** Let a red barrel go off next to the guest's car, then next to the host's. Both should lose
+  about the same health. Before this build the guest took half, at the default PvP setting. Repeat with an AI car close by.
+- [ ] **Village barrel pairs.** In Village Streets, the second barrel of a pair leaves about half a second after the first. Check on
+  both screens that they come out in the same order and lanes.
+- [ ] **Whiteout at the finish.** Get caught by a snow cloud or frost bolt, then cross the finish (or have the race end) within three
+  seconds. The white screen should lift at once.
+
 ## Truck freeze, reindeer tow and ammo icon (0.0.108-dev)
 
 - [ ] In a matching room, pass the cab as the guest during a Yeti phase and again after the roof Yeti falls. Hold a lead

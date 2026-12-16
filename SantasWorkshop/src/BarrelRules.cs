@@ -24,6 +24,12 @@ namespace HalfGripSantasWorkshop
 			return kind == BossBrain.Throw.Explosive ? RedBlastLane(lane, targetLateral) : lane;
 		}
 
+		/// <summary>
+		/// Owner (2026-12-16): the second barrel of a Village Streets pair leaves this long after the first, on the shared race clock,
+		/// rather than on the same tick.
+		/// </summary>
+		internal const float PairStagger = 0.5f;
+
 		/// <summary>Keep both throws on the same side so large blasts still leave the opposite edge open.</summary>
 		internal static float PairedLane(BossBrain.Throw kind, float firstLane, float targetLateral)
 		{

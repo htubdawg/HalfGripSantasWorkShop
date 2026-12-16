@@ -80,6 +80,11 @@ namespace HalfGripSantasWorkshop
 		/// <summary>Called when a car on this machine takes the ammo barrel, so the room can clear it everywhere.</summary>
 		internal System.Action Taken;
 		internal System.Action<Vector3> AmmoBlast;
+		/// <summary>
+		/// The explosive barrel's confirmed blast: each machine damages the cars it drives. One blast on the host would reach the guests
+		/// through the Multiplayer mod as player damage, scaled by the room's PvP setting.
+		/// </summary>
+		internal System.Action<Vector3> ExplosiveBlast;
 		/// <summary>Report the first trigger to the host, or publish the host's settled burst.</summary>
 		internal System.Action<BossRoom.BurstKind, Vector3> Burst;
 		// Where the next ammo barrel is expected to stop, from the wind-up, so a teammate can set off before the throw.
@@ -88,7 +93,13 @@ namespace HalfGripSantasWorkshop
 		private bool ammoRangeShown;
 		private bool touchingAmmo;
 		private bool fuseLit;
-		private int lastAmmoBurst = -1, lastAmmoClaim = -1;
+		private int lastAmmoBurst = -1, lastAmmoClaim = -1, lastExplosiveBurst = -1;
+		/// <summary>
+		/// A guest's ammo claim waiting for the host's answer, and when it may ask again. A guest refills only when the host names it the
+		/// winner, so two cars can't both refill from one barrel.
+		/// </summary>
+		private int pendingAmmoClaim = -1;
+		private float nextAmmoClaim;
 		private bool takePending, burstSent;
 		private Vector3? burstAt;
 		private bool IsAmmo => attack == BossBrain.Throw.AmmoRoll;
@@ -216,6 +227,8 @@ namespace HalfGripSantasWorkshop
 				return;
 			}
 			ResetPhysics();
+			pendingAmmoClaim = -1;
+			nextAmmoClaim = 0f;
 			hold.Begin(seq, Room ? Host : Local);
 			released = false;
 			takePending = burstSent = false;
@@ -681,10 +694,6 @@ namespace HalfGripSantasWorkshop
 			{
 				Burst?.Invoke(kind, at);
 			}
-			if (kind == BossRoom.BurstKind.Blast)
-			{
-				AreaBlast.Apply(at, BlastRadius, 26f * BossBrain.AttackDamageScale, 4f, BlastSource.World);
-			}
 		}
 
 		/// <summary>Play the confirmed effect at the same position on every machine and retire its barrel.</summary>
@@ -699,6 +708,17 @@ namespace HalfGripSantasWorkshop
 				effects.Explosion(at, Ground(at).Point, BarrelRules.AmmoBlastRadius, slot);
 				AmmoBlast?.Invoke(at);
 				return;
+			}
+			if (kind == BossRoom.BurstKind.Blast && seq != lastExplosiveBurst)
+			{
+				// Damage once per blast on every machine, even one whose copy of the barrel is already gone.
+				lastExplosiveBurst = seq;
+				ExplosiveBlast?.Invoke(at);
+				if (!live || seq != Seq || !MatchesBurst(kind))
+				{
+					effects.Explosion(at, Ground(at).Point, BarrelRules.RedBlastRadius, slot);
+					return;
+				}
 			}
 			if (!live || seq != Seq || !MatchesBurst(kind))
 			{
@@ -743,6 +763,22 @@ namespace HalfGripSantasWorkshop
 				return;
 			}
 
+			if (Room && Local != Host)
+			{
+				// A guest asks the host and keeps its copy until the answer: the host gives the barrel to the first claim it gets.
+				if (!BarrelAmmo.CanRefill(link))
+				{
+					ShowAmmoFull();
+				}
+				else if (Time.time >= nextAmmoClaim)
+				{
+					nextAmmoClaim = Time.time + 0.55f;
+					pendingAmmoClaim = Seq;
+					Taken?.Invoke();
+				}
+				return;
+			}
+
 			int granted = BarrelAmmo.Refill(link, gun, out bool full);
 			if (granted > 0)
 			{
@@ -751,7 +787,15 @@ namespace HalfGripSantasWorkshop
 				Mod.Info($"Ammo barrel refilled {granted} rack slot(s).");
 				TextController.EnqueueRandomText(0.75f, Loc.T("Ammo!"));
 			}
-			else if (full && !ammoFullShown)
+			else if (full)
+			{
+				ShowAmmoFull();
+			}
+		}
+
+		private void ShowAmmoFull()
+		{
+			if (!ammoFullShown)
 			{
 				ammoFullShown = true;
 				TextController.EnqueueRandomText(0.75f, Loc.T("Ammo already full"));
@@ -770,10 +814,30 @@ namespace HalfGripSantasWorkshop
 			return Mathf.Abs(delta.y) <= 3.2f && new Vector2(delta.x, delta.z).sqrMagnitude <= (radius + 2f) * (radius + 2f);
 		}
 
-		internal void ReceiveAmmoClaim(int seq)
+		/// <summary>
+		/// A guest: the host gave the barrel of attack <paramref name="seq"/> to a car. Every guest clears it; only the winner refills, and
+		/// only if it asked (its own claim, not a stale one).
+		/// </summary>
+		internal void ReceiveAmmoClaim(int seq, bool mine, CarLink link)
 		{
 			lastAmmoClaim = seq;
 			ClearAmmo(seq);
+			bool asked = pendingAmmoClaim == seq;
+			pendingAmmoClaim = -1;
+			if (!mine || !asked || link == null || link.hp <= 0f)
+			{
+				if (asked)
+				{
+					Mod.Info($"Ammo barrel {seq} went to another car.");
+				}
+				return;
+			}
+			int granted = BarrelAmmo.Refill(link, null, out _);
+			Mod.Info($"Host gave ammo barrel {seq} to this car: refilled {granted} rack slot(s).");
+			if (granted > 0)
+			{
+				TextController.EnqueueRandomText(0.75f, Loc.T("Ammo!"));
+			}
 		}
 
 		internal bool ClearAmmo(int seq)
