@@ -4,7 +4,7 @@ Version **0.0.108-dev** · for Half Grip 0.419 · needs [HalfGripTools](https://
 
 A cooperative Christmas chase at night for [Half Grip](https://store.steampowered.com/app/4163270/). Six cars (players through the
 Multiplayer mod, the rest AI) chase a Yeti who fights from the back of a souped-up tractor trailer, from the Arctic through the
-North Pole, Santa's Village and Santa's Workshop. Beat the Yetis and destroy their truck within 6:30 of combat.
+North Pole, Santa's Village and Santa's Workshop, where a second Yeti jumps onto the trailer roof. Beat the Yetis and destroy their truck within 6:30 of combat.
 
 > **Development build.** The full fight runs from the Arctic ice wall through Santa's resupply and the truck crash to the train
 > at the finish. Live two-human verification is pending. See [the playtest checklist](docs/TESTING.md#truck-freeze-reindeer-tow-and-ammo-icon-00108-dev).
@@ -16,13 +16,14 @@ North Pole, Santa's Village and Santa's Workshop. Beat the Yetis and destroy the
 - **Readable attacks.** Blue-banded ammo barrels with a cartridge stencil, red explosive barrels and sky-blue ice barrels, snow clouds, ice slicks, brake-checks and side
   swipes. Watch the Yeti and truck for wind-ups and the road for marked hazards.
 - **Ammo on the road.** Shoot or drive into a blue-banded ammo barrel near its drop point to refill the free slots of your gun and cancel its
-  fuse. Unclaimed ammo barrels damage cars within 18.7 game units. Red barrels blast two lanes across, and green barrels leave a slippery ice spill.
+  fuse. Unclaimed ammo barrels damage cars within 18.7 game units. Red barrels blast two lanes across, and sky-blue ice barrels leave a slippery ice spill.
 - **Damage through the open rear.** Shoot the Yeti through the open left door, or ram the rear frame with a plow or spikes.
   Overtake the cab in combat and the truck ices you and tries one ram.
 - **AI teammates** follow the truck in lanes, take turns firing into the bay and pick up ammo barrels when low on ammo.
 - **Reindeer rescue.** Two winter bucks bring wrecked drivers back to the pack. They also pick up healthy drivers who fall
   more than half of a combat loop behind the boss.
-- **Workshop set piece.** Drive past the conveyor windows to see the Yeti grab a present and run through the loading passage.
+- **Workshop set piece.** Drive through the hall as the second Yeti grabs a present and leaps onto the trailer roof. In the
+  next fight he is the one to hit, with frost bolts and ice walls, while the Yeti in the bay stays out of reach.
 - **Final truck fight.** Once the roof Yeti falls, Santa drops ammo presents at the quarter- and three-quarter-lap marks each lap. Target the truck while dodging its rams and the
   temporary ice strip it leaves behind.
 - **Shootable gift stacks.** Hit any box or the brace to scatter solid presents across one side of the road. The truck breaks
