@@ -19,11 +19,10 @@ Overwrite this file when you stop. The old running log is in [archive/handoff-lo
   `RoomTowVelocity` patches `RaceSync.SendState` and `SendAi` by name (a transpiler swapping the velocity read for
   `WorkshopRescue.SentVelocity`). Whether Unity 6 reports zero for a kinematic body moved by `MovePosition` wasn't checked; the
   tow's own velocity is right either way. Compiled only; [live check](TESTING.md#smooth-tows-for-guests-00110-dev).
-- **Slow final tow: waiting on the owner.** The reward tow follows the rest of the current lap to the Arctic exit at 170 units/s
-  (`TowRules.RewardCruiseTime`, at least 4 s). A truck destroyed just past the exit turnoff means nearly a whole Frozen Lake lap
-  (4,992 units), about 29 s. The owner's decision says the tow follows the rest of the lap, so the agent asked before changing it.
-  Options put to the owner: go faster on long tows (about 10 s at most, but fast through the hairpin), or fly straight across the
-  frozen lake to the exit approach when the rest of the lap is long.
+- **Slow final tow: left as it is (owner, 2026-12-16).** The reward tow follows the rest of the current lap to the Arctic exit at
+  170 units/s (`TowRules.RewardCruiseTime`, at least 4 s), so a truck destroyed just past the exit turnoff means about 29 s. The
+  options offered were a faster tow along the road (about 10 s at most) or a flight across the frozen lake. Don't change it unless
+  the owner raises it again.
 
 ## Audit fixes (0.0.109-dev)
 

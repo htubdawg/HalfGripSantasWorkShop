@@ -43,7 +43,8 @@ to them are in [archive/plan-history.md](archive/plan-history.md). Where things 
 - **Tire rams score during active combat.** Reindeer tow the pack on combat transfers, and each fight starts at its normal health gate.
 - **The final tow completes the current lap.** After the final truck fight, the reindeer pick up each player wherever they
   are, follow the rest of their current lap and release them just before the Arctic exit turnoff. The players drive the
-  turn and the rest of the exit (owner).
+  turn and the rest of the exit (owner). It stays at its road pace even when the rest of the lap is long, up to about 29 s
+  (owner, 2026-12-16: leave it for now).
 - **Lose condition**: the escape clock runs out with health left and the Yeti gets away. The clock is **6:30 of combat** and only
   counts while fighting (2026-12-05, 6:30 since 0.0.105-dev).
 - **The Arctic ending is a short reward**: no fighting.

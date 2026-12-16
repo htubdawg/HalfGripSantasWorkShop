@@ -338,8 +338,8 @@ is kinematic and moved by script, and the Multiplayer mod sends `rb.linearVeloci
 from that velocity between its 20-a-second updates, so a wrong one makes them lurch. `RoomTowVelocity` rewrites the mod's two senders
 (`RaceSync.SendState`, `SendAi`) to send the tow's own velocity. Compiled (0 warnings, 0 errors); not run in game. The final tow:
 0.0.108 only stopped a straggler from slowing the pack. The tow still follows the rest of the lap at 170 units/s
-(`TowRules.RewardCruiseTime`), so a truck destroyed just past the Arctic exit turnoff means a tow of about 29 s. This follows the
-owner's decision (follow the rest of the lap), so the agent asked the owner how to shorten it; nothing changed yet.
+(`TowRules.RewardCruiseTime`), so a truck destroyed just past the Arctic exit turnoff means a tow of about 29 s. The owner chose to
+leave it as it is for now (2026-12-16).
 
 **Owner tests next:** the factory front's collision ([checklist](docs/TESTING.md#factory-front-collision)).
 
