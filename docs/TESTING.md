@@ -32,6 +32,12 @@ Use matching builds in a room (protocol 40). Save both logs with `Debug.VerboseL
 - [ ] **Whiteout at the finish.** Get caught by a snow cloud or frost bolt, then cross the finish (or have the race end) within three
   seconds. The white screen should lift at once.
 
+## Smooth tows for guests (0.0.110-dev)
+
+- [ ] In a room, watch the host's car and the AI being towed between zones and on the final tow from the guest's seat. They and
+  their reindeer should move smoothly, not in jumps. Check the host's view of the guest too. With `Debug.VerboseLog=true` the log
+  has `RaceSync.SendState sends the reindeer tow's velocity` (and `SendAi` on the host).
+
 ## Truck freeze, reindeer tow and ammo icon (0.0.108-dev)
 
 - [ ] In a matching room, pass the cab as the guest during a Yeti phase and again after the roof Yeti falls. Hold a lead

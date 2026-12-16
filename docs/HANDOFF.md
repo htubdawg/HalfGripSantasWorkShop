@@ -2,15 +2,28 @@
 
 Overwrite this file when you stop. The old running log is in [archive/handoff-log.md](archive/handoff-log.md).
 
-## Where things stand (2026-12-16, 0.0.109-dev)
+## Where things stand (2026-12-16, 0.0.110-dev)
 
-- The build is **0.0.109-dev**, room protocol **40** (the ammo message changed). It has the whole run: six zones, two Yetis, the
+- The build is **0.0.110-dev**, room protocol **40** (the ammo message changed in 0.0.109). It has the whole run: six zones, two Yetis, the
   final truck fight with Santa's drops, the Arctic exit with the train, and results.
 - The six code fixes the owner agreed after the 2026-12-16 audit are in (below). Checked: 0.419 compile with the stand-in HalfGripTools
   (0 warnings, 0 errors), `tools/bosssim` (new ammo message and pair stagger checks) and `tools/routecheck` passed. Nothing run in game.
 - The owner has played earlier builds solo and as host and guest. Still unconfirmed on a guest: the truck's front-pass freeze and the
   Yeti's snow and ice effects.
 - The work branch is the one the owner names in the chat. Don't hardcode one in the docs. History is in [archive/](archive/).
+
+## Tows (0.0.110-dev)
+
+- **Jitter for guests.** A towed car's body is kinematic and moved by the tow. The Multiplayer mod sends each car's `rb.linearVelocity`
+  20 times a second and the stand-ins extrapolate from it, so a wrong velocity makes towed stand-ins (and their reindeer) lurch.
+  `RoomTowVelocity` patches `RaceSync.SendState` and `SendAi` by name (a transpiler swapping the velocity read for
+  `WorkshopRescue.SentVelocity`). Whether Unity 6 reports zero for a kinematic body moved by `MovePosition` wasn't checked; the
+  tow's own velocity is right either way. Compiled only; [live check](TESTING.md#smooth-tows-for-guests-00110-dev).
+- **Slow final tow: waiting on the owner.** The reward tow follows the rest of the current lap to the Arctic exit at 170 units/s
+  (`TowRules.RewardCruiseTime`, at least 4 s). A truck destroyed just past the exit turnoff means nearly a whole Frozen Lake lap
+  (4,992 units), about 29 s. The owner's decision says the tow follows the rest of the lap, so the agent asked before changing it.
+  Options put to the owner: go faster on long tows (about 10 s at most, but fast through the hairpin), or fly straight across the
+  frozen lake to the exit approach when the rest of the lap is long.
 
 ## Audit fixes (0.0.109-dev)
 

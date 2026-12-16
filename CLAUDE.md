@@ -129,6 +129,7 @@ docs/*.png, *.jpg, *.gif   renders and previews, linked from the docs and tool R
 | `WorkshopHall.cs` | The Toy Works hall's shell as boxes: timber gable roof, walls, windows, garlands, bunting, lanterns (no Unity types) |
 | `WorkshopRescue.cs`, `TowRules.cs` | Player and AI wreck recovery, whole-pack phase tows and synchronized driving handoff |
 | `TowClearance.cs` | Fits the visible bucks over nearby cars using chassis bounds and relative motion |
+| `RoomTowVelocity.cs` | In a room, makes the Multiplayer mod send a towed car's tow velocity, so other machines' stand-ins move smoothly |
 | `RoomWrecks.cs` | In a room, hands this machine's wrecked driver from the Multiplayer mod's wreck rule to the reindeer |
 | `WorkshopRoomRules.cs` | Fills the Workshop's six-car room grid with armed Hardcore, Late Run bots before Multiplayer sends its start packet |
 | `ReindeerTeam.cs`, `DeerModel.cs` | Winter buck rig, traces, gallop and fly-off |
@@ -319,7 +320,7 @@ if that version is already tagged or the README's differs. It doesn't compile (n
 
 Short and current. Older entries are in [docs/archive/status-log.md](docs/archive/status-log.md).
 
-**Build 0.0.109-dev** (room protocol 40). The whole run plays: six zones, two Yetis, the final truck fight with Santa's drops, the
+**Build 0.0.110-dev** (room protocol 40). The whole run plays: six zones, two Yetis, the final truck fight with Santa's drops, the
 Arctic exit with the train, and results.
 
 **Multiplayer.** The owner has played host and guest. The barrels show on the guest, including the ammo barrel with blue bands.
@@ -330,6 +331,15 @@ winner), explosive barrel damage applied by each machine to its own cars (guests
 pairs staggered by half a second, the physics step's parts guarded, the whiteout lifted at the race's end, and room messages
 read one at a time. 0.419 compile (0 warnings, 0 errors), `tools/bosssim` and `tools/routecheck` passed. Not run in game. Details
 in [HANDOFF.md](docs/HANDOFF.md#audit-fixes-00109-dev), live checks in [TESTING.md](docs/TESTING.md#audit-fixes-00109-dev).
+
+**Tow jitter and the slow final tow (0.0.110-dev, 2026-12-16).** The owner's older reports: guests see jerky reindeer tows, and the
+final tow is very slow unless the truck dies near the exit. Cause found for the jitter (likely, not proven in game): a towed car's body
+is kinematic and moved by script, and the Multiplayer mod sends `rb.linearVelocity` for it; the stand-ins on other machines extrapolate
+from that velocity between its 20-a-second updates, so a wrong one makes them lurch. `RoomTowVelocity` rewrites the mod's two senders
+(`RaceSync.SendState`, `SendAi`) to send the tow's own velocity. Compiled (0 warnings, 0 errors); not run in game. The final tow:
+0.0.108 only stopped a straggler from slowing the pack. The tow still follows the rest of the lap at 170 units/s
+(`TowRules.RewardCruiseTime`), so a truck destroyed just past the Arctic exit turnoff means a tow of about 29 s. This follows the
+owner's decision (follow the rest of the lap), so the agent asked the owner how to shorten it; nothing changed yet.
 
 **Owner tests next:** the factory front's collision ([checklist](docs/TESTING.md#factory-front-collision)).
 

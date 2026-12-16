@@ -288,6 +288,30 @@ namespace HalfGripSantasWorkshop
 			rescue.WheelSpeed = TowRules.FreeWheelSpeed(rescue.WheelSpeed, redline, Mathf.Clamp01(link.engineLoad), link.cc.brakeAccel, dt);
 		}
 
+		/// <summary>
+		/// The velocity the Multiplayer mod should send for <paramref name="body"/>: a towed car's tow velocity, since its kinematic
+		/// body's own velocity isn't the tow's (see <see cref="RoomTowVelocity"/>); otherwise the body's.
+		/// </summary>
+		internal static Vector3 SentVelocity(Rigidbody body)
+		{
+			if (body == null)
+			{
+				return Vector3.zero;
+			}
+			WorkshopRescue rescue = current;
+			if (body.isKinematic && rescue != null)
+			{
+				foreach (Rescue tow in rescue.rescues)
+				{
+					if (tow.Team != null && tow.Car != null && tow.Car.rb == body)
+					{
+						return tow.TowVelocity;
+					}
+				}
+			}
+			return body.linearVelocity;
+		}
+
 		private static Rescue LocalTow(CarControllerNew car)
 		{
 			WorkshopRescue rescue = current;

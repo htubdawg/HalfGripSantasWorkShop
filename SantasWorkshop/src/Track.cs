@@ -50,6 +50,7 @@ namespace HalfGripSantasWorkshop
 				current = course;
 				MiniMapCompatibility.Install(harmony);
 				RoomWrecks.Install(harmony);
+				RoomTowVelocity.Install(harmony);
 				RpgBlasts.Install(harmony);
 			}
 			catch (Exception e)
