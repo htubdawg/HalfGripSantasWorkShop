@@ -230,7 +230,8 @@ Code with no Unity types goes in its own files, so an offline sim in `tools/` ca
     kind (`Gun`, `Explosion`, `Item` default 0.5; `Ram` 1) and sent to the owner (`Combat.RouteDamage`). Damage to an AI stand-in
     goes to the host. `AreaBlast.Apply(…, BlastSource.World)` passes `byPlayer: true`, so a world blast on the host reaches a guest
     at the PvP rate. To hurt every car fully, each machine applies the blast to the cars it drives.
-  - RANDOM picks from `RunConfig.maps` (`Room.StartRace`, `Garage.Maps()`), which includes the Workshop's map entry.
+  - RANDOM picks from `RunConfig.maps` (`Room.StartRace`, `Garage.Maps()`), which includes the Workshop's map entry. That is
+    intended (owner): RANDOM may pick Santa's Workshop.
   - `ModBus` sends straight to peers over Steam P2P (reliable or unreliable-no-delay); a sender doesn't get its own message.
     Channel names are at most 60 characters.
   - A leaving peer's stand-in is destroyed (`RaceSync.PeerLeft`). Players past six seats spectate with their car hidden. Time

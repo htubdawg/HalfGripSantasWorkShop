@@ -45,9 +45,6 @@ mesh that `PackedMesh.ReadMesh` makes non-readable; the walls along the road are
 **Dropped by the owner:** ammo starvation when tailgating in the Arctic ("the player can just choose to not tailgate"); optional
 mods looked up on every scene load; friendly fire (stays on for now).
 
-**Waiting on the owner:** whether the Multiplayer mod's RANDOM map should be able to pick Santa's Workshop. It can now; nobody gets
-dropped, since a room only admits players with the host's mods.
-
 **Withdrawn audit findings** (checked and wrong, don't raise again): the Yeti escaping while a guest is on a catch-up tow (the exit
 barricades stop the host finishing mid-fight, and `Escape()` does nothing once cleared); room results lost on a scene unload (neither
 the game nor the Multiplayer mod loads scenes additively).

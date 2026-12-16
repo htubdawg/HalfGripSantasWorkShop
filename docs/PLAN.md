@@ -60,6 +60,7 @@ to them are in [archive/plan-history.md](archive/plan-history.md). Where things 
   about half a second (2026-12-16).
 - **Normal car contact** (0.0.102-dev). Bots and players collide and damage each other as usual. Truck manoeuvres use the
   game's own collisions.
+- **The Multiplayer mod's RANDOM map can pick Santa's Workshop.** That is intended: leave it as it is.
 - **Friendly fire stays on** for now (2026-12-16). Guns and blasts hurt other players' cars as the Multiplayer mod's PvP settings
   say.
 - **The train is an original steam locomotive based on the real Pere Marquette 1225** (a 2-8-4 Berkshire), not the film's.
@@ -327,5 +328,4 @@ playable, link the `SantasWorkshop/` folder at the checked GitHub commit and giv
 
 ## Open questions
 
-- Should the Multiplayer mod's RANDOM map be able to pick Santa's Workshop? It can now: RANDOM draws from `RunConfig.maps`,
-  which the Workshop's map entry joins. Every player has the same mods, so nobody is dropped. Waiting on the owner.
+None now.
