@@ -351,7 +351,7 @@ Two fixes: the factory front had most likely no collision (its mesh was locked b
 a guest's late snow, slick, frost bolt or ice wall cue now lands instead of only warning. Patch names, assets and shipped files
 checked. 0.419 compile (0 warnings, 0 errors), `tools/bosssim` and `tools/routecheck` passed. Not run in game. README reworded as an
 early multiplayer-only release. Merged (htubdawg/HalfGripSantasWorkShop#3) and released as v0.0.111. Added to the jMods pack by
-htubdawg/jMods#9 (waiting on the owner's merge) ([handoff](docs/HANDOFF.md#release-audit-00111-dev-2026-12-18)).
+htubdawg/jMods#9 (merged; the next sync brings it in) ([handoff](docs/HANDOFF.md#release-audit-00111-dev-2026-12-18)).
 
 **Owner tests next:** the factory front's collision ([checklist](docs/TESTING.md#factory-front-collision)).
 

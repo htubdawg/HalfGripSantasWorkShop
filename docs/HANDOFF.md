@@ -29,8 +29,8 @@ Fixed:
 Owner's answers (2026-12-18): **multiplayer only** for this release (solo untested; `TestMode` stays a development switch, and the
 README now says so); `[Truck] CruiseSpeed` keeps no upper limit; the two small unused images stay; the README's "Development build"
 note is now an "Early release" note. **Released as v0.0.111** (2026-12-18): htubdawg/HalfGripSantasWorkShop#3 merged, the release workflow ran and the release has
-`SantasWorkshop.zip`. htubdawg/jMods#9 adds this repo to the pack's sync and README; it waits on the owner's merge, then the next
-sync (every six hours) brings the mod in.
+`SantasWorkshop.zip`. htubdawg/jMods#9 (merged) adds this repo to the pack's sync and README; the next sync (every six hours) brings
+the mod in.
 
 ## Tows (0.0.110-dev)
 
@@ -62,7 +62,7 @@ sync (every six hours) brings the mod in.
    ends for this driver, including the host who finished while others fight on.
 6. **Room messages one at a time.** `ReadRoom` hands each message to `ReadMessage` in its own try/catch.
 
-Next: the owner merges htubdawg/jMods#9, then the [live checks](TESTING.md#audit-fixes-00109-dev).
+Next: the [live checks](TESTING.md#audit-fixes-00109-dev).
 
 **Dropped by the owner:** ammo starvation when tailgating in the Arctic ("the player can just choose to not tailgate"); optional
 mods looked up on every scene load; friendly fire (stays on for now).
