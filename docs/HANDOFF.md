@@ -29,7 +29,8 @@ Fixed:
 Owner's answers (2026-12-18): **multiplayer only** for this release (solo untested; `TestMode` stays a development switch, and the
 README now says so); `[Truck] CruiseSpeed` keeps no upper limit; the two small unused images stay; the README's "Development build"
 note is now an "Early release" note. **Release version 0.0.111** (owner: keep the number), set in `mod.json` and the README. A pull request to
-`main` is open; once the owner merges it, start `release.yml` on `main` and check that `v0.0.111` and its zip exist.
+`main` is open; once the owner merges it, start `release.yml` on `main` and check that `v0.0.111` and its zip exist. The jMods
+pull request htubdawg/jMods#9 adds this repo to the pack's sync and README; it should be merged after that release exists.
 
 ## Tows (0.0.110-dev)
 
