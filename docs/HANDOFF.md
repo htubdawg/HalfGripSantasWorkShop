@@ -2,9 +2,9 @@
 
 Overwrite this file when you stop. The old running log is in [archive/handoff-log.md](archive/handoff-log.md).
 
-## Where things stand (2026-12-18, 0.0.111-dev)
+## Where things stand (2026-12-18, 0.0.111)
 
-- The build is **0.0.111-dev**, room protocol **40** (no message changed). It has the whole run: six zones, two Yetis, the final truck
+- The build is **0.0.111** (release candidate), room protocol **40** (no message changed). It has the whole run: six zones, two Yetis, the final truck
   fight with Santa's drops, the Arctic exit with the train, and results.
 - The owner plans to **release it unfinished** and reports that their testing looks fine (2026-12-18). No release tag exists yet.
 - Checked for 0.0.111: 0.419 compile with the stand-in HalfGripTools (0 warnings, 0 errors), `tools/bosssim` and `tools/routecheck`
@@ -28,9 +28,8 @@ Fixed:
 
 Owner's answers (2026-12-18): **multiplayer only** for this release (solo untested; `TestMode` stays a development switch, and the
 README now says so); `[Truck] CruiseSpeed` keeps no upper limit; the two small unused images stay; the README's "Development build"
-note is now an "Early release" note. **Still open: the release version** (plain `x.y.z`, no tag exists yet; 0.0.111 by the rule
-in CLAUDE.md, or 0.1.0 if the owner prefers). Then: bump `mod.json` and the README, the owner merges to `main`, start the release
-workflow.
+note is now an "Early release" note. **Release version 0.0.111** (owner: keep the number), set in `mod.json` and the README. A pull request to
+`main` is open; once the owner merges it, start `release.yml` on `main` and check that `v0.0.111` and its zip exist.
 
 ## Tows (0.0.110-dev)
 
@@ -62,7 +61,7 @@ workflow.
    ends for this driver, including the host who finished while others fight on.
 6. **Room messages one at a time.** `ReadRoom` hands each message to `ReadMessage` in its own try/catch.
 
-Next: the owner's choice of release version, then the [live checks](TESTING.md#audit-fixes-00109-dev).
+Next: the owner merges the pull request, then the release workflow, then the [live checks](TESTING.md#audit-fixes-00109-dev).
 
 **Dropped by the owner:** ammo starvation when tailgating in the Arctic ("the player can just choose to not tailgate"); optional
 mods looked up on every scene load; friendly fire (stays on for now).

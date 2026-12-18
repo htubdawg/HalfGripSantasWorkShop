@@ -1,6 +1,6 @@
 # Santa's Workshop
 
-Version **0.0.111-dev** · for Half Grip 0.419 · needs [HalfGripTools](https://github.com/4l3x4nd3r0/HalfGripTools) 1.0.6
+Version **0.0.111** · for Half Grip 0.419 · needs [HalfGripTools](https://github.com/4l3x4nd3r0/HalfGripTools) 1.0.6
 
 A cooperative Christmas chase at night for [Half Grip](https://store.steampowered.com/app/4163270/). Six cars (players through the
 Multiplayer mod, the rest AI) chase a Yeti who fights from the back of a souped-up tractor trailer, from the Arctic through the
@@ -40,7 +40,7 @@ North Pole, Santa's Village and Santa's Workshop, where a second Yeti jumps onto
 1. Install [HalfGripTools](https://github.com/4l3x4nd3r0/HalfGripTools) 1.0.6.
 2. Copy the `SantasWorkshop` folder into `<game>\BepInEx\HalfGripMods\`, or install it with the
    [jMods](https://github.com/htubdawg/jMods) pack.
-3. Start the game. `BepInEx\LogOutput.log` should contain `Loaded Santa's Workshop 0.0.111-dev`.
+3. Start the game. `BepInEx\LogOutput.log` should contain `Loaded Santa's Workshop 0.0.111`.
 
 Play it in a room of the [Multiplayer mod](https://github.com/4l3x4nd3r0/HalfGripMods), which adds the room and map picker.
 Every player needs the same build of this mod. No other mod is required; the optional RPG mod's rockets also hurt the Yeti.
