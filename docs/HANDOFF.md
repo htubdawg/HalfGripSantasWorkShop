@@ -2,15 +2,34 @@
 
 Overwrite this file when you stop. The old running log is in [archive/handoff-log.md](archive/handoff-log.md).
 
-## Where things stand (2026-12-16, 0.0.110-dev)
+## Where things stand (2026-12-18, 0.0.111-dev)
 
-- The build is **0.0.110-dev**, room protocol **40** (the ammo message changed in 0.0.109). It has the whole run: six zones, two Yetis, the
-  final truck fight with Santa's drops, the Arctic exit with the train, and results.
-- The six code fixes the owner agreed after the 2026-12-16 audit are in (below). Checked: 0.419 compile with the stand-in HalfGripTools
-  (0 warnings, 0 errors), `tools/bosssim` (new ammo message and pair stagger checks) and `tools/routecheck` passed. Nothing run in game.
-- The owner has played earlier builds solo and as host and guest. Still unconfirmed on a guest: the truck's front-pass freeze and the
-  Yeti's snow and ice effects.
-- The work branch is the one the owner names in the chat. Don't hardcode one in the docs. History is in [archive/](archive/).
+- The build is **0.0.111-dev**, room protocol **40** (no message changed). It has the whole run: six zones, two Yetis, the final truck
+  fight with Santa's drops, the Arctic exit with the train, and results.
+- The owner plans to **release it unfinished** and reports that their testing looks fine (2026-12-18). No release tag exists yet.
+- Checked for 0.0.111: 0.419 compile with the stand-in HalfGripTools (0 warnings, 0 errors), `tools/bosssim` and `tools/routecheck`
+  passed. Nothing run in game.
+- Still unconfirmed on a guest: the truck's front-pass freeze and the Yeti's snow and ice effects. The work branch is the one the
+  owner names in the chat. History is in [archive/](archive/).
+
+## Release audit (0.0.111-dev, 2026-12-18)
+
+Checked: every patch target named by string against the 0.419 decompile (all exist, none overloaded) and against the Multiplayer
+mod 1.1.1 at `47d3bab` (still its latest) and the RPG mod; every asset the code loads ships; no program files in `SantasWorkshop/`;
+patches that run in every race return early outside the Workshop; no per-frame allocations in the chase's hot paths.
+
+Fixed:
+1. **Factory front collision.** `PackedMesh.ReadMesh` drops a mesh's CPU copy after upload, and the factory front's `MeshCollider`
+   was given that mesh afterwards. Unity can't build collision from it, so the building most likely had none. `VillageAssets.Add`
+   now takes `keepReadable`, which `RouteDressing` sets for the factory front only. [Live check](TESTING.md#factory-front-collision).
+2. **Late attack cues on a guest.** A cue accepted after its release time now releases at once for every kind, not only barrels,
+   with the guest's own lane (`BossChase.LocalLane`). A late snow cloud, slick, frost bolt or ice wall used to warn and never land.
+   [Live check](TESTING.md#late-attacks-on-a-guest-00111-dev).
+
+Raised with the owner, not changed: solo play needs `[Map] TestMode = true` (the map is kept out of solo random draws);
+`[Truck] CruiseSpeed` has no upper limit; the README's "Development build" note should be reworded for a release; two small
+unused images ship (`arctic/snow.png`, `santa/nose-halo.png`, the second written by `tools/santa/export_sleigh.py`); the release
+version (plain `x.y.z`, no tag yet).
 
 ## Tows (0.0.110-dev)
 
@@ -42,7 +61,7 @@ Overwrite this file when you stop. The old running log is in [archive/handoff-lo
    ends for this driver, including the host who finished while others fight on.
 6. **Room messages one at a time.** `ReadRoom` hands each message to `ReadMessage` in its own try/catch.
 
-Next: the owner's [live checks](TESTING.md#audit-fixes-00109-dev) and the [factory front test](TESTING.md#factory-front-collision).
+Next: the owner's answers on the release questions above, then the [live checks](TESTING.md#audit-fixes-00109-dev).
 
 **Dropped by the owner:** ammo starvation when tailgating in the Arctic ("the player can just choose to not tailgate"); optional
 mods looked up on every scene load; friendly fire (stays on for now).
@@ -54,6 +73,5 @@ the game nor the Multiplayer mod loads scenes additively).
 ## Open multiplayer work
 
 From the last room playtest, in [PLAN.md](PLAN.md#multiplayer-playtest-follow-up): add focused `Debug.VerboseLog` events for the
-front-pass freeze and the Yeti's snow and ice effects on both machines, close the late-cue release gap (`ReadRoom`/`FollowTick`
-only release a late barrel cue, so a late snow cloud, slick, frost bolt or ice wall can warn and never land), then run the
+front-pass freeze and the Yeti's snow and ice effects on both machines, then run the
 [two-human checks](TESTING.md#multiplayer-barrels-and-freeze).

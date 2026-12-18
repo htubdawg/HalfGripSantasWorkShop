@@ -8,15 +8,20 @@ Setup: HalfGripTools 1.0.6, `SantasWorkshop/` in `<game>\BepInEx\HalfGripMods\`,
 
 ## Factory front collision
 
-The owner's next test (2026-12-16). The roadside walls along Village Streets and Frozen Lake are known to collide. The factory
-front on the Toy Works road (the red building the road runs through) has never been tested. Its collider uses the building's own
-mesh, which the mod marks non-readable after upload (`RouteDressing.AddCollider`, `PackedMesh.ReadMesh`). Unity may then build
-no collision for it.
+The owner's next test. The roadside walls along Village Streets and Frozen Lake are known to collide. The factory front on the
+Toy Works road (the red building the road runs through) uses the building's own mesh for collision. Up to 0.0.110 that mesh was
+locked before its collider read it, so the building most likely had no collision at all. 0.0.111-dev keeps that one mesh readable.
 
 - [ ] On the Toy Works road, drive slowly into the front wall on each side of the opening, then into the loading wing. The car
   should stop against the building, not pass through it.
 - [ ] Drive through the opening at speed. Check that nothing invisible blocks or snags the car.
 - [ ] If a car passes through, say where, and look in the log for a `MeshCollider` or "not readable" error.
+
+## Late attacks on a guest (0.0.111-dev)
+
+- [ ] In a room, as the guest, watch for snow clouds, ice slicks, frost bolts and ice walls on a laggy connection (or while the
+  guest's frame rate dips). Every warning on the road should be followed by its attack. Before this build an attack whose message
+  reached the guest after its throw showed the warning and never landed.
 
 ## Audit fixes (0.0.109-dev)
 

@@ -165,7 +165,9 @@ namespace HalfGripSantasWorkshop
 				Scenery.Snowbank => kit.Add(ArcticAsset.Snowbank, position, rotation),
 				Scenery.RailSection => kit.Add(ArcticAsset.RailSection, position, rotation),
 				Scenery.NorthPolePlatform => kit.Add(ArcticAsset.NorthPolePlatform, position, rotation),
-				_ => kit.Add((VillageAsset)Enum.Parse(typeof(VillageAsset), piece.Piece.ToString()), position, rotation),
+				// The factory front gets a mesh collider (AddCollider), which needs the mesh's shape kept readable.
+				_ => kit.Add((VillageAsset)Enum.Parse(typeof(VillageAsset), piece.Piece.ToString()), position, rotation,
+					keepReadable: piece.Piece == Scenery.SantasWorkshop),
 			};
 		}
 

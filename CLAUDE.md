@@ -209,6 +209,8 @@ Code with no Unity types goes in its own files, so an offline sim in `tools/` ca
   `MultiplayerLink.cs` and the Helicopter's `Remote.cs` do.
 - Unity's front faces are clockwise. See-through materials: use the game's `Universal Render Pipeline/2D/Sprite-Unlit-Default` (a
   transparent URP Lit variant may be stripped from the build).
+- A mesh made in code and given to a `MeshCollider` must stay readable: `UploadMeshData(true)` (what `PackedMesh.ReadMesh` does
+  unless `keepReadable`) drops the CPU copy Unity needs to build collision. Box colliders don't care.
 - No shader can be compiled at run time: textures are made in code instead (Open World's `Sky.cs`, `RoadMesh`).
 - Maps: `RunConfig.maps` lists them (HalfGripRefs' `scenedumps/0.419/maps.txt`). Open World adds its map as a copy of an existing entry
   with its own track index (`MapEntry.cs`). Which game scene the track is built in doesn't matter (owner): it brings its own sky and
@@ -320,7 +322,7 @@ if that version is already tagged or the README's differs. It doesn't compile (n
 
 Short and current. Older entries are in [docs/archive/status-log.md](docs/archive/status-log.md).
 
-**Build 0.0.110-dev** (room protocol 40). The whole run plays: six zones, two Yetis, the final truck fight with Santa's drops, the
+**Build 0.0.111-dev** (room protocol 40). The whole run plays: six zones, two Yetis, the final truck fight with Santa's drops, the
 Arctic exit with the train, and results.
 
 **Multiplayer.** The owner has played host and guest. The barrels show on the guest, including the ammo barrel with blue bands.
@@ -340,6 +342,12 @@ from that velocity between its 20-a-second updates, so a wrong one makes them lu
 0.0.108 only stopped a straggler from slowing the pack. The tow still follows the rest of the lap at 170 units/s
 (`TowRules.RewardCruiseTime`), so a truck destroyed just past the Arctic exit turnoff means a tow of about 29 s. The owner chose to
 leave it as it is for now (2026-12-16).
+
+**Release audit (0.0.111-dev, 2026-12-18).** The owner will release the mod unfinished; their testing looks fine. Two fixes:
+the factory front had most likely no collision (its mesh was locked before the collider read it; now kept readable), and a guest's
+late snow, slick, frost bolt or ice wall cue now lands instead of only warning. Patch names, assets and shipped files checked.
+0.419 compile (0 warnings, 0 errors), `tools/bosssim` and `tools/routecheck` passed. Not run in game. Open release questions
+(solo access through TestMode, CruiseSpeed limit, README wording, version) in [HANDOFF.md](docs/HANDOFF.md#release-audit-00111-dev-2026-12-18).
 
 **Owner tests next:** the factory front's collision ([checklist](docs/TESTING.md#factory-front-collision)).
 

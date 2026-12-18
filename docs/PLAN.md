@@ -85,8 +85,9 @@ The Multiplayer mod's [ModBus](https://github.com/4l3x4nd3r0/HalfGripMods/blob/m
 forwards the Workshop payload and sender ID. Its [RemoteCar](https://github.com/4l3x4nd3r0/HalfGripMods/blob/main/mods/Multiplayer/src/RemoteCar.cs)
 carries the peer ID and supplies the host's view of the guest's car position. Workshop chooses and applies attack effects.
 
-- [ ] **Trace snow and ice from the host's release to the guest's car.** In `BossChase.ReadRoom`, only barrels get an immediate
-  release when a guest accepts a cue after its release time. `BossBrain.FollowTick` emits a release only when crossing that
+- [ ] **Trace snow and ice from the host's release to the guest's car.** (0.0.111-dev: a cue accepted after its release time now
+  releases at once for every kind, with the guest's own lane; still to see in game.) Before, in `BossChase.ReadRoom`, only barrels got an immediate
+  release when a guest accepted a cue after its release time. `BossBrain.FollowTick` emits a release only when crossing that
   time, so a late accepted snow cloud, slick, frost bolt, or ice wall can show a warning and never run its effect. Exercise
   cues received before and after release and around phase changes. Use the host race clock and release geometry so an
   attack still in effect can start exactly once on the guest at the correct age and position. Record the reconstructed

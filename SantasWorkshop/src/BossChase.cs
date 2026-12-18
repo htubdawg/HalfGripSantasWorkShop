@@ -2163,6 +2163,21 @@ namespace HalfGripSantasWorkshop
 			Mod.Wire.Send(BossRoom.Write(Snapshot()), Net.Everyone, changed);
 		}
 
+		/// <summary>
+		/// This machine's driver across the road at <see cref="playerDistance"/>, and whether they are driving on it: what
+		/// <see cref="Drive"/> works out each step, for an attack released from a room message between steps.
+		/// </summary>
+		private bool LocalLane(out float lateral)
+		{
+			CarControllerNew player = manager.playerCarController;
+			CarLink link = manager.playerCarlink;
+			var axis = path.Sample(playerDistance);
+			Vector3 position = player.transform.position;
+			lateral = Vector3.Dot(position - axis.Point, Vector3.Cross(Vector3.up, axis.Forward));
+			return vulnerablePlayerNow && link != null && link.hp > 0f && player.rb != null && !player.rb.isKinematic &&
+				Mathf.Abs(lateral) <= TestRoute.HalfWidth && Mathf.Abs(position.y - axis.Point.y) < 4.5f;
+		}
+
 		private void ReadRoom()
 		{
 			List<(ulong From, byte[] Data)> list = role == Role.Solo ? null : BossRoom.Take();
@@ -2204,9 +2219,13 @@ namespace HalfGripSantasWorkshop
 					{
 						attackSeq = cue.Seq;
 						WarnAttack(cue);
-						if (BossBrain.IsBarrel(cue.Kind) && brain.AttackTime >= BossBrain.ReleaseTime(cue.Kind))
+						// A cue that arrives after its release point lands now, whatever its kind: FollowTick only releases an
+						// attack whose release it steps across, so a late snow cloud, slick, frost bolt or ice wall would warn and
+						// never land. (A brake-check or cutoff release only closes the dodge count here.)
+						if (brain.AttackTime >= BossBrain.ReleaseTime(cue.Kind))
 						{
-							ReleaseAttack(cue.Kind, 0f, false);
+							bool driving = LocalLane(out float lateral);
+							ReleaseAttack(cue.Kind, lateral, driving);
 						}
 					}
 					break;

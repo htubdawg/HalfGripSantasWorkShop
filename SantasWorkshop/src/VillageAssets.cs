@@ -35,18 +35,23 @@ namespace HalfGripSantasWorkshop
 			}
 		}
 
-		internal Transform Add(VillageAsset asset, Vector3 localPosition, Quaternion localRotation) =>
-			AddModel(asset.ToString(), VillageModels.Data(asset), localPosition, localRotation);
+		/// <summary>
+		/// A Village piece. <paramref name="keepReadable"/> keeps the mesh's own copy of its shape for a mesh collider: Unity cannot
+		/// build collision from a mesh made in code once that copy is dropped (<see cref="PackedMesh.ReadMesh"/>).
+		/// </summary>
+		internal Transform Add(VillageAsset asset, Vector3 localPosition, Quaternion localRotation, bool keepReadable = false) =>
+			AddModel(asset.ToString(), VillageModels.Data(asset), localPosition, localRotation, keepReadable);
 
 		internal Transform Add(ArcticAsset asset, Vector3 localPosition, Quaternion localRotation) =>
 			AddModel(asset.ToString(), ArcticModels.Data(asset), localPosition, localRotation);
 
-		private Transform AddModel(string name, string data, Vector3 localPosition, Quaternion localRotation)
+		private Transform AddModel(string name, string data, Vector3 localPosition, Quaternion localRotation, bool keepReadable = false)
 		{
-			if (!models.TryGetValue(name, out var model))
+			// A shared mesh is read once: the first piece of a kind decides. Only the factory front asks to keep its shape.
+			if (!models.TryGetValue(name, out var model) || (keepReadable && !model.mesh.isReadable))
 			{
-				model = PackedMesh.ReadMesh(name, data, palette, UnitsPerMetre, resources);
-				models.Add(name, model);
+				model = PackedMesh.ReadMesh(name, data, palette, UnitsPerMetre, resources, keepReadable: keepReadable);
+				models[name] = model;
 			}
 			return Attach(name, model, localPosition, localRotation);
 		}
