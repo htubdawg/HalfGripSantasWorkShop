@@ -4,7 +4,7 @@ Overwrite this file when you stop. The old running log is in [archive/handoff-lo
 
 ## Where things stand (2026-12-18, 0.0.111)
 
-- The build is **0.0.111** (release candidate), room protocol **40** (no message changed). It has the whole run: six zones, two Yetis, the final truck
+- The build is **0.0.111**, released as `v0.0.111`, room protocol **40** (no message changed). It has the whole run: six zones, two Yetis, the final truck
   fight with Santa's drops, the Arctic exit with the train, and results.
 - The owner plans to **release it unfinished** and reports that their testing looks fine (2026-12-18). No release tag exists yet.
 - Checked for 0.0.111: 0.419 compile with the stand-in HalfGripTools (0 warnings, 0 errors), `tools/bosssim` and `tools/routecheck`
@@ -28,9 +28,9 @@ Fixed:
 
 Owner's answers (2026-12-18): **multiplayer only** for this release (solo untested; `TestMode` stays a development switch, and the
 README now says so); `[Truck] CruiseSpeed` keeps no upper limit; the two small unused images stay; the README's "Development build"
-note is now an "Early release" note. **Release version 0.0.111** (owner: keep the number), set in `mod.json` and the README. A pull request to
-`main` is open; once the owner merges it, start `release.yml` on `main` and check that `v0.0.111` and its zip exist. The jMods
-pull request htubdawg/jMods#9 adds this repo to the pack's sync and README; it should be merged after that release exists.
+note is now an "Early release" note. **Released as v0.0.111** (2026-12-18): htubdawg/HalfGripSantasWorkShop#3 merged, the release workflow ran and the release has
+`SantasWorkshop.zip`. htubdawg/jMods#9 adds this repo to the pack's sync and README; it waits on the owner's merge, then the next
+sync (every six hours) brings the mod in.
 
 ## Tows (0.0.110-dev)
 
@@ -62,7 +62,7 @@ pull request htubdawg/jMods#9 adds this repo to the pack's sync and README; it s
    ends for this driver, including the host who finished while others fight on.
 6. **Room messages one at a time.** `ReadRoom` hands each message to `ReadMessage` in its own try/catch.
 
-Next: the owner merges the pull request, then the release workflow, then the [live checks](TESTING.md#audit-fixes-00109-dev).
+Next: the owner merges htubdawg/jMods#9, then the [live checks](TESTING.md#audit-fixes-00109-dev).
 
 **Dropped by the owner:** ammo starvation when tailgating in the Arctic ("the player can just choose to not tailgate"); optional
 mods looked up on every scene load; friendly fire (stays on for now).
