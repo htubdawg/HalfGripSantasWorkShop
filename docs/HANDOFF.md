@@ -26,10 +26,11 @@ Fixed:
    with the guest's own lane (`BossChase.LocalLane`). A late snow cloud, slick, frost bolt or ice wall used to warn and never land.
    [Live check](TESTING.md#late-attacks-on-a-guest-00111-dev).
 
-Raised with the owner, not changed: solo play needs `[Map] TestMode = true` (the map is kept out of solo random draws);
-`[Truck] CruiseSpeed` has no upper limit; the README's "Development build" note should be reworded for a release; two small
-unused images ship (`arctic/snow.png`, `santa/nose-halo.png`, the second written by `tools/santa/export_sleigh.py`); the release
-version (plain `x.y.z`, no tag yet).
+Owner's answers (2026-12-18): **multiplayer only** for this release (solo untested; `TestMode` stays a development switch, and the
+README now says so); `[Truck] CruiseSpeed` keeps no upper limit; the two small unused images stay; the README's "Development build"
+note is now an "Early release" note. **Still open: the release version** (plain `x.y.z`, no tag exists yet; 0.0.111 by the rule
+in CLAUDE.md, or 0.1.0 if the owner prefers). Then: bump `mod.json` and the README, the owner merges to `main`, start the release
+workflow.
 
 ## Tows (0.0.110-dev)
 
@@ -61,7 +62,7 @@ version (plain `x.y.z`, no tag yet).
    ends for this driver, including the host who finished while others fight on.
 6. **Room messages one at a time.** `ReadRoom` hands each message to `ReadMessage` in its own try/catch.
 
-Next: the owner's answers on the release questions above, then the [live checks](TESTING.md#audit-fixes-00109-dev).
+Next: the owner's choice of release version, then the [live checks](TESTING.md#audit-fixes-00109-dev).
 
 **Dropped by the owner:** ammo starvation when tailgating in the Arctic ("the player can just choose to not tailgate"); optional
 mods looked up on every scene load; friendly fire (stays on for now).

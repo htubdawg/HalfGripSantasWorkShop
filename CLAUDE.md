@@ -272,6 +272,9 @@ Code with no Unity types goes in its own files, so an offline sim in `tools/` ca
 - A loop per zone, each a unique mini track with its own personality, never a basic circle (2026-12-04).
 - Ask for in-game feedback on playable builds only. The owner wants to try a complete gameplay loop in one sitting (2026-12-04).
 - Friendly fire stays on for now (2026-12-16): guns and blasts hurting other players is intended.
+- **Multiplayer only for the first release** (2026-12-18): solo isn't tested or supported; `[Map] TestMode` stays as a development
+  switch. `[Truck] CruiseSpeed` keeps no upper limit, and the two small unused images (`arctic/snow.png`, `santa/nose-halo.png`)
+  stay in the folder (owner).
 
 ## Checking changes
 
@@ -343,11 +346,11 @@ from that velocity between its 20-a-second updates, so a wrong one makes them lu
 (`TowRules.RewardCruiseTime`), so a truck destroyed just past the Arctic exit turnoff means a tow of about 29 s. The owner chose to
 leave it as it is for now (2026-12-16).
 
-**Release audit (0.0.111-dev, 2026-12-18).** The owner will release the mod unfinished; their testing looks fine. Two fixes:
-the factory front had most likely no collision (its mesh was locked before the collider read it; now kept readable), and a guest's
-late snow, slick, frost bolt or ice wall cue now lands instead of only warning. Patch names, assets and shipped files checked.
-0.419 compile (0 warnings, 0 errors), `tools/bosssim` and `tools/routecheck` passed. Not run in game. Open release questions
-(solo access through TestMode, CruiseSpeed limit, README wording, version) in [HANDOFF.md](docs/HANDOFF.md#release-audit-00111-dev-2026-12-18).
+**Release audit (0.0.111-dev, 2026-12-18).** The owner will release the mod unfinished, multiplayer only; their testing looks fine.
+Two fixes: the factory front had most likely no collision (its mesh was locked before the collider read it; now kept readable), and
+a guest's late snow, slick, frost bolt or ice wall cue now lands instead of only warning. Patch names, assets and shipped files
+checked. 0.419 compile (0 warnings, 0 errors), `tools/bosssim` and `tools/routecheck` passed. Not run in game. README reworded as an
+early multiplayer-only release. Waiting on the owner: the release version ([handoff](docs/HANDOFF.md#release-audit-00111-dev-2026-12-18)).
 
 **Owner tests next:** the factory front's collision ([checklist](docs/TESTING.md#factory-front-collision)).
 

@@ -6,8 +6,9 @@ A cooperative Christmas chase at night for [Half Grip](https://store.steampowere
 Multiplayer mod, the rest AI) chase a Yeti who fights from the back of a souped-up tractor trailer, from the Arctic through the
 North Pole, Santa's Village and Santa's Workshop, where a second Yeti jumps onto the trailer roof. Beat the Yetis and destroy their truck within 6:30 of combat.
 
-> **Development build.** The full fight runs from the Arctic ice wall through Santa's resupply and the truck crash to the train
-> at the finish. Live two-human verification is pending. See [the playtest checklist](docs/TESTING.md#audit-fixes-00109-dev).
+> **Early release.** The whole run plays, from the Arctic ice wall through both Yetis, Santa's resupply and the truck crash to
+> the train at the finish, but the mod is still being worked on. It is made for **Multiplayer rooms**; solo play isn't supported
+> yet. Expect rough edges, and please report them with your log (see Troubleshooting).
 
 ## Features
 
@@ -41,14 +42,15 @@ North Pole, Santa's Village and Santa's Workshop, where a second Yeti jumps onto
    [jMods](https://github.com/htubdawg/jMods) pack.
 3. Start the game. `BepInEx\LogOutput.log` should contain `Loaded Santa's Workshop 0.0.111-dev`.
 
-No other mod is required. The [Multiplayer mod](https://github.com/4l3x4nd3r0/HalfGripMods) adds the room and map picker.
+Play it in a room of the [Multiplayer mod](https://github.com/4l3x4nd3r0/HalfGripMods), which adds the room and map picker.
+Every player needs the same build of this mod. No other mod is required; the optional RPG mod's rockets also hurt the Yeti.
 
 ## Play
 
 - **Room.** Host a room and pick Santa's Workshop in the Multiplayer map picker. Use the same build on both machines. The host
   runs the fight and the AI and settles hits and ammo claims.
-- **Solo:** set `[Map] TestMode = true` and start a race.
-- Equip a gun before starting. Follow the [full-fight playthrough](docs/TESTING.md#full-fight-playthrough) when testing.
+- Solo play isn't supported in this release. (`[Map] TestMode` puts solo races on the course for development only.)
+- Equip a gun before starting.
 
 ## Settings
 
@@ -56,7 +58,7 @@ In `BepInEx\config\` (the mod's CFG):
 
 | Setting | Default | What it does |
 |---|---|---|
-| `[Map] TestMode` | `false` | Starts solo races on the Santa's Workshop course. |
+| `[Map] TestMode` | `false` | Development only: starts solo races on the Santa's Workshop course. Solo play isn't supported yet. |
 | `[Yeti] HealthScale` | `1.0` | Scales boss health, `0.25` to `4.0`, on top of the automatic 60% per car past the first (AI included). Six cars give 4×. A room uses its host's setting. |
 | `[Truck] CruiseSpeed` | `158` | Maximum combat cruise on the stock speedometer scale. The truck brakes for bends. Read at the start of each chase. A room uses its host's setting. |
 | `[Debug] VerboseLog` | `false` | Writes detailed lines, including phase transitions, to the BepInEx log. |
