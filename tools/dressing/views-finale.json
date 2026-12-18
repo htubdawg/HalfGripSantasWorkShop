@@ -1,0 +1,6 @@
+[
+ { "name": "f1-driver-at-finish", "eye": [12780, 5, -652], "target": [13000, 14, -690], "fov": 65, "sleigh": 100 },
+ { "name": "f2-sleigh-over-coaches", "eye": [12900, 6, -640], "target": [13200, 22, -728], "fov": 65, "sleigh": 52 },
+ { "name": "f3-station-side", "eye": [13110, 40, -540], "target": [13130, 6, -728], "fov": 60, "sleigh": 76 },
+ { "name": "f4-overview", "eye": [12450, 420, -150], "target": [13150, 0, -700], "fov": 55, "sleigh": 76 }
+]

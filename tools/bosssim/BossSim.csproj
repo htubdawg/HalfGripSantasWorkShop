@@ -1,0 +1,23 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <OutputType>Exe</OutputType>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="../../SantasWorkshop/src/BossBrain.cs" Link="BossBrain.cs" />
+    <Compile Include="../../SantasWorkshop/src/Rng.cs" Link="Rng.cs" />
+    <Compile Include="../../SantasWorkshop/src/Threat.cs" Link="Threat.cs" />
+    <Compile Include="../../SantasWorkshop/src/BossRoom.cs" Link="BossRoom.cs" />
+    <Compile Include="../../SantasWorkshop/src/RunStats.cs" Link="RunStats.cs" />
+    <Compile Include="../../SantasWorkshop/src/CarPace.cs" Link="CarPace.cs" />
+    <Compile Include="../../SantasWorkshop/src/TrailerGuide.cs" Link="TrailerGuide.cs" />
+    <Compile Include="../../SantasWorkshop/src/LoopCourse.cs" Link="LoopCourse.cs" />
+    <Compile Include="../../SantasWorkshop/src/CourseLayout.cs" Link="CourseLayout.cs" />
+    <Compile Include="../../SantasWorkshop/src/BarrelRules.cs" Link="BarrelRules.cs" />
+    <Compile Include="../../SantasWorkshop/src/IceSpill.cs" Link="IceSpill.cs" />
+    <Compile Include="../../SantasWorkshop/src/TowRules.cs" Link="TowRules.cs" />
+    <Compile Include="../../SantasWorkshop/src/TruckFinaleRules.cs" Link="TruckFinaleRules.cs" />
+    <Compile Include="../../SantasWorkshop/src/BodyPlayback.cs" Link="BodyPlayback.cs" />
+    <Compile Include="../../SantasWorkshop/src/WorkshopStageLayout.cs" Link="WorkshopStageLayout.cs" />
+  </ItemGroup>
+</Project>

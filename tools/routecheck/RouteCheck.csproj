@@ -1,0 +1,43 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <OutputType>Exe</OutputType>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <GameDir Condition="'$(GameDir)' == ''">$(MSBuildThisFileDirectory)../../../HalfGripRefs/game</GameDir>
+    <GameManaged>$(GameDir)/HalfGrip_Data/Managed</GameManaged>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="../../SantasWorkshop/src/TestRoute.cs" Link="TestRoute.cs" />
+    <Compile Include="../../SantasWorkshop/src/ChasePath.cs" Link="ChasePath.cs" />
+    <Compile Include="../../SantasWorkshop/src/PhaseFlight.cs" Link="PhaseFlight.cs" />
+    <Compile Include="../../SantasWorkshop/src/WorkshopStageLayout.cs" Link="WorkshopStageLayout.cs" />
+    <Compile Include="../../SantasWorkshop/src/WorkshopHall.cs" Link="WorkshopHall.cs" />
+    <Compile Include="../../SantasWorkshop/src/BossBrain.cs" Link="BossBrain.cs" />
+    <Compile Include="../../SantasWorkshop/src/BossRoom.cs" Link="BossRoom.cs" />
+    <Compile Include="../../SantasWorkshop/src/RunStats.cs" Link="RunStats.cs" />
+    <Compile Include="../../SantasWorkshop/src/TowRules.cs" Link="TowRules.cs" />
+    <Compile Include="../../SantasWorkshop/src/TowClearance.cs" Link="TowClearance.cs" />
+    <Compile Include="../../SantasWorkshop/src/TruckIceSurface.cs" Link="TruckIceSurface.cs" />
+    <Compile Include="../../SantasWorkshop/src/TruckFinaleRules.cs" Link="TruckFinaleRules.cs" />
+    <Compile Include="../../SantasWorkshop/src/BodyPlayback.cs" Link="BodyPlayback.cs" />
+    <Compile Include="../../SantasWorkshop/src/Rng.cs" Link="Rng.cs" />
+    <Compile Include="../../SantasWorkshop/src/LoopCourse.cs" Link="LoopCourse.cs" />
+    <Compile Include="../../SantasWorkshop/src/CourseLayout.cs" Link="CourseLayout.cs" />
+    <Compile Include="../../SantasWorkshop/src/CourseWallPlan.cs" Link="CourseWallPlan.cs" />
+    <Compile Include="../../SantasWorkshop/src/CourseWalls.cs" Link="CourseWalls.cs" />
+    <Compile Include="../../SantasWorkshop/src/VillageFacade.cs" Link="VillageFacade.cs" />
+    <Compile Include="../../SantasWorkshop/src/LakeScenery.cs" Link="LakeScenery.cs" />
+    <Compile Include="../../SantasWorkshop/src/DressingPlan.cs" Link="DressingPlan.cs" />
+    <Compile Include="../../SantasWorkshop/src/StreetLampMesh.cs" Link="StreetLampMesh.cs" />
+    <Compile Include="../../SantasWorkshop/src/BossModel.cs" Link="BossModel.cs" />
+    <Compile Include="../../SantasWorkshop/src/PackedMesh.cs" Link="PackedMesh.cs" />
+    <Compile Include="../../SantasWorkshop/src/ShotSurface.cs" Link="ShotSurface.cs" />
+    <Compile Include="../../SantasWorkshop/src/FinaleTimeline.cs" Link="FinaleTimeline.cs" />
+    <Compile Include="../../SantasWorkshop/src/ArcticModels.cs" Link="ArcticModels.cs" />
+    <Compile Include="../../SantasWorkshop/src/IceWallPlan.cs" Link="IceWallPlan.cs" />
+    <Compile Include="../../SantasWorkshop/src/IceSpill.cs" Link="IceSpill.cs" />
+    <Reference Include="Assembly-CSharp" HintPath="$(GameManaged)/Assembly-CSharp.dll" />
+    <Reference Include="UnityEngine.CoreModule" HintPath="$(GameManaged)/UnityEngine.CoreModule.dll" />
+    <Reference Include="UnityEngine.PhysicsModule" HintPath="$(GameManaged)/UnityEngine.PhysicsModule.dll" />
+  </ItemGroup>
+</Project>

@@ -1,0 +1,18 @@
+<html><body style="margin:0;width:1280px;height:720px;background:linear-gradient(#1b2a48,#5d6f8c);font-family:Arial,sans-serif">
+<script>
+const size=Math.max(12,Math.floor(720/42)), line=size*1.5, pad=size, cols=[0,11,16,21,27,33];
+const rows=[["<span style='color:#FFD700'><b>You</b></span>","412","6","1","5:51.2","<span style='color:#D8E2EA'><b>SILVER</b></span>"],
+["Guest","288","4","0","5:49.8","<span style='color:#FFD700'><b>GOLD</b></span>"],
+["Elf 1","96","-","2","5:55.0","<span style='color:#D8E2EA'><b>SILVER</b></span>"],
+["Elf 2","72","-","0","<span style='color:#B9B9B9'>driving</span>","<span style='color:#B9B9B9'>-</span>"],
+["Elf 3","108","-","1","5:58.4","<span style='color:#D8E2EA'><b>SILVER</b></span>"],
+["Elf 4","60","-","0","6:02.1","<span style='color:#D8E2EA'><b>SILVER</b></span>"]];
+const w=size*39,h=pad*2+line*(rows.length+2.4),x0=size*1.5,y0=720*0.22,b=Math.max(2,Math.round(size/6));
+let html=`<div style="position:absolute;left:${x0-b}px;top:${y0-b}px;width:${w+2*b}px;height:${h+2*b}px;background:#D9A441"></div><div style="position:absolute;left:${x0}px;top:${y0}px;width:${w}px;height:${h}px;background:rgba(14,22,40,.9)"></div>`;
+const L=(x,y,t,ww)=>html+=`<div style="position:absolute;left:${x}px;top:${y}px;height:${line}px;line-height:${line}px;font-size:${size}px;color:#fff;white-space:nowrap;width:${ww}px;overflow:hidden">${t}</div>`;
+let x=x0+pad,y=y0+pad;
+L(x,y,"<b>SANTA'S WORKSHOP</b>&nbsp;&nbsp; <span style='color:#FFD700'><b>YETI BEATEN</b></span>",w);y+=line*1.4;
+["","Damage","Dodges","Respawns","Time","Medal"].forEach((t,c)=>{if(c)L(x+cols[c]*size,y,`<span style='color:#B9B9B9'>${t}</span>`,size*6)});y+=line;
+for(const r of rows){r.forEach((t,c)=>L(x+cols[c]*size,y,t,(c?6:10.5)*size));y+=line;}
+document.body.innerHTML+=html;
+</script></body></html>

@@ -1,0 +1,8 @@
+[
+  {"name": "1-approach", "eye": [-8, 6, -190], "target": [8, 10, 0], "fov": 60},
+  {"name": "2-entering", "eye": [-6, 4.5, -36], "target": [-3, 7, 60], "fov": 60},
+  {"name": "3-aisle", "eye": [-8, 4.5, 95], "target": [-5, 7, 200], "fov": 60},
+  {"name": "4-factory-windows", "eye": [-8, 4.5, 140], "target": [40, 5, 170], "fov": 60},
+  {"name": "5-roof", "eye": [-2, 4, 140], "target": [6, 18, 175], "fov": 70},
+  {"name": "6-outside", "eye": [-120, 80, 430], "target": [17, 8, 220], "fov": 55}
+]
